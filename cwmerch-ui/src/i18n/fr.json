@@ -84,7 +84,13 @@
     "cloneConfirmRequired": "Veuillez confirmer le clonage",
     "cloneInvalidDirection": "Sens de clonage invalide",
     "cloneNotFound": "Aucun clonage n'a été lancé",
-    "emailUnchanged": "C'est déjà votre adresse e-mail."
+    "emailUnchanged": "C'est déjà votre adresse e-mail.",
+    "searchReplaceConfirmRequired": "Veuillez confirmer le remplacement.",
+    "searchReplaceRunning": "Un remplacement est déjà en cours.",
+    "searchReplaceEmpty": "Saisissez le texte à rechercher.",
+    "searchReplaceSame": "Le texte de remplacement est identique au texte recherché.",
+    "searchReplaceNoTable": "Sélectionnez au moins une table.",
+    "searchReplaceNotFound": "Aucun remplacement n'a été lancé."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -505,7 +511,8 @@
       "invoices": "Factures",
       "clone": "Cloner les données",
       "announcements": "Annonces",
-      "seo": "SEO"
+      "seo": "SEO",
+      "searchReplace": "Rechercher et remplacer"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -1665,6 +1672,49 @@
       "wc_price": "Prix",
       "wc_sku": "UGS",
       "wc_shortdesc": "Description courte"
+    }
+  },
+  "searchReplace": {
+    "subtitle": "Remplacer un texte partout dans la base de la boutique (nouveau nom de domaine, http:// vers https://, marque renommée...) : produits, pages, options, métadonnées, réglages de cwmerch. Les données sérialisées et JSON restent valides.",
+    "backupWarning": "Sauvegardez d'abord la base (Cloner les données permet de l'exporter) et commencez par une simulation : une exécution réelle réécrit définitivement les valeurs trouvées.",
+    "search": "Rechercher",
+    "replace": "Remplacer par",
+    "tables": "Tables",
+    "selectAll": "Tout sélectionner",
+    "selectNone": "Tout désélectionner",
+    "selected": "{{n}} table(s) sur {{total}} sélectionnée(s)",
+    "caseInsensitive": "Insensible à la casse",
+    "caseInsensitiveHint": "« Exemple » trouve aussi « exemple » et « EXEMPLE ».",
+    "replaceGuids": "Remplacer les GUID",
+    "replaceGuidsHint": "Réécrit aussi la colonne GUID des publications. À laisser désactivé sur un site en ligne : les lecteurs de flux s'en servent comme identité.",
+    "dryRun": "Simulation",
+    "dryRunHint": "Compte et montre seulement ce qui changerait ; rien n'est écrit.",
+    "batchSize": "Lignes par lot",
+    "batchSizeHint": "À baisser si le serveur de base de données est lent ou si l'exécution expire.",
+    "runDry": "Lancer la simulation",
+    "run": "Rechercher et remplacer",
+    "running": "En cours…",
+    "confirmTitle": "Réécrire la base de données ?",
+    "confirmBody": "« {{search}} » sera remplacé par « {{replace}} » dans {{n}} table(s). Impossible de revenir en arrière sans sauvegarde.",
+    "dryRunReport": "Résultats de la simulation",
+    "report": "Résultats",
+    "summaryDry": "{{cells}} valeur(s) dans {{rows}} ligne(s) changeraient ({{occurrences}} occurrence(s)).",
+    "summary": "{{cells}} valeur(s) réécrite(s) dans {{rows}} ligne(s) ({{occurrences}} occurrence(s)).",
+    "table": "Table",
+    "statusLabel": "Statut",
+    "scanned": "Lignes parcourues",
+    "changedRows": "Lignes",
+    "changedCells": "Valeurs",
+    "occurrences": "Occurrences",
+    "details": "Détails",
+    "moreChanges": "…et {{n}} de plus.",
+    "unsafe": "{{n}} valeur(s) sérialisée(s) illisible(s) laissée(s) telle(s) quelle(s)",
+    "status": {
+      "running": "En cours",
+      "done": "Terminé",
+      "failed": "Échec",
+      "pending": "En attente",
+      "skipped": "Ignorée"
     }
   }
 }

@@ -107,6 +107,8 @@ from one database to another, between the same or different engines.
 | Check a remote database (connects, compares migrations, lists issues) — read-only | `POST /v1/admin/clone/test` `{"direction":"export|import","remote":{"type":"postgres|mysql|mariadb","host":"...","port":"5432","name":"...","user":"...","password":"...","prefix":"wp_","sslMode":"disable"}}` |
 | Start a clone — confirm first | `POST /v1/admin/clone` same body + `"conflict":"overwrite|skip","confirm":true` (202) |
 | Follow it | `GET /v1/admin/clone/job` (`status` running → done/failed, per-table `copied`/`replaced`) |
+| Search and replace a text in the database (new domain, http→https...) — tables and last run | `GET /v1/admin/search-replace` |
+| Run it — ALWAYS a dry run first, then the real run only after the user's explicit yes | `POST /v1/admin/search-replace` `{"search":"http://old.example","replace":"https://new.example","tables":["posts","postmeta","options","termmeta","usermeta","cwmerch_settings"],"caseInsensitive":false,"replaceGuids":false,"dryRun":true}` (real run: `"dryRun":false,"confirm":true`), then poll `GET /v1/admin/search-replace/job` (per table: changed rows/values, occurrences, samples) |
 
 * `export` copies the main database INTO the remote one; `import` copies the remote one INTO the main
   database (the shop runs on the result right away).

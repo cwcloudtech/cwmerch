@@ -36,6 +36,8 @@ type Handlers struct {
 	Commerce   *handlers.CommerceHandler
 	Clone      *handlers.CloneHandler
 	SEO        *handlers.SEOHandler
+	// SearchReplace: the database search and replace (superusers).
+	SearchReplace *handlers.SearchReplaceHandler
 }
 
 // Config is what the router needs besides the handlers.
@@ -387,6 +389,10 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/clone", h.Clone.Start)
 				r.Get("/clone/job", h.Clone.Job)
 				r.Post("/clone/test", h.Clone.Test)
+				// search and replace in the tables cwmerch works on
+				r.Get("/search-replace", h.SearchReplace.Status)
+				r.Post("/search-replace", h.SearchReplace.Start)
+				r.Get("/search-replace/job", h.SearchReplace.Job)
 				r.Route("/ip-bans", func(r chi.Router) {
 					r.Get("/", h.IPBan.ListIPs)
 					r.Get("/stats", h.IPBan.Stats)

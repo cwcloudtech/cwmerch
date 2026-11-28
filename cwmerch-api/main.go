@@ -32,6 +32,7 @@ import (
 	"cwmerch-api/internal/payments"
 	"cwmerch-api/internal/rootuser"
 	"cwmerch-api/internal/router"
+	"cwmerch-api/internal/searchreplace"
 	"cwmerch-api/internal/secrets"
 	"cwmerch-api/internal/seo"
 	"cwmerch-api/internal/store"
@@ -205,6 +206,12 @@ func main() {
 		Clone:     handlers.NewCloneHandler(cloner, audit),
 		Commerce:  handlers.NewCommerceHandler(shop, pay, invoices, wooMailer, users, audit).WithSender(mailer),
 	}
+	searcher := searchreplace.New(database)
+	searcher.OnDone = func(j searchreplace.Job) {
+		shop.ForgetOptions()
+		discordText(fmt.Sprintf("[ACTION] :mag: search and replace %q → %q: %d value(s) rewritten in %d row(s)", j.Search, j.Replace, j.ChangedCells, j.ChangedRows))
+	}
+	h.SearchReplace = handlers.NewSearchReplaceHandler(searcher, audit)
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)
 	h.AI.WithSEO(seoSvc)

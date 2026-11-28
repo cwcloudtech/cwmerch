@@ -84,7 +84,13 @@
     "cloneConfirmRequired": "يرجى تأكيد الاستنساخ",
     "cloneInvalidDirection": "اتجاه استنساخ غير صالح",
     "cloneNotFound": "لم يُشغَّل أي استنساخ",
-    "emailUnchanged": "هذا هو عنوان بريدك بالفعل."
+    "emailUnchanged": "هذا هو عنوان بريدك بالفعل.",
+    "searchReplaceConfirmRequired": "يرجى التأكيد.",
+    "searchReplaceRunning": "عملية استبدال جارية بالفعل.",
+    "searchReplaceEmpty": "أدخل النص المطلوب البحث عنه.",
+    "searchReplaceSame": "نص الاستبدال مطابق لنص البحث.",
+    "searchReplaceNoTable": "حدّد جدولًا واحدًا على الأقل.",
+    "searchReplaceNotFound": "لم يتم تشغيل أي استبدال."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -505,7 +511,8 @@
       "invoices": "الفواتير",
       "clone": "استنساخ البيانات",
       "announcements": "الإعلانات",
-      "seo": "تحسين محركات البحث"
+      "seo": "تحسين محركات البحث",
+      "searchReplace": "بحث واستبدال"
     },
     "orders": {
       "actions": "إجراءات الطلب",
@@ -1665,6 +1672,49 @@
       "wc_price": "السعر",
       "wc_sku": "رمز المنتج",
       "wc_shortdesc": "الوصف القصير"
+    }
+  },
+  "searchReplace": {
+    "subtitle": "استبدال نص في كل قاعدة بيانات المتجر (اسم نطاق جديد، من http:// إلى https://، علامة تجارية جديدة...): المنتجات، الصفحات، الخيارات، البيانات الوصفية، إعدادات cwmerch. تبقى البيانات المسلسلة وJSON صالحة.",
+    "backupWarning": "احفظ نسخة احتياطية من القاعدة أولًا وابدأ بمحاكاة: التنفيذ الفعلي يعيد كتابة القيم نهائيًا.",
+    "search": "البحث عن",
+    "replace": "الاستبدال بـ",
+    "tables": "الجداول",
+    "selectAll": "تحديد الكل",
+    "selectNone": "إلغاء التحديد",
+    "selected": "{{n}} من {{total}} جداول محددة",
+    "caseInsensitive": "تجاهل حالة الأحرف",
+    "caseInsensitiveHint": "يطابق أيضًا الأحرف الكبيرة والصغيرة.",
+    "replaceGuids": "استبدال GUID",
+    "replaceGuidsHint": "يعيد كتابة عمود GUID للمنشورات أيضًا. اتركه معطلًا على موقع منشور.",
+    "dryRun": "محاكاة",
+    "dryRunHint": "يعرض فقط ما سيتغير دون كتابة أي شيء.",
+    "batchSize": "عدد الأسطر في الدفعة",
+    "batchSizeHint": "خفّضه إذا كان خادم القاعدة بطيئًا.",
+    "runDry": "تشغيل المحاكاة",
+    "run": "بحث واستبدال",
+    "running": "جارٍ التنفيذ…",
+    "confirmTitle": "إعادة كتابة قاعدة البيانات؟",
+    "confirmBody": "سيتم استبدال «{{search}}» بـ «{{replace}}» في {{n}} جدول. لا يمكن التراجع دون نسخة احتياطية.",
+    "dryRunReport": "نتائج المحاكاة",
+    "report": "النتائج",
+    "summaryDry": "ستتغير {{cells}} قيمة في {{rows}} سطر ({{occurrences}} تكرار).",
+    "summary": "أعيدت كتابة {{cells}} قيمة في {{rows}} سطر ({{occurrences}} تكرار).",
+    "table": "الجدول",
+    "statusLabel": "الحالة",
+    "scanned": "الأسطر المفحوصة",
+    "changedRows": "الأسطر",
+    "changedCells": "القيم",
+    "occurrences": "التكرارات",
+    "details": "التفاصيل",
+    "moreChanges": "…و{{n}} أخرى.",
+    "unsafe": "{{n}} قيمة مسلسلة غير مقروءة تُركت كما هي",
+    "status": {
+      "running": "جارٍ",
+      "done": "تم",
+      "failed": "فشل",
+      "pending": "في الانتظار",
+      "skipped": "تم التخطي"
     }
   }
 }

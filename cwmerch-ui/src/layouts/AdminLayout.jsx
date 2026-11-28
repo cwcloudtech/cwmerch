@@ -14,6 +14,7 @@ import {
   FiPercent,
   FiVolume2,
   FiTrendingUp,
+  FiRepeat,
   FiSettings,
   FiShield,
   FiShoppingCart,
@@ -62,6 +63,7 @@ const SUPER_NAV = [
   { to: "/admin/audit", key: "admin.nav.audit", icon: FiList },
   { to: "/admin/ip-bans", key: "admin.nav.ipBans", icon: FiShield },
   { to: "/admin/clone", key: "admin.nav.clone", icon: FiCopy },
+  { to: "/admin/search-replace", key: "admin.nav.searchReplace", icon: FiRepeat },
 ];
 
 const AdminLayout = () => {

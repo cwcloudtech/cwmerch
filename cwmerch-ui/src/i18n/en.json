@@ -84,7 +84,13 @@
     "cloneConfirmRequired": "Please confirm the clone",
     "cloneInvalidDirection": "Invalid clone direction",
     "cloneNotFound": "No clone has been run",
-    "emailUnchanged": "This is already your email address."
+    "emailUnchanged": "This is already your email address.",
+    "searchReplaceConfirmRequired": "Please confirm the search and replace.",
+    "searchReplaceRunning": "A search and replace is already running.",
+    "searchReplaceEmpty": "Enter the text to search for.",
+    "searchReplaceSame": "The replacement is the searched text.",
+    "searchReplaceNoTable": "Select at least one table.",
+    "searchReplaceNotFound": "No search and replace has been run."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -505,7 +511,8 @@
       "invoices": "Invoices",
       "clone": "Clone data",
       "announcements": "Announcements",
-      "seo": "SEO"
+      "seo": "SEO",
+      "searchReplace": "Search and Replace"
     },
     "orders": {
       "actions": "Order actions",
@@ -1665,6 +1672,49 @@
       "wc_price": "Price",
       "wc_sku": "SKU",
       "wc_shortdesc": "Short description"
+    }
+  },
+  "searchReplace": {
+    "subtitle": "Replace a text everywhere in the shop's database (a new domain name, http:// to https://, a renamed brand...): products, pages, options, meta, cwmerch's settings. Serialized and JSON data stay valid.",
+    "backupWarning": "Back up the database first (Clone data can export it) and start with a dry run: a real run rewrites the matching values for good.",
+    "search": "Search for",
+    "replace": "Replace with",
+    "tables": "Tables",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "selected": "{{n}} of {{total}} tables selected",
+    "caseInsensitive": "Case-insensitive",
+    "caseInsensitiveHint": "\"Example\" also matches \"example\" and \"EXAMPLE\".",
+    "replaceGuids": "Replace GUIDs",
+    "replaceGuidsHint": "Also rewrites the posts' GUID column. Leave it off on a live site: feed readers use it as the post's identity.",
+    "dryRun": "Dry run",
+    "dryRunHint": "Only count and show what would change; nothing is written.",
+    "batchSize": "Rows per batch",
+    "batchSizeHint": "Lower it if the database server is slow or the run times out.",
+    "runDry": "Run the dry run",
+    "run": "Search and replace",
+    "running": "Running…",
+    "confirmTitle": "Rewrite the database?",
+    "confirmBody": "\"{{search}}\" will be replaced by \"{{replace}}\" in {{n}} table(s). This cannot be undone without a backup.",
+    "dryRunReport": "Dry run results",
+    "report": "Results",
+    "summaryDry": "{{cells}} value(s) in {{rows}} row(s) would change ({{occurrences}} occurrence(s)).",
+    "summary": "{{cells}} value(s) rewritten in {{rows}} row(s) ({{occurrences}} occurrence(s)).",
+    "table": "Table",
+    "statusLabel": "Status",
+    "scanned": "Rows scanned",
+    "changedRows": "Rows",
+    "changedCells": "Values",
+    "occurrences": "Occurrences",
+    "details": "Details",
+    "moreChanges": "…and {{n}} more.",
+    "unsafe": "{{n}} unreadable serialized value(s) left as is",
+    "status": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "pending": "Pending",
+      "skipped": "Skipped"
     }
   }
 }

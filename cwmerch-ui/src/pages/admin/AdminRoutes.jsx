@@ -19,6 +19,7 @@ import Appearance from "./Appearance";
 import Settings from "./settings/Settings";
 import { Audit, IpBans, SuperuserOnly, Users } from "./Superuser";
 import CloneData from "./CloneData";
+import SearchReplace from "./SearchReplace";
 import NotFound from "../shop/NotFound";
 
 const AdminRoutes = () => (
@@ -78,6 +79,14 @@ const AdminRoutes = () => (
         element={
           <SuperuserOnly>
             <CloneData />
+          </SuperuserOnly>
+        }
+      />
+      <Route
+        path="search-replace"
+        element={
+          <SuperuserOnly>
+            <SearchReplace />
           </SuperuserOnly>
         }
       />
