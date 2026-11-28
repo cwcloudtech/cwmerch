@@ -65,6 +65,8 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"POST /v1/admin/orders/{id}/refunds": body(woo.RefundInput{}),
 		"POST /v1/admin/orders/{id}/emails":  body(orderEmailPayload{}),
 
+		// --- appearance images ---
+		"POST /v1/admin/appearance/import-images": body(importImagesPayload{}),
 		// --- search and replace ---
 		"POST /v1/admin/search-replace": body(searchReplacePayload{}),
 		// --- SEO ---

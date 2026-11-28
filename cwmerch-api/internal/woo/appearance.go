@@ -217,6 +217,7 @@ func (s *Store) Appearance(ctx context.Context, withCSS bool) (Appearance, error
 	if !withCSS {
 		a.CustomCSS = ""
 	}
+	s.withDBCopies(ctx, &a)
 	return a, nil
 }
 
@@ -235,7 +236,15 @@ func (s *Store) AdminAppearance(ctx context.Context) (AdminAppearance, error) {
 	if err != nil {
 		return AdminAppearance{}, err
 	}
-	return AdminAppearance{Appearance: a, Detected: s.DetectedLook(ctx)}, nil
+	look := s.DetectedLook(ctx)
+	if look.Logo != nil {
+		if c, ok := s.DBCopies(ctx, []string{look.Logo.Src})[look.Logo.Src]; ok {
+			l := *look.Logo
+			l.Src = c
+			look.Logo = &l
+		}
+	}
+	return AdminAppearance{Appearance: a, Detected: look}, nil
 }
 
 var cssColor = regexp.MustCompile(`^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\)|hsla?\([0-9.,\s%deg]+\)|[a-zA-Z]+)$`)

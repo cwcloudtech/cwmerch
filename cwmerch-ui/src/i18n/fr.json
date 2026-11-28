@@ -90,7 +90,8 @@
     "searchReplaceEmpty": "Saisissez le texte à rechercher.",
     "searchReplaceSame": "Le texte de remplacement est identique au texte recherché.",
     "searchReplaceNoTable": "Sélectionnez au moins une table.",
-    "searchReplaceNotFound": "Aucun remplacement n'a été lancé."
+    "searchReplaceNotFound": "Aucun remplacement n'a été lancé.",
+    "mediaImportRunning": "Une copie des images est déjà en cours."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1186,7 +1187,19 @@
       "wordpress": "WordPress",
       "derived": "Contraste",
       "default": "Défaut"
-    }
+    },
+    "external": "Externe",
+    "reimport": "Réimporter",
+    "reimported": "Image copiée en base.",
+    "reimportFailed": "L'image n'a pas pu être réimportée.",
+    "externalTitle": "Images hébergées par un autre site",
+    "externalHint": "Ces images sont encore chargées depuis un autre site (en général l'ancien WordPress). Copiez-les en base pour que la boutique n'en dépende plus : les copies sont utilisées partout à la place des adresses d'origine.",
+    "externalCounts": "Apparence : {{appearance}} image(s) · médiathèque : {{library}} image(s) sur {{total}} encore servie(s) par ailleurs.",
+    "importAll": "Tout copier en base",
+    "importing": "Copie en cours…",
+    "importProgress": "{{done}} / {{total}} traitée(s) · {{imported}} copiée(s) · {{failed}} en échec ",
+    "importDone": "Terminé",
+    "importErrors": "{{n}} erreur(s)"
   },
   "shopClosed": {
     "title": "Boutique fermée",

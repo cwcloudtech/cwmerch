@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiPlus, FiRotateCcw, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiDownloadCloud, FiPlus, FiRotateCcw, FiTrash2 } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { applyAppearance, COLOR_KEYS, cssVarsFor, GOOGLE_FONTS, loadGoogleFonts, SYSTEM_FONTS } from "../../lib/appearance";
@@ -114,7 +114,7 @@ const move = (list, i, d) => {
 
 // ImageInput edits an image URL; empty = the detected one (shown faded, as
 // the placeholder, with its source) when there is one.
-const ImageInput = ({ label, value, onChange, detected, source }) => {
+const ImageInput = ({ label, value, onChange, detected, source, external, onReimport }) => {
   const { t, errMsg } = useI18n();
   const inherited = !value && detected;
   return (
@@ -130,6 +130,16 @@ const ImageInput = ({ label, value, onChange, detected, source }) => {
           )}
           <input id={id} className="input grow" type="url" value={value || ""} onChange={(e) => onChange(e.target.value)} placeholder={detected || "https://..."} />
           {inherited && <SourceBadge source={source} />}
+          {external && (
+            <>
+              <span className="badge badge-on-hold" title={external}>
+                {t("appearance.external")}
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={onReimport}>
+                <FiDownloadCloud aria-hidden="true" /> {t("appearance.reimport")}
+              </button>
+            </>
+          )}
           <UploadButton
             label={t("admin.products.uploadImage")}
             onFiles={async ([f]) => {
@@ -192,6 +202,85 @@ const Preview = ({ a }) => {
   );
 };
 
+// ExternalImagesCard: the images still served by another site (typically the
+// former WordPress) and the button copying them all into the database, so that
+// site can be switched off.
+const ExternalImagesCard = ({ status, onImported }) => {
+  const { t, errMsg } = useI18n();
+  const [job, setJob] = useState(status?.job || null);
+  const timer = useRef(null);
+  const poll = useCallback(() => {
+    clearTimeout(timer.current);
+    api
+      .get("/v1/admin/media/db-import")
+      .then(({ data }) => {
+        setJob(data.job);
+        if (data.job?.status === "running") timer.current = setTimeout(poll, 1000);
+        else onImported(data);
+      })
+      .catch(() => {});
+  }, [onImported]);
+  useEffect(() => {
+    if (status?.job?.status === "running") poll();
+    return () => clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!status) return null;
+  const running = job?.status === "running";
+  const pending = (status.appearance?.length || 0) + (status.pending || 0);
+  if (!pending && !job) return null;
+  const pct = job?.total ? Math.round((job.done / job.total) * 100) : running ? 0 : 100;
+  const start = async () => {
+    try {
+      const { data } = await api.post("/v1/admin/media/db-import", {});
+      setJob(data);
+      poll();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+  return (
+    <section className="card stack">
+      <div className="row-between">
+        <h2>{t("appearance.externalTitle")}</h2>
+        {pending > 0 && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={start} disabled={running}>
+            <FiDownloadCloud aria-hidden="true" /> {running ? t("appearance.importing") : t("appearance.importAll")}
+          </button>
+        )}
+      </div>
+      <p className="muted small">{t("appearance.externalHint")}</p>
+      <p>{t("appearance.externalCounts", { appearance: status.appearance?.length || 0, library: status.pending || 0, total: status.total || 0 })}</p>
+      {job && (
+        <div className="stack">
+          {running && (
+            <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="progress-bar" style={{ width: `${pct}%` }} />
+            </div>
+          )}
+          <p className="small">
+            {t("appearance.importProgress", { done: job.done || 0, total: job.total || 0, imported: job.imported || 0, failed: job.failed || 0 })}
+            {job.status === "done" && <span className="badge badge-completed">{t("appearance.importDone")}</span>}
+            {job.status === "failed" && <span className="badge badge-failed">{job.error}</span>}
+          </p>
+          {job.errors?.length > 0 && (
+            <details>
+              <summary className="small">{t("appearance.importErrors", { n: job.errors.length })}</summary>
+              <ul className="small">
+                {job.errors.map((e, i) => (
+                  <li key={i}>
+                    <code>{e.from}</code> — {e.error}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
+
 const Appearance = () => {
   const { t, errMsg } = useI18n();
   const { setAppearance } = useShop();
@@ -199,6 +288,7 @@ const Appearance = () => {
   const [detected, setDetected] = useState(EMPTY_DETECTED);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [imports, setImports] = useState(null);
   const { data: themes } = useAsync(async () => asArray((await api.get("/v1/shop/themes")).data), [], []);
 
   useEffect(() => {
@@ -209,6 +299,15 @@ const Appearance = () => {
         setA(fromServer(data));
       })
       .catch(setError);
+    loadImports();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const loadImports = useCallback(() => {
+    api
+      .get("/v1/admin/media/db-import")
+      .then(({ data }) => setImports(data))
+      .catch(() => {});
   }, []);
 
   if (!a) return error ? <ErrorBox error={error} /> : <Spinner />;
@@ -229,6 +328,48 @@ const Appearance = () => {
       th.id === DETECTED_THEME ? { ...x, theme: "", colors: {}, fonts: { heading: "", body: "" } } : { ...x, theme: th.id, colors: { ...th.colors }, fonts: { ...th.fonts } }
     );
   const activeTheme = a.theme || DETECTED_THEME;
+  const externalOf = (field) => (imports?.appearance || []).find((x) => x.field === field)?.url;
+  // Re-import one image: only that field changes in the form (unsaved edits
+  // elsewhere are kept); the detected logo's copy shows as the detected one.
+  const reimport = (field) => async () => {
+    try {
+      const { data } = await api.post("/v1/admin/appearance/import-images", { fields: [field] });
+      const res = (data.results || []).find((x) => x.field === field);
+      if (!res || res.error) {
+        toast.error(res?.error || t("appearance.reimportFailed"));
+        return;
+      }
+      if (field === "logo") {
+        if (a.logo?.src) set("logo")({ id: 0, src: res.to });
+        if (data.appearance?.detected) setDetected({ ...EMPTY_DETECTED, ...data.appearance.detected });
+      } else if (field === "favicon") {
+        set("favicon")(res.to);
+      } else {
+        const m = field.match(/^banner\.slides\.(\d+)\.(image|mobileImage)$/);
+        if (m) setSlide(Number(m[1]), { [m[2]]: res.to });
+      }
+      toast.success(t("appearance.reimported"));
+      loadImports();
+      const { data: served } = await api.get("/v1/shop/appearance");
+      setAppearance(served);
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+  const afterImportAll = () => {
+    loadImports();
+    api
+      .get("/v1/admin/appearance")
+      .then(({ data }) => {
+        setDetected({ ...EMPTY_DETECTED, ...data?.detected });
+        setA((x) => {
+          const fresh = fromServer(data);
+          // keep the form's other edits: only the image fields come from the server
+          return { ...x, logo: fresh.logo, favicon: fresh.favicon, banner: { ...x.banner, slides: (x.banner.slides || []).map((sl, i) => ({ ...sl, image: fresh.banner.slides?.[i]?.image ?? sl.image, mobileImage: fresh.banner.slides?.[i]?.mobileImage ?? sl.mobileImage })) } };
+        });
+      })
+      .catch(() => {});
+  };
   const view = effective(a, detected);
 
   const save = async (e) => {
@@ -257,6 +398,7 @@ const Appearance = () => {
   return (
     <div className="stack-lg">
       <PageHead title={t("admin.nav.appearance")} subtitle={t("appearance.intro")} />
+      {imports && <ExternalImagesCard status={imports} onImported={afterImportAll} />}
       <form className="appearance-layout" onSubmit={save}>
         <div className="stack-lg">
           <section className="card stack">
@@ -271,8 +413,10 @@ const Appearance = () => {
               onChange={(src) => set("logo")(src ? { id: a.logo?.id || 0, src } : null)}
               detected={detected.logo?.src}
               source={detected.sources?.logo}
+              external={externalOf("logo")}
+              onReimport={reimport("logo")}
             />
-            <ImageInput label={t("appearance.favicon")} value={a.favicon} onChange={set("favicon")} />
+            <ImageInput label={t("appearance.favicon")} value={a.favicon} onChange={set("favicon")} external={externalOf("favicon")} onReimport={reimport("favicon")} />
           </section>
 
           <section className="card stack">
@@ -354,8 +498,14 @@ const Appearance = () => {
                     <FiTrash2 />
                   </button>
                 </div>
-                <ImageInput label={t("appearance.slideImage")} value={s.image} onChange={(image) => setSlide(i, { image })} />
-                <ImageInput label={t("appearance.slideMobileImage")} value={s.mobileImage} onChange={(mobileImage) => setSlide(i, { mobileImage })} />
+                <ImageInput label={t("appearance.slideImage")} value={s.image} onChange={(image) => setSlide(i, { image })} external={externalOf(`banner.slides.${i}.image`)} onReimport={reimport(`banner.slides.${i}.image`)} />
+                <ImageInput
+                  label={t("appearance.slideMobileImage")}
+                  value={s.mobileImage}
+                  onChange={(mobileImage) => setSlide(i, { mobileImage })}
+                  external={externalOf(`banner.slides.${i}.mobileImage`)}
+                  onReimport={reimport(`banner.slides.${i}.mobileImage`)}
+                />
                 <div className="form-grid">
                   <TextField label={t("appearance.slideTitle")} value={s.title} onChange={(title) => setSlide(i, { title })} />
                   <TextField label={t("appearance.slideSubtitle")} value={s.subtitle} onChange={(subtitle) => setSlide(i, { subtitle })} />

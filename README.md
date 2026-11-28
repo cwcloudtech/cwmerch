@@ -185,9 +185,12 @@ The MySQL user needs `SELECT, INSERT, UPDATE, DELETE` on the WordPress tables, p
 INDEX, REFERENCES` for the migrations. MariaDB works with the same JDBC URL
 (`jdbc:mysql://host:3306/db?allowPublicKeyRetrieval=true&useSSL=false`).
 
-**Sharing images**: mount WordPress' `wp-content/uploads` on the API (`CWMERCH_UPLOADS_DIR`) and set
-`CWMERCH_UPLOADS_URL` to its public URL (e.g. `https://myshop.example/wp-content/uploads`): images
-uploaded in cwmerch then appear in WordPress' media library and vice versa.
+**Images**: cwmerch writes nothing to a filesystem. The images uploaded from the back office are stored in
+the database (`cwmerch_media`) and served by the API at `/v1/files/{id}/{name}`; they still get their
+attachment post, so WordPress' media library lists them. The images still served by the former WordPress
+(`CWMERCH_UPLOADS_URL`, its `wp-content/uploads`) are copied into the database from Appearance ("Copy
+everything into the database", or "Re-import" per image): a copy always wins over the address it came from,
+so the WordPress site can then be switched off, only its database is needed.
 
 **Passwords**: customers keep one password for both. cwmerch reads every WordPress hash format and
 writes WordPress 6.8+'s (`CWMERCH_PASSWORD_HASH=bcrypt`); set `phpass` if an older WordPress shares
@@ -325,7 +328,7 @@ The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PA
 | `CWMERCH_CORS_ENABLED`, `CWMERCH_CORS_ALLOWED_ORIGINS` | off, `*` | CORS |
 | `CWMERCH_ACTIVATION_MODE` | `auto` | New customer accounts: `auto`, `email` (confirmation link), `admin` (approval) |
 | `CWMERCH_PASSWORD_HASH` | `bcrypt` | `bcrypt` (WordPress ≥ 6.8) or `phpass` |
-| `CWMERCH_UPLOADS_DIR`, `CWMERCH_UPLOADS_URL` | —, API `/v1/media` | `wp-content/uploads` folder and its public URL |
+| `CWMERCH_UPLOADS_DIR`, `CWMERCH_UPLOADS_URL` | —, API `/v1/media` | Former WordPress' `wp-content/uploads` (read only: folder, else its public URL) for the images not yet copied into the database |
 | `CWMERCH_MAX_UPLOAD_SIZE` | `10485760` | Max image upload (bytes) |
 | `CWMERCH_API_ONLY` | `false` | API-only mode (no storefront/back-office routes) |
 | `CWMERCH_OIDC_GOOGLE_CLIENT_ID`, `CWMERCH_OIDC_GOOGLE_CLIENT_SECRET` | — | Google sign-in (redirect URI `<API URL>/v1/oidc/google/callback`) |

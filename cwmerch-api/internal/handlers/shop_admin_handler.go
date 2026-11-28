@@ -901,3 +901,48 @@ func (h *ShopAdminHandler) UpdateAppearance(w http.ResponseWriter, r *http.Reque
 	h.record(r, models.AuditAppearanceUpdated, models.AuditSubjectSetting, "appearance", map[string]any{"theme": saved.Theme})
 	writeJSON(w, http.StatusOK, saved)
 }
+
+// ExternalImages is GET /v1/admin/appearance/external-images: the logo,
+// favicon and banner images still served from another site (typically the
+// former WordPress) and not yet copied into the database.
+func (h *ShopAdminHandler) ExternalImages(w http.ResponseWriter, r *http.Request) {
+	list, err := h.woo.ExternalAppearanceImages(r.Context(), h.woo.APIBase)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type importImagesPayload struct {
+	// Fields to import (logo, favicon, banner.slides.N.image...); empty = all.
+	Fields []string `json:"fields"`
+}
+
+// ImportImages is POST /v1/admin/appearance/import-images: downloads the
+// external images (in memory), stores them in the database and points the
+// appearance at the copies (a copy wins over its address everywhere).
+func (h *ShopAdminHandler) ImportImages(w http.ResponseWriter, r *http.Request) {
+	var p importImagesPayload
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	results, err := h.woo.ImportAppearanceImages(r.Context(), woo.Importer{APIBase: h.woo.APIBase, MaxBytes: h.maxUploadBytes}, p.Fields, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	imported := 0
+	for _, res := range results {
+		if res.Error == "" {
+			imported++
+		}
+	}
+	h.record(r, models.AuditAppearanceUpdated, models.AuditSubjectSetting, "appearance", map[string]any{"importedImages": imported, "results": results})
+	a, err := h.woo.AdminAppearance(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"results": results, "appearance": a})
+}

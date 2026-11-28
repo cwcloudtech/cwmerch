@@ -56,6 +56,8 @@ type Store struct {
 	hposSync bool
 	// UploadsDir/UploadsURL locate wp-content/uploads (shared volume) for media.
 	UploadsDir string
+	// APIBase is the API's public URL (the database files' addresses).
+	APIBase    string
 	UploadsURL string
 	// SiteURL is the public shop URL (permalinks, emails, SEO).
 	SiteURL string

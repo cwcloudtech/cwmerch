@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -598,6 +599,26 @@ func (h *ShopHandler) Media(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	}
 	http.ServeFile(w, r, path)
+}
+
+// File is GET /v1/files/{id}/{name}: an image stored in the database.
+func (h *ShopHandler) File(w http.ResponseWriter, r *http.Request) {
+	m, err := h.woo.DBMedia(r.Context(), idParam(r, "id"))
+	if err != nil {
+		if errors.Is(err, woo.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		writeWooError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", m.ContentType)
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if m.ContentType == "image/svg+xml" {
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	}
+	http.ServeContent(w, r, m.Filename, m.CreatedAt, bytes.NewReader(m.Data))
 }
 
 // SEOHTML is GET /v1/seo/html?path=: index.html with the page's head.

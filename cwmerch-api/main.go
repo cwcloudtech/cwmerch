@@ -78,6 +78,7 @@ func main() {
 	audit := store.NewAuditStore(database)
 	aiStore := store.NewAIStore(database)
 	shop := woo.New(database, cfg.UploadsDir, cfg.UploadsURL, cfg.ShopURL)
+	shop.APIBase = cfg.APIBaseURL
 
 	discord := notify.NewDiscord(cfg.DiscordToken)
 	discordText := func(text string) {
@@ -212,6 +213,7 @@ func main() {
 		discordText(fmt.Sprintf("[ACTION] :mag: search and replace %q → %q: %d value(s) rewritten in %d row(s)", j.Search, j.Replace, j.ChangedCells, j.ChangedRows))
 	}
 	h.SearchReplace = handlers.NewSearchReplaceHandler(searcher, audit)
+	h.MediaImport = handlers.NewMediaImportHandler(shop, audit, cfg.MaxUploadSize*2)
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)
 	h.AI.WithSEO(seoSvc)

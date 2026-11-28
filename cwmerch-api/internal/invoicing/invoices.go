@@ -293,9 +293,13 @@ func RenderMarkdown(tpl string, model Model) (string, error) {
 // RenderPDF renders Markdown to the invoice PDF.
 func (s *Service) RenderPDF(ctx context.Context, markdown, footer, title string) ([]byte, error) {
 	logo := assets.LogoPNG
-	if app, err := s.woo.Appearance(ctx, false); err == nil && app.Logo != nil && app.Logo.ID != 0 {
-		if raw, ok := s.woo.MediaBytes(app.Logo.ID); ok {
+	if app, err := s.woo.Appearance(ctx, false); err == nil && app.Logo != nil {
+		if raw, ok := s.woo.DBMediaPNG(ctx, app.Logo.Src); ok {
 			logo = raw
+		} else if app.Logo.ID != 0 {
+			if raw, ok := s.woo.MediaBytes(app.Logo.ID); ok {
+				logo = raw
+			}
 		}
 	}
 	return mdpdf.Render(markdown, mdpdf.Options{LogoPNG: logo, Footer: footer, Title: title})

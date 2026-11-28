@@ -38,6 +38,8 @@ type Handlers struct {
 	SEO        *handlers.SEOHandler
 	// SearchReplace: the database search and replace (superusers).
 	SearchReplace *handlers.SearchReplaceHandler
+	// MediaImport copies the images served from elsewhere into the database.
+	MediaImport *handlers.MediaImportHandler
 }
 
 // Config is what the router needs besides the handlers.
@@ -187,6 +189,7 @@ func New(h Handlers, c Config) http.Handler {
 		r.Get("/payments/{provider}/webhook", h.Commerce.Webhook)
 		r.Post("/payments/{provider}/webhook", h.Commerce.Webhook)
 		r.Get("/media/*", h.Shop.Media)
+		r.Get("/files/{id}/{name}", h.Shop.File)
 
 		// --- back office (shop managers and administrators) ---
 		r.Route("/admin", func(r chi.Router) {
@@ -370,6 +373,10 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/appearance", h.ShopAdmin.Appearance)
 				r.Put("/appearance/", h.ShopAdmin.UpdateAppearance)
 				r.Put("/appearance", h.ShopAdmin.UpdateAppearance)
+				r.Get("/appearance/external-images", h.ShopAdmin.ExternalImages)
+				r.Get("/media/db-import", h.MediaImport.Status)
+				r.Post("/media/db-import", h.MediaImport.Start)
+				r.Post("/appearance/import-images", h.ShopAdmin.ImportImages)
 			})
 
 			// user administration, audit and IP bans: WordPress administrators only

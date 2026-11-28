@@ -90,7 +90,8 @@
     "searchReplaceEmpty": "Enter the text to search for.",
     "searchReplaceSame": "The replacement is the searched text.",
     "searchReplaceNoTable": "Select at least one table.",
-    "searchReplaceNotFound": "No search and replace has been run."
+    "searchReplaceNotFound": "No search and replace has been run.",
+    "mediaImportRunning": "An image import is already running."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1186,7 +1187,19 @@
       "wordpress": "WordPress",
       "derived": "Contrast",
       "default": "Default"
-    }
+    },
+    "external": "External",
+    "reimport": "Re-import",
+    "reimported": "Image copied into the database.",
+    "reimportFailed": "The image could not be re-imported.",
+    "externalTitle": "Images served by another site",
+    "externalHint": "These images are still loaded from another site (typically the former WordPress). Copy them into the database so the shop no longer depends on it: the copies are used everywhere instead of the original addresses.",
+    "externalCounts": "Appearance: {{appearance}} image(s) · media library: {{library}} of {{total}} image(s) still served from elsewhere.",
+    "importAll": "Copy everything into the database",
+    "importing": "Copying…",
+    "importProgress": "{{done}} / {{total}} processed · {{imported}} copied · {{failed}} failed ",
+    "importDone": "Done",
+    "importErrors": "{{n}} error(s)"
   },
   "shopClosed": {
     "title": "Shop closed",

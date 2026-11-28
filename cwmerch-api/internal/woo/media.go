@@ -2,14 +2,10 @@ package woo
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
-	"fmt"
 	"io"
 	"mime"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 
@@ -50,6 +46,18 @@ func (s *Store) images(ctx context.Context, ids []uint64) (map[uint64]Image, err
 		}
 		img.Alt = m["_wp_attachment_image_alt"]
 		out[id] = img
+	}
+	srcs := make([]string, 0, len(out))
+	for _, img := range out {
+		srcs = append(srcs, img.Src)
+	}
+	if copies := s.DBCopies(ctx, srcs); len(copies) > 0 {
+		for id, img := range out {
+			if c, ok := copies[img.Src]; ok {
+				img.Src = c
+				out[id] = img
+			}
+		}
 	}
 	return out, nil
 }
@@ -103,67 +111,55 @@ var allowedImageTypes = map[string]string{
 	"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp", "image/svg+xml": ".svg", "image/avif": ".avif",
 }
 
-// UploadMedia stores an uploaded image under uploads/YYYY/MM (the layout
-// WordPress uses, so a shared uploads volume serves it to both) and creates
-// its attachment post.
+// UploadMedia stores an uploaded image in the database (cwmerch_media, served
+// at /v1/files/{id}/{name}: nothing is written to a filesystem) and creates its
+// attachment post, whose file is that address, so WooCommerce and WordPress
+// see it as any other attachment.
 func (s *Store) UploadMedia(ctx context.Context, filename, contentType string, r io.Reader, authorID uint64, maxBytes int64) (Image, error) {
-	if s.UploadsDir == "" {
-		return Image{}, refuse(503, "errors.uploadsNotConfigured", "No uploads folder is configured (CWMERCH_UPLOADS_DIR)")
+	if s.APIBase == "" {
+		return Image{}, refuse(503, "errors.uploadsNotConfigured", "The API's public URL (CWMERCH_API_URL) is not configured")
 	}
-	ext, ok := allowedImageTypes[contentType]
+	data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
+	if err != nil {
+		return Image{}, err
+	}
+	if int64(len(data)) > maxBytes {
+		return Image{}, refuse(400, "errors.imageTooLarge", "Image is too large")
+	}
+	ctype := imageType(contentType, data)
+	ext, ok := allowedImageTypes[ctype]
 	if !ok {
-		if byExt := mime.TypeByExtension(strings.ToLower(filepath.Ext(filename))); allowedImageTypes[byExt] != "" {
-			contentType, ext = byExt, allowedImageTypes[byExt]
+		if byExt := mime.TypeByExtension(strings.ToLower(filepath.Ext(filename))); byExt == "image/svg+xml" && ctype == "image/svg+xml" {
+			ext = ".svg"
 		} else {
 			return Image{}, refuse(400, "errors.unsupportedImage", "Only JPEG, PNG, GIF, WebP, AVIF and SVG images are accepted")
 		}
-	}
-	t := now()
-	sub := fmt.Sprintf("%04d/%02d", t.Year(), int(t.Month()))
-	dir := filepath.Join(s.UploadsDir, filepath.FromSlash(sub))
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return Image{}, err
 	}
 	base := Slugify(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))
 	if base == "" {
 		base = "image"
 	}
 	name := base + ext
-	if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
-		suffix := make([]byte, 3)
-		_, _ = rand.Read(suffix)
-		name = base + "-" + hex.EncodeToString(suffix) + ext
-	}
-	full := filepath.Join(dir, name)
-	f, err := os.OpenFile(full, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	mediaID, err := s.SaveDBMedia(ctx, name, ctype, "", data, authorID)
 	if err != nil {
 		return Image{}, err
 	}
-	n, err := io.Copy(f, io.LimitReader(r, maxBytes+1))
-	_ = f.Close()
-	if err != nil || n > maxBytes {
-		_ = os.Remove(full)
-		if err == nil {
-			return Image{}, refuse(400, "errors.imageTooLarge", "Image is too large")
-		}
-		return Image{}, err
-	}
-	rel := path.Join(sub, name)
-	url := s.uploadURL(rel)
+	url := DBMediaURL(s.APIBase, mediaID, name)
+	t := now()
 	local := s.localTime(ctx, t)
 	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+s.T("posts")+` (post_author, post_date, post_date_gmt, post_content, post_title, post_excerpt,
 		post_status, comment_status, ping_status, post_name, to_ping, pinged, post_modified, post_modified_gmt, post_content_filtered,
 		post_parent, guid, menu_order, post_type, post_mime_type, comment_count)
 		VALUES (?, ?, ?, '', ?, '', 'inherit', 'open', 'closed', ?, '', '', ?, ?, '', 0, ?, 0, 'attachment', ?, 0)`,
-		authorID, local, t, base, Slugify(base), local, t, url, contentType)
+		authorID, local, t, base, Slugify(base), local, t, url, ctype)
 	if err != nil {
 		return Image{}, err
 	}
 	id64, _ := res.LastInsertId()
 	id := uint64(id64)
-	meta := php.NewArray().Set("file", rel).Set("filesize", n).Set("sizes", php.NewArray()).
+	meta := php.NewArray().Set("file", url).Set("filesize", int64(len(data))).Set("sizes", php.NewArray()).
 		Set("image_meta", php.NewArray())
-	if err := s.setPostMetas(ctx, s.DB, id, map[string]string{"_wp_attached_file": rel, "_wp_attachment_metadata": php.Marshal(meta)}); err != nil {
+	if err := s.setPostMetas(ctx, s.DB, id, map[string]string{"_wp_attached_file": url, "_wp_attachment_metadata": php.Marshal(meta)}); err != nil {
 		return Image{}, err
 	}
 	return Image{ID: id, Src: url, Name: base}, nil
@@ -186,11 +182,15 @@ func (s *Store) MediaFile(rel string) (string, bool) {
 	return full, true
 }
 
-// MediaBytes reads an attachment's file from the uploads folder.
+// MediaBytes reads an attachment's PNG file (database first, else the
+// uploads folder of a WordPress running alongside).
 func (s *Store) MediaBytes(id uint64) ([]byte, bool) {
 	m, err := s.postMeta(context.Background(), s.DB, id)
 	if err != nil {
 		return nil, false
+	}
+	if raw, ok := s.DBMediaPNG(context.Background(), m["_wp_attached_file"]); ok {
+		return raw, true
 	}
 	path, ok := s.MediaFile(m["_wp_attached_file"])
 	if !ok || !strings.HasSuffix(strings.ToLower(path), ".png") {

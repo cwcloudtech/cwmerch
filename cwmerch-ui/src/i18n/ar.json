@@ -90,7 +90,8 @@
     "searchReplaceEmpty": "أدخل النص المطلوب البحث عنه.",
     "searchReplaceSame": "نص الاستبدال مطابق لنص البحث.",
     "searchReplaceNoTable": "حدّد جدولًا واحدًا على الأقل.",
-    "searchReplaceNotFound": "لم يتم تشغيل أي استبدال."
+    "searchReplaceNotFound": "لم يتم تشغيل أي استبدال.",
+    "mediaImportRunning": "عملية نسخ الصور جارية بالفعل."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1186,7 +1187,19 @@
       "wordpress": "WordPress",
       "derived": "تباين",
       "default": "افتراضي"
-    }
+    },
+    "external": "خارجي",
+    "reimport": "إعادة الاستيراد",
+    "reimported": "تم نسخ الصورة إلى قاعدة البيانات.",
+    "reimportFailed": "تعذرت إعادة استيراد الصورة.",
+    "externalTitle": "صور مستضافة على موقع آخر",
+    "externalHint": "ما زالت هذه الصور تُحمَّل من موقع آخر (عادةً ووردبريس السابق). انسخها إلى قاعدة البيانات حتى لا يعتمد المتجر عليه.",
+    "externalCounts": "المظهر: {{appearance}} صورة · مكتبة الوسائط: {{library}} من {{total}} صورة ما زالت خارجية.",
+    "importAll": "نسخ الكل إلى قاعدة البيانات",
+    "importing": "جارٍ النسخ…",
+    "importProgress": "{{done}} / {{total}} · {{imported}} منسوخة · {{failed}} فاشلة ",
+    "importDone": "تم",
+    "importErrors": "{{n}} خطأ"
   },
   "shopClosed": {
     "title": "المتجر مغلق",
