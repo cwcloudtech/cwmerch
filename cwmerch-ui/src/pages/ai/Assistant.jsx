@@ -4,9 +4,9 @@ import { FiChevronLeft, FiChevronRight, FiMessageSquare, FiPlus, FiSend, FiTrash
 import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import Markdown from "../../components/Markdown";
-import { ConfirmModal, Empty, Spinner, Tabs } from "../../components/ui";
+import { ConfirmModal, Modal, Spinner, Tabs } from "../../components/ui";
 import { useAi } from "./useAi";
-import Subscriptions from "./Subscriptions";
+import Subscriptions, { CwcloudSignupLink } from "./Subscriptions";
 
 const HISTORY_KEY = "cwmerch.assistant.historyCollapsed";
 
@@ -23,6 +23,7 @@ const Assistant = ({ embedded = false }) => {
   const [connectionId, setConnectionId] = useState("");
   const [sending, setSending] = useState(false);
   const [confirm, setConfirm] = useState(null);
+  const [needSubscription, setNeedSubscription] = useState(false);
   const [ttl, setTtl] = useState(null);
   const [, setTick] = useState(0);
   const [collapsed, setCollapsed] = useState(() => {
@@ -44,10 +45,6 @@ const Assistant = ({ embedded = false }) => {
     }
     if (!connections.some((c) => c.id === connectionId)) setConnectionId(connections[0].id);
   }, [connections, connectionId]);
-
-  useEffect(() => {
-    if (loaded && connections.length === 0) setTab("subscriptions");
-  }, [loaded, connections.length]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -94,6 +91,12 @@ const Assistant = ({ embedded = false }) => {
     e?.preventDefault?.();
     const text = input.trim();
     if (!text || sending) return;
+    // No subscription: nothing is sent, the prompt stays in the input and a
+    // modal points to the subscriptions (or a new CWCloud account).
+    if (connections.length === 0) {
+      setNeedSubscription(true);
+      return;
+    }
     setInput("");
     setMessages((m) => [...m, { role: "user", content: text }]);
     setSending(true);
@@ -114,6 +117,14 @@ const Assistant = ({ embedded = false }) => {
       if (res.conversationId) setConversationId(res.conversationId);
       ai.loadConversations();
     } catch (err) {
+      // Same as above when the API says so (the subscriptions changed elsewhere).
+      if (err?.response?.data?.i18n_code === "errors.aiNotConfigured") {
+        setMessages((m) => m.slice(0, -1));
+        setInput(text);
+        setNeedSubscription(true);
+        ai.loadConnections();
+        return;
+      }
       const message = errMsg(err);
       setMessages((m) => [...m, { role: "error", content: message }]);
     } finally {
@@ -152,12 +163,6 @@ const Assistant = ({ embedded = false }) => {
         <Subscriptions ai={ai} />
       ) : !loaded ? (
         <Spinner />
-      ) : connections.length === 0 ? (
-        <Empty title={t("ai.noSubscriptionTitle")} body={t("ai.noSubscriptionBody")}>
-          <button type="button" className="btn btn-primary" onClick={() => setTab("subscriptions")}>
-            {t("ai.addSubscription")}
-          </button>
-        </Empty>
       ) : (
         <div className={`assistant ${collapsed ? "is-collapsed" : ""}`}>
           <aside className="assistant-rail" aria-label={t("ai.conversations")}>
@@ -266,6 +271,28 @@ const Assistant = ({ embedded = false }) => {
           </section>
         </div>
       )}
+      <Modal
+        show={needSubscription}
+        title={t("ai.noSubscriptionTitle")}
+        onClose={() => setNeedSubscription(false)}
+        footer={
+          <>
+            <CwcloudSignupLink small={false} />
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setNeedSubscription(false);
+                setTab("subscriptions");
+              }}
+            >
+              {t("ai.goToSubscriptions")}
+            </button>
+          </>
+        }
+      >
+        <p>{t("ai.noSubscriptionBody")}</p>
+      </Modal>
       <ConfirmModal
         show={!!confirm}
         title={confirm?.type === "all" ? t("ai.clearHistoryTitle") : t("ai.deleteConversationTitle")}

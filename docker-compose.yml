@@ -105,6 +105,8 @@ services:
       - api
     environment:
       CWMERCH_API_URL: ${CWMERCH_API_URL:-http://localhost:8080}
+      # CWCloud console (signup link of the AI subscriptions)
+      CWCLOUD_CONSOLE_URL: ${CWCLOUD_CONSOLE_URL:-https://console.cwcloud.tech}
     ports:
       - "3000:80"
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiEdit2, FiShare2, FiStar, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiEdit2, FiExternalLink, FiShare2, FiStar, FiTrash2 } from "react-icons/fi";
+import { cwcloudSignupUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { searchShareable } from "./useAi";
@@ -12,6 +13,16 @@ const randomSuffix = () => {
   const bytes = new Uint8Array(4);
   window.crypto?.getRandomValues?.(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+};
+
+// Opens the CWCloud console signup (CWCLOUD_CONSOLE_URL) in a new tab.
+export const CwcloudSignupLink = ({ small = true }) => {
+  const { t } = useI18n();
+  return (
+    <a className={`btn btn-secondary ${small ? "btn-sm" : ""}`} href={cwcloudSignupUrl()} target="_blank" rel="noreferrer">
+      <FiExternalLink aria-hidden="true" /> {t("ai.createCwcloudAccount")}
+    </a>
+  );
 };
 
 const memberLabel = (s) => [s.name, s.surname].filter(Boolean).join(" ") || s.email;
@@ -142,9 +153,12 @@ const Subscriptions = ({ ai }) => {
     <div className="stack">
       <div className="section-head">
         <h2>{t("ai.subscriptions")}</h2>
-        <button type="button" className="btn btn-primary btn-sm" onClick={openAdd}>
-          {t("ai.addSubscription")}
-        </button>
+        <div className="row wrap">
+          <CwcloudSignupLink />
+          <button type="button" className="btn btn-primary btn-sm" onClick={openAdd}>
+            {t("ai.addSubscription")}
+          </button>
+        </div>
       </div>
       <p className="muted">{t("ai.intro")}</p>
       {connections.length === 0 ? (
@@ -207,6 +221,9 @@ const Subscriptions = ({ ai }) => {
               </select>
             )}
           </Field>
+          <div className="row">
+            <CwcloudSignupLink />
+          </div>
           <TextField label={t("ai.name")} value={form.name} onChange={set("name")} placeholder={suggestedName || t("ai.namePlaceholder")} />
           <TextField
             label={t("ai.apiKey")}

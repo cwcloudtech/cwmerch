@@ -36,9 +36,10 @@ origin and base path, and nginx resolves the API's name per request (resolver fr
 | Variable | Default | Used for |
 |---|---|---|
 | `CWMERCH_API_URL` | `http://localhost:8080` | public API URL the browser calls |
+| `CWCLOUD_CONSOLE_URL` | `https://console.cwcloud.tech` | CWCloud console: the AI subscriptions' "Create a CWCloud account" link opens `<url>/signup` (trailing slash stripped) |
 
 Not defined (placeholder left as is) or in development (`pnpm run dev`, no `.env`):
-`http://localhost:8080`.
+the defaults above.
 
 The storefront look (colours, fonts, logo, banner, home sections) comes from
 `GET /v1/shop/appearance` and the API's `/v1/shop/custom.css`; edit it under

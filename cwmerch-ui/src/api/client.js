@@ -12,6 +12,20 @@ export const apiUrl = () => {
   return url.replace(/\/+$/, "");
 };
 
+// The CWCloud console (signup link in the AI subscriptions): same runtime
+// envsubst mechanism with "${CWCLOUD_CONSOLE_URL}" (.env.dist); unset or
+// empty: the public console.
+const DEFAULT_CWCLOUD_CONSOLE_URL = "https://console.cwcloud.tech";
+const configuredCwcloudConsoleUrl = import.meta.env.VITE_CWCLOUD_CONSOLE_URL;
+
+export const cwcloudConsoleUrl = () => {
+  const v = typeof configuredCwcloudConsoleUrl === "string" ? configuredCwcloudConsoleUrl.trim() : "";
+  const url = !v || /^\$\{[A-Z_]+\}$/.test(v) ? DEFAULT_CWCLOUD_CONSOLE_URL : v;
+  return url.replace(/\/+$/, "");
+};
+
+export const cwcloudSignupUrl = () => `${cwcloudConsoleUrl()}/signup`;
+
 export const TOKEN_KEY = "cwmerch.token";
 export const UNAUTHORIZED_EVENT = "cwmerch:unauthorized";
 // Fired when a storefront call answers 403 errors.shopDisabled (the shop is closed).
