@@ -501,7 +501,7 @@
       "coupons": "Codes promo",
       "customers": "Clients",
       "dashboard": "Tableau de bord",
-      "ipBans": "Adresses IP",
+      "ipBans": "Gestion des IP",
       "orders": "Commandes",
       "products": "Produits",
       "reports": "Rapports",
@@ -1066,6 +1066,7 @@
   "audit": {
     "action": "Action",
     "actor": "Utilisateur",
+    "ip": "IP / lieu",
     "detail": "Détail",
     "intro": "Toutes les actions sensibles, les plus récentes d'abord.",
     "none": "Aucune entrée d'audit.",
@@ -1083,7 +1084,7 @@
     "bannedToast": "Adresse bannie.",
     "count": "Connexions",
     "filter": "Filtrer par IP ou e-mail",
-    "intro": "Toutes les adresses vues, avec leurs utilisateurs, leur localisation et leur état.",
+    "intro": "Toutes les adresses vues (visites, commandes, avis, journal d'audit), avec leurs utilisateurs, leur localisation et leur bannissement. Une adresse bannie est refusée sur toute la boutique.",
     "lastSeen": "Vue le",
     "location": "Localisation",
     "members": "Utilisateurs",
@@ -1093,7 +1094,24 @@
     "total": "Adresses",
     "unban": "Débannir",
     "unbanBody": "Autoriser à nouveau {{ip}} ?",
-    "unbannedToast": "Adresse débannie."
+    "unbannedToast": "Adresse débannie.",
+    "membersOf": "Utilisateurs vus derrière {{ip}}",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "E-mail",
+    "seenVia": "Vu via",
+    "viewUser": "Voir le client",
+    "membersCount": "{{n}} utilisateurs",
+    "bannedAt": "Bannie le",
+    "reset": "Réinitialiser",
+    "copy": "Copier l'adresse",
+    "copied": "Adresse copiée.",
+    "sources": {
+      "visit": "Visite",
+      "order": "Commande",
+      "review": "Avis",
+      "audit": "Journal d'audit"
+    }
   },
   "appearance": {
     "addSection": "Ajouter une section",

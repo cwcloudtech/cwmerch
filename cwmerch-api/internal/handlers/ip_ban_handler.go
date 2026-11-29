@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"cwmerch-api/internal/geoip"
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/models"
 	"cwmerch-api/internal/notify"
@@ -29,6 +30,14 @@ const ipBanPageSize = 50
 type IPBanHandler struct {
 	sessions *store.SessionStore
 	disc     *notify.Discord // [BAN]/[UNBAN] admin-action alerts (optional)
+	geo      *geoip.Service
+}
+
+// WithGeo fills the location of the addresses whose visit carried none (banned
+// before being seen, or a lookup that failed then).
+func (h *IPBanHandler) WithGeo(g *geoip.Service) *IPBanHandler {
+	h.geo = g
+	return h
 }
 
 func NewIPBanHandler(sessions *store.SessionStore) *IPBanHandler {
@@ -60,6 +69,19 @@ func (h *IPBanHandler) ListIPs(w http.ResponseWriter, r *http.Request) {
 	hasNext := len(rows) > ipBanPageSize
 	if hasNext {
 		rows = rows[:ipBanPageSize]
+	}
+	missing := []string{}
+	for _, row := range rows {
+		if len(row.Geo) == 0 {
+			missing = append(missing, row.IP)
+		}
+	}
+	if known := h.geo.Known(r.Context(), missing); len(known) > 0 {
+		for i := range rows {
+			if g, ok := known[rows[i].IP]; ok && len(rows[i].Geo) == 0 {
+				rows[i].Geo = g
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"results":  rows,
@@ -124,6 +146,19 @@ func (h *IPBanHandler) UserIPs(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeStoreError(w, err)
 		return
+	}
+	missing := []string{}
+	for _, row := range ips {
+		if len(row.Geo) == 0 {
+			missing = append(missing, row.IP)
+		}
+	}
+	if known := h.geo.Known(r.Context(), missing); len(known) > 0 {
+		for i := range ips {
+			if g, ok := known[ips[i].IP]; ok && len(ips[i].Geo) == 0 {
+				ips[i].Geo = g
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, ips)
 }

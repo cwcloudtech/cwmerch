@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -130,23 +131,81 @@ func (s *SessionStore) UnbanIp(ctx context.Context, ip string) error {
 	return err
 }
 
-func (s *SessionStore) bannedSet(ctx context.Context) (map[string]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT ip, data FROM `+s.db.T("cwmerch_ip_bans"))
+// ipBan is one banned address: why, by whom, since when.
+type ipBan struct {
+	reason, by string
+	at         time.Time
+}
+
+func (s *SessionStore) bannedSet(ctx context.Context) (map[string]ipBan, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT ip, data, created_at FROM `+s.db.T("cwmerch_ip_bans"))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[string]string{}
+	out := map[string]ipBan{}
 	for rows.Next() {
 		var ip, raw string
-		if err := rows.Scan(&ip, &raw); err != nil {
+		var at time.Time
+		if err := rows.Scan(&ip, &raw, &at); err != nil {
 			return nil, err
 		}
 		var d map[string]string
 		_ = json.Unmarshal([]byte(raw), &d)
-		out[ip] = d["reason"]
+		out[ip] = ipBan{reason: d["reason"], by: d["bannedBy"], at: at}
 	}
 	return out, rows.Err()
+}
+
+// memberNames reads the members' first and last names (usermeta).
+func (s *SessionStore) memberNames(ctx context.Context, ids []uint64) map[uint64][2]string {
+	out := map[uint64][2]string{}
+	if len(ids) == 0 {
+		return out
+	}
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT user_id, meta_key, meta_value FROM `+s.db.T("usermeta")+
+		` WHERE meta_key IN ('first_name', 'last_name') AND user_id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+`)`, args...)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uint64
+		var key string
+		var val sql.NullString
+		if rows.Scan(&id, &key, &val) != nil {
+			continue
+		}
+		n := out[id]
+		if key == "first_name" {
+			n[0] = val.String
+		} else {
+			n[1] = val.String
+		}
+		out[id] = n
+	}
+	return out
+}
+
+// addMember adds a member to an address once, collecting how they were seen.
+func addMember(sm *models.IpSummary, m models.IpMember, source string) {
+	for i := range sm.Members {
+		if sm.Members[i].ID == m.ID {
+			for _, s := range sm.Members[i].Sources {
+				if s == source {
+					return
+				}
+			}
+			sm.Members[i].Sources = append(sm.Members[i].Sources, source)
+			return
+		}
+	}
+	m.Sources = []string{source}
+	sm.Members = append(sm.Members, m)
 }
 
 // ListByUser is every address one member connected from.
@@ -175,9 +234,36 @@ func (s *SessionStore) ListByUser(ctx context.Context, userID string) ([]models.
 			ip.Geo = d.Geo
 		}
 		_, ip.Banned = banned[ip.IP]
+		ip.Sources = []string{IPSourceVisit}
 		ips = append(ips, ip)
 	}
-	return ips, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// The addresses linked by an order, a review or the audit trail.
+	byIP := map[string]int{}
+	for i, ip := range ips {
+		byIP[ip.IP] = i
+	}
+	for _, l := range s.ipUserLinks(ctx, " WHERE l.user_id = ?", userIDArg(userID)) {
+		i, ok := byIP[l.ip]
+		if !ok {
+			_, banned := banned[l.ip]
+			ips = append(ips, models.ConnectionIP{IP: l.ip, FirstSeen: l.created, LastSeen: l.updated, Banned: banned})
+			i = len(ips) - 1
+			byIP[l.ip] = i
+		}
+		c := &ips[i]
+		if l.created.Before(c.FirstSeen) {
+			c.FirstSeen = l.created
+		}
+		if l.updated.After(c.LastSeen) {
+			c.LastSeen = l.updated
+		}
+		c.Sources = append(c.Sources, l.source)
+	}
+	sort.SliceStable(ips, func(a, b int) bool { return ips[a].LastSeen.After(ips[b].LastSeen) })
+	return ips, nil
 }
 
 // ListIps is the administration roster (every address seen or banned), most
@@ -230,7 +316,7 @@ func (s *SessionStore) ListIps(ctx context.Context, term string, offset, limit i
 			sm.Geo = d.Geo
 		}
 		if uid != 0 {
-			sm.Members = append(sm.Members, models.IpMember{ID: idString(uid), Email: email, Name: display, Handle: login})
+			addMember(sm, models.IpMember{ID: idString(uid), Email: email, Name: display, Handle: login}, IPSourceVisit)
 		}
 		if term == "" || strings.Contains(strings.ToLower(ip), term) || strings.Contains(strings.ToLower(email), term) ||
 			strings.Contains(strings.ToLower(display), term) || strings.Contains(strings.ToLower(login), term) {
@@ -240,9 +326,28 @@ func (s *SessionStore) ListIps(ctx context.Context, term string, offset, limit i
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	for ip, reason := range banned {
+	// The other links (orders, reviews, audit trail).
+	for _, l := range s.ipUserLinks(ctx, "") {
+		sm := get(l.ip)
+		if sm.FirstSeen == nil || l.created.Before(*sm.FirstSeen) {
+			c := l.created
+			sm.FirstSeen = &c
+		}
+		if sm.LastSeen == nil || l.updated.After(*sm.LastSeen) {
+			u := l.updated
+			sm.LastSeen = &u
+		}
+		addMember(sm, models.IpMember{ID: idString(l.userID), Email: l.email, Name: l.display, Handle: l.login}, l.source)
+		if term == "" || strings.Contains(strings.ToLower(l.ip), term) || strings.Contains(strings.ToLower(l.email), term) ||
+			strings.Contains(strings.ToLower(l.display), term) || strings.Contains(strings.ToLower(l.login), term) {
+			matches[l.ip] = true
+		}
+	}
+	for ip, b := range banned {
 		sm := get(ip)
-		sm.Banned, sm.Reason = true, reason
+		sm.Banned, sm.Reason, sm.BannedBy = true, b.reason, b.by
+		at := b.at
+		sm.BannedAt = &at
 		if term == "" || strings.Contains(strings.ToLower(ip), term) {
 			matches[ip] = true
 		}
@@ -261,7 +366,23 @@ func (s *SessionStore) ListIps(ctx context.Context, term string, offset, limit i
 	if limit <= 0 || end > len(out) {
 		end = len(out)
 	}
-	return out[offset:end], nil
+	out = out[offset:end]
+	// First and last names of the page's members.
+	ids := []uint64{}
+	for _, sm := range out {
+		for _, m := range sm.Members {
+			ids = append(ids, userIDArg(m.ID))
+		}
+	}
+	names := s.memberNames(ctx, ids)
+	for i := range out {
+		for j := range out[i].Members {
+			m := &out[i].Members[j]
+			n := names[userIDArg(m.ID)]
+			m.FirstName, m.LastName = n[0], n[1]
+		}
+	}
+	return out, nil
 }
 
 func sortIPSummaries(out []models.IpSummary) {
@@ -286,7 +407,8 @@ func sortIPSummaries(out []models.IpSummary) {
 func (s *SessionStore) Stats(ctx context.Context) (models.IpStats, error) {
 	var out models.IpStats
 	err := s.db.QueryRowContext(ctx, `SELECT
-		(SELECT COUNT(*) FROM (SELECT ip FROM `+s.db.T("cwmerch_sessions")+` UNION SELECT ip FROM `+s.db.T("cwmerch_ip_bans")+`) t),
+		(SELECT COUNT(*) FROM (SELECT ip FROM `+s.db.T("cwmerch_sessions")+` UNION SELECT ip FROM `+s.db.T("cwmerch_ip_bans")+
+		` UNION SELECT ip FROM `+s.db.T("cwmerch_ip_users")+`) t),
 		(SELECT COUNT(*) FROM `+s.db.T("cwmerch_ip_bans")+`)`).Scan(&out.Total, &out.Banned)
 	return out, err
 }

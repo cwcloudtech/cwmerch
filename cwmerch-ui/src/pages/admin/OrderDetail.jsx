@@ -13,6 +13,7 @@ import { PageHead } from "../../components/admin";
 import { useAllCountries } from "./useAllCountries";
 import { InvoiceActions, useInvoiceActions } from "./Invoices";
 import { ConfirmModal, ErrorBox, Modal, Spinner, StatusBadge, TextArea, TextField, Toggle } from "../../components/ui";
+import GeoTag from "../../components/GeoTag";
 
 const EMAIL_TYPES = ["customer_invoice", "new_order", "customer_processing_order", "customer_completed_order"];
 
@@ -314,7 +315,11 @@ const OrderDetail = () => {
               <div className="field">
                 <span className="field-label">{t("admin.orders.customer")}</span>
                 {order.customerId ? <Link to={`/admin/customers/${order.customerId}`}>{t("admin.orders.viewCustomer", { id: order.customerId })}</Link> : <span className="muted">{t("admin.orders.guest")}</span>}
-                {order.customerIpAddress && <span className="small muted">IP {order.customerIpAddress}</span>}
+                {order.customerIpAddress && (
+                  <span className="small muted">
+                    IP <GeoTag ip={order.customerIpAddress} geo={order.customerIpGeo} />
+                  </span>
+                )}
               </div>
             </div>
             <div className="two-col mt">

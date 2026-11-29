@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"cwmerch-api/internal/woo"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +19,7 @@ import (
 	"cwmerch-api/internal/notify"
 	"cwmerch-api/internal/store"
 	"cwmerch-api/internal/utils"
+	"cwmerch-api/internal/woo"
 )
 
 // i18n error codes the AI endpoints return (the frontends key their messages/

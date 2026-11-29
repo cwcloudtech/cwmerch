@@ -5,23 +5,27 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
 	"os/signal"
 	"runtime"
+	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
 
 	"cwmerch-api/internal/aidownload"
+	"cwmerch-api/internal/clientip"
 	"cwmerch-api/internal/config"
 	"cwmerch-api/internal/contact"
 	"cwmerch-api/internal/db"
 	"cwmerch-api/internal/dbclone"
 	"cwmerch-api/internal/email"
 	"cwmerch-api/internal/enrich"
+	"cwmerch-api/internal/geoip"
 	"cwmerch-api/internal/handlers"
 	"cwmerch-api/internal/invoicing"
 	"cwmerch-api/internal/metrics"
@@ -86,7 +90,48 @@ func main() {
 			go func() { _ = discord.SendText(context.Background(), text) }()
 		}
 	}
-	enricher := enrich.NewGeo(cfg.IPInfoToken).Enrich
+	// One geolocation cache (cwmerch_ip_geo) and rate limiter for every recorded
+	// address: visitors, orders, reviews, audit trail; backfilled in background.
+	geo := geoip.New(database, enrich.NewGeo(cfg.IPInfoToken).Enrich)
+	geo.Start(ctx)
+	enricher := geo.Resolve
+	// Address <-> account links of the orders, reviews and audit trail
+	// (cwmerch_ip_users): written as they happen (audit sink below, review
+	// creation), backfilled from what is already recorded at start and every
+	// few hours (then the new addresses get located).
+	go func() {
+		t := time.NewTicker(6 * time.Hour)
+		defer t.Stop()
+		for {
+			if n, err := sessions.SyncIPUsers(ctx); err != nil {
+				slog.Warn("ip links: backfill failed", "error", err)
+			} else if n > 0 {
+				slog.Info("ip links: addresses linked to their users", "count", n)
+				_, _ = geo.Backfill(ctx)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+	audit.AddSink(func(sctx context.Context, e store.AuditEvent, _ string) {
+		ip := e.IP
+		if ip == "" {
+			ip = clientip.From(sctx)
+		}
+		uid, _ := strconv.ParseUint(e.UserID, 10, 64)
+		if ip == "" || uid == 0 {
+			return
+		}
+		source := store.IPSourceAudit
+		if e.Action == models.AuditOrderPlaced {
+			source = store.IPSourceOrder
+		}
+		sessions.LinkIPUser(sctx, ip, uid, source, time.Now())
+		geo.Enqueue(ip)
+	})
 
 	shop.SetCWCloudDefaults(woo.CWCloudDefaults{APIURL: cfg.CWCloudAPIURL, APIKey: cfg.CWCloudAPIKey, ContactFormID: cfg.CWCloudContactFormID})
 	mailer := email.NewSender(cfg.CWCloudAPIURL, cfg.CWCloudAPIKey, cfg.EmailFrom, cfg.APIBaseURL)
@@ -190,19 +235,19 @@ func main() {
 
 	h := router.Handlers{
 		User:       userHandler,
-		Admin:      handlers.NewAdminHandler(users, webauthnCreds, audit, cfg.MaxImageSize),
+		Admin:      handlers.NewAdminHandler(users, webauthnCreds, audit, cfg.MaxImageSize).WithGeo(geo),
 		MFA:        handlers.NewMFAHandler(users, webauthnCreds, audit, cfg.JWTSecret, cfg.ActivationMode, wa, mfaIssuer).WithConn(sessions, enricher, discord),
 		ApiKey:     handlers.NewApiKeyHandler(apiKeys, audit),
 		OIDC:       handlers.NewOIDCHandler(oidcProviders, users, webauthnCreds, audit, cfg.JWTSecret, cfg.APIBaseURL, cfg.UIBaseURL, cfg.OIDCKeycloakGroups, cfg.ActivationMode).WithConn(sessions, enricher, discord),
 		Contact:    handlers.NewContactHandler(contactClient).WithEmailFallback(shop, mailer, audit),
 		AI:         handlers.NewAIHandler(aiStore, users, shop, fmt.Sprintf("http://127.0.0.1:%s", cfg.Port), aiDownloads, audit).WithNotifier(discord),
 		AIDownload: handlers.NewAIDownloadHandler(aiDownloads),
-		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord),
+		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo),
 		Shop: handlers.NewShopHandler(shop, users, wooMailer, renderer, audit, cfg.JWTSecret, cfg.ActivationMode, cfg.UIBaseURL,
 			providerNames, contactClient.Configured()),
-		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize),
+		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithGeo(geo),
 		Reports:   reports,
-		Reviews:   handlers.NewReviewsHandler(shop, audit),
+		Reviews:   handlers.NewReviewsHandler(shop, audit).WithGeo(geo).WithIPLinks(sessions),
 		Customers: handlers.NewCustomersHandler(shop, audit),
 		Clone:     handlers.NewCloneHandler(cloner, audit),
 		Commerce:  handlers.NewCommerceHandler(shop, pay, invoices, wooMailer, users, audit).WithSender(mailer),

@@ -51,6 +51,7 @@ const NAV = [
   { to: "/admin/coupons", key: "admin.nav.coupons", icon: FiPercent },
   { to: "/admin/announcements", key: "admin.nav.announcements", icon: FiVolume2 },
   { to: "/admin/customers", key: "admin.nav.customers", icon: FiUsers },
+  { to: "/admin/ip-bans", key: "admin.nav.ipBans", icon: FiShield },
   { to: "/admin/reports", key: "admin.nav.reports", icon: FiBarChart2 },
   { to: "/admin/accounting", key: "admin.nav.accounting", icon: FiFileText },
   { to: "/admin/appearance", key: "admin.nav.appearance", icon: FiDroplet },
@@ -63,7 +64,6 @@ const NAV = [
 const SUPER_NAV = [
   { to: "/admin/users", key: "admin.nav.users", icon: FiSliders },
   { to: "/admin/audit", key: "admin.nav.audit", icon: FiList },
-  { to: "/admin/ip-bans", key: "admin.nav.ipBans", icon: FiShield },
   { to: "/admin/clone", key: "admin.nav.clone", icon: FiCopy },
   { to: "/admin/search-replace", key: "admin.nav.searchReplace", icon: FiRepeat },
 ];

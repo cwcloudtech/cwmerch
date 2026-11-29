@@ -21,7 +21,7 @@ API. This file is the human overview of the same surface.
 * Roles (`role` on a user): `superuser` (WordPress *administrator*), `manager`
   (WooCommerce *shop_manager*), `customer` (any other WordPress role),
   `disabled`, `ban`. The admin area is for `superuser` and `manager`; user
-  administration, audit and IP bans are `superuser` only.
+  administration and audit are `superuser` only; IP management is for shop managers and administrators.
 
 ## Public / infrastructure
 
@@ -186,7 +186,9 @@ Displayed prices follow `taxDisplayCart`; `subtotal`/`total` are always **exclud
 | Reports | `GET /v1/admin/reports/summary?from&to` → `ReportSummary {grossSales, netSales, orders, itemsSold, refunds, discount, shipping, taxes, averageOrderValue, newCustomers}`; `GET /v1/admin/reports/sales?from&to&interval=day|week|month|year` → `{intervals:[{date, orders, grossSales, netSales, itemsSold, refunds, taxes, shipping}]}`; `GET /v1/admin/reports/top-products?from&to&limit`; `GET /v1/admin/reports/top-categories?from&to&limit`; `GET /v1/admin/reports/stock?type=low|out|all&page`; `GET /v1/admin/reports/customers?from&to&page` |
 | Accounting | `GET /v1/admin/accounting/turnover?year&format=json|pdf` (chiffre d'affaires per month), `GET /v1/admin/accounting/balance?year&format=json|pdf` (balance des comptes), `GET /v1/admin/accounting/ledger?year&format=json|pdf` (grand livre) |
 
-Superuser only: `GET /v1/admin/users?search&role&page&perPage` (`term` and `startIndex`/`maxResults` also accepted; every word of `search` in the email, login, display name, first/last name, or the ID), `PUT /v1/admin/users/{id}` (`{role:"superuser|manager|customer|disabled|ban"}`), `DELETE /v1/admin/users/{id}`, `POST /v1/admin/users/{id}/disable-mfa`, `GET /v1/admin/users/{id}/ips`, `GET /v1/admin/audit?page&action&userId`, `GET /v1/admin/ip-bans/`, `GET /v1/admin/ip-bans/stats`, `PUT /v1/admin/ip-bans/` (`{ip, action:"ban|unban", motif}`).
+Superuser only: `GET /v1/admin/users?search&role&page&perPage` (`term` and `startIndex`/`maxResults` also accepted; every word of `search` in the email, login, display name, first/last name, or the ID), `PUT /v1/admin/users/{id}` (`{role:"superuser|manager|customer|disabled|ban"}`), `DELETE /v1/admin/users/{id}`, `POST /v1/admin/users/{id}/disable-mfa`, `GET /v1/admin/users/{id}/ips`, `GET /v1/admin/audit?page&action&userId` (each entry carries the caller's `ip` and its `geo`).
+
+IP management (shop managers and administrators): `GET /v1/admin/ip-bans/?term&page` (0-based page, `hasNext`; every address seen by a visit, an order, a review or the audit trail, with its `members` (`firstName`, `lastName`, `email`, `sources`: visit/order/review/audit), `geo`, `banned`, `bannedAt`, `reason`), `GET /v1/admin/ip-bans/stats`, `PUT /v1/admin/ip-bans/` (`{ip, action:"ban|unban", motif}`; a banned address gets a 403 `errors.ipBanned` on every endpoint). Locations come from ip-api.com (ipinfo.io as fallback, `CWMERCH_IPINFO_TOKEN` optional), rate-limited and cached once per address in `cwmerch_ip_geo`; the address <-> account links of orders, reviews and the audit trail are kept in `cwmerch_ip_users` (backfilled at start and every 6 hours). Admin orders carry `customerIpGeo`, admin reviews `authorIp` / `authorIpGeo`.
 
 ## AI assistant (any signed-in user)
 

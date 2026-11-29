@@ -38,6 +38,9 @@ type ProductReview struct {
 	Type          string    `json:"type"`   // review | reply
 	UserID        uint64    `json:"userId"`
 	CreatedAt     time.Time `json:"createdAt"`
+	// AuthorIP is the reviewer's address, AuthorIPGeo where it is (back office only).
+	AuthorIP    string            `json:"authorIp,omitempty"`
+	AuthorIPGeo map[string]string `json:"authorIpGeo,omitempty"`
 }
 
 // ReviewFilter filters the admin list.
@@ -79,7 +82,7 @@ func reviewStatus(approved string) string {
 }
 
 const reviewColumns = `c.comment_ID, c.comment_parent, c.comment_post_ID, COALESCE(p.post_title,''), c.comment_author,
-	c.comment_author_email, c.comment_content, c.comment_approved, c.comment_type, c.user_id, c.comment_date_gmt`
+	c.comment_author_email, c.comment_content, c.comment_approved, c.comment_type, c.user_id, c.comment_date_gmt, c.comment_author_IP`
 
 func (s *Store) reviewFrom() string {
 	return ` FROM ` + s.T("comments") + ` c JOIN ` + s.T("posts") + ` p ON p.ID = c.comment_post_ID AND p.post_type = 'product'`
@@ -95,8 +98,9 @@ func (s *Store) scanReviews(ctx context.Context, rows *sql.Rows) ([]ProductRevie
 		var r ProductReview
 		var approved, typ string
 		var created sql.NullTime
+		var authorIP sql.NullString
 		if err := rows.Scan(&r.ID, &r.ParentID, &r.ProductID, &r.ProductName, &r.Reviewer, &r.ReviewerEmail,
-			&r.Review, &approved, &typ, &r.UserID, &created); err != nil {
+			&r.Review, &approved, &typ, &r.UserID, &created, &authorIP); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -106,6 +110,7 @@ func (s *Store) scanReviews(ctx context.Context, rows *sql.Rows) ([]ProductRevie
 			r.Type = "reply"
 		}
 		r.CreatedAt = created.Time.UTC()
+		r.AuthorIP = authorIP.String
 		out = append(out, r)
 	}
 	rows.Close()

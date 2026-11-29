@@ -138,7 +138,10 @@ type AuditEntry struct {
 	SubjectType string         `json:"subjectType"`
 	SubjectID   string         `json:"subjectId,omitempty"`
 	Detail      map[string]any `json:"detail,omitempty"`
-	CreatedAt   time.Time      `json:"createdAt"`
+	// IP is the caller's address, Geo where it is (when located).
+	IP        string            `json:"ip,omitempty"`
+	Geo       map[string]string `json:"geo,omitempty"`
+	CreatedAt time.Time         `json:"createdAt"`
 }
 
 // AuditPage is one page of the trail plus what the screen needs to render its

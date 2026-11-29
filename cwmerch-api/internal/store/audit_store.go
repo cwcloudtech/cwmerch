@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"cwmerch-api/internal/clientip"
 	"cwmerch-api/internal/db"
 
 	"cwmerch-api/internal/models"
@@ -68,6 +69,8 @@ type AuditEvent struct {
 	SubjectType    string
 	SubjectID      string
 	Detail         map[string]any
+	// IP is the caller's address; empty: the one the request context carries.
+	IP string
 }
 
 // auditData is the shape of the row's data column, following the same
@@ -75,8 +78,10 @@ type AuditEvent struct {
 // is written by the INSERT in Record, which fills ActorEmail from users
 // itself.
 type auditData struct {
-	ActorEmail string         `json:"actorEmail,omitempty"`
-	Detail     map[string]any `json:"detail,omitempty"`
+	ActorEmail string `json:"actorEmail,omitempty"`
+	// IP is the caller's address (as the reverse proxy reported it).
+	IP     string         `json:"ip,omitempty"`
+	Detail map[string]any `json:"detail,omitempty"`
 }
 
 // Record writes one entry. It deliberately returns nothing: an audit write
@@ -125,7 +130,11 @@ func (s *AuditStore) Record(ctx context.Context, e AuditEvent) {
 		}
 		detailMap["organizationId"] = e.OrganizationID
 	}
-	data, _ := json.Marshal(auditData{ActorEmail: actorEmail, Detail: detailMap})
+	ip := e.IP
+	if ip == "" {
+		ip = clientip.From(ctx)
+	}
+	data, _ := json.Marshal(auditData{ActorEmail: actorEmail, IP: ip, Detail: detailMap})
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO `+s.db.T("cwmerch_audit_log")+
 		` (id, user_id, action, subject_type, subject_id, data) VALUES (?, ?, ?, ?, ?, ?)`,
 		newID(), nullUserID(e.UserID), e.Action, e.SubjectType, e.SubjectID, string(data)); err != nil {
@@ -236,6 +245,7 @@ func (s *AuditStore) List(ctx context.Context, f AuditFilter) (models.AuditPage,
 		_ = json.Unmarshal([]byte(raw), &d)
 		e.UserID = idString(uid)
 		e.UserEmail = d.ActorEmail
+		e.IP = d.IP
 		e.Detail = d.Detail
 		page.Entries = append(page.Entries, e)
 	}

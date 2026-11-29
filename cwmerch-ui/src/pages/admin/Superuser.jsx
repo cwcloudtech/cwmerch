@@ -7,14 +7,10 @@ import { useAsync } from "../../lib/useAsync";
 import { ROLES } from "../../lib/util";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { PageHead, SearchBox, SummaryCards } from "../../components/admin";
+import { PageHead, SearchBox } from "../../components/admin";
 import { ConfirmModal, ErrorBox, Modal, Pagination, Spinner, TextField } from "../../components/ui";
+import GeoTag from "../../components/GeoTag";
 
-const geoLabel = (geo) => {
-  if (!geo) return "";
-  const label = [geo.city, geo.region, geo.country].filter(Boolean).join(", ");
-  return geo.countryCode ? (label ? `${label} (${geo.countryCode})` : geo.countryCode) : label;
-};
 
 export const SuperuserOnly = ({ children }) => {
   const { isSuperuser } = useAuth();
@@ -49,7 +45,7 @@ const UserIps = ({ user, onClose }) => {
                   <td>
                     <code>{r.ip}</code>
                   </td>
-                  <td className="small">{geoLabel(r.geo) || "—"}</td>
+                  <td className="small">{r.geo ? <GeoTag geo={r.geo} showIp={false} /> : "—"}</td>
                   <td className="num">{r.count}</td>
                   <td className="small">{formatDateTime(r.lastSeen)}</td>
                   <td>{r.banned ? <span className="badge badge-failed">{t("ips.banned")}</span> : "—"}</td>
@@ -405,6 +401,7 @@ export const Audit = () => {
                 <th scope="col">{t("audit.action")}</th>
                 <th scope="col">{t("audit.actor")}</th>
                 <th scope="col">{t("audit.subject")}</th>
+                <th scope="col">{t("audit.ip")}</th>
                 <th scope="col">{t("audit.detail")}</th>
               </tr>
             </thead>
@@ -419,6 +416,7 @@ export const Audit = () => {
                   <td className="small">
                     {e.subjectType} {e.subjectId && <code>{e.subjectId}</code>}
                   </td>
+                  <td className="small">{e.ip ? <GeoTag ip={e.ip} geo={e.geo} /> : "—"}</td>
                   <td className="small">{detail(e.detail)}</td>
                 </tr>
               ))}
@@ -432,139 +430,3 @@ export const Audit = () => {
   );
 };
 
-export const IpBans = () => {
-  const { t, errMsg, formatDateTime } = useI18n();
-  const [page, setPage] = useState(1);
-  const [term, setTerm] = useState("");
-  const [banOpen, setBanOpen] = useState(false);
-  const [ban, setBan] = useState({ ip: "", motif: "" });
-  const [unbanning, setUnbanning] = useState(null);
-  const { data, loading, error, reload } = useAsync(
-    async () => normalizePaged((await api.get("/v1/admin/ip-bans/", { params: { page, term: term || undefined, search: term || undefined } })).data, page),
-    [page, term],
-    { items: [], totalPages: 1 }
-  );
-  const { data: stats, reload: reloadStats } = useAsync(async () => (await api.get("/v1/admin/ip-bans/stats")).data, [], { total: 0, banned: 0 });
-
-  const put = async (body) => {
-    try {
-      await api.put("/v1/admin/ip-bans/", body);
-      toast.success(body.action === "ban" ? t("ips.bannedToast") : t("ips.unbannedToast"));
-      reload();
-      reloadStats();
-      return true;
-    } catch (err) {
-      toast.error(errMsg(err));
-      return false;
-    }
-  };
-
-  return (
-    <div className="stack">
-      <PageHead title={t("admin.nav.ipBans")} subtitle={t("ips.intro")}>
-        <button type="button" className="btn btn-danger btn-sm" onClick={() => setBanOpen(true)}>
-          {t("ips.banAddress")}
-        </button>
-      </PageHead>
-      <SummaryCards
-        cards={[
-          { label: t("ips.total"), value: stats?.total ?? 0 },
-          { label: t("ips.bannedCount"), value: stats?.banned ?? 0 },
-        ]}
-      />
-      <div className="toolbar">
-        <span />
-        <SearchBox
-          value={term}
-          onSearch={(s) => {
-            setTerm(s);
-            setPage(1);
-          }}
-          placeholder={t("ips.filter")}
-        />
-      </div>
-      <ErrorBox error={error} />
-      {loading ? (
-        <Spinner />
-      ) : (
-        <div className="table-wrap">
-          <table className="table admin-table">
-            <thead>
-              <tr>
-                <th scope="col">IP</th>
-                <th scope="col">{t("ips.members")}</th>
-                <th scope="col">{t("ips.location")}</th>
-                <th scope="col" className="num">{t("ips.count")}</th>
-                <th scope="col">{t("ips.lastSeen")}</th>
-                <th scope="col">{t("ips.status")}</th>
-                <th scope="col">
-                  <span className="sr-only">{t("common.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((r) => (
-                <tr key={r.ip}>
-                  <td>
-                    <code>{r.ip}</code>
-                  </td>
-                  <td className="small">{(r.members || []).map((m) => m.email).join(", ") || t("ips.anonymous")}</td>
-                  <td className="small">{geoLabel(r.geo) || "—"}</td>
-                  <td className="num">{r.count ?? 0}</td>
-                  <td className="small">{r.lastSeen ? formatDateTime(r.lastSeen) : "—"}</td>
-                  <td>{r.banned ? <span className="badge badge-failed" title={r.reason || r.motif}>{t("ips.banned")}</span> : "—"}</td>
-                  <td>
-                    {r.banned ? (
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setUnbanning(r.ip)}>
-                        {t("ips.unban")}
-                      </button>
-                    ) : (
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => put({ ip: r.ip, action: "ban", motif: "" })}>
-                        {t("ips.ban")}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {data.items.length === 0 && <p className="muted">{t("ips.none")}</p>}
-        </div>
-      )}
-      <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />
-      <Modal show={banOpen} title={t("ips.banAddress")} onClose={() => setBanOpen(false)}>
-        <form
-          className="stack"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await put({ ip: ban.ip.trim(), action: "ban", motif: ban.motif.trim() })) {
-              setBanOpen(false);
-              setBan({ ip: "", motif: "" });
-            }
-          }}
-        >
-          <TextField label={t("ips.address")} value={ban.ip} onChange={(ip) => setBan({ ...ban, ip })} required />
-          <TextField label={t("ips.motif")} value={ban.motif} onChange={(motif) => setBan({ ...ban, motif })} />
-          <div className="row end">
-            <button type="submit" className="btn btn-danger" disabled={!ban.ip.trim()}>
-              {t("ips.ban")}
-            </button>
-          </div>
-        </form>
-      </Modal>
-      <ConfirmModal
-        show={!!unbanning}
-        title={t("ips.unban")}
-        body={t("ips.unbanBody", { ip: unbanning || "" })}
-        confirmLabel={t("ips.unban")}
-        danger={false}
-        onConfirm={() => {
-          const ip = unbanning;
-          setUnbanning(null);
-          put({ ip, action: "unban" });
-        }}
-        onCancel={() => setUnbanning(null)}
-      />
-    </div>
-  );
-};

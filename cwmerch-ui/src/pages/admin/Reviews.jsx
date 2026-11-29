@@ -6,6 +6,7 @@ import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
 import { ConfirmModal, ErrorBox, Modal, Pagination, Spinner, Stars, Tabs, TextArea } from "../../components/ui";
+import GeoTag from "../../components/GeoTag";
 
 const STATUSES = ["", "hold", "approved", "spam", "trash"];
 
@@ -70,6 +71,12 @@ const Reviews = () => {
                   {r.verified && <span className="badge badge-completed">{t("reviews.verified")}</span>}
                   <div className="small muted">
                     {formatDateTime(r.createdAt)} · {t("admin.reviews.on")} <Link to={`/admin/products/${r.productId}`}>{r.productName || `#${r.productId}`}</Link>
+                    {r.authorIp && (
+                      <>
+                        {" "}
+                        · IP <GeoTag ip={r.authorIp} geo={r.authorIpGeo} />
+                      </>
+                    )}
                   </div>
                 </div>
                 <span className="badge">{t(`admin.reviews.status.${r.status}`)}</span>

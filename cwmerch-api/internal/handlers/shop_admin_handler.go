@@ -1,12 +1,15 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"cwmerch-api/internal/geoip"
 	"cwmerch-api/internal/models"
 	"cwmerch-api/internal/store"
 	"cwmerch-api/internal/utils"
@@ -22,6 +25,13 @@ type ShopAdminHandler struct {
 	mailer         *wooemail.Mailer
 	reports        *ReportsHandler
 	maxUploadBytes int64
+	geo            *geoip.Service
+}
+
+// WithGeo locates the orders' customer addresses.
+func (h *ShopAdminHandler) WithGeo(g *geoip.Service) *ShopAdminHandler {
+	h.geo = g
+	return h
 }
 
 func NewShopAdminHandler(w *woo.Store, users *store.UserStore, mailer *wooemail.Mailer, reports *ReportsHandler, audit *store.AuditStore, maxUploadBytes int64) *ShopAdminHandler {
@@ -371,6 +381,15 @@ func (h *ShopAdminHandler) Order(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeWooError(w, err)
 		return
+	}
+	if o.CustomerIPAddress != "" && h.geo != nil {
+		// One address: looked up now when unknown (bounded), cached after.
+		ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
+		o.CustomerIPGeo, _ = h.geo.Resolve(ctx, o.CustomerIPAddress)
+		cancel()
+		if len(o.CustomerIPGeo) == 0 {
+			o.CustomerIPGeo = nil
+		}
 	}
 	writeJSON(w, http.StatusOK, o)
 }

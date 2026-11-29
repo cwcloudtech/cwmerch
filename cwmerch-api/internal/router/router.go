@@ -197,6 +197,12 @@ func New(h Handlers, c Config) http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(manager)
 				r.Get("/dashboard", h.ShopAdmin.Dashboard)
+				// IP management: the addresses seen (members, location), bans
+				r.Route("/ip-bans", func(r chi.Router) {
+					r.Get("/", h.IPBan.ListIPs)
+					r.Get("/stats", h.IPBan.Stats)
+					r.Put("/", h.IPBan.BanIP)
+				})
 				r.Route("/reports", func(r chi.Router) {
 					r.Get("/summary", h.Reports.Summary)
 					r.Get("/sales", h.Reports.Sales)
@@ -381,7 +387,7 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/appearance/import-images", h.ShopAdmin.ImportImages)
 			})
 
-			// user administration, audit and IP bans: WordPress administrators only
+			// user administration and audit: WordPress administrators only
 			r.Group(func(r chi.Router) {
 				r.Use(superuser)
 				r.Route("/users", func(r chi.Router) {
@@ -402,11 +408,6 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/search-replace", h.SearchReplace.Status)
 				r.Post("/search-replace", h.SearchReplace.Start)
 				r.Get("/search-replace/job", h.SearchReplace.Job)
-				r.Route("/ip-bans", func(r chi.Router) {
-					r.Get("/", h.IPBan.ListIPs)
-					r.Get("/stats", h.IPBan.Stats)
-					r.Put("/", h.IPBan.BanIP)
-				})
 			})
 		})
 

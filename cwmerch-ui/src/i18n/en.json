@@ -501,7 +501,7 @@
       "coupons": "Coupons",
       "customers": "Customers",
       "dashboard": "Dashboard",
-      "ipBans": "IP addresses",
+      "ipBans": "IP management",
       "orders": "Orders",
       "products": "Products",
       "reports": "Reports",
@@ -1066,6 +1066,7 @@
   "audit": {
     "action": "Action",
     "actor": "User",
+    "ip": "IP / location",
     "detail": "Detail",
     "intro": "Every sensitive action, newest first.",
     "none": "No audit entries.",
@@ -1083,7 +1084,7 @@
     "bannedToast": "Address banned.",
     "count": "Connections",
     "filter": "Filter by IP or email",
-    "intro": "Every address seen, with its users, location and ban state.",
+    "intro": "Every address seen (visits, orders, reviews, audit trail), with its users, location and ban. A banned address is refused on the whole shop.",
     "lastSeen": "Last seen",
     "location": "Location",
     "members": "Users",
@@ -1093,7 +1094,24 @@
     "total": "Addresses",
     "unban": "Unban",
     "unbanBody": "Allow {{ip}} again?",
-    "unbannedToast": "Address unbanned."
+    "unbannedToast": "Address unbanned.",
+    "membersOf": "Users seen behind {{ip}}",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "seenVia": "Seen via",
+    "viewUser": "View customer",
+    "membersCount": "{{n}} users",
+    "bannedAt": "Banned on",
+    "reset": "Reset",
+    "copy": "Copy the address",
+    "copied": "Address copied.",
+    "sources": {
+      "visit": "Visit",
+      "order": "Order",
+      "review": "Review",
+      "audit": "Audit trail"
+    }
   },
   "appearance": {
     "addSection": "Add section",

@@ -17,7 +17,8 @@ import Reports from "./Reports";
 import Accounting from "./Accounting";
 import Appearance from "./Appearance";
 import Settings from "./settings/Settings";
-import { Audit, IpBans, SuperuserOnly, Users } from "./Superuser";
+import { Audit, SuperuserOnly, Users } from "./Superuser";
+import IpManagement from "./IpManagement";
 import CloneData from "./CloneData";
 import SearchReplace from "./SearchReplace";
 import ImageReimport from "./ImageReimport";
@@ -71,9 +72,7 @@ const AdminRoutes = () => (
       <Route
         path="ip-bans"
         element={
-          <SuperuserOnly>
-            <IpBans />
-          </SuperuserOnly>
+          <IpManagement />
         }
       />
       <Route

@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"cwmerch-api/internal/geoip"
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/models"
 	"cwmerch-api/internal/store"
@@ -19,6 +20,13 @@ type AdminHandler struct {
 	webauthnCreds *store.WebAuthnCredentialStore
 	audits        *store.AuditStore
 	maxImageSize  int64
+	geo           *geoip.Service
+}
+
+// WithGeo locates the audit entries' caller addresses.
+func (h *AdminHandler) WithGeo(g *geoip.Service) *AdminHandler {
+	h.geo = g
+	return h
 }
 
 func NewAdminHandler(users *store.UserStore, webauthnCreds *store.WebAuthnCredentialStore, audit *store.AuditStore, maxImageSize int64) *AdminHandler {
@@ -253,6 +261,14 @@ func (h *AdminHandler) Audit(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeStoreError(w, err)
 		return
+	}
+	ips := make([]string, 0, len(page.Entries))
+	for _, e := range page.Entries {
+		ips = append(ips, e.IP)
+	}
+	known := h.geo.Known(r.Context(), ips)
+	for i := range page.Entries {
+		page.Entries[i].Geo = known[page.Entries[i].IP]
 	}
 	writeJSON(w, http.StatusOK, page)
 }

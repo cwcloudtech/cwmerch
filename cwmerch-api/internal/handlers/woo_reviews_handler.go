@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"cwmerch-api/internal/geoip"
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/store"
 	"cwmerch-api/internal/woo"
@@ -26,8 +28,38 @@ const (
 // optional) and their moderation (manager or superuser).
 type ReviewsHandler struct {
 	auditor
-	woo *woo.Store
+	woo   *woo.Store
+	geo   *geoip.Service
+	links *store.SessionStore
 }
+
+// WithIPLinks links a signed-in reviewer to their address (IP management).
+func (h *ReviewsHandler) WithIPLinks(s *store.SessionStore) *ReviewsHandler {
+	h.links = s
+	return h
+}
+
+// WithGeo locates the reviewers' addresses in the back office.
+func (h *ReviewsHandler) WithGeo(g *geoip.Service) *ReviewsHandler {
+	h.geo = g
+	return h
+}
+
+// locate fills the reviews' address locations (known ones; the others are
+// queued and show up on a later read).
+func (h *ReviewsHandler) locate(r *http.Request, items []woo.ProductReview) {
+	ips := make([]string, 0, len(items))
+	for _, it := range items {
+		ips = append(ips, it.AuthorIP)
+	}
+	known := h.geo.Known(r.Context(), ips)
+	for i := range items {
+		items[i].AuthorIPGeo = known[items[i].AuthorIP]
+	}
+}
+
+// public drops what only the back office sees.
+func publicReview(rv *woo.ProductReview) { rv.AuthorIP, rv.AuthorIPGeo = "", nil }
 
 func NewReviewsHandler(w *woo.Store, audit *store.AuditStore) *ReviewsHandler {
 	return &ReviewsHandler{auditor: newAuditor(audit), woo: w}
@@ -81,6 +113,9 @@ func (h *ReviewsHandler) ShopList(w http.ResponseWriter, r *http.Request) {
 		writeWooErrorRC(w, err)
 		return
 	}
+	for i := range items {
+		publicReview(&items[i])
+	}
 	writeJSON(w, http.StatusOK, items)
 }
 
@@ -101,6 +136,11 @@ func (h *ReviewsHandler) ShopCreate(w http.ResponseWriter, r *http.Request) {
 		writeWooErrorRC(w, err)
 		return
 	}
+	publicReview(&review)
+	h.geo.Enqueue(rcClientIP(r))
+	if h.links != nil {
+		h.links.LinkIPUser(r.Context(), rcClientIP(r), rcCallerID(r), store.IPSourceReview, time.Now())
+	}
 	writeJSON(w, http.StatusCreated, review)
 }
 
@@ -118,6 +158,7 @@ func (h *ReviewsHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 		writeWooErrorRC(w, err)
 		return
 	}
+	h.locate(r, page.Items)
 	writeJSON(w, http.StatusOK, page)
 }
 
@@ -128,7 +169,9 @@ func (h *ReviewsHandler) AdminGet(w http.ResponseWriter, r *http.Request) {
 		writeWooErrorRC(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, review)
+	one := []woo.ProductReview{review}
+	h.locate(r, one)
+	writeJSON(w, http.StatusOK, one[0])
 }
 
 // AdminUpdate is PUT /v1/admin/reviews/{id} {status?, review?, rating?}.

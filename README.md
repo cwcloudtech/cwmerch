@@ -48,7 +48,7 @@ The WooCommerce features, on WooCommerce's own storage:
   so cwmerch replicates them.
 * **Back office**: dashboard, orders, products, categories, tags, attributes, coupons, customers, reviews
   moderation, reports (sales, top products/categories, stock, customers), settings (general, products,
-  tax, shipping, payments, accounts, emails, advanced), users, audit trail, IP bans.
+  tax, shipping, payments, accounts, emails, advanced), users, audit trail (with the caller's IP and location), IP management (addresses seen by visits, orders, reviews and the audit trail, with their users and location; ban/unban).
   Product descriptions (long and short) use a WYSIWYG editor (Quill, like comwork-cloud-ui's emails)
   with an HTML tab; HTML the visual editor can't keep (Divi blocks, classes, styles, shortcodes) opens in
   the HTML tab and is never rewritten unless edited. Superusers edit a user (email, names, role, password,

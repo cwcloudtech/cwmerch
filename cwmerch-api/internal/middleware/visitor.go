@@ -12,6 +12,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
+	"cwmerch-api/internal/clientip"
 	"cwmerch-api/internal/models"
 	"cwmerch-api/internal/utils"
 )
@@ -53,6 +54,9 @@ func BanIP(store VisitorStore, enrich Enricher, alerter *BanAlerter, secret stri
 			}
 
 			ip := clientIP(r)
+			if net.ParseIP(ip) != nil {
+				r = r.WithContext(clientip.With(r.Context(), ip))
+			}
 			if utils.IsBlank(ip) || store == nil || net.ParseIP(ip) == nil {
 				next.ServeHTTP(w, r)
 				return

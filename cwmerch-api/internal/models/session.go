@@ -27,6 +27,8 @@ type ConnectionIP struct {
 	LastSeen  time.Time `json:"lastSeen"`
 	Banned    bool      `json:"banned"`
 	Geo       GeoInfo   `json:"geo,omitempty"`
+	// Sources: how the account was seen behind it (visit, order, review, audit).
+	Sources []string `json:"sources,omitempty"`
 }
 
 // IpMember is a member seen behind an address, as the roster shows them.
@@ -36,6 +38,11 @@ type IpMember struct {
 	Name    string `json:"name,omitempty"`
 	Surname string `json:"surname,omitempty"`
 	Handle  string `json:"handle,omitempty"`
+	// FirstName / LastName: the account's first and last names (usermeta).
+	FirstName string `json:"firstName,omitempty"`
+	LastName  string `json:"lastName,omitempty"`
+	// Sources: how they were seen behind the address (visit, order, review, audit).
+	Sources []string `json:"sources,omitempty"`
 }
 
 // IpSummary is one address on the administration roster: who has been seen
@@ -46,6 +53,8 @@ type IpSummary struct {
 	IP        string     `json:"ip"`
 	Banned    bool       `json:"banned"`
 	Reason    string     `json:"reason,omitempty"`
+	BannedAt  *time.Time `json:"bannedAt,omitempty"`
+	BannedBy  string     `json:"bannedBy,omitempty"`
 	Count     int        `json:"count"`
 	FirstSeen *time.Time `json:"firstSeen,omitempty"`
 	LastSeen  *time.Time `json:"lastSeen,omitempty"`
