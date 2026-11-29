@@ -1,6 +1,7 @@
 stages:
   - publish
   - build
+  - deploy
 
 mirror:
   stage: publish
@@ -29,3 +30,26 @@ build:
   script:
     - setsid ./ci/prune.sh
     - setsid ./ci/deliver.sh
+
+# Once the images are delivered: set the API and UI tags in the
+# infrastructure repositories and push them the migrations they miss
+# (ci/upgrades/main.json; needs the GIT_CWCLOUD_CREDENTIALS variable).
+deploy:
+  stage: deploy
+  needs:
+    - build
+  tags:
+    - imagesbuilder
+  rules:
+    - if: $CI_COMMIT_BRANCH =~ /^main$/
+      changes:
+        - ci/**/*
+        - cwmerch-api/**/*
+        - cwmerch-ui/**/*
+        - cwmerch-db/**/*
+        - .docker/**/*
+        - Dockerfile
+        - docker-compose*.yml
+        - VERSION
+  script:
+    - ./ci/deploy.sh

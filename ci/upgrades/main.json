@@ -1,0 +1,18 @@
+[
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/infrastructure/dynamic/infra-backbone.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "infra-backbone",
+        "yaml_path": "roles/cwmerch/defaults/main.yml",
+        "sql_path": "roles/cwmerch/templates/migrations-postgresql",
+        "sql_type": "postgresql"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/tn-infra/dynamic/jsa-infra.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "jsa-infra",
+        "yaml_path": "roles/cwmerch/defaults/main.yml",
+        "sql_path": "roles/cwmerch/templates/migrations",
+        "sql_type": "mysql"
+    }
+]
