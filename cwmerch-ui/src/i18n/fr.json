@@ -1776,6 +1776,13 @@
     "preview": "Aperçu",
     "detected": "détecté sur WordPress",
     "refresh": "Actualiser",
-    "none": "Aucune image à ré-importer : la boutique ne dépend plus de WordPress pour ses images."
+    "none": "Aucune image à ré-importer : la boutique ne dépend plus de WordPress pour ses images.",
+    "importSelection": "Ré-importer la sélection ({{n}})",
+    "selectPage": "Tout sélectionner (cette page)",
+    "selectOne": "Sélectionner {{url}}",
+    "selectedCount": "{{n}} image(s) sélectionnée(s).",
+    "selectAllMatching": "Sélectionner les {{n}} images de la liste",
+    "allMatchingSelected": "Les {{n}} images de la liste sont sélectionnées.",
+    "clearSelection": "Effacer la sélection"
   }
 }

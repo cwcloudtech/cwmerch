@@ -3565,3 +3565,17 @@ pre {
 .sr-samples li { display: grid; gap: 2px; font-size: 0.85rem; overflow-wrap: anywhere; }
 .sr-samples del { background: color-mix(in srgb, #dc2626 14%, transparent); text-decoration: line-through; padding: 2px 6px; border-radius: 6px; }
 .sr-samples ins { background: color-mix(in srgb, #16a34a 16%, transparent); text-decoration: none; padding: 2px 6px; border-radius: 6px; }
+
+/* Selectable admin table rows (image re-import) */
+.admin-table .col-check {
+  width: 2.25rem;
+  text-align: center;
+}
+.admin-table .col-check input {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+.admin-table tr.is-selected td {
+  background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+}

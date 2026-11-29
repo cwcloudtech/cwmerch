@@ -1776,6 +1776,13 @@
     "preview": "Preview",
     "detected": "detected on WordPress",
     "refresh": "Refresh",
-    "none": "No image to re-import: the shop no longer depends on WordPress for its images."
+    "none": "No image to re-import: the shop no longer depends on WordPress for its images.",
+    "importSelection": "Re-import the selection ({{n}})",
+    "selectPage": "Select all (this page)",
+    "selectOne": "Select {{url}}",
+    "selectedCount": "{{n}} image(s) selected.",
+    "selectAllMatching": "Select all {{n}} images of the list",
+    "allMatchingSelected": "All {{n}} images of the list are selected.",
+    "clearSelection": "Clear the selection"
   }
 }

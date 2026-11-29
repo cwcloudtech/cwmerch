@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -89,6 +90,15 @@ func (h *MediaImportHandler) Status(w http.ResponseWriter, r *http.Request) {
 
 // Start is POST /v1/admin/media/db-import (202, then poll Status).
 func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
+	// Optional body: {items:[{source,where,url}]} re-imports those, {filter:
+	// {source,search}} every image the list shows with that filter; nothing
+	// (or {}) everything.
+	var p startImportPayload
+	if r.ContentLength != 0 {
+		if !decodeJSON(w, r, &p) {
+			return
+		}
+	}
 	h.mu.Lock()
 	if h.job != nil && h.job.Status == "running" {
 		h.mu.Unlock()
@@ -99,8 +109,17 @@ func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
 	h.job = job
 	h.mu.Unlock()
 	by := callerID(r)
-	h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID})
-	go h.run(by)
+	switch {
+	case len(p.Items) > 0:
+		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID, "selected": len(p.Items)})
+		go h.runSelection(by, p.Items, nil)
+	case p.Filter != nil:
+		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID, "filter": p.Filter})
+		go h.runSelection(by, nil, p.Filter)
+	default:
+		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID})
+		go h.run(by)
+	}
 	writeJSON(w, http.StatusAccepted, h.current())
 }
 
@@ -274,16 +293,11 @@ func (h *MediaImportHandler) Items(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	source, search := q.Get("source"), strings.ToLower(strings.TrimSpace(q.Get("search")))
 	counts := map[string]int{"appearance": 0, "attachment": 0, "content": 0}
-	items := []PendingImage{}
 	for _, it := range all {
 		counts[it.Source]++
-		if (source != "" && it.Source != source) || (search != "" && !strings.Contains(strings.ToLower(it.URL+" "+it.Where), search)) {
-			continue
-		}
-		items = append(items, it)
 	}
+	items := filterPending(all, importFilter{Source: q.Get("source"), Search: q.Get("search")})
 	page, _ := strconv.Atoi(q.Get("page"))
 	perPage, _ := strconv.Atoi(q.Get("perPage"))
 	page, perPage, offset := woo.Page(page, perPage)
@@ -337,4 +351,130 @@ func (h *MediaImportHandler) ImportOne(w http.ResponseWriter, r *http.Request) {
 	h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"result": res})
 	// 200 either way: a failed download is the result (its error), not the API's.
 	writeJSON(w, http.StatusOK, res)
+}
+
+// importFilter is the list's filter (source, search in the address / place).
+type importFilter struct {
+	Source string `json:"source"`
+	Search string `json:"search"`
+}
+
+type startImportPayload struct {
+	Items  []importOnePayload `json:"items"`
+	Filter *importFilter      `json:"filter"`
+}
+
+func filterPending(all []PendingImage, f importFilter) []PendingImage {
+	search := strings.ToLower(strings.TrimSpace(f.Search))
+	out := []PendingImage{}
+	for _, it := range all {
+		if (f.Source != "" && it.Source != f.Source) || (search != "" && !strings.Contains(strings.ToLower(it.URL+" "+it.Where), search)) {
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// runSelection re-imports the selected images (or all those a filter lists):
+// the appearance's through its own import (it points the appearance at the
+// copies), the others by address, 4 at a time.
+func (h *MediaImportHandler) runSelection(by uint64, items []importOnePayload, filter *importFilter) {
+	ctx := context.Background()
+	im := woo.Importer{APIBase: h.woo.APIBase, MaxBytes: h.maxBytes}
+	var finish func(err error)
+	finish = func(err error) {
+		now := time.Now().UTC()
+		h.update(func(j *MediaImportJob) {
+			j.FinishedAt = &now
+			j.Status = "done"
+			if err != nil {
+				j.Status, j.Error = "failed", err.Error()
+			}
+		})
+		if err != nil {
+			slog.Error("media import failed", "error", err)
+		}
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			finish(fmt.Errorf("import aborted: %v", p))
+		}
+	}()
+	if filter != nil {
+		all, err := h.pending(ctx)
+		if err != nil {
+			finish(err)
+			return
+		}
+		for _, it := range filterPending(all, *filter) {
+			items = append(items, importOnePayload{Source: it.Source, Where: it.Where, URL: it.URL})
+		}
+	}
+	fields := []string{}
+	others := []importOnePayload{}
+	seen := map[string]bool{}
+	for _, it := range items {
+		it.URL = strings.TrimSpace(it.URL)
+		if it.Source == "appearance" && it.Where != "" {
+			fields = append(fields, it.Where)
+			continue
+		}
+		if it.URL == "" || seen[it.URL] || !woo.IsExternalURL(it.URL, h.woo.APIBase) {
+			continue
+		}
+		seen[it.URL] = true
+		others = append(others, it)
+	}
+	h.update(func(j *MediaImportJob) { j.Total = int64(len(fields) + len(others)) })
+	record := func(field, from string, err error) {
+		h.update(func(j *MediaImportJob) {
+			j.Done++
+			if err != nil {
+				j.Failed++
+				if len(j.Errors) < maxImportErrors {
+					j.Errors = append(j.Errors, woo.ImportResult{Field: field, From: from, Error: err.Error()})
+				}
+			} else {
+				j.Imported++
+			}
+		})
+	}
+	if len(fields) > 0 {
+		results, err := h.woo.ImportAppearanceImages(ctx, im, fields, by)
+		if err != nil {
+			finish(err)
+			return
+		}
+		h.update(func(j *MediaImportJob) { j.Appearance = results })
+		for _, res := range results {
+			var e error
+			if res.Error != "" {
+				e = errors.New(res.Error)
+			}
+			record(res.Field, res.From, e)
+		}
+		// Fields already imported meanwhile count as done.
+		for i := len(results); i < len(fields); i++ {
+			record(fields[i], "", nil)
+		}
+	}
+	jobs := make(chan importOnePayload)
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for it := range jobs {
+				_, err := h.woo.ImportURL(ctx, im, it.URL, by)
+				record(it.Where, it.URL, err)
+			}
+		}()
+	}
+	for _, it := range others {
+		jobs <- it
+	}
+	close(jobs)
+	wg.Wait()
+	finish(nil)
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiCheck, FiDownloadCloud, FiRefreshCw } from "react-icons/fi";
+import { FiCheck, FiCheckSquare, FiDownloadCloud, FiRefreshCw } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
@@ -41,6 +41,10 @@ const ImageReimport = () => {
   const [source, setSource] = useState("");
   const [rows, setRows] = useState({}); // url -> {busy, to, error}
   const [job, setJob] = useState(null);
+  // Selection: the checked rows (key -> item), or every image the current
+  // filter lists ("all matching", across pages).
+  const [selected, setSelected] = useState({});
+  const [allMatching, setAllMatching] = useState(false);
   const timer = useRef(null);
   const { data, loading, error, reload } = useAsync(
     async () => {
@@ -48,7 +52,7 @@ const ImageReimport = () => {
         params: { page, perPage: 25, search: search || undefined, source: source || undefined },
       });
       if (d.job) setJob(d.job);
-      return { ...normalizePaged(d.page, page, 25), counts: d.counts || {}, total: d.total || 0 };
+      return { ...normalizePaged(d.page, page, 25), matching: d.page?.total || 0, counts: d.counts || {}, total: d.total || 0 };
     },
     [page, search, source],
     { items: [], totalPages: 1, counts: {}, total: 0 }
@@ -63,6 +67,8 @@ const ImageReimport = () => {
         if (d.job?.status === "running") timer.current = setTimeout(poll, 1000);
         else {
           setRows({});
+          setSelected({});
+          setAllMatching(false);
           reload();
         }
       })
@@ -79,6 +85,58 @@ const ImageReimport = () => {
   const importAll = async () => {
     try {
       const { data: d } = await api.post("/v1/admin/media/db-import", {});
+      setJob(d);
+      poll();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
+  const keyOf = (it) => `${it.source}|${it.where}|${it.url}`;
+  const selectedCount = allMatching ? data.matching : Object.keys(selected).length;
+  const pageAllSelected = data.items.length > 0 && data.items.every((it) => allMatching || selected[keyOf(it)]);
+  const clearSelection = () => {
+    setSelected({});
+    setAllMatching(false);
+  };
+  const toggleOne = (it) => {
+    if (allMatching) {
+      // Leaving "all matching": keep this page's rows but the unticked one.
+      const next = {};
+      data.items.forEach((x) => {
+        if (keyOf(x) !== keyOf(it)) next[keyOf(x)] = x;
+      });
+      setAllMatching(false);
+      setSelected(next);
+      return;
+    }
+    setSelected((s) => {
+      const next = { ...s };
+      if (next[keyOf(it)]) delete next[keyOf(it)];
+      else next[keyOf(it)] = it;
+      return next;
+    });
+  };
+  const togglePage = () => {
+    if (pageAllSelected) {
+      clearSelection();
+      return;
+    }
+    setSelected((s) => {
+      const next = { ...s };
+      data.items.forEach((it) => {
+        next[keyOf(it)] = it;
+      });
+      return next;
+    });
+  };
+
+  const importSelection = async () => {
+    try {
+      const body = allMatching
+        ? { filter: { source, search } }
+        : { items: Object.values(selected).map((it) => ({ source: it.source, where: it.where, url: it.url })) };
+      const { data: d } = await api.post("/v1/admin/media/db-import", body);
       setJob(d);
       poll();
     } catch (err) {
@@ -104,6 +162,9 @@ const ImageReimport = () => {
   return (
     <div className="stack">
       <PageHead title={t("admin.nav.imageReimport")} subtitle={t("imageReimport.subtitle")}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={importSelection} disabled={running || selectedCount === 0}>
+          <FiCheckSquare aria-hidden="true" /> {t("imageReimport.importSelection", { n: selectedCount })}
+        </button>
         <button type="button" className="btn btn-primary btn-sm" onClick={importAll} disabled={running || data.total === 0}>
           <FiDownloadCloud aria-hidden="true" /> {running ? t("appearance.importing") : t("imageReimport.importAll")}
         </button>
@@ -150,6 +211,7 @@ const ImageReimport = () => {
           onChange={(v) => {
             setSource(v);
             setPage(1);
+            clearSelection();
           }}
           options={SOURCES.map((s) => ({ value: s, label: t(s ? `imageReimport.sources.${s}` : "imageReimport.allSources") }))}
         />
@@ -158,12 +220,26 @@ const ImageReimport = () => {
           onSearch={(s) => {
             setSearch(s);
             setPage(1);
+            clearSelection();
           }}
         />
         <button type="button" className="btn btn-secondary btn-sm" onClick={reload} disabled={loading}>
           <FiRefreshCw aria-hidden="true" /> {t("imageReimport.refresh")}
         </button>
       </div>
+      {selectedCount > 0 && (
+        <p className="notice row wrap">
+          <span>{allMatching ? t("imageReimport.allMatchingSelected", { n: data.matching }) : t("imageReimport.selectedCount", { n: selectedCount })}</span>
+          {!allMatching && pageAllSelected && data.matching > data.items.length && (
+            <button type="button" className="link-btn" onClick={() => setAllMatching(true)}>
+              {t("imageReimport.selectAllMatching", { n: data.matching })}
+            </button>
+          )}
+          <button type="button" className="link-btn" onClick={clearSelection}>
+            {t("imageReimport.clearSelection")}
+          </button>
+        </p>
+      )}
       <ErrorBox error={error} />
       {loading ? (
         <Spinner />
@@ -172,6 +248,9 @@ const ImageReimport = () => {
           <table className="table admin-table">
             <thead>
               <tr>
+                <th scope="col" className="col-check">
+                  <input type="checkbox" checked={pageAllSelected} onChange={togglePage} aria-label={t("imageReimport.selectPage")} title={t("imageReimport.selectPage")} />
+                </th>
                 <th scope="col">{t("imageReimport.preview")}</th>
                 <th scope="col">{t("imageReimport.source")}</th>
                 <th scope="col">{t("imageReimport.where")}</th>
@@ -185,7 +264,16 @@ const ImageReimport = () => {
                 const link = editLink(it.where);
                 const shown = st.to || it.url;
                 return (
-                  <tr key={`${it.source}|${it.where}|${it.url}`}>
+                  <tr key={`${it.source}|${it.where}|${it.url}`} className={allMatching || selected[keyOf(it)] ? "is-selected" : undefined}>
+                    <td className="col-check">
+                      <input
+                        type="checkbox"
+                        checked={allMatching || !!selected[keyOf(it)]}
+                        onChange={() => toggleOne(it)}
+                        disabled={!!st.to}
+                        aria-label={t("imageReimport.selectOne", { url: it.url })}
+                      />
+                    </td>
                     <td>
                       <a href={shown} target="_blank" rel="noreferrer">
                         <img src={shown} alt="" loading="lazy" style={{ width: 56, height: 56, objectFit: "contain" }} />
