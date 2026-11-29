@@ -1342,6 +1342,11 @@ textarea.mono {
   background: var(--cwmerch-secondary);
   height: 300px;
 }
+/* Under an announcement the banner must not pull itself up under the header
+   (-24px): it would cover the bottom of the announcement. */
+.announcements + .home > .hero {
+  margin-top: 18px;
+}
 .hero-small {
   height: 260px;
 }
