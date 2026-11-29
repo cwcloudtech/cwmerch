@@ -92,7 +92,8 @@
     "searchReplaceNoTable": "Select at least one table.",
     "searchReplaceNotFound": "No search and replace has been run.",
     "invalidUrl": "An external image address is required.",
-    "mediaImportRunning": "An image import is already running."
+    "mediaImportRunning": "An image import is already running.",
+    "ipProtected": "This address is used by an administrator (or it is yours): it can't be banned."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1111,7 +1112,10 @@
       "order": "Order",
       "review": "Review",
       "audit": "Audit trail"
-    }
+    },
+    "protected": "Protected",
+    "protectedHint": "An administrator's or shop manager's address (or yours): it can't be banned.",
+    "admin": "Admin"
   },
   "appearance": {
     "addSection": "Add section",

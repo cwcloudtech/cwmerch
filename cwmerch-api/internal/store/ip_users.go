@@ -176,3 +176,22 @@ func (s *SessionStore) ipUserLinks(ctx context.Context, where string, args ...an
 	}
 	return out
 }
+
+// UsersBehindIP lists the accounts seen behind ip (visits and links).
+func (s *SessionStore) UsersBehindIP(ctx context.Context, ip string) ([]uint64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT user_id FROM `+s.db.T("cwmerch_sessions")+` WHERE ip = ? AND user_id > 0
+		UNION SELECT user_id FROM `+s.db.T("cwmerch_ip_users")+` WHERE ip = ?`, ip, ip)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []uint64{}
+	for rows.Next() {
+		var id uint64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}

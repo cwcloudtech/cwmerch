@@ -92,7 +92,8 @@
     "searchReplaceNoTable": "حدّد جدولًا واحدًا على الأقل.",
     "searchReplaceNotFound": "لم يتم تشغيل أي استبدال.",
     "invalidUrl": "يلزم عنوان صورة خارجي.",
-    "mediaImportRunning": "عملية نسخ الصور جارية بالفعل."
+    "mediaImportRunning": "عملية نسخ الصور جارية بالفعل.",
+    "ipProtected": "هذا العنوان يستخدمه مدير (أو هو عنوانك): لا يمكن حظره."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1111,7 +1112,10 @@
       "order": "طلب",
       "review": "تقييم",
       "audit": "سجل التدقيق"
-    }
+    },
+    "protected": "محمي",
+    "protectedHint": "عنوان مدير أو مسؤول متجر (أو عنوانك): لا يمكن حظره.",
+    "admin": "مدير"
   },
   "appearance": {
     "addSection": "إضافة قسم",

@@ -242,7 +242,7 @@ func main() {
 		Contact:    handlers.NewContactHandler(contactClient).WithEmailFallback(shop, mailer, audit),
 		AI:         handlers.NewAIHandler(aiStore, users, shop, fmt.Sprintf("http://127.0.0.1:%s", cfg.Port), aiDownloads, audit).WithNotifier(discord),
 		AIDownload: handlers.NewAIDownloadHandler(aiDownloads),
-		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo),
+		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo).WithUsers(users),
 		Shop: handlers.NewShopHandler(shop, users, wooMailer, renderer, audit, cfg.JWTSecret, cfg.ActivationMode, cfg.UIBaseURL,
 			providerNames, contactClient.Configured()),
 		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithGeo(geo),

@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"cwmerch-api/internal/clientip"
 	"cwmerch-api/internal/geoip"
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/models"
@@ -31,6 +32,29 @@ type IPBanHandler struct {
 	sessions *store.SessionStore
 	disc     *notify.Discord // [BAN]/[UNBAN] admin-action alerts (optional)
 	geo      *geoip.Service
+	users    *store.UserStore
+}
+
+// WithUsers resolves the roles of the accounts behind an address: one an
+// administrator or shop manager uses can't be banned.
+func (h *IPBanHandler) WithUsers(u *store.UserStore) *IPBanHandler {
+	h.users = u
+	return h
+}
+
+// isAdmin tells (cached per request) whether an account manages the shop.
+func (h *IPBanHandler) isAdmin(ctx context.Context, cache map[string]bool, id string) bool {
+	if v, ok := cache[id]; ok {
+		return v
+	}
+	v := false
+	if h.users != nil {
+		if u, err := h.users.FindByID(ctx, id); err == nil {
+			v = models.CanManageShop(u.Role)
+		}
+	}
+	cache[id] = v
+	return v
 }
 
 // WithGeo fills the location of the addresses whose visit carried none (banned
@@ -83,6 +107,17 @@ func (h *IPBanHandler) ListIPs(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	admins := map[string]bool{}
+	own := clientip.From(r.Context())
+	for i := range rows {
+		rows[i].Protected = rows[i].IP == own
+		for j := range rows[i].Members {
+			if h.isAdmin(r.Context(), admins, rows[i].Members[j].ID) {
+				rows[i].Members[j].Admin = true
+				rows[i].Protected = true
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"results":  rows,
 		"page":     page,
@@ -119,6 +154,10 @@ func (h *IPBanHandler) BanIP(w http.ResponseWriter, r *http.Request) {
 
 	switch p.Action {
 	case models.IPActionBan:
+		if h.protected(r, ip) {
+			writeError(w, http.StatusConflict, "This address is used by an administrator and can't be banned", models.I18nIPProtected)
+			return
+		}
 		if err := h.sessions.BanIp(r.Context(), ip, p.Motif, callerID); err != nil {
 			writeStoreError(w, err)
 			return
@@ -180,4 +219,23 @@ func actingEmail(r *http.Request) string {
 		return id
 	}
 	return "unknown"
+}
+
+// protected: the caller's own address, or one an administrator or shop
+// manager was seen behind.
+func (h *IPBanHandler) protected(r *http.Request, ip string) bool {
+	if ip == clientip.From(r.Context()) {
+		return true
+	}
+	ids, err := h.sessions.UsersBehindIP(r.Context(), ip)
+	if err != nil {
+		return true // fail closed: never risk locking the back office out
+	}
+	cache := map[string]bool{}
+	for _, id := range ids {
+		if h.isAdmin(r.Context(), cache, strconv.FormatUint(id, 10)) {
+			return true
+		}
+	}
+	return false
 }

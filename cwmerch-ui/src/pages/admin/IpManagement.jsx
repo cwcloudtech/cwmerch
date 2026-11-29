@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiCopy, FiSlash, FiUnlock, FiUsers } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiCopy, FiShield, FiSlash, FiUnlock, FiUsers } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
@@ -41,7 +41,9 @@ const MembersModal = ({ row, onClose }) => {
             {row.members.map((m) => (
               <tr key={m.id}>
                 <td>{m.firstName || "—"}</td>
-                <td>{m.lastName || "—"}</td>
+                <td>
+                  {m.lastName || "—"} {m.admin && <span className="badge badge-processing">{t("ips.admin")}</span>}
+                </td>
                 <td className="small">{m.email ? <a href={`mailto:${m.email}`}>{m.email}</a> : "—"}</td>
                 <td>
                   {(m.sources || []).map((s) => (
@@ -226,6 +228,10 @@ const IpManagement = () => {
                       <button type="button" className="btn btn-secondary btn-sm" onClick={() => setUnbanning(r.ip)}>
                         <FiUnlock aria-hidden="true" /> {t("ips.unban")}
                       </button>
+                    ) : r.protected ? (
+                      <span className="muted small" title={t("ips.protectedHint")}>
+                        <FiShield aria-hidden="true" /> {t("ips.protected")}
+                      </span>
                     ) : (
                       <button type="button" className="btn btn-danger btn-sm" onClick={() => setBanning({ ip: r.ip, motif: "" })}>
                         <FiSlash aria-hidden="true" /> {t("ips.ban")}

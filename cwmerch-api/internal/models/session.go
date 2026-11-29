@@ -14,6 +14,10 @@ import "time"
 // account-ban one (I18nAccountBanned).
 const I18nIPBanned = "errors.ipBanned"
 
+// I18nIPProtected: banning an address an administrator uses (or the caller's
+// own) is refused, so nobody locks the back office out.
+const I18nIPProtected = "errors.ipProtected"
+
 // GeoInfo is what is known about an address's location and network. Nil when no
 // lookup has succeeded for it yet.
 type GeoInfo map[string]string
@@ -43,6 +47,8 @@ type IpMember struct {
 	LastName  string `json:"lastName,omitempty"`
 	// Sources: how they were seen behind the address (visit, order, review, audit).
 	Sources []string `json:"sources,omitempty"`
+	// Admin: an administrator or shop manager (their addresses can't be banned).
+	Admin bool `json:"admin,omitempty"`
 }
 
 // IpSummary is one address on the administration roster: who has been seen
@@ -50,11 +56,13 @@ type IpMember struct {
 // address only anonymous visitors have used, or one an administrator banned
 // before it was ever seen.
 type IpSummary struct {
-	IP        string     `json:"ip"`
-	Banned    bool       `json:"banned"`
-	Reason    string     `json:"reason,omitempty"`
-	BannedAt  *time.Time `json:"bannedAt,omitempty"`
-	BannedBy  string     `json:"bannedBy,omitempty"`
+	IP       string     `json:"ip"`
+	Banned   bool       `json:"banned"`
+	Reason   string     `json:"reason,omitempty"`
+	BannedAt *time.Time `json:"bannedAt,omitempty"`
+	BannedBy string     `json:"bannedBy,omitempty"`
+	// Protected: an administrator was seen behind it, so it can't be banned.
+	Protected bool       `json:"protected,omitempty"`
 	Count     int        `json:"count"`
 	FirstSeen *time.Time `json:"firstSeen,omitempty"`
 	LastSeen  *time.Time `json:"lastSeen,omitempty"`

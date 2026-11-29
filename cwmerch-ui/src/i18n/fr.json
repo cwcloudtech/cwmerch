@@ -92,7 +92,8 @@
     "searchReplaceNoTable": "Sélectionnez au moins une table.",
     "searchReplaceNotFound": "Aucun remplacement n'a été lancé.",
     "invalidUrl": "Une adresse d'image externe est requise.",
-    "mediaImportRunning": "Une copie des images est déjà en cours."
+    "mediaImportRunning": "Une copie des images est déjà en cours.",
+    "ipProtected": "Cette adresse est utilisée par un administrateur (ou c'est la vôtre) : elle ne peut pas être bannie."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1111,7 +1112,10 @@
       "order": "Commande",
       "review": "Avis",
       "audit": "Journal d'audit"
-    }
+    },
+    "protected": "Protégée",
+    "protectedHint": "Adresse d'un administrateur ou gestionnaire (ou la vôtre) : elle ne peut pas être bannie.",
+    "admin": "Admin"
   },
   "appearance": {
     "addSection": "Ajouter une section",
