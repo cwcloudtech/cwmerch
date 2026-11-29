@@ -240,7 +240,7 @@ func main() {
 		ApiKey:     handlers.NewApiKeyHandler(apiKeys, audit),
 		OIDC:       handlers.NewOIDCHandler(oidcProviders, users, webauthnCreds, audit, cfg.JWTSecret, cfg.APIBaseURL, cfg.UIBaseURL, cfg.OIDCKeycloakGroups, cfg.ActivationMode).WithConn(sessions, enricher, discord),
 		Contact:    handlers.NewContactHandler(contactClient).WithEmailFallback(shop, mailer, audit),
-		AI:         handlers.NewAIHandler(aiStore, users, shop, fmt.Sprintf("http://127.0.0.1:%s", cfg.Port), aiDownloads, audit).WithNotifier(discord),
+		AI:         handlers.NewAIHandler(aiStore, users, shop, fmt.Sprintf("http://127.0.0.1:%s", cfg.Port), aiDownloads, audit).WithNotifier(discord).WithVisitorChat(cfg.VisitorChatMaxPrompts, cfg.VisitorChatWindow),
 		AIDownload: handlers.NewAIDownloadHandler(aiDownloads),
 		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo).WithUsers(users),
 		Shop: handlers.NewShopHandler(shop, users, wooMailer, renderer, audit, cfg.JWTSecret, cfg.ActivationMode, cfg.UIBaseURL,

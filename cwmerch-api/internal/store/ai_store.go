@@ -184,6 +184,21 @@ func (s *AIStore) Usable(ctx context.Context, userID string) (models.AIConnectio
 	return rows[0].model(uid), nil
 }
 
+// All is every connection, in the owners' own order (position, then age),
+// tokens included: server-side use only (the visitor chatbot picks the first
+// one an administrator owns).
+func (s *AIStore) All(ctx context.Context) ([]models.AIConnection, error) {
+	rows, err := s.connections(ctx, 0, "1 = 1")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]models.AIConnection, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, r.model(r.OwnerID))
+	}
+	return out, nil
+}
+
 func (s *AIStore) UsableByID(ctx context.Context, userID, connectionID string) (models.AIConnection, error) {
 	uid := userIDArg(userID)
 	rows, err := s.connections(ctx, uid, "c.id = ? AND (c.owner_id = ? OR a.user_id = ?)", connectionID, uid, uid)

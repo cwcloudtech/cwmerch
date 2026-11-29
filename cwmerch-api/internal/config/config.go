@@ -66,6 +66,10 @@ type Config struct {
 	ActivationMode       string
 	DiscordToken         string
 	IPInfoToken          string
+	// Visitor chatbot rate limit: at most VisitorChatMaxPrompts prompts per IP per
+	// VisitorChatWindow (shop managers and administrators aren't limited).
+	VisitorChatMaxPrompts int
+	VisitorChatWindow     time.Duration
 
 	AIDownloadDir      string
 	AIDownloadTTL      time.Duration
@@ -165,6 +169,8 @@ func Load() Config {
 		ActivationMode:           activation,
 		DiscordToken:             os.Getenv("DISCORD_TOKEN"),
 		IPInfoToken:              os.Getenv("CWMERCH_IPINFO_TOKEN"),
+		VisitorChatMaxPrompts:    int(envInt64("CWMERCH_VISITOR_CHAT_MAX_PROMPTS", 1)),
+		VisitorChatWindow:        envDuration("CWMERCH_VISITOR_CHAT_WINDOW", 10*time.Minute),
 		AIDownloadDir:            utils.GetEnv("CWMERCH_AI_DOWNLOAD_DIR", "storage"),
 		AIDownloadTTL:            envDuration("CWMERCH_AI_DOWNLOAD_TTL", 30*time.Minute),
 		AIDownloadMaxBytes:       envInt64("CWMERCH_AI_DOWNLOAD_MAX_BYTES", 25<<20),

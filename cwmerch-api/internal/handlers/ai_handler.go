@@ -66,6 +66,8 @@ type AIHandler struct {
 	disc *notify.Discord
 	// seo backs the SEO suggestions (POST /v1/admin/seo/suggest).
 	seo *SEOService
+	// visitorLimit rate limits the storefront chatbot per IP.
+	visitorLimit *visitorLimiter
 }
 
 // NewAIHandler builds the /v1/ai handler. users resolves a share target and its

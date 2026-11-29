@@ -64,6 +64,12 @@ Plus:
   JWT (so it can only do what the user may do), guided by embedded Markdown skills, and only writes after
   an explicit confirmation. AI subscriptions (OpenAI, Anthropic, Mistral, Gemini, OpenRouter, DeepSeek,
   CWCloud) are per user and **shareable with other users**.
+* **Visitor chatbot** (option, off by default, AI subscriptions page): a chat box on the storefront where
+  visitors ask about the catalogue (search, prices, stock, promotions). It answers with the first AI
+  subscription an administrator owns, under its own skill, with a read-only tool limited to the public
+  `/v1/shop/*` catalogue endpoints. Every question costs tokens: each IP is limited to
+  `CWMERCH_VISITOR_CHAT_MAX_PROMPTS` (default 1) per `CWMERCH_VISITOR_CHAT_WINDOW` (default `10m`); signed-in
+  shop managers and administrators aren't limited.
 * **CWCloud AI adapter**: `POST /v1/ai/cwcloud/adapter` lets CWCloud use cwmerch's assistant as a CWAI
   external adapter.
 * **Accounting exports** for the accounting department: *chiffre d'affaires* (turnover), *balance* and

@@ -33,7 +33,8 @@
     "nSelected": "{{n}} sélectionné(s)",
     "selectAll": "Tout sélectionner",
     "selectNone": "Tout désélectionner",
-    "clearSelection": "Effacer la sélection"
+    "clearSelection": "Effacer la sélection",
+    "off": "Désactivé"
   },
   "errors": {
     "generic": "Une erreur est survenue.",
@@ -100,7 +101,11 @@
     "mediaImportRunning": "Une copie des images est déjà en cours.",
     "ipProtected": "Cette adresse est utilisée par un administrateur (ou c'est la vôtre) : elle ne peut pas être bannie.",
     "sectionCategoryRequired": "Choisissez la catégorie de chaque section « Produits d'une catégorie ».",
-    "sectionCategoryUnknown": "Une section pointe vers une catégorie qui n'existe plus."
+    "sectionCategoryUnknown": "Une section pointe vers une catégorie qui n'existe plus.",
+    "visitorChatDisabled": "Le chatbot n'est pas activé.",
+    "visitorChatRateLimited": "Trop de questions, réessayez plus tard.",
+    "visitorChatNoSubscription": "Ajoutez d'abord un abonnement IA appartenant à un administrateur.",
+    "visitorChatTooLong": "Votre message est trop long (1 000 caractères maximum)."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1805,5 +1810,22 @@
     "selectAllMatching": "Sélectionner les {{n}} images de la liste",
     "allMatchingSelected": "Les {{n}} images de la liste sont sélectionnées.",
     "clearSelection": "Effacer la sélection"
+  },
+  "visitorChat": {
+    "title": "Assistant de la boutique",
+    "welcome": "Bonjour ! Je peux vous aider à trouver un produit, vérifier les prix, la disponibilité et les promotions du moment. Que recherchez-vous ?",
+    "placeholder": "Posez une question sur nos produits…",
+    "send": "Envoyer",
+    "clear": "Effacer la conversation",
+    "thinking": "L'assistant écrit…",
+    "rateLimited": "Vous avez atteint le nombre de questions autorisées pour le moment. Réessayez dans environ {{minutes}} minute(s).",
+    "disclaimer": "Les réponses sont générées par une IA à partir du catalogue de la boutique et peuvent contenir des erreurs.",
+    "adminTitle": "Chatbot pour les visiteurs",
+    "adminIntro": "Affiche sur la boutique une boîte de discussion où les visiteurs peuvent interroger l'assistant sur vos produits (recherche, prix, stock, promotions). Il ne lit que le catalogue public et répond avec le premier abonnement IA d'un administrateur.",
+    "costWarning": "Attention : chaque question d'un visiteur est payée en tokens sur votre abonnement IA, et un chatbot public peut être beaucoup sollicité. Chaque adresse IP est limitée à {{n}} question(s) par tranche de {{minutes}} minutes (CWMERCH_VISITOR_CHAT_MAX_PROMPTS / CWMERCH_VISITOR_CHAT_WINDOW) ; les administrateurs connectés ne sont pas limités. Surveillez votre consommation.",
+    "usesSubscription": "Les questions sont traitées avec l'abonnement « {{name}} » ({{model}}).",
+    "noSubscription": "Ajoutez d'abord un abonnement IA pour activer le chatbot.",
+    "titleLabel": "Titre de la boîte de discussion",
+    "welcomeLabel": "Message d'accueil"
   }
 }

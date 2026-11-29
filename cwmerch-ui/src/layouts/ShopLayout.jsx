@@ -14,6 +14,7 @@ import { api } from "../api/client";
 import { useAsync } from "../lib/useAsync";
 import Announcements from "../components/AnnouncementBanner";
 import SeoPageAudit from "../components/seo/SeoPageAudit";
+import VisitorChat from "../components/VisitorChat";
 
 // Public storefront routes replaced by the "closed" page when the shop is off
 // (home, catalogue, product, category, tag, cart, checkout — not order-received/payment).
@@ -176,6 +177,12 @@ const ShopLayout = () => {
     []
   );
 
+  const { data: chatConfig } = useAsync(
+    () => api.get("/v1/shop/chat").then(({ data }) => data || {}).catch(() => ({})),
+    [],
+    {}
+  );
+
   const closedHere = shopClosed && isClosedRoute(location.pathname);
   const topCategories = categories.filter((c) => !Number(c.parent) && c.slug !== "uncategorized");
   const announcement = appearance?.announcement;
@@ -272,6 +279,7 @@ const ShopLayout = () => {
         {closedHere ? <ShopClosed /> : <Outlet />}
       </main>
       {isAdmin && !closedHere && <SeoPageAudit />}
+      {chatConfig?.enabled && !closedHere && <VisitorChat config={chatConfig} raised={isAdmin} />}
       <footer className="site-footer">
         <div className="container footer-grid">
           <div>

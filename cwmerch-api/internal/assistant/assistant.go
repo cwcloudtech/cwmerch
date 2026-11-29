@@ -18,6 +18,12 @@ var AssistantSkill string
 //go:embed api.skill.md
 var APISkill string
 
+// VisitorSkill is the storefront chatbot's skill: it answers visitors like a
+// shop assistant, with the public catalogue only.
+//
+//go:embed visitor.skill.md
+var VisitorSkill string
+
 // Skill is the whole assistant skill: the persona and scope, then how to read
 // cwmerch's API directly (as a tool), in that order.
 var Skill = strings.Join([]string{AssistantSkill, APISkill}, "\n\n")

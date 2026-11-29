@@ -198,6 +198,13 @@ Same contract as cwclock:
 * `GET/POST /v1/ai/connections/`, `POST /v1/ai/connections/order` (`{ids}`), `PUT/DELETE /v1/ai/connections/{id}`,
   `GET/POST /v1/ai/connections/{id}/shares` (`{email, role:"user"}`), `DELETE /v1/ai/connections/{id}/shares/{userId}`
   — `AIConnection` = `{id, ownerId, name, provider, baseUrl, model, maxTokens, hasToken, role:"owner|user", createdAt, updatedAt}`, the write payload adds `token`.
+* Visitor chatbot: `GET/PUT /v1/admin/ai/visitor-chat` (shop managers; `{enabled, title, welcome}`, the answer adds
+  `subscription` and the rate limit `maxPrompts` / `windowSeconds`; enabling without an administrator's AI subscription is a
+  428 `errors.visitorChatNoSubscription`), public `GET /v1/shop/chat` (`{enabled, title?, welcome?}`) and
+  `POST /v1/shop/chat?lng=` `{messages:[{role:"user|assistant", message}]}` (last 10 kept, 1,000 characters each) →
+  `{status, message}`; 404 `errors.visitorChatDisabled` when off, 429 `errors.visitorChatRateLimited` + `Retry-After` /
+  `retryAfter` past `CWMERCH_VISITOR_CHAT_MAX_PROMPTS` per `CWMERCH_VISITOR_CHAT_WINDOW` per IP (not for shop managers).
+  Its only tool, `cwmerch_shop_api`, reads `/v1/shop/products|categories|tags|settings` anonymously.
 * `POST /v1/ai/chat` `{message, connectionId?, conversationId?, messages?:[{role, message}], settings?}` →
   `{status, message (Markdown answer), usage, model, conversationId, title, downloadTtlSeconds?}`.
   The agent loop calls cwmerch's own API **with the caller's JWT** (tool `cwmerch_api`), guided by the embedded Markdown skills,

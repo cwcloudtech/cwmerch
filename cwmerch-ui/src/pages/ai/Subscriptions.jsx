@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FiArrowDown, FiArrowUp, FiEdit2, FiExternalLink, FiShare2, FiStar, FiTrash2 } from "react-icons/fi";
-import { cwcloudSignupUrl } from "../../api/client";
+import { api, cwcloudSignupUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { searchShareable } from "./useAi";
-import { ConfirmModal, ErrorBox, Field, Modal, TextField } from "../../components/ui";
+import { ConfirmModal, ErrorBox, Field, Modal, TextField, Toggle } from "../../components/ui";
 import { Select } from "../../components/Select";
 
 const emptyForm = { provider: "", name: "", token: "", model: "", baseUrl: "", maxTokens: "" };
@@ -30,9 +30,63 @@ const memberLabel = (s) => [s.name, s.surname].filter(Boolean).join(" ") || s.em
 
 // Subscriptions manages AI connections (ported from cwclock's AiSubscriptions):
 // provider catalogue, CRUD, default (= first) + reorder, sharing by email.
+// VisitorChatCard: the storefront chatbot option (administrators only), with
+// the warning that every visitor question is paid in tokens.
+const VisitorChatCard = () => {
+  const { t, errMsg } = useI18n();
+  const [s, setS] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api
+      .get("/v1/admin/ai/visitor-chat")
+      .then(({ data }) => setS(data))
+      .catch(() => setS(false));
+  }, []);
+  if (!s) return null;
+  const save = async (patch) => {
+    setBusy(true);
+    try {
+      const { data } = await api.put("/v1/admin/ai/visitor-chat", { enabled: s.enabled, title: s.title, welcome: s.welcome, ...patch });
+      setS(data);
+      toast.success(t("admin.saved"));
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const minutes = Math.max(1, Math.round((s.windowSeconds || 600) / 60));
+  return (
+    <section className="card stack visitor-chat-admin">
+      <div className="row-between">
+        <h2>{t("visitorChat.adminTitle")}</h2>
+        <Toggle checked={!!s.enabled} onChange={(enabled) => save({ enabled })} label={s.enabled ? t("common.on") : t("common.off")} disabled={busy} />
+      </div>
+      <p className="muted">{t("visitorChat.adminIntro")}</p>
+      <p className="notice notice-warning">{t("visitorChat.costWarning", { n: s.maxPrompts || 1, minutes })}</p>
+      {s.subscription ? (
+        <p className="small">
+          {t("visitorChat.usesSubscription", { name: s.subscription.name || s.subscription.provider, model: s.subscription.model || s.subscription.provider })}
+        </p>
+      ) : (
+        <p className="notice">{t("visitorChat.noSubscription")}</p>
+      )}
+      <div className="form-grid">
+        <TextField label={t("visitorChat.titleLabel")} value={s.title || ""} onChange={(title) => setS({ ...s, title })} placeholder={t("visitorChat.title")} />
+        <TextField label={t("visitorChat.welcomeLabel")} value={s.welcome || ""} onChange={(welcome) => setS({ ...s, welcome })} placeholder={t("visitorChat.welcome")} />
+      </div>
+      <div>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => save({})} disabled={busy}>
+          {t("common.saveChanges")}
+        </button>
+      </div>
+    </section>
+  );
+};
+
 const Subscriptions = ({ ai }) => {
   const { t, errMsg } = useI18n();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { providers, connections } = ai;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -152,6 +206,7 @@ const Subscriptions = ({ ai }) => {
 
   return (
     <div className="stack">
+      {isAdmin && <VisitorChatCard />}
       <div className="section-head">
         <h2>{t("ai.subscriptions")}</h2>
         <div className="row wrap">

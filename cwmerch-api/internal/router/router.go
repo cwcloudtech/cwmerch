@@ -175,6 +175,9 @@ func New(h Handlers, c Config) http.Handler {
 				r.With(optional).Post("/products/{id}/reviews", h.Reviews.ShopCreate)
 				r.Get("/categories", h.Shop.Categories)
 				r.Get("/tags", h.Shop.Tags)
+				// the visitor chatbot (an option, off by default; rate limited per IP)
+				r.Get("/chat", h.AI.VisitorChatConfig)
+				r.With(optional).Post("/chat", h.AI.VisitorChat)
 				if !c.APIOnly {
 					r.With(optional).Post("/cart", h.Shop.Cart)
 					r.With(optional).Post("/checkout", h.Shop.Checkout)
@@ -197,6 +200,8 @@ func New(h Handlers, c Config) http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(manager)
 				r.Get("/dashboard", h.ShopAdmin.Dashboard)
+				r.Get("/ai/visitor-chat", h.AI.VisitorChatAdmin)
+				r.Put("/ai/visitor-chat", h.AI.SaveVisitorChat)
 				// IP management: the addresses seen (members, location), bans
 				r.Route("/ip-bans", func(r chi.Router) {
 					r.Get("/", h.IPBan.ListIPs)
