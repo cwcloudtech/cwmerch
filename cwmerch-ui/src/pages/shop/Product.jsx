@@ -16,6 +16,7 @@ import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import Img from "../../components/Img";
 import { Empty, ErrorBox, Spinner, StarInput, Stars, Tabs, TextArea, TextField } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 const attrKey = (a) => a.slug || a.name;
 
@@ -410,11 +411,11 @@ const Product = ({ slug }) => {
                       <label className="field-label" htmlFor={`attr-${attrKey(a)}`}>
                         {a.name}
                       </label>
-                      <select
+                      <Select
                         id={`attr-${attrKey(a)}`}
                         className="input"
                         value={selected[attrKey(a)] || ""}
-                        onChange={(e) => setSelected({ ...selected, [attrKey(a)]: e.target.value })}
+                        onChange={(v) => setSelected({ ...selected, [attrKey(a)]: v })}
                       >
                         <option value="">{t("product.chooseOption")}</option>
                         {(a.options || []).map((o) => (
@@ -422,7 +423,7 @@ const Product = ({ slug }) => {
                             {o}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   ))}
                   {Object.values(selected).some(Boolean) && (

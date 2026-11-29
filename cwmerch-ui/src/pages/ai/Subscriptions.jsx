@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { searchShareable } from "./useAi";
 import { ConfirmModal, ErrorBox, Field, Modal, TextField } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 const emptyForm = { provider: "", name: "", token: "", model: "", baseUrl: "", maxTokens: "" };
 
@@ -211,14 +212,14 @@ const Subscriptions = ({ ai }) => {
         <form className="stack" onSubmit={submit}>
           <Field label={t("ai.provider")} required>
             {(id) => (
-              <select id={id} className="input" value={form.provider} onChange={(e) => set("provider")(e.target.value)} required>
+              <Select id={id} className="input" value={form.provider} onChange={(v) => set("provider")(v)} required>
                 <option value="">{t("ai.pickProvider")}</option>
                 {providers.map((p) => (
                   <option key={p.name} value={p.name}>
                     {p.label || p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <div className="row">

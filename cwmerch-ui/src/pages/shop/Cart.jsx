@@ -8,6 +8,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import Img from "../../components/Img";
 import { Empty, ErrorBox, Field, Spinner } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 export const CartNotices = ({ notices }) =>
   (notices || []).length > 0 && (
@@ -124,27 +125,27 @@ const ShippingCalculator = () => {
         >
           <Field label={t("address.country")}>
             {(id) => (
-              <select id={id} className="input" value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value, state: "" })}>
+              <Select id={id} className="input" value={draft.country} onChange={(v) => setDraft({ ...draft, country: v, state: "" })}>
                 <option value="">{t("address.selectCountry")}</option>
                 {countries.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           {states.length > 0 && (
             <Field label={t("address.state")}>
               {(id) => (
-                <select id={id} className="input" value={draft.state} onChange={(e) => setDraft({ ...draft, state: e.target.value })}>
+                <Select id={id} className="input" value={draft.state} onChange={(v) => setDraft({ ...draft, state: v })}>
                   <option value="">{t("address.selectState")}</option>
                   {states.map((s) => (
                     <option key={s.code} value={s.code}>
                       {s.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           )}

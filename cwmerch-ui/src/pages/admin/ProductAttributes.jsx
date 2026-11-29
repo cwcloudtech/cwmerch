@@ -5,6 +5,7 @@ import { useAsync } from "../../lib/useAsync";
 import { slugify, textToList } from "../../lib/util";
 import { useI18n } from "../../i18n/I18nContext";
 import { Toggle } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 // GlobalTerms lazily loads the terms of a global (pa_*) attribute and lets the
 // editor tick which ones the product uses.
@@ -67,7 +68,7 @@ const ProductAttributes = ({ attributes, onChange, isVariable }) => {
         <label className="sr-only" htmlFor="attr-pick">
           {t("admin.attributes.add")}
         </label>
-        <select id="attr-pick" className="input input-sm" value={pick} onChange={(e) => setPick(e.target.value)}>
+        <Select id="attr-pick" className="input input-sm" value={pick} onChange={(v) => setPick(v)}>
           <option value="">{t("admin.attributes.choose")}</option>
           <option value="custom">{t("admin.attributes.custom")}</option>
           {globals.map((g) => (
@@ -75,7 +76,7 @@ const ProductAttributes = ({ attributes, onChange, isVariable }) => {
               {g.name}
             </option>
           ))}
-        </select>
+        </Select>
         <button type="button" className="btn btn-secondary btn-sm" onClick={add} disabled={!pick}>
           {t("common.add")}
         </button>

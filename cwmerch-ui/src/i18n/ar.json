@@ -28,7 +28,12 @@
     "search": "بحث",
     "skipToContent": "انتقل إلى المحتوى",
     "update": "تحديث",
-    "view": "عرض"
+    "view": "عرض",
+    "noResults": "لا توجد نتائج",
+    "nSelected": "{{n}} محدد",
+    "selectAll": "تحديد الكل",
+    "selectNone": "إلغاء تحديد الكل",
+    "clearSelection": "مسح التحديد"
   },
   "errors": {
     "generic": "حدث خطأ ما.",
@@ -915,7 +920,6 @@
   },
   "settings": {
     "choose": "اختر…",
-    "multiHint": "اضغط مع الاستمرار على Ctrl (أو Cmd على Mac) لتحديد عدة عناصر.",
     "noFields": "لا توجد إعدادات في هذا القسم.",
     "tabs": {
       "general": "عام",

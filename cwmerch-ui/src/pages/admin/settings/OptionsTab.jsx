@@ -5,6 +5,7 @@ import { useShop } from "../../../context/ShopContext";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ErrorBox, Field, Spinner, Toggle } from "../../../components/ui";
 import { useAllCountries } from "../useAllCountries";
+import { MultiSelect, Select } from "../../../components/Select";
 
 let cached = null;
 
@@ -53,14 +54,14 @@ const OptionField = ({ field, value, onChange, countries }) => {
       return (
         <Field label={field.label} hint={field.description}>
           {(id) => (
-            <select id={id} className="input" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+            <Select id={id} className="input" value={value ?? ""} onChange={(v) => onChange(v)}>
               <option value="">{t("settings.choose")}</option>
               {(field.type === "select" ? choices : countryChoices).map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       );
@@ -69,15 +70,15 @@ const OptionField = ({ field, value, onChange, countries }) => {
       const list = Array.isArray(value) ? value.map(String) : [];
       const opts = choices.length ? choices : countries.map((c) => ({ value: c.code, label: c.name }));
       return (
-        <Field label={field.label} hint={field.description || t("settings.multiHint")}>
+        <Field label={field.label} hint={field.description}>
           {(id) => (
-            <select id={id} className="input" multiple size={Math.min(8, Math.max(3, opts.length))} value={list} onChange={(e) => onChange(Array.from(e.target.selectedOptions, (o) => o.value))}>
+            <MultiSelect id={id} className="input" value={list} onChange={(v) => onChange(v)}>
               {opts.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
               ))}
-            </select>
+            </MultiSelect>
           )}
         </Field>
       );

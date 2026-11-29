@@ -14,6 +14,7 @@ import { useAllCountries } from "./useAllCountries";
 import { InvoiceActions, useInvoiceActions } from "./Invoices";
 import { ConfirmModal, ErrorBox, Modal, Spinner, StatusBadge, TextArea, TextField, Toggle } from "../../components/ui";
 import GeoTag from "../../components/GeoTag";
+import { Select } from "../../components/Select";
 
 const EMAIL_TYPES = ["customer_invoice", "new_order", "customer_processing_order", "customer_completed_order"];
 
@@ -300,13 +301,13 @@ const OrderDetail = () => {
                   {t("order.status")}
                 </label>
                 <div className="row">
-                  <select id="order-status" className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <Select id="order-status" className="input" value={status} onChange={(v) => setStatus(v)}>
                     {ORDER_STATUSES.map((s) => (
                       <option key={s} value={s}>
                         {t(`status.${s}`)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <button type="button" className="btn btn-primary" disabled={busy || status === order.status} onClick={() => save({ status })}>
                     {t("common.update")}
                   </button>
@@ -446,13 +447,13 @@ const OrderDetail = () => {
               <label className="field-label" htmlFor="email-type">
                 {t("admin.orders.resendEmail")}
               </label>
-              <select id="email-type" className="input" value={emailType} onChange={(e) => setEmailType(e.target.value)}>
+              <Select id="email-type" className="input" value={emailType} onChange={(v) => setEmailType(v)}>
                 {EMAIL_TYPES.map((e) => (
                   <option key={e} value={e}>
                     {t(`admin.orders.emailType.${e}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={sendEmail}>
               {t("admin.orders.send")}

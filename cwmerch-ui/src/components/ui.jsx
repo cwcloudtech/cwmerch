@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { useI18n } from "../i18n/I18nContext";
+import Select from "./Select";
 
 // Toggle is a switch built on a real checkbox (keyboard + screen reader friendly).
 export const Toggle = ({ checked, onChange, label, disabled, hint, id }) => {
@@ -81,14 +82,15 @@ export const TextArea = ({ label, hint, required, value, onChange, rows = 4, cla
 export const SelectField = ({ label, hint, required, value, onChange, options, className, placeholder, ...rest }) => (
   <Field label={label} hint={hint} required={required} className={className}>
     {(id) => (
-      <select id={id} className="input" value={value ?? ""} required={required} onChange={(e) => onChange(e.target.value)} {...rest}>
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
-        {options.map((o) => (
-          <option key={String(o.value)} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Select
+        id={id}
+        value={value}
+        required={required}
+        onChange={onChange}
+        placeholder={placeholder}
+        options={placeholder !== undefined ? [{ value: "", label: placeholder }, ...options] : options}
+        {...rest}
+      />
     )}
   </Field>
 );

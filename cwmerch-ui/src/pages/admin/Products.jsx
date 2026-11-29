@@ -9,6 +9,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, SearchBox } from "../../components/admin";
 import { ConfirmModal, ErrorBox, Pagination, Spinner, Tabs } from "../../components/ui";
 import { ScoreDot } from "../../components/seo/SeoPanel";
+import { Select } from "../../components/Select";
 
 // The stored score (0-100) as a traffic light (no keyphrase: not analysed).
 const ratingOf = (score, keyphrase) => (score === undefined || score === null || score < 0 || !keyphrase ? "na" : score > 70 ? "good" : score > 40 ? "ok" : "bad");
@@ -94,36 +95,36 @@ const Products = () => {
           <label className="sr-only" htmlFor="f-cat">
             {t("product.categories")}
           </label>
-          <select id="f-cat" className="input input-sm" value={q.category || ""} onChange={(e) => update({ category: e.target.value })}>
+          <Select id="f-cat" className="input input-sm" value={q.category || ""} onChange={(v) => update({ category: v })}>
             <option value="">{t("admin.products.anyCategory")}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
           <label className="sr-only" htmlFor="f-type">
             {t("admin.products.type")}
           </label>
-          <select id="f-type" className="input input-sm" value={q.type || ""} onChange={(e) => update({ type: e.target.value })}>
+          <Select id="f-type" className="input input-sm" value={q.type || ""} onChange={(v) => update({ type: v })}>
             <option value="">{t("admin.products.anyType")}</option>
             {["simple", "variable", "grouped", "external"].map((x) => (
               <option key={x} value={x}>
                 {t(`productType.${x}`)}
               </option>
             ))}
-          </select>
+          </Select>
           <label className="sr-only" htmlFor="f-stock">
             {t("admin.products.stock")}
           </label>
-          <select id="f-stock" className="input input-sm" value={q.stockStatus || ""} onChange={(e) => update({ stockStatus: e.target.value })}>
+          <Select id="f-stock" className="input input-sm" value={q.stockStatus || ""} onChange={(v) => update({ stockStatus: v })}>
             <option value="">{t("admin.products.anyStock")}</option>
             {["instock", "outofstock", "onbackorder"].map((x) => (
               <option key={x} value={x}>
                 {t(`stock.${x}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <SearchBox value={q.search} onSearch={(s) => update({ search: s })} placeholder={t("admin.products.search")} />
       </div>

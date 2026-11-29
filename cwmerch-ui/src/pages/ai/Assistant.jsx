@@ -7,6 +7,7 @@ import Markdown from "../../components/Markdown";
 import { ConfirmModal, Modal, Spinner, Tabs } from "../../components/ui";
 import { useAi } from "./useAi";
 import Subscriptions, { CwcloudSignupLink } from "./Subscriptions";
+import { Select } from "../../components/Select";
 
 const HISTORY_KEY = "cwmerch.assistant.historyCollapsed";
 
@@ -255,13 +256,13 @@ const Assistant = ({ embedded = false }) => {
                   <label htmlFor="ai-connection" className="sr-only">
                     {t("ai.model")}
                   </label>
-                  <select id="ai-connection" className="input input-sm" value={connectionId} onChange={(e) => setConnectionId(e.target.value)}>
+                  <Select id="ai-connection" className="input input-sm" value={connectionId} onChange={(v) => setConnectionId(v)}>
                     {connections.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name || c.provider}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
               <button type="submit" className="btn btn-primary" disabled={sending || !input.trim()} aria-label={t("ai.send")}>

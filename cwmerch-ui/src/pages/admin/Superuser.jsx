@@ -10,6 +10,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, SearchBox } from "../../components/admin";
 import { ConfirmModal, ErrorBox, Modal, Pagination, Spinner, TextField } from "../../components/ui";
 import GeoTag from "../../components/GeoTag";
+import { Select } from "../../components/Select";
 
 
 export const SuperuserOnly = ({ children }) => {
@@ -112,13 +113,13 @@ const EditUser = ({ user, self, onClose, onSaved }) => {
         </div>
         <label className="field">
           <span className="field-label">{t("users.role")}</span>
-          <select className="input" value={form.role} onChange={(e) => set("role")(e.target.value)} disabled={self}>
+          <Select className="input" aria-label={t("users.role")} value={form.role} onChange={(v) => set("role")(v)} disabled={self}>
             {ROLES.map((r) => (
               <option key={r} value={r}>
                 {t(`roles.${r}`)}
               </option>
             ))}
-          </select>
+          </Select>
           {self && <span className="hint">{t("users.ownRole")}</span>}
         </label>
         <TextField label={t("auth.newPassword")} hint={t("account.passwordBlank")} type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
@@ -191,11 +192,12 @@ export const Users = () => {
       <div className="toolbar">
         <label className="inline-field">
           <span>{t("users.role")}</span>
-          <select
+          <Select
+            aria-label={t("users.role")}
             className="input input-sm"
             value={role}
-            onChange={(e) => {
-              setRole(e.target.value);
+            onChange={(v) => {
+              setRole(v);
               setPage(1);
             }}
           >
@@ -205,7 +207,7 @@ export const Users = () => {
                 {t(`roles.${r}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <SearchBox
           value={search}
@@ -245,19 +247,19 @@ export const Users = () => {
                     <label className="sr-only" htmlFor={`role-${u.id}`}>
                       {t("users.roleOf", { email: u.email })}
                     </label>
-                    <select
+                    <Select
                       id={`role-${u.id}`}
                       className="input input-sm"
                       value={u.role}
                       disabled={u.id === me?.id}
-                      onChange={(e) => run(() => api.put(`/v1/admin/users/${u.id}`, { role: e.target.value }), t("users.roleChanged"))}
+                      onChange={(v) => run(() => api.put(`/v1/admin/users/${u.id}`, { role: v }), t("users.roleChanged"))}
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
                           {t(`roles.${r}`)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </td>
                   <td>{u.mfaEnabled ? <span className="badge badge-completed">{t("common.on")}</span> : <span className="muted">—</span>}</td>
                   <td className="small">{formatDate(u.createdAt)}</td>
@@ -344,11 +346,12 @@ export const Audit = () => {
           {actions.length > 0 ? (
             <label className="inline-field">
               <span>{t("audit.action")}</span>
-              <select
+              <Select
+                aria-label={t("audit.action")}
                 className="input input-sm"
                 value={action}
-                onChange={(e) => {
-                  setAction(e.target.value);
+                onChange={(v) => {
+                  setAction(v);
                   setPage(1);
                 }}
               >
@@ -358,7 +361,7 @@ export const Audit = () => {
                     {a}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : (
             <SearchBox

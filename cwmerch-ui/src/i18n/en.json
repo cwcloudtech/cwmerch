@@ -28,7 +28,12 @@
     "search": "Search",
     "skipToContent": "Skip to content",
     "update": "Update",
-    "view": "View"
+    "view": "View",
+    "noResults": "No results",
+    "nSelected": "{{n}} selected",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "clearSelection": "Clear the selection"
   },
   "errors": {
     "generic": "Something went wrong.",
@@ -915,7 +920,6 @@
   },
   "settings": {
     "choose": "Choose…",
-    "multiHint": "Hold Ctrl (Cmd on Mac) to select several.",
     "noFields": "No setting in this section.",
     "tabs": {
       "general": "General",

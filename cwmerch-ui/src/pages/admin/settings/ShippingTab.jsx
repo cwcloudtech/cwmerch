@@ -7,6 +7,7 @@ import { slugify, textToList } from "../../../lib/util";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ConfirmModal, ErrorBox, Field, Modal, SelectField, Spinner, TextArea, TextField, Toggle } from "../../../components/ui";
 import { useAllCountries } from "../useAllCountries";
+import { MultiSelect, Select } from "../../../components/Select";
 
 const METHODS = ["flat_rate", "free_shipping", "local_pickup"];
 const isYes = (v) => v === true || v === "yes";
@@ -148,15 +149,15 @@ const ZoneModal = ({ zone, classes, onClose, onSaved }) => {
         {!isRest && (
           <form className="stack" onSubmit={save}>
             <TextField label={t("shipping.zoneName")} value={name} onChange={setName} required />
-            <Field label={t("shipping.regions")} hint={t("settings.multiHint")}>
+            <Field label={t("shipping.regions")}>
               {(id) => (
-                <select id={id} className="input" multiple size={8} value={regions} onChange={(e) => setRegions(Array.from(e.target.selectedOptions, (o) => o.value))}>
+                <MultiSelect id={id} className="input" value={regions} onChange={(v) => setRegions(v)}>
                   {regionOptions.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </MultiSelect>
               )}
             </Field>
             <TextArea label={t("shipping.postcodes")} hint={t("shipping.postcodesHint")} value={postcodes} onChange={setPostcodes} rows={3} />
@@ -194,13 +195,13 @@ const ZoneModal = ({ zone, classes, onClose, onSaved }) => {
               <label className="sr-only" htmlFor="add-method">
                 {t("shipping.addMethod")}
               </label>
-              <select id="add-method" className="input input-sm" value={addMethod} onChange={(e) => setAddMethod(e.target.value)}>
+              <Select id="add-method" className="input input-sm" value={addMethod} onChange={(v) => setAddMethod(v)}>
                 {METHODS.map((x) => (
                   <option key={x} value={x}>
                     {t(`shipping.methods.${x}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => method(() => api.post(`/v1/admin/shipping/zones/${current.id}/methods`, { methodId: addMethod }))}>
                 <FiPlus aria-hidden="true" /> {t("shipping.addMethod")}
               </button>

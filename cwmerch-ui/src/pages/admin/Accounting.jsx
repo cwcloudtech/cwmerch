@@ -7,6 +7,7 @@ import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { GenericTable, PageHead } from "../../components/admin";
 import { ErrorBox, Spinner } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 const REPORTS = ["turnover", "balance", "ledger"];
 
@@ -48,13 +49,13 @@ const Accounting = () => {
       <div className="row wrap">
         <label className="inline-field">
           <span>{t("accounting.year")}</span>
-          <select className="input input-sm" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <Select className="input input-sm" value={year} onChange={(v) => setYear(Number(v))}>
             {years.map((y) => (
               <option key={y} value={y}>
                 {y}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {REPORTS.map((k) => (
           <button key={k} type="button" className="btn btn-secondary btn-sm" onClick={() => download(k)} disabled={!!busy}>

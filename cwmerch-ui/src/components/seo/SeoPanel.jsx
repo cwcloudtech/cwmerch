@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { Field, Spinner, Tabs, TextArea, TextField, Toggle, SelectField } from "../ui";
 import { UploadButton, uploadMedia } from "../admin";
+import { Select } from "../Select";
 
 export const EMPTY_SEO = {
   focusKeyphrase: "",
@@ -189,14 +190,14 @@ export const TemplateField = ({ label, value, onChange, placeholder, multiline, 
       {meter}
       <label className="seo-insert">
         <span className="sr-only">{t("seo.insertVariable")}</span>
-        <select className="input input-sm" value="" onChange={(e) => insert(e.target.value)}>
+        <Select className="input input-sm" aria-label={t("seo.insertVariable")} value="" onChange={(v) => insert(v)}>
           <option value="">{t("seo.insertVariable")}</option>
           {variables.map((v) => (
             <option key={v} value={v}>
               {t(`seo.vars.${v}`)} (%%{v}%%)
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </div>
   );

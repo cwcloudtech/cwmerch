@@ -10,6 +10,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import { Empty, ErrorBox, Pagination, Spinner, Toggle } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 const PER_PAGE = 12;
 const SORTS = ["menu_order", "popularity", "rating", "date", "price", "price-desc"];
@@ -197,13 +198,13 @@ const Catalogue = ({ mode = "shop", slug }) => {
             </p>
             <label className="inline-field">
               <span>{t("shop.sortBy")}</span>
-              <select className="input input-sm" value={orderby} onChange={(e) => update({ orderby: e.target.value === defaultSort ? "" : e.target.value })}>
+              <Select className="input input-sm" aria-label={t("shop.sortBy")} value={orderby} onChange={(v) => update({ orderby: v === defaultSort ? "" : v })}>
                 {sorts.map((s) => (
                   <option key={s} value={s}>
                     {t(`shop.sort.${s}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <ErrorBox error={error} />

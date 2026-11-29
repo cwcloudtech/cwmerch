@@ -1,6 +1,7 @@
 import { useShop } from "../context/ShopContext";
 import { useI18n } from "../i18n/I18nContext";
 import { Field, TextField } from "./ui";
+import { Select } from "./Select";
 
 export const EMPTY_ADDRESS = {
   firstName: "",
@@ -35,14 +36,14 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
       <TextField className="span-2" label={t("address.company")} value={a.company} onChange={set("company")} autoComplete={`${idPrefix} organization`} />
       <Field className="span-2" label={t("address.country")} required={required}>
         {(id) => (
-          <select id={id} className="input" value={a.country} onChange={(e) => set("country")(e.target.value)} required={required} autoComplete={`${idPrefix} country`}>
+          <Select id={id} className="input" value={a.country} onChange={(v) => set("country")(v)} required={required} autoComplete={`${idPrefix} country`}>
             <option value="">{t("address.selectCountry")}</option>
             {countries.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <TextField className="span-2" label={t("address.address1")} value={a.address1} onChange={set("address1")} required={required} autoComplete={`${idPrefix} address-line1`} />
@@ -52,14 +53,14 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
       {states.length > 0 ? (
         <Field className="span-2" label={t("address.state")}>
           {(id) => (
-            <select id={id} className="input" value={a.state} onChange={(e) => set("state")(e.target.value)}>
+            <Select id={id} className="input" value={a.state} onChange={(v) => set("state")(v)}>
               <option value="">{t("address.selectState")}</option>
               {states.map((s) => (
                 <option key={s.code} value={s.code}>
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       ) : (

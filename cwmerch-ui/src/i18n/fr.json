@@ -28,7 +28,12 @@
     "search": "Rechercher",
     "skipToContent": "Aller au contenu",
     "update": "Mettre à jour",
-    "view": "Voir"
+    "view": "Voir",
+    "noResults": "Aucun résultat",
+    "nSelected": "{{n}} sélectionné(s)",
+    "selectAll": "Tout sélectionner",
+    "selectNone": "Tout désélectionner",
+    "clearSelection": "Effacer la sélection"
   },
   "errors": {
     "generic": "Une erreur est survenue.",
@@ -915,7 +920,6 @@
   },
   "settings": {
     "choose": "Choisir…",
-    "multiHint": "Maintenez Ctrl (Cmd sur Mac) pour en sélectionner plusieurs.",
     "noFields": "Aucun réglage dans cette section.",
     "tabs": {
       "general": "Général",

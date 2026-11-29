@@ -13,6 +13,7 @@ import ProductAttributes from "./ProductAttributes";
 import RichTextEditor from "../../components/RichTextEditor";
 import SeoPanel, { EMPTY_SEO, ScoreBadges } from "../../components/seo/SeoPanel";
 import ProductVariations from "./ProductVariations";
+import { Select } from "../../components/Select";
 
 const NEW_PRODUCT = {
   id: 0,
@@ -289,13 +290,13 @@ const ProductEditor = () => {
                 <label className="sr-only" htmlFor="ptype">
                   {t("admin.products.type")}
                 </label>
-                <select id="ptype" className="input input-sm" value={p.type} onChange={(e) => set("type")(e.target.value)}>
+                <Select id="ptype" className="input input-sm" value={p.type} onChange={(v) => set("type")(v)}>
                   {["simple", "variable", "grouped", "external"].map((x) => (
                     <option key={x} value={x}>
                       {t(`productType.${x}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {(p.type === "simple" || p.type === "variable") && (
                   <>
                     <Toggle checked={!!p.virtual} onChange={set("virtual")} label={t("admin.products.virtual")} />
