@@ -688,8 +688,7 @@ func (h *AIHandler) accountContext(r *http.Request, userID, currentOrgID string)
 
 	if h.woo != nil {
 		set := h.woo.ShopSettings(r.Context())
-		fmt.Fprintf(&out, "- The shop is %q, currency %s (%s), prices %s tax.\n", set.Name, set.Currency, set.CurrencySymbol,
-			map[bool]string{true: "entered including", false: "entered excluding"}[set.PricesIncludeTax])
+		fmt.Fprintf(&out, "- The shop is %q.\n\n%s\n", set.Name, currencyContext(set))
 	}
 	if user, err := h.users.FindByID(r.Context(), userID); err == nil {
 		switch {

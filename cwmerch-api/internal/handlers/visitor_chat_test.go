@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"cwmerch-api/internal/ai"
+	"cwmerch-api/internal/woo"
 )
 
 func TestVisitorLimiter(t *testing.T) {
@@ -57,5 +58,25 @@ func TestShopToolRefusesNonPublicPaths(t *testing.T) {
 		if got != refused {
 			t.Errorf("%s: refused=%v, got %s", path, refused, out)
 		}
+	}
+}
+
+func TestFormatShopPrice(t *testing.T) {
+	for _, c := range []struct {
+		set  woo.ShopSettings
+		want string
+	}{
+		{woo.ShopSettings{CurrencySymbol: "د.ت", CurrencyPosition: "right_space", Decimals: 3, DecimalSeparator: ",", ThousandSeparator: " "}, "1 234,500 د.ت"},
+		{woo.ShopSettings{CurrencySymbol: "€", CurrencyPosition: "right_space", Decimals: 2, DecimalSeparator: ",", ThousandSeparator: "."}, "1.234,50 €"},
+		{woo.ShopSettings{CurrencySymbol: "$", CurrencyPosition: "left", Decimals: 2, DecimalSeparator: ".", ThousandSeparator: ","}, "$1,234.50"},
+		{woo.ShopSettings{CurrencySymbol: "DT", CurrencyPosition: "right", Decimals: 0, DecimalSeparator: ".", ThousandSeparator: ""}, "1234DT"},
+	} {
+		if got := formatShopPrice(c.set, 1234.5); got != c.want {
+			t.Errorf("got %q, want %q", got, c.want)
+		}
+	}
+	ctx := currencyContext(woo.ShopSettings{Currency: "TND", CurrencySymbol: "د.ت", CurrencyPosition: "right_space", Decimals: 3, DecimalSeparator: ",", ThousandSeparator: " "})
+	if !strings.Contains(ctx, "**TND**") || !strings.Contains(ctx, "1 234,500 د.ت") {
+		t.Errorf("currency context: %s", ctx)
 	}
 }

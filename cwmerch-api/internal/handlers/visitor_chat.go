@@ -19,6 +19,7 @@ import (
 	"cwmerch-api/internal/clientip"
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/woo"
 )
 
 // The storefront chatbot: an option (off by default) that lets visitors ask
@@ -270,7 +271,8 @@ func (h *AIHandler) VisitorChat(w http.ResponseWriter, r *http.Request) {
 	}
 	locale := normalizeLocale(r.URL.Query().Get("lng"))
 	request := ai.Request{
-		System:    assistant.VisitorSkill + "\n\nToday is " + time.Now().UTC().Format("2006-01-02") + ".\n\n" + chatLanguageRule(locale),
+		System: assistant.VisitorSkill + "\n\nToday is " + time.Now().UTC().Format("2006-01-02") + ".\n\n" +
+			currencyContext(h.woo.ShopSettings(r.Context())) + "\n" + chatLanguageRule(locale),
 		Messages:  turns,
 		MaxTokens: maxTokens,
 		Tools:     []ai.Tool{shopAPITool()},
@@ -377,7 +379,10 @@ func (h *AIHandler) runShopTool(ctx context.Context, call ai.ToolCall) string {
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, apiToolMaxBytes))
 	text, truncated := aiCapText(raw)
-	return aiToolJSON(map[string]any{"status": resp.StatusCode, "body": text, "truncated": truncated})
+	// The prices in body are bare numbers in the shop currency: say which one.
+	set := h.woo.ShopSettings(ctx)
+	return aiToolJSON(map[string]any{"status": resp.StatusCode, "currency": set.Currency, "currencySymbol": set.CurrencySymbol,
+		"body": text, "truncated": truncated})
 }
 
 func truncateText(s string, n int) string {
@@ -391,4 +396,55 @@ func truncateText(s string, n int) string {
 func parseUintID(s string) uint64 {
 	n, _ := strconv.ParseUint(strings.TrimSpace(s), 10, 64)
 	return n
+}
+
+// currencyContext tells the model the shop's currency and how prices are
+// written, so it never quotes them in another currency (the API's prices are
+// bare numbers in the shop currency, e.g. Tunisian dinars, never euros by default).
+func currencyContext(set woo.ShopSettings) string {
+	example := formatShopPrice(set, 1234.5)
+	return fmt.Sprintf("## This shop's currency\n\n"+
+		"- Every price returned by the API (price, regularPrice, salePrice, priceMin, priceMax, totals) is a bare number in the shop currency: "+
+		"**%s** (symbol %q). It is never euros or dollars unless that *is* the shop currency.\n"+
+		"- Always write prices in %s, the way the shop writes them: %d decimal(s), %q as decimal separator, %q as thousand separator, symbol %s "+
+		"— e.g. 1234.5 is written **%s**. Never convert prices to another currency, and never write € or $ for another currency.\n"+
+		"- Prices are entered %s tax.\n",
+		set.Currency, set.CurrencySymbol, set.Currency, set.Decimals, set.DecimalSeparator, set.ThousandSeparator,
+		map[string]string{"left": "before the amount", "right": "after the amount", "left_space": "before the amount, with a space",
+			"right_space": "after the amount, with a space"}[set.CurrencyPosition],
+		example, map[bool]string{true: "including", false: "excluding"}[set.PricesIncludeTax])
+}
+
+// formatShopPrice writes an amount the way the shop's settings say.
+func formatShopPrice(set woo.ShopSettings, amount float64) string {
+	decimals := set.Decimals
+	if decimals < 0 || decimals > 6 {
+		decimals = 2
+	}
+	s := strconv.FormatFloat(amount, 'f', decimals, 64)
+	intPart, frac := s, ""
+	if i := strings.IndexByte(s, '.'); i >= 0 {
+		intPart, frac = s[:i], s[i+1:]
+	}
+	var b strings.Builder
+	for i, c := range intPart {
+		if i > 0 && (len(intPart)-i)%3 == 0 {
+			b.WriteString(set.ThousandSeparator)
+		}
+		b.WriteRune(c)
+	}
+	num := b.String()
+	if frac != "" {
+		num += set.DecimalSeparator + frac
+	}
+	switch set.CurrencyPosition {
+	case "right":
+		return num + set.CurrencySymbol
+	case "left_space":
+		return set.CurrencySymbol + " " + num
+	case "right_space":
+		return num + " " + set.CurrencySymbol
+	default:
+		return set.CurrencySymbol + num
+	}
 }
