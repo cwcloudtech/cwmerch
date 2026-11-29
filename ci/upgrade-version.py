@@ -64,7 +64,8 @@ def redact(text, secret):
 
 def run(args, cwd=None, secret=None, check=True):
     print("+ " + redact(" ".join(args), secret))
-    res = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    # Python 3.6 on the runner: no capture_output / text.
+    res = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
     out = redact((res.stdout or "") + (res.stderr or ""), secret).strip()
     if out:
         print(out)
