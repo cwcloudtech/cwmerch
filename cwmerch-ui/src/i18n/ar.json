@@ -98,7 +98,9 @@
     "searchReplaceNotFound": "لم يتم تشغيل أي استبدال.",
     "invalidUrl": "يلزم عنوان صورة خارجي.",
     "mediaImportRunning": "عملية نسخ الصور جارية بالفعل.",
-    "ipProtected": "هذا العنوان يستخدمه مدير (أو هو عنوانك): لا يمكن حظره."
+    "ipProtected": "هذا العنوان يستخدمه مدير (أو هو عنوانك): لا يمكن حظره.",
+    "sectionCategoryRequired": "اختر فئة كل قسم «منتجات فئة».",
+    "sectionCategoryUnknown": "قسم يشير إلى فئة لم تعد موجودة."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -137,7 +139,8 @@
       "latest": "وصل حديثًا",
       "onSale": "تخفيضات",
       "bestSellers": "الأكثر مبيعًا",
-      "text": "نص"
+      "text": "نص",
+      "category": "منتجات فئة"
     }
   },
   "shop": {
@@ -1228,7 +1231,21 @@
     "importing": "جارٍ النسخ…",
     "importProgress": "{{done}} / {{total}} · {{imported}} منسوخة · {{failed}} فاشلة ",
     "importDone": "تم",
-    "importErrors": "{{n}} خطأ"
+    "importErrors": "{{n}} خطأ",
+    "sectionCategory": "الفئة",
+    "chooseCategory": "اختر فئة…",
+    "sectionTitleCategory": "اسم الفئة",
+    "sectionOrder": "الترتيب",
+    "inStockOnly": "المتوفر فقط",
+    "sectionOrders": {
+      "default": "ترتيب المتجر",
+      "date": "الأحدث أولاً",
+      "popularity": "الأكثر مبيعاً",
+      "rating": "الأعلى تقييماً",
+      "price": "السعر تصاعدياً",
+      "price-desc": "السعر تنازلياً",
+      "title": "الاسم (أ ← ي)"
+    }
   },
   "shopClosed": {
     "title": "المتجر مغلق",

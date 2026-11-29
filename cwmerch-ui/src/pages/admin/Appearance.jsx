@@ -10,7 +10,18 @@ import HeroSlider from "../../components/HeroSlider";
 import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
 import { ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
-const SECTION_TYPES = ["categories", "featured", "latest", "onSale", "bestSellers", "text"];
+const SECTION_TYPES = ["categories", "category", "featured", "latest", "onSale", "bestSellers", "text"];
+const SECTION_ORDERS = ["", "date", "popularity", "rating", "price", "price-desc", "title"];
+
+// categoryOptions: every product category as "Parent › Child (count)", sorted by path.
+const categoryOptions = (cats) => {
+  const byId = new Map(cats.map((c) => [String(c.id), c]));
+  const path = (c, seen = new Set()) => {
+    const p = byId.get(String(c.parent));
+    return p && !seen.has(p.id) ? `${path(p, seen.add(c.id))} › ${c.name}` : c.name;
+  };
+  return cats.map((c) => ({ value: String(c.id), name: path(c), label: `${path(c)} (${c.count ?? 0})` })).sort((a, b) => a.label.localeCompare(b.label));
+};
 const SOCIALS = ["facebook", "instagram", "x", "tiktok", "youtube", "whatsapp", "pinterest"];
 const FONT_CHOICES = [...GOOGLE_FONTS, ...SYSTEM_FONTS.filter((f) => !["serif", "sans-serif", "monospace"].includes(f))];
 
@@ -303,6 +314,7 @@ const Appearance = () => {
   const [busy, setBusy] = useState(false);
   const [imports, setImports] = useState(null);
   const { data: themes } = useAsync(async () => asArray((await api.get("/v1/shop/themes")).data), [], []);
+  const { data: productCats } = useAsync(async () => asArray((await api.get("/v1/admin/categories/")).data), [], []);
 
   useEffect(() => {
     api
@@ -331,6 +343,7 @@ const Appearance = () => {
   const setSlides = (next) => setA((x) => ({ ...x, banner: { ...x.banner, slides: next } }));
   const setSlide = (i, patch) => setSlides(slides.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const sections = a.homeSections || [];
+  const catOptions = categoryOptions(productCats || []);
   const setSections = (next) => set("homeSections")(next);
   const setSection = (i, patch) => setSections(sections.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
@@ -559,8 +572,19 @@ const Appearance = () => {
             {sections.map((s, i) => (
               <div key={i} className="card-inner stack">
                 <div className="row wrap align-end">
-                  <SelectField label={t("appearance.sectionType")} value={s.type} onChange={(type) => setSection(i, { type })} options={SECTION_TYPES.map((x) => ({ value: x, label: t(`home.section.${x}`) }))} />
-                  <TextField label={t("appearance.sectionTitle")} value={s.title} onChange={(title) => setSection(i, { title })} placeholder={t(`home.section.${s.type}`)} className="grow" />
+                  <SelectField
+                    label={t("appearance.sectionType")}
+                    value={s.type}
+                    onChange={(type) => setSection(i, type === "category" && s.type !== "category" ? { type, limit: 4 } : { type })}
+                    options={SECTION_TYPES.map((x) => ({ value: x, label: t(`home.section.${x}`) }))}
+                  />
+                  <TextField
+                    label={t("appearance.sectionTitle")}
+                    value={s.title}
+                    onChange={(title) => setSection(i, { title })}
+                    placeholder={s.type === "category" ? catOptions.find((o) => o.value === String(s.category))?.name || t("appearance.sectionTitleCategory") : t(`home.section.${s.type}`)}
+                    className="grow"
+                  />
                   {s.type !== "text" && <TextField label={t("appearance.limit")} type="number" min="1" max="48" value={s.limit ?? 8} onChange={(limit) => setSection(i, { limit: Number(limit) })} />}
                   <span className="row-actions">
                     <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, -1))} disabled={i === 0} aria-label={t("common.moveUp")}>
@@ -575,6 +599,27 @@ const Appearance = () => {
                   </span>
                 </div>
                 {s.type === "text" && <TextArea label={t("appearance.content")} hint={t("appearance.markdownHint")} value={s.content} onChange={(content) => setSection(i, { content })} rows={4} />}
+                {s.type === "category" && (
+                  <div className="row wrap align-end">
+                    <SelectField
+                      className="grow"
+                      label={t("appearance.sectionCategory")}
+                      required
+                      value={s.category ? String(s.category) : ""}
+                      onChange={(category) => setSection(i, { category })}
+                      placeholder={t("appearance.chooseCategory")}
+                      options={catOptions}
+                      searchable
+                    />
+                    <SelectField
+                      label={t("appearance.sectionOrder")}
+                      value={s.orderby || ""}
+                      onChange={(orderby) => setSection(i, { orderby })}
+                      options={SECTION_ORDERS.map((x) => ({ value: x, label: t(`appearance.sectionOrders.${x || "default"}`) }))}
+                    />
+                    <Toggle checked={!!s.inStock} onChange={(inStock) => setSection(i, { inStock })} label={t("appearance.inStockOnly")} />
+                  </div>
+                )}
               </div>
             ))}
             <div>

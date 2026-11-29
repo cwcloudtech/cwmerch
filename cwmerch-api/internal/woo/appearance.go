@@ -105,13 +105,23 @@ type Announcement struct {
 	Link    string `json:"link"`
 }
 
-// HomeSection is a block of the home page.
+// HomeSection is a block of the home page: categories, featured, latest,
+// onSale, bestSellers, text, or category (a showcase of one category's
+// products: Category, InStock, OrderBy). Stored in cwmerch_settings only.
 type HomeSection struct {
 	Type    string `json:"type"`
 	Title   string `json:"title"`
 	Limit   int    `json:"limit"`
 	Content string `json:"content"`
+	// Category is the showcased product category (term id) of a "category" section.
+	Category string `json:"category,omitempty"`
+	// InStock shows only the products in stock.
+	InStock bool `json:"inStock,omitempty"`
+	// OrderBy: "" (the shop's order), date, popularity, rating, price, price-desc, title.
+	OrderBy string `json:"orderby,omitempty"`
 }
+
+var homeSectionOrders = map[string]bool{"": true, "date": true, "popularity": true, "rating": true, "price": true, "price-desc": true, "title": true}
 
 // Appearance is the storefront's look, edited in the admin.
 type Appearance struct {
@@ -271,6 +281,26 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 	for i := range a.Banner.Slides {
 		if a.Banner.Slides[i].Overlay < 0 || a.Banner.Slides[i].Overlay > 90 {
 			a.Banner.Slides[i].Overlay = 30
+		}
+	}
+	for i := range a.HomeSections {
+		sec := &a.HomeSections[i]
+		if sec.Limit < 1 || sec.Limit > 48 {
+			sec.Limit = map[bool]int{true: 4, false: 8}[sec.Type == "category"]
+		}
+		if !homeSectionOrders[sec.OrderBy] {
+			sec.OrderBy = ""
+		}
+		if sec.Type != "category" {
+			sec.Category, sec.InStock, sec.OrderBy = "", false, ""
+			continue
+		}
+		sec.Category = strings.TrimSpace(sec.Category)
+		if sec.Category == "" {
+			return AdminAppearance{}, refuse(400, "errors.sectionCategoryRequired", "Choose the category of each category section")
+		}
+		if _, err := s.Term(ctx, TaxCategory, ParseID(sec.Category)); err != nil {
+			return AdminAppearance{}, refuse(400, "errors.sectionCategoryUnknown", "A category section points at a category that doesn't exist")
 		}
 	}
 	if a.Banner.IntervalSeconds < 2 {

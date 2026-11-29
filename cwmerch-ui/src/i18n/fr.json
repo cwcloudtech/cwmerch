@@ -98,7 +98,9 @@
     "searchReplaceNotFound": "Aucun remplacement n'a été lancé.",
     "invalidUrl": "Une adresse d'image externe est requise.",
     "mediaImportRunning": "Une copie des images est déjà en cours.",
-    "ipProtected": "Cette adresse est utilisée par un administrateur (ou c'est la vôtre) : elle ne peut pas être bannie."
+    "ipProtected": "Cette adresse est utilisée par un administrateur (ou c'est la vôtre) : elle ne peut pas être bannie.",
+    "sectionCategoryRequired": "Choisissez la catégorie de chaque section « Produits d'une catégorie ».",
+    "sectionCategoryUnknown": "Une section pointe vers une catégorie qui n'existe plus."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -137,7 +139,8 @@
       "latest": "Nouveautés",
       "onSale": "Promotions",
       "bestSellers": "Meilleures ventes",
-      "text": "Texte"
+      "text": "Texte",
+      "category": "Produits d'une catégorie"
     }
   },
   "shop": {
@@ -1228,7 +1231,21 @@
     "importing": "Copie en cours…",
     "importProgress": "{{done}} / {{total}} traitée(s) · {{imported}} copiée(s) · {{failed}} en échec ",
     "importDone": "Terminé",
-    "importErrors": "{{n}} erreur(s)"
+    "importErrors": "{{n}} erreur(s)",
+    "sectionCategory": "Catégorie",
+    "chooseCategory": "Choisir une catégorie…",
+    "sectionTitleCategory": "Nom de la catégorie",
+    "sectionOrder": "Ordre",
+    "inStockOnly": "En stock uniquement",
+    "sectionOrders": {
+      "default": "Ordre de la boutique",
+      "date": "Nouveautés d'abord",
+      "popularity": "Meilleures ventes",
+      "rating": "Mieux notés",
+      "price": "Prix croissant",
+      "price-desc": "Prix décroissant",
+      "title": "Nom (A → Z)"
+    }
   },
   "shopClosed": {
     "title": "Boutique fermée",

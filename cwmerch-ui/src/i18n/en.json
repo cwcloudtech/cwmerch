@@ -98,7 +98,9 @@
     "searchReplaceNotFound": "No search and replace has been run.",
     "invalidUrl": "An external image address is required.",
     "mediaImportRunning": "An image import is already running.",
-    "ipProtected": "This address is used by an administrator (or it is yours): it can't be banned."
+    "ipProtected": "This address is used by an administrator (or it is yours): it can't be banned.",
+    "sectionCategoryRequired": "Choose the category of each \"Products of a category\" section.",
+    "sectionCategoryUnknown": "A section points at a category that no longer exists."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -137,7 +139,8 @@
       "latest": "New arrivals",
       "onSale": "On sale",
       "bestSellers": "Best sellers",
-      "text": "Text"
+      "text": "Text",
+      "category": "Products of a category"
     }
   },
   "shop": {
@@ -1228,7 +1231,21 @@
     "importing": "Copying…",
     "importProgress": "{{done}} / {{total}} processed · {{imported}} copied · {{failed}} failed ",
     "importDone": "Done",
-    "importErrors": "{{n}} error(s)"
+    "importErrors": "{{n}} error(s)",
+    "sectionCategory": "Category",
+    "chooseCategory": "Choose a category…",
+    "sectionTitleCategory": "Category name",
+    "sectionOrder": "Order",
+    "inStockOnly": "In stock only",
+    "sectionOrders": {
+      "default": "Shop order",
+      "date": "Newest first",
+      "popularity": "Best sellers",
+      "rating": "Top rated",
+      "price": "Price: low to high",
+      "price-desc": "Price: high to low",
+      "title": "Name (A → Z)"
+    }
   },
   "shopClosed": {
     "title": "Shop closed",

@@ -76,7 +76,8 @@ Plus:
   Product/Breadcrumb/Organization) for the home, shop, category and product pages, `sitemap.xml`,
   `robots.txt`.
 * **Appearance**: shop name, logo, favicon, home banner slides, 8 colour themes (classic, garden, rose,
-  ocean, sunset, midnight, minimal, luxury), fonts, corner radius, announcement bar, home sections, social
+  ocean, sunset, midnight, minimal, luxury), fonts, corner radius, announcement bar, home sections (incl. "Products of a category" showcases: own
+  title, category with its subcategories, count, order, in stock only), social
   links and **custom CSS**. Each colour and font is resolved field by field: the admin's **override**
   (cwmerch settings), else **Divi** (theme options `et_divi`, global colours `et_global_data`), else
   **WooCommerce** (email colours changed from its defaults), else **WordPress** (block theme global styles

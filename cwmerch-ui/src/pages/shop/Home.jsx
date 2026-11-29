@@ -49,6 +49,41 @@ const ProductsSection = ({ section }) => {
   );
 };
 
+// CategoryProductsSection: a showcase of one category's products (its
+// subcategories included), optionally in stock only, linking to the category.
+const CategoryProductsSection = ({ section }) => {
+  const links = usePermalinks();
+  const { categories } = useShop();
+  const { t } = useI18n();
+  const limit = Math.min(48, Number(section.limit) || 4);
+  const category = categories.find((c) => String(c.id) === String(section.category));
+  const { data, loading } = useAsync(
+    async () => {
+      if (!section.category) return [];
+      const params = { category: section.category, perPage: limit, page: 1 };
+      if (section.inStock) params.stockStatus = "instock";
+      if (section.orderby) params.orderby = section.orderby;
+      return normalizePaged((await api.get("/v1/shop/products", { params })).data).items;
+    },
+    [section.category, section.inStock, section.orderby, limit],
+    []
+  );
+  if (!loading && data.length === 0) return null;
+  return (
+    <section className="home-section container">
+      <div className="section-head">
+        <h2>{section.title || category?.name || t("home.section.category")}</h2>
+        {category && (
+          <Link to={links.category(category)} className="link-more">
+            {t("home.viewAll")}
+          </Link>
+        )}
+      </div>
+      {loading ? <Spinner /> : <ProductGrid products={data} />}
+    </section>
+  );
+};
+
 export const CategoryGrid = ({ categories }) => {
   const links = usePermalinks();
   return (
@@ -110,6 +145,7 @@ const Home = () => {
       <HeroSlider banner={appearance?.banner} />
       {sections.map((s, i) => {
         if (s.type === "categories") return <CategoriesSection key={i} section={s} />;
+        if (s.type === "category") return <CategoryProductsSection key={i} section={s} />;
         if (s.type === "text") return <TextSection key={i} section={s} />;
         if (QUERY[s.type]) return <ProductsSection key={i} section={s} />;
         return null;
