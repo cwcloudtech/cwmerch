@@ -20,6 +20,7 @@ import Settings from "./settings/Settings";
 import { Audit, IpBans, SuperuserOnly, Users } from "./Superuser";
 import CloneData from "./CloneData";
 import SearchReplace from "./SearchReplace";
+import ImageReimport from "./ImageReimport";
 import NotFound from "../shop/NotFound";
 
 const AdminRoutes = () => (
@@ -47,6 +48,7 @@ const AdminRoutes = () => (
       <Route path="reports" element={<Reports />} />
       <Route path="accounting" element={<Accounting />} />
       <Route path="appearance" element={<Appearance />} />
+      <Route path="image-reimport" element={<ImageReimport />} />
       <Route path="settings" element={<Settings />} />
       <Route path="settings/:tab" element={<Settings />} />
       <Route path="assistant" element={<Assistant />} />

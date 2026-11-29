@@ -91,6 +91,7 @@
     "searchReplaceSame": "The replacement is the searched text.",
     "searchReplaceNoTable": "Select at least one table.",
     "searchReplaceNotFound": "No search and replace has been run.",
+    "invalidUrl": "An external image address is required.",
     "mediaImportRunning": "An image import is already running."
   },
   "nav": {
@@ -513,6 +514,7 @@
       "clone": "Clone data",
       "announcements": "Announcements",
       "seo": "SEO",
+      "imageReimport": "Re-import WordPress images",
       "searchReplace": "Search and Replace"
     },
     "orders": {
@@ -1195,6 +1197,7 @@
     "externalTitle": "Images served by another site",
     "externalHint": "These images are still loaded from another site (typically the former WordPress). Copy them into the database so the shop no longer depends on it: the copies are used everywhere instead of the original addresses.",
     "externalCounts": "Appearance: {{appearance}} image(s) · media library: {{library}} of {{total}} image(s) still served from elsewhere.",
+    "externalContent": "Content: {{n}} image(s) written in descriptions, announcements or social images, still served from elsewhere.",
     "importAll": "Copy everything into the database",
     "importing": "Copying…",
     "importProgress": "{{done}} / {{total}} processed · {{imported}} copied · {{failed}} failed ",
@@ -1729,5 +1732,28 @@
       "pending": "Pending",
       "skipped": "Skipped"
     }
+  },
+  "imageReimport": {
+    "subtitle": "Every image still served by the former WordPress, to copy into the database before switching it off.",
+    "hint": "Appearance (logo, favicon, banner), media library and images written in the content (descriptions, announcements, social images). Once copied, an image is served from the database wherever its former address is used.",
+    "counts": "{{total}} image(s) to re-import: {{appearance}} from the appearance, {{attachment}} from the media library, {{content}} from the content.",
+    "importAll": "Re-import everything",
+    "importOne": "Re-import",
+    "imported": "Imported",
+    "done": "Image copied into the database.",
+    "failed": "Copy failed: {{error}}",
+    "source": "Source",
+    "allSources": "All sources",
+    "sources": {
+      "appearance": "Appearance",
+      "attachment": "Media library",
+      "content": "Content"
+    },
+    "where": "Used in",
+    "address": "Address",
+    "preview": "Preview",
+    "detected": "detected on WordPress",
+    "refresh": "Refresh",
+    "none": "No image to re-import: the shop no longer depends on WordPress for its images."
   }
 }

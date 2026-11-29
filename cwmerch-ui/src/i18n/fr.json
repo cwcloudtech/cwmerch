@@ -91,6 +91,7 @@
     "searchReplaceSame": "Le texte de remplacement est identique au texte recherché.",
     "searchReplaceNoTable": "Sélectionnez au moins une table.",
     "searchReplaceNotFound": "Aucun remplacement n'a été lancé.",
+    "invalidUrl": "Une adresse d'image externe est requise.",
     "mediaImportRunning": "Une copie des images est déjà en cours."
   },
   "nav": {
@@ -513,6 +514,7 @@
       "clone": "Cloner les données",
       "announcements": "Annonces",
       "seo": "SEO",
+      "imageReimport": "Ré-importer les images WordPress",
       "searchReplace": "Rechercher et remplacer"
     },
     "orders": {
@@ -1195,6 +1197,7 @@
     "externalTitle": "Images hébergées par un autre site",
     "externalHint": "Ces images sont encore chargées depuis un autre site (en général l'ancien WordPress). Copiez-les en base pour que la boutique n'en dépende plus : les copies sont utilisées partout à la place des adresses d'origine.",
     "externalCounts": "Apparence : {{appearance}} image(s) · médiathèque : {{library}} image(s) sur {{total}} encore servie(s) par ailleurs.",
+    "externalContent": "Contenu : {{n}} image(s) insérée(s) dans les descriptions, annonces ou images de partage, encore servie(s) par ailleurs.",
     "importAll": "Tout copier en base",
     "importing": "Copie en cours…",
     "importProgress": "{{done}} / {{total}} traitée(s) · {{imported}} copiée(s) · {{failed}} en échec ",
@@ -1729,5 +1732,28 @@
       "pending": "En attente",
       "skipped": "Ignorée"
     }
+  },
+  "imageReimport": {
+    "subtitle": "Toutes les images encore servies par l'ancien WordPress, à copier en base avant de le débrancher.",
+    "hint": "Apparence (logo, favicon, bannière), médiathèque et images insérées dans le contenu (descriptions, annonces, images de partage). Une fois copiée, une image est servie depuis la base partout où son ancienne adresse est utilisée.",
+    "counts": "{{total}} image(s) à ré-importer : {{appearance}} de l'apparence, {{attachment}} de la médiathèque, {{content}} du contenu.",
+    "importAll": "Tout ré-importer",
+    "importOne": "Ré-importer",
+    "imported": "Importée",
+    "done": "Image copiée en base.",
+    "failed": "Échec de la copie : {{error}}",
+    "source": "Origine",
+    "allSources": "Toutes les origines",
+    "sources": {
+      "appearance": "Apparence",
+      "attachment": "Médiathèque",
+      "content": "Contenu"
+    },
+    "where": "Utilisée dans",
+    "address": "Adresse",
+    "preview": "Aperçu",
+    "detected": "détecté sur WordPress",
+    "refresh": "Actualiser",
+    "none": "Aucune image à ré-importer : la boutique ne dépend plus de WordPress pour ses images."
   }
 }

@@ -147,7 +147,15 @@ func (s *Store) scanAnnouncements(ctx context.Context, where string, args ...any
 		}
 		out = append(out, a)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	ac := make([]*string, len(out))
+	for i := range out {
+		ac[i] = &out[i].Content
+	}
+	s.WithHTMLCopies(ctx, ac...)
+	return out, nil
 }
 
 // Announcements lists them for the back office (search in the title/content;

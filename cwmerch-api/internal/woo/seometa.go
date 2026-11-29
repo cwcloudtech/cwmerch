@@ -720,6 +720,7 @@ func (s *Store) ProductHead(ctx context.Context, set SEOSettings, p Product, met
 		image = p.Images[0].Src
 	}
 	h.finish(set, meta, image, vars)
+	s.withHeadCopies(ctx, &h)
 	return h
 }
 
@@ -742,6 +743,7 @@ func (s *Store) TermHead(ctx context.Context, set SEOSettings, taxonomy string, 
 		image = t.Image.Src
 	}
 	h.finish(set, meta, image, vars)
+	s.withHeadCopies(ctx, &h)
 	return h
 }
 
@@ -755,6 +757,7 @@ func (s *Store) HomeHead(ctx context.Context, set SEOSettings, image string) SEO
 		h.Description, h.DescriptionIsAuto = vars["sitedesc"], true
 	}
 	h.finish(set, SEOMeta{OGTitle: set.OGHomeTitle, OGDescription: set.OGHomeDesc, OGImage: set.OGHomeImage}, image, vars)
+	s.withHeadCopies(ctx, &h)
 	return h
 }
 
@@ -765,6 +768,7 @@ func (s *Store) ShopHead(ctx context.Context, set SEOSettings, path string) SEOH
 	h.Title = ReplaceSEOVars(firstNonBlank(set.ShopTitle, defShopTitle), vars)
 	h.Description = ReplaceSEOVars(set.ShopDescription, vars)
 	h.finish(set, SEOMeta{}, "", vars)
+	s.withHeadCopies(ctx, &h)
 	return h
 }
 

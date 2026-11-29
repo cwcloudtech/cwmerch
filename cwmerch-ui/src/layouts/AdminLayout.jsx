@@ -23,6 +23,7 @@ import {
   FiX,
   FiList,
   FiDroplet,
+  FiDownloadCloud,
   FiStar,
 } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext";
@@ -53,6 +54,7 @@ const NAV = [
   { to: "/admin/reports", key: "admin.nav.reports", icon: FiBarChart2 },
   { to: "/admin/accounting", key: "admin.nav.accounting", icon: FiFileText },
   { to: "/admin/appearance", key: "admin.nav.appearance", icon: FiDroplet },
+  { to: "/admin/image-reimport", key: "admin.nav.imageReimport", icon: FiDownloadCloud },
   { to: "/admin/seo", key: "admin.nav.seo", icon: FiTrendingUp },
   { to: "/admin/settings", key: "admin.nav.settings", icon: FiSettings },
   { to: "/admin/assistant", key: "admin.nav.assistant", icon: FiCpu },

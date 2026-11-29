@@ -377,6 +377,12 @@ func (s *Store) hydrate(ctx context.Context, rows []postRow, withVariations bool
 		p.Permalink = s.SiteURL + p.Path
 		out = append(out, p)
 	}
+	// images written in the descriptions: their database copies win
+	html := make([]*string, 0, 2*len(out))
+	for i := range out {
+		html = append(html, &out[i].Description, &out[i].ShortDescription)
+	}
+	s.WithHTMLCopies(ctx, html...)
 	// variable products: prices/stock come from their variations
 	for i := range out {
 		if out[i].Type != "variable" || len(out[i].VariationIDs) == 0 {
@@ -608,6 +614,11 @@ func (s *Store) hydrateVariations(ctx context.Context, rows []postRow) ([]Variat
 		v.Price, v.OnSale = activePrice(v.RegularPrice, v.SalePrice, v.DateOnSaleFrom, v.DateOnSaleTo, at)
 		out = append(out, v)
 	}
+	vd := make([]*string, len(out))
+	for i := range out {
+		vd[i] = &out[i].Description
+	}
+	s.WithHTMLCopies(ctx, vd...)
 	return out, nil
 }
 

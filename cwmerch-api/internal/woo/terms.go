@@ -195,6 +195,11 @@ func (s *Store) termsWhere(ctx context.Context, where string, args ...any) ([]Te
 			}
 		}
 	}
+	td := make([]*string, len(terms))
+	for i := range terms {
+		td[i] = &terms[i].Description
+	}
+	s.WithHTMLCopies(ctx, td...)
 	sortTerms(terms)
 	return terms, nil
 }

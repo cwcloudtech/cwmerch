@@ -190,7 +190,10 @@ the database (`cwmerch_media`) and served by the API at `/v1/files/{id}/{name}`;
 attachment post, so WordPress' media library lists them. The images still served by the former WordPress
 (`CWMERCH_UPLOADS_URL`, its `wp-content/uploads`) are copied into the database from Appearance ("Copy
 everything into the database", or "Re-import" per image): a copy always wins over the address it came from,
-so the WordPress site can then be switched off, only its database is needed.
+so the WordPress site can then be switched off, only its database is needed. The images written in the
+content (descriptions, announcements, social images) are copied too and served from their copy (the stored
+HTML is left as is). The admin menu's "Re-import WordPress images" lists every image left, with a
+"Re-import" button per image and "Re-import everything".
 
 **Passwords**: customers keep one password for both. cwmerch reads every WordPress hash format and
 writes WordPress 6.8+'s (`CWMERCH_PASSWORD_HASH=bcrypt`); set `phpass` if an older WordPress shares

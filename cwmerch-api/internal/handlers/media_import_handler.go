@@ -2,8 +2,11 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -75,7 +78,13 @@ func (h *MediaImportHandler) Status(w http.ResponseWriter, r *http.Request) {
 		writeWooError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"total": total, "pending": pending, "appearance": appearance, "job": h.current()})
+	content, err := h.woo.ContentImages(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"total": total, "pending": pending, "appearance": appearance,
+		"content": len(content), "contentSamples": content[:min(len(content), 20)], "job": h.current()})
 }
 
 // Start is POST /v1/admin/media/db-import (202, then poll Status).
@@ -104,7 +113,13 @@ func (h *MediaImportHandler) update(fn func(j *MediaImportJob)) {
 func (h *MediaImportHandler) run(by uint64) {
 	ctx := context.Background()
 	im := woo.Importer{APIBase: h.woo.APIBase, MaxBytes: h.maxBytes}
-	finish := func(err error) {
+	var finish func(err error)
+	defer func() {
+		if p := recover(); p != nil {
+			finish(fmt.Errorf("import aborted: %v", p))
+		}
+	}()
+	finish = func(err error) {
 		now := time.Now().UTC()
 		h.update(func(j *MediaImportJob) {
 			j.FinishedAt = &now
@@ -131,9 +146,16 @@ func (h *MediaImportHandler) run(by uint64) {
 		finish(err)
 		return
 	}
-	h.update(func(j *MediaImportJob) { j.Total = pending })
+	// Then the images written in the content (descriptions, announcements,
+	// social images): listed now so the total is known.
+	content, err := h.woo.ContentImages(ctx)
+	if err != nil {
+		finish(err)
+		return
+	}
+	h.update(func(j *MediaImportJob) { j.Total = pending + int64(len(content)) })
 
-	jobs := make(chan woo.PendingAttachment)
+	jobs := make(chan woo.ContentImage)
 	var wg sync.WaitGroup
 	for i := 0; i < 4; i++ {
 		wg.Add(1)
@@ -146,7 +168,7 @@ func (h *MediaImportHandler) run(by uint64) {
 					if err != nil {
 						j.Failed++
 						if len(j.Errors) < maxImportErrors {
-							j.Errors = append(j.Errors, woo.ImportResult{Field: "attachment " + sid(a.ID), From: a.URL, Error: err.Error()})
+							j.Errors = append(j.Errors, woo.ImportResult{Field: a.Where, From: a.URL, Error: err.Error()})
 						}
 					} else {
 						j.Imported++
@@ -176,11 +198,143 @@ func (h *MediaImportHandler) run(by uint64) {
 			if _, ok := copies[a.URL]; ok || !woo.IsExternalURL(a.URL, h.woo.APIBase) {
 				continue
 			}
-			jobs <- a
+			jobs <- woo.ContentImage{Where: "attachment " + sid(a.ID), URL: a.URL}
 		}
 		after = batch[len(batch)-1].ID
+	}
+	for _, c := range content {
+		jobs <- c
 	}
 	close(jobs)
 	wg.Wait()
 	finish(nil)
+}
+
+// PendingImage is one image still served from elsewhere.
+type PendingImage struct {
+	Source string `json:"source"` // appearance | attachment | content
+	Where  string `json:"where"`  // logo, banner.slides.0.image, attachment 12, product 34…
+	URL    string `json:"url"`
+	// Detected: the appearance's logo comes from WordPress (not saved in cwmerch).
+	Detected bool `json:"detected,omitempty"`
+}
+
+func (h *MediaImportHandler) pending(ctx context.Context) ([]PendingImage, error) {
+	out := []PendingImage{}
+	seen := map[string]bool{}
+	appearance, err := h.woo.ExternalAppearanceImages(ctx, h.woo.APIBase)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range appearance {
+		out = append(out, PendingImage{Source: "appearance", Where: e.Field, URL: e.URL, Detected: e.Detected})
+	}
+	var after uint64
+	for {
+		batch, err := h.woo.AttachmentsToImport(ctx, after, 500)
+		if err != nil {
+			return nil, err
+		}
+		if len(batch) == 0 {
+			break
+		}
+		urls := make([]string, len(batch))
+		for i, a := range batch {
+			urls[i] = a.URL
+		}
+		copies := h.woo.DBCopies(ctx, urls)
+		for _, a := range batch {
+			if _, ok := copies[a.URL]; ok || !woo.IsExternalURL(a.URL, h.woo.APIBase) || seen[a.URL] {
+				continue
+			}
+			seen[a.URL] = true
+			out = append(out, PendingImage{Source: "attachment", Where: "attachment " + sid(a.ID), URL: a.URL})
+		}
+		after = batch[len(batch)-1].ID
+	}
+	content, err := h.woo.ContentImages(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range content {
+		if !seen[c.URL] {
+			seen[c.URL] = true
+			out = append(out, PendingImage{Source: "content", Where: c.Where, URL: c.URL})
+		}
+	}
+	return out, nil
+}
+
+// Items is GET /v1/admin/media/db-import/items?source=&search=&page=&perPage=:
+// every image still served from elsewhere (appearance, media library, content).
+func (h *MediaImportHandler) Items(w http.ResponseWriter, r *http.Request) {
+	all, err := h.pending(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	q := r.URL.Query()
+	source, search := q.Get("source"), strings.ToLower(strings.TrimSpace(q.Get("search")))
+	counts := map[string]int{"appearance": 0, "attachment": 0, "content": 0}
+	items := []PendingImage{}
+	for _, it := range all {
+		counts[it.Source]++
+		if (source != "" && it.Source != source) || (search != "" && !strings.Contains(strings.ToLower(it.URL+" "+it.Where), search)) {
+			continue
+		}
+		items = append(items, it)
+	}
+	page, _ := strconv.Atoi(q.Get("page"))
+	perPage, _ := strconv.Atoi(q.Get("perPage"))
+	page, perPage, offset := woo.Page(page, perPage)
+	end := min(offset+perPage, len(items))
+	pageItems := []PendingImage{}
+	if offset < len(items) {
+		pageItems = items[offset:end]
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"page": woo.NewPaged(pageItems, int64(len(items)), page, perPage),
+		"counts": counts, "total": len(all), "job": h.current()})
+}
+
+type importOnePayload struct {
+	Source string `json:"source"`
+	Where  string `json:"where"`
+	URL    string `json:"url"`
+}
+
+// ImportOne is POST /v1/admin/media/db-import/one: copies one image into the
+// database (an appearance image is also pointed at its copy).
+func (h *MediaImportHandler) ImportOne(w http.ResponseWriter, r *http.Request) {
+	var p importOnePayload
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	p.URL = strings.TrimSpace(p.URL)
+	if p.URL == "" || !woo.IsExternalURL(p.URL, h.woo.APIBase) {
+		writeError(w, http.StatusBadRequest, "An external image address is required", "errors.invalidUrl")
+		return
+	}
+	im := woo.Importer{APIBase: h.woo.APIBase, MaxBytes: h.maxBytes}
+	res := woo.ImportResult{Field: p.Where, From: p.URL}
+	if p.Source == "appearance" {
+		results, err := h.woo.ImportAppearanceImages(r.Context(), im, []string{p.Where}, callerID(r))
+		if err != nil {
+			writeWooError(w, err)
+			return
+		}
+		if len(results) > 0 {
+			res = results[0]
+		} else {
+			res.Error = "already imported"
+		}
+	} else {
+		to, err := h.woo.ImportURL(r.Context(), im, p.URL, callerID(r))
+		res.To = to
+		if err != nil {
+			res.Error = err.Error()
+		}
+	}
+	h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"result": res})
+	// 200 either way: a failed download is the result (its error), not the API's.
+	writeJSON(w, http.StatusOK, res)
 }

@@ -376,6 +376,8 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/appearance/external-images", h.ShopAdmin.ExternalImages)
 				r.Get("/media/db-import", h.MediaImport.Status)
 				r.Post("/media/db-import", h.MediaImport.Start)
+				r.Get("/media/db-import/items", h.MediaImport.Items)
+				r.Post("/media/db-import/one", h.MediaImport.ImportOne)
 				r.Post("/appearance/import-images", h.ShopAdmin.ImportImages)
 			})
 

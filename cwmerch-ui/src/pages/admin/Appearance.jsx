@@ -227,7 +227,7 @@ const ExternalImagesCard = ({ status, onImported }) => {
   }, []);
   if (!status) return null;
   const running = job?.status === "running";
-  const pending = (status.appearance?.length || 0) + (status.pending || 0);
+  const pending = (status.appearance?.length || 0) + (status.pending || 0) + (status.content || 0);
   if (!pending && !job) return null;
   const pct = job?.total ? Math.round((job.done / job.total) * 100) : running ? 0 : 100;
   const start = async () => {
@@ -251,6 +251,19 @@ const ExternalImagesCard = ({ status, onImported }) => {
       </div>
       <p className="muted small">{t("appearance.externalHint")}</p>
       <p>{t("appearance.externalCounts", { appearance: status.appearance?.length || 0, library: status.pending || 0, total: status.total || 0 })}</p>
+      {status.content > 0 && (
+        <details>
+          <summary className="small">{t("appearance.externalContent", { n: status.content })}</summary>
+          <ul className="small">
+            {(status.contentSamples || []).map((c) => (
+              <li key={c.url}>
+                <span className="muted">{c.where}</span> · <code>{c.url}</code>
+              </li>
+            ))}
+            {status.content > (status.contentSamples || []).length && <li className="muted">…</li>}
+          </ul>
+        </details>
+      )}
       {job && (
         <div className="stack">
           {running && (
