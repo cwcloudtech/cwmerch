@@ -4,7 +4,7 @@
         "cred": "GIT_CWCLOUD_CREDENTIALS",
         "name": "infra-backbone",
         "yaml_path": "roles/cwmerch/defaults/main.yml",
-        "sql_path": "roles/cwmerch/templates/migrations-postgresql",
+        "sql_path": "roles/cwmerch/templates/migrations",
         "sql_type": "postgresql"
     },
     {
