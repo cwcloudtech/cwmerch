@@ -23,6 +23,7 @@ import CloneData from "./CloneData";
 import SearchReplace from "./SearchReplace";
 import ImageReimport from "./ImageReimport";
 import NotFound from "../shop/NotFound";
+import CategoryVisibility from "./CategoryVisibility";
 
 const AdminRoutes = () => (
   <Routes>
@@ -35,6 +36,7 @@ const AdminRoutes = () => (
       <Route path="products/new" element={<ProductEditor />} />
       <Route path="products/:id" element={<ProductEditor />} />
       <Route path="categories" element={<Categories />} />
+      <Route path="category-visibility" element={<CategoryVisibility />} />
       <Route path="tags" element={<Tags />} />
       <Route path="attributes" element={<Attributes />} />
       <Route path="attributes/:id/terms" element={<AttributeTerms />} />

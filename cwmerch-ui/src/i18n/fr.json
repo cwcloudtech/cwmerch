@@ -529,7 +529,8 @@
       "announcements": "Annonces",
       "seo": "SEO",
       "imageReimport": "Ré-importer les images WordPress",
-      "searchReplace": "Rechercher et remplacer"
+      "searchReplace": "Rechercher et remplacer",
+      "categoryVisibility": "Visibilité des catégories"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -1827,5 +1828,15 @@
     "noSubscription": "Ajoutez d'abord un abonnement IA pour activer le chatbot.",
     "titleLabel": "Titre de la boîte de discussion",
     "welcomeLabel": "Message d'accueil"
+  },
+  "categoryVisibility": {
+    "intro": "Activez ou désactivez chaque catégorie sur la boutique. Une catégorie désactivée masque aussi ses sous-catégories ; les catégories vides (sans produit, ni dans leurs sous-catégories) sont masquées automatiquement, comme sur WooCommerce. Les produits ne sont pas modifiés, ni WordPress.",
+    "counts": "{{shown}} catégorie(s) visible(s) sur {{total}}",
+    "search": "Filtrer les catégories",
+    "products": "{{n}} produit(s)",
+    "hiddenByParent": "Masquée par la catégorie parente",
+    "emptyAuto": "Vide : masquée automatiquement",
+    "toggle": "Afficher « {{name}} » sur la boutique",
+    "none": "Aucune catégorie."
   }
 }

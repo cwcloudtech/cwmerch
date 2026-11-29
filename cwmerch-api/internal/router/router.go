@@ -200,6 +200,8 @@ func New(h Handlers, c Config) http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(manager)
 				r.Get("/dashboard", h.ShopAdmin.Dashboard)
+				r.Get("/category-visibility", h.ShopAdmin.CategoryVisibility)
+				r.Put("/category-visibility", h.ShopAdmin.SaveCategoryVisibility)
 				r.Get("/ai/visitor-chat", h.AI.VisitorChatAdmin)
 				r.Put("/ai/visitor-chat", h.AI.SaveVisitorChat)
 				// IP management: the addresses seen (members, location), bans

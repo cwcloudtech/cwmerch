@@ -81,6 +81,9 @@ Plus:
 * **SEO**: server-rendered `<head>` (title, description, canonical, Open Graph, Twitter cards, JSON-LD
   Product/Breadcrumb/Organization) for the home, shop, category and product pages, `sitemap.xml`,
   `robots.txt`.
+* **Category visibility** (Products menu): every category as a tree with an on/off switch for the storefront
+  (a hidden category hides its subcategories); empty categories are hidden automatically, like WooCommerce.
+  Out-of-stock products always come last in the storefront's listings and search results.
 * **Appearance**: shop name, logo, favicon, home banner slides, 8 colour themes (classic, garden, rose,
   ocean, sunset, midnight, minimal, luxury), fonts, corner radius, announcement bar, home sections (incl. "Products of a category" showcases: own
   title, category with its subcategories, count, order, in stock only), social

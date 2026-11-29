@@ -3961,3 +3961,24 @@ pre {
     animation: none;
   }
 }
+
+/* Category visibility tree */
+.category-tree-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 8px;
+  padding-inline-end: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-border) 60%, transparent);
+}
+.category-tree-row.is-hidden .category-tree-name {
+  opacity: 0.55;
+}
+.category-tree-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}

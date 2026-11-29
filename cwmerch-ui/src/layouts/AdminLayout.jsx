@@ -43,6 +43,7 @@ const NAV = [
       { to: "/admin/products", key: "admin.nav.allProducts", end: true },
       { to: "/admin/products/new", key: "admin.nav.addProduct" },
       { to: "/admin/categories", key: "admin.nav.categories" },
+      { to: "/admin/category-visibility", key: "admin.nav.categoryVisibility" },
       { to: "/admin/tags", key: "admin.nav.tags" },
       { to: "/admin/attributes", key: "admin.nav.attributes" },
     ],

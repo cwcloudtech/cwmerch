@@ -820,6 +820,11 @@ func (s *Store) Products(ctx context.Context, q ProductQuery) (Paged[Product], e
 			order = "p.post_date_gmt DESC, p.ID DESC"
 		}
 	}
+	// On the storefront, out-of-stock products always come last (whatever the
+	// order asked), unless an explicit list of ids sets the order.
+	if q.Public && orderBy != "include" {
+		order = "CASE WHEN COALESCE(l.stock_status, 'instock') = 'outofstock' THEN 1 ELSE 0 END, " + order
+	}
 	from := ` FROM ` + s.T("posts") + ` p LEFT JOIN ` + s.T("wc_product_meta_lookup") + ` l ON l.product_id = p.ID WHERE ` + strings.Join(where, " AND ")
 	var total int64
 	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*)`+from, args...).Scan(&total); err != nil {

@@ -412,6 +412,9 @@ func (r *Renderer) Sitemap(ctx context.Context) ([]byte, error) {
 	set.URLs = append(set.URLs, sURL{Loc: r.publicUI + "/"}, sURL{Loc: r.publicUI + pl.ShopPath()})
 	for _, tax := range []string{woo.TaxCategory, woo.TaxTag} {
 		terms, err := r.woo.Terms(ctx, tax)
+		if err == nil && tax == woo.TaxCategory {
+			terms, err = r.woo.PublicCategories(ctx)
+		}
 		if err != nil {
 			return nil, err
 		}

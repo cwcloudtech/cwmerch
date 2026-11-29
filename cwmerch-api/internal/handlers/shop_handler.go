@@ -205,19 +205,11 @@ func (h *ShopHandler) Product(w http.ResponseWriter, r *http.Request) {
 
 // Categories is GET /v1/shop/categories.
 func (h *ShopHandler) Categories(w http.ResponseWriter, r *http.Request) {
-	terms, err := h.woo.Terms(r.Context(), woo.TaxCategory)
+	// The storefront's categories: neither hidden by the shop nor empty.
+	terms, err := h.woo.PublicCategories(r.Context())
 	if err != nil {
 		writeWooError(w, err)
 		return
-	}
-	if queryFlag(r, "hideEmpty") {
-		kept := []woo.Term{}
-		for _, t := range terms {
-			if t.Count > 0 {
-				kept = append(kept, t)
-			}
-		}
-		terms = kept
 	}
 	writeJSON(w, http.StatusOK, terms)
 }

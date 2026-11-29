@@ -529,7 +529,8 @@
       "announcements": "Announcements",
       "seo": "SEO",
       "imageReimport": "Re-import WordPress images",
-      "searchReplace": "Search and Replace"
+      "searchReplace": "Search and Replace",
+      "categoryVisibility": "Category visibility"
     },
     "orders": {
       "actions": "Order actions",
@@ -1827,5 +1828,15 @@
     "noSubscription": "Add an AI subscription first to enable the chatbot.",
     "titleLabel": "Title of the chat box",
     "welcomeLabel": "Welcome message"
+  },
+  "categoryVisibility": {
+    "intro": "Turn each category on or off on the storefront. A category turned off also hides its subcategories; empty categories (no product in them nor in their subcategories) are hidden automatically, like WooCommerce does. Products are not changed, nor WordPress.",
+    "counts": "{{shown}} of {{total}} categories visible",
+    "search": "Filter the categories",
+    "products": "{{n}} product(s)",
+    "hiddenByParent": "Hidden by the parent category",
+    "emptyAuto": "Empty: hidden automatically",
+    "toggle": "Show \"{{name}}\" on the storefront",
+    "none": "No category."
   }
 }

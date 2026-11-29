@@ -965,3 +965,26 @@ func (h *ShopAdminHandler) ImportImages(w http.ResponseWriter, r *http.Request) 
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"results": results, "appearance": a})
 }
+
+// CategoryVisibility is GET /v1/admin/category-visibility: the categories
+// hidden from the storefront by hand ({hidden: [ids]}).
+func (h *ShopAdminHandler) CategoryVisibility(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"hidden": h.woo.HiddenCategories(r.Context())})
+}
+
+// SaveCategoryVisibility is PUT /v1/admin/category-visibility {hidden: [ids]}.
+func (h *ShopAdminHandler) SaveCategoryVisibility(w http.ResponseWriter, r *http.Request) {
+	var p struct {
+		Hidden []uint64 `json:"hidden"`
+	}
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	hidden, err := h.woo.SetHiddenCategories(r.Context(), p.Hidden, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "categoryVisibility", map[string]any{"hidden": hidden})
+	writeJSON(w, http.StatusOK, map[string]any{"hidden": hidden})
+}
