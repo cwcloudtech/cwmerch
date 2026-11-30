@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/secrets"
 	"cwmerch-api/internal/shopify"
 	"cwmerch-api/internal/store"
 	"cwmerch-api/internal/woo"
@@ -30,6 +31,8 @@ type ShopifyHandler struct {
 	maxBytes   int64
 	apiBase    string
 	uiBase     string
+	// sealer seals the stored client secret / access token (CWMERCH_SECRET_KEY)
+	sealer *secrets.Sealer
 	// resolve finds a store from its name or address (tests replace it)
 	resolve func(ctx context.Context, in string) (shopify.ShopRef, error)
 
@@ -58,8 +61,8 @@ type shopifyConn struct {
 // shopifyMaxUpload caps the CSV files of one request.
 const shopifyMaxUpload = 100 << 20
 
-func NewShopifyHandler(w *woo.Store, users *store.UserStore, audit *store.AuditStore, imageMaxBytes int64, apiVersion, uiBase string) *ShopifyHandler {
-	h := &ShopifyHandler{woo: w, audit: newAuditor(audit), apiVersion: apiVersion, maxBytes: shopifyMaxUpload,
+func NewShopifyHandler(w *woo.Store, users *store.UserStore, audit *store.AuditStore, imageMaxBytes int64, apiVersion, uiBase string, sealer *secrets.Sealer) *ShopifyHandler {
+	h := &ShopifyHandler{woo: w, sealer: sealer, audit: newAuditor(audit), apiVersion: apiVersion, maxBytes: shopifyMaxUpload,
 		apiBase: strings.TrimRight(w.APIBase, "/"), uiBase: strings.TrimRight(uiBase, "/"),
 		pending: map[string]shopifyPending{}, conns: map[string]shopifyConn{}, creds: map[string]*shopify.ClientCredentials{}}
 	h.svc = &shopify.Service{Woo: w, Users: users, Hash: hashPassword, Importer: woo.Importer{APIBase: w.APIBase, MaxBytes: imageMaxBytes}}
@@ -149,14 +152,114 @@ func (h *ShopifyHandler) ImportFiles(w http.ResponseWriter, r *http.Request) {
 // shopifyCredentials: the shop and one way to read it, in this order: an
 // OAuth connection made with "Connect with Shopify", a Dev Dashboard app's
 // client ID and secret (client credentials grant), or a legacy custom app's
-// access token. Nothing of it is stored.
+// access token. Credentials that work are saved (secrets sealed), and a
+// secret left empty is the saved one.
 type shopifyCredentials struct {
-	Shop         string          `json:"shop"`
-	Connection   string          `json:"connection"`
-	ClientID     string          `json:"clientId"`
-	ClientSecret string          `json:"clientSecret"`
-	Token        string          `json:"token"`
-	Options      shopify.Options `json:"options"`
+	Shop         string `json:"shop"`
+	Connection   string `json:"connection"`
+	ClientID     string `json:"clientId"`
+	ClientSecret string `json:"clientSecret"`
+	Token        string `json:"token"`
+	// Method: "app" (client ID + secret, default) or "legacy" (token)
+	Method  string          `json:"method"`
+	Options shopify.Options `json:"options"`
+}
+
+// shopifySettingName is the cwmerch_settings row of the saved credentials.
+const shopifySettingName = "shopifyImport"
+
+// shopifySaved is what the import remembers (as JSON in cwmerch_settings):
+// the store and the app's client ID in clear, the client secret and the
+// legacy token sealed with CWMERCH_SECRET_KEY.
+type shopifySaved struct {
+	Shop         string    `json:"shop,omitempty"`
+	Method       string    `json:"method,omitempty"`
+	ClientID     string    `json:"clientId,omitempty"`
+	ClientSecret string    `json:"clientSecret,omitempty"` // sealed
+	Token        string    `json:"token,omitempty"`        // sealed
+	SavedAt      time.Time `json:"savedAt,omitempty"`
+	SavedBy      uint64    `json:"savedBy,omitempty"`
+}
+
+func (h *ShopifyHandler) saved(ctx context.Context) shopifySaved {
+	var sv shopifySaved
+	_, _, _ = h.woo.Setting(ctx, shopifySettingName, &sv)
+	return sv
+}
+
+// open unseals a stored secret ("" when it can't be).
+func (h *ShopifyHandler) open(sealed string) string {
+	if sealed == "" || !h.sealer.Configured() {
+		return ""
+	}
+	plain, err := h.sealer.Open(sealed)
+	if err != nil {
+		return ""
+	}
+	return plain
+}
+
+// remember stores the credentials that just worked (when a secret key is
+// configured: secrets are never stored in clear).
+func (h *ShopifyHandler) remember(r *http.Request, p shopifyCredentials) {
+	if p.Connection != "" || !h.sealer.Configured() {
+		return
+	}
+	sv := shopifySaved{Shop: p.Shop, Method: "app", ClientID: p.ClientID, SavedAt: time.Now().UTC(), SavedBy: callerID(r)}
+	var err error
+	if p.Method == "legacy" {
+		sv.Method, sv.ClientID = "legacy", ""
+		sv.Token, err = h.sealer.Seal(p.Token)
+	} else {
+		sv.ClientSecret, err = h.sealer.Seal(p.ClientSecret)
+	}
+	if err != nil {
+		return
+	}
+	if old := h.saved(r.Context()); old.Shop == sv.Shop && old.Method == sv.Method && old.ClientID == sv.ClientID &&
+		h.open(old.ClientSecret) == p.ClientSecret && h.open(old.Token) == p.Token {
+		return // unchanged
+	}
+	if err := h.woo.SaveSetting(r.Context(), shopifySettingName, sv, callerID(r)); err == nil {
+		h.audit.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, shopifySettingName,
+			map[string]any{"shop": sv.Shop, "method": sv.Method, "clientId": sv.ClientID})
+	}
+}
+
+// fill completes the request's credentials with the saved ones: a secret
+// left empty is the saved one (same store and client ID).
+func (h *ShopifyHandler) fill(ctx context.Context, p *shopifyCredentials) {
+	p.ClientID, p.ClientSecret, p.Token = shopify.CleanCredential(p.ClientID), shopify.CleanCredential(p.ClientSecret), strings.TrimSpace(p.Token)
+	sv := h.saved(ctx)
+	if sv.Shop == "" {
+		return
+	}
+	if strings.TrimSpace(p.Shop) == "" {
+		p.Shop = sv.Shop
+	}
+	if p.Method == "legacy" {
+		if p.Token == "" && sv.Method == "legacy" {
+			p.Token = h.open(sv.Token)
+		}
+		return
+	}
+	if p.ClientID == "" {
+		p.ClientID = sv.ClientID
+	}
+	if p.ClientSecret == "" && p.ClientID == sv.ClientID {
+		p.ClientSecret = h.open(sv.ClientSecret)
+	}
+}
+
+// ForgetCredentials is DELETE /v1/admin/shopify/credentials: clears the
+// saved store, client ID, secret and token.
+func (h *ShopifyHandler) ForgetCredentials(w http.ResponseWriter, r *http.Request) {
+	if err := h.woo.SaveSetting(r.Context(), shopifySettingName, shopifySaved{}, callerID(r)); err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.audit.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, shopifySettingName, map[string]any{"cleared": true})
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func randomID() string {
@@ -200,14 +303,15 @@ func (h *ShopifyHandler) apiClient(w http.ResponseWriter, r *http.Request) (*sho
 		p.Shop = c.shop
 		return &shopify.Client{Shop: c.shop, Auth: c.auth, Version: h.apiVersion}, p, true
 	}
+	h.fill(r.Context(), &p)
 	shop, ok := h.shopDomain(w, r, p.Shop)
 	if !ok {
 		return nil, p, false
 	}
 	p.Shop = shop
-	id, secret := shopify.CleanCredential(p.ClientID), shopify.CleanCredential(p.ClientSecret)
+	id, secret := p.ClientID, p.ClientSecret
 	switch {
-	case id != "" && secret != "":
+	case p.Method != "legacy" && id != "" && secret != "":
 		sum := sha256.Sum256([]byte(secret))
 		key := shop + "|" + id + "|" + hex.EncodeToString(sum[:])
 		h.mu.Lock()
@@ -219,8 +323,9 @@ func (h *ShopifyHandler) apiClient(w http.ResponseWriter, r *http.Request) (*sho
 		}
 		h.mu.Unlock()
 		return &shopify.Client{Shop: shop, Auth: cc, Version: h.apiVersion}, p, true
-	case strings.TrimSpace(p.Token) != "":
-		return &shopify.Client{Shop: shop, Auth: shopify.StaticToken(strings.TrimSpace(p.Token)), Version: h.apiVersion}, p, true
+	case p.Token != "" && (p.Method == "legacy" || id == ""):
+		p.Method = "legacy"
+		return &shopify.Client{Shop: shop, Auth: shopify.StaticToken(p.Token), Version: h.apiVersion}, p, true
 	}
 	writeError(w, http.StatusBadRequest, "The app's client ID and secret are required", "errors.shopifyCredentialsRequired")
 	return nil, p, false
@@ -246,7 +351,14 @@ func (h *ShopifyHandler) redirectURI() string { return h.apiBase + "/v1/shopify/
 
 // Config is GET /v1/admin/shopify/config: what the app's configuration needs.
 func (h *ShopifyHandler) Config(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"redirectUri": h.redirectURI(), "scopes": shopify.Scopes, "apiVersion": h.apiVersion})
+	sv := h.saved(r.Context())
+	saved := map[string]any{}
+	if sv.Shop != "" {
+		saved = map[string]any{"shop": sv.Shop, "method": sv.Method, "clientId": sv.ClientID, "hasSecret": h.open(sv.ClientSecret) != "",
+			"hasToken": h.open(sv.Token) != "", "savedAt": sv.SavedAt}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"redirectUri": h.redirectURI(), "scopes": shopify.Scopes, "apiVersion": h.apiVersion,
+		"saved": saved, "canSave": h.sealer.Configured()})
 }
 
 // OAuthStart is POST /v1/admin/shopify/oauth/start {shop, clientId,
@@ -256,11 +368,14 @@ func (h *ShopifyHandler) OAuthStart(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &p) {
 		return
 	}
+	p.Method = "app"
+	h.fill(r.Context(), &p)
 	shop, ok := h.shopDomain(w, r, p.Shop)
 	if !ok {
 		return
 	}
-	id, secret := shopify.CleanCredential(p.ClientID), shopify.CleanCredential(p.ClientSecret)
+	p.Shop = shop
+	id, secret := p.ClientID, p.ClientSecret
 	if id == "" || secret == "" {
 		writeError(w, http.StatusBadRequest, "The app's client ID and secret are required", "errors.shopifyCredentialsRequired")
 		return
@@ -274,6 +389,7 @@ func (h *ShopifyHandler) OAuthStart(w http.ResponseWriter, r *http.Request) {
 	h.sweep()
 	h.pending[state] = shopifyPending{shop: shop, clientID: id, clientSecret: secret, user: callerID(r), at: time.Now()}
 	h.mu.Unlock()
+	h.remember(r, p)
 	writeJSON(w, http.StatusOK, map[string]string{"url": shopify.AuthorizeURL(shop, id, h.redirectURI(), state), "redirectUri": h.redirectURI()})
 }
 
@@ -330,9 +446,9 @@ type shopifyTest struct {
 }
 
 // Test is POST /v1/admin/shopify/test: checks the shop and token, and
-// counts what there is to import. The token is never stored.
+// counts what there is to import. Credentials that work are saved (sealed).
 func (h *ShopifyHandler) Test(w http.ResponseWriter, r *http.Request) {
-	c, _, ok := h.apiClient(w, r)
+	c, p, ok := h.apiClient(w, r)
 	if !ok {
 		return
 	}
@@ -341,11 +457,12 @@ func (h *ShopifyHandler) Test(w http.ResponseWriter, r *http.Request) {
 		writeShopifyError(w, err)
 		return
 	}
+	h.remember(r, p)
 	writeJSON(w, http.StatusOK, shopifyTest{ShopInfo: info, LocalCurrency: h.woo.Currency(r.Context())})
 }
 
 // ImportAPI is POST /v1/admin/shopify/import-api: imports from the Admin API
-// (202, then poll /job). The token is only kept for the import's duration.
+// (202, then poll /job).
 func (h *ShopifyHandler) ImportAPI(w http.ResponseWriter, r *http.Request) {
 	c, p, ok := h.apiClient(w, r)
 	if !ok {
@@ -356,6 +473,7 @@ func (h *ShopifyHandler) ImportAPI(w http.ResponseWriter, r *http.Request) {
 		writeShopifyError(w, err)
 		return
 	}
+	h.remember(r, p)
 	job, err := h.svc.StartAPI(c, info, p.Options, callerID(r))
 	if err != nil {
 		writeShopifyError(w, err)

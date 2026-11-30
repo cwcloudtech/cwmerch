@@ -1932,8 +1932,8 @@
     "apiStep3": "Install the app on the store (Install app, in the Installs card) and approve its access.",
     "shop": "Shopify store",
     "token": "Admin API access token (legacy custom app)",
-    "tokenHint": "Apps created in the store admin before 2026 only. Never stored.",
-    "test": "Test the connection",
+    "tokenHint": "Apps created in the store admin before 2026 only. Saved sealed once the connection works.",
+    "test": "Test",
     "connected": "Connected to {{name}} ({{domain}}).",
     "apiCounts": {
       "products": "{{n}} product(s)",
@@ -1952,8 +1952,8 @@
     "redirectHint": "Only needed for \"Connect with Shopify\" (an app outside the store's organization).",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
-    "secretHint": "Only used for the import, never stored.",
-    "connectOAuth": "Connect with Shopify",
+    "secretHint": "Saved sealed (CWMERCH_SECRET_KEY) once the connection works.",
+    "connectOAuth": "Connect",
     "useLegacy": "I have an access token of a legacy custom app",
     "useApp": "Use a Dev Dashboard app (client ID and secret)",
     "needsOAuth": "This app isn't in the store's organization, so it can't get a token by itself: click \"Connect with Shopify\" to approve it on the store (after adding the redirect URL above to the app).",
@@ -1978,6 +1978,19 @@
       "checkSameApp": "The Client ID and the secret must come from the same app.",
       "checkInstalled": "The app must be installed on this very store (Install app), and the store must be the one shown above.",
       "checkRotated": "If the secret was rotated, only the new one works."
-    }
+    },
+    "oldMethod": "Legacy method",
+    "newMethod": "New method",
+    "testTip": "Test the connection with the client ID and secret (client credentials)",
+    "testLegacyTip": "Test the connection with the legacy app's access token",
+    "connectTip": "Connect with Shopify (OAuth): approve the app on the store, for an app outside the store's organization",
+    "forget": "Clear the credentials",
+    "forgetTip": "Clear the saved store, client ID, secret and token",
+    "forgetConfirm": "The credentials saved for {{shop}} will be deleted. Imports already made are kept.",
+    "forgotten": "Credentials cleared",
+    "savedPlaceholder": "•••••••• (saved: leave empty to keep it)",
+    "savedNote": "Credentials of {{shop}} saved on {{date}} (the secret sealed in the database).",
+    "willSave": "The credentials are saved (the secret sealed) once the connection works.",
+    "cannotSave": "The credentials can't be saved: set CWMERCH_SECRET_KEY on the API (secrets are never stored in clear)."
   }
 }

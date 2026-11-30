@@ -259,7 +259,7 @@ func main() {
 	}
 	h.SearchReplace = handlers.NewSearchReplaceHandler(searcher, audit)
 	h.MediaImport = handlers.NewMediaImportHandler(shop, audit, cfg.MaxUploadSize*2)
-	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL)
+	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL, sealer)
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)
 	h.AI.WithSEO(seoSvc)

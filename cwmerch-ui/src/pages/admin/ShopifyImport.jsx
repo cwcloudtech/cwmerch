@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiCheckCircle, FiCopy, FiExternalLink, FiFileText, FiKey, FiLink, FiPlay, FiUploadCloud, FiX, FiZap } from "react-icons/fi";
+import { FiCheckCircle, FiCopy, FiExternalLink, FiFileText, FiKey, FiLink, FiPlay, FiRotateCcw, FiTrash2, FiUploadCloud, FiX, FiZap } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
-import { Field, Tabs, TextField, Toggle } from "../../components/ui";
+import { ConfirmModal, Field, Tabs, TextField, Toggle } from "../../components/ui";
 import ErrorConsole, { aiErrorText } from "../../components/ErrorConsole";
 
 const KIND_BADGE = { products: "processing", customers: "completed", inventory: "on-hold", orders: "pending", unknown: "failed" };
@@ -185,7 +185,7 @@ const Progress = ({ job }) => {
 // or from its Admin API through an app made in Shopify's Dev Dashboard
 // (client ID + secret: client credentials grant, else OAuth).
 const ShopifyImport = () => {
-  const { t, errMsg } = useI18n();
+  const { t, errMsg, locale } = useI18n();
   const [tab, setTab] = useState("files");
   const [files, setFiles] = useState([]); // [{file, report}]
   const [analyzing, setAnalyzing] = useState(false);
@@ -202,7 +202,12 @@ const ShopifyImport = () => {
   const [token, setToken] = useState("");
   // an OAuth connection made with "Connect with Shopify" (back from Shopify)
   const [connection, setConnection] = useState(null);
-  const [config, setConfig] = useState({ scopes: "read_products,read_inventory,read_customers", redirectUri: "" });
+  const [config, setConfig] = useState({ scopes: "read_products,read_inventory,read_customers", redirectUri: "", saved: {}, canSave: false });
+  const [forgetting, setForgetting] = useState(false);
+  const saved = config.saved || {};
+  // a secret / token left empty is the saved one (same store and client ID)
+  const savedSecret = !legacy && saved.method === "app" && saved.hasSecret && clientId === saved.clientId;
+  const savedToken = legacy && saved.method === "legacy" && saved.hasToken;
   const [needsOAuth, setNeedsOAuth] = useState(false);
   const [oauthDetail, setOauthDetail] = useState("");
   const [info, setInfo] = useState(null);
@@ -254,7 +259,16 @@ const ShopifyImport = () => {
   useEffect(() => {
     api
       .get("/v1/admin/shopify/config")
-      .then(({ data }) => setConfig((c) => ({ ...c, ...data })))
+      .then(({ data }) => {
+        setConfig((c) => ({ ...c, ...data }));
+        // pre-fill what was saved (the secrets stay on the server)
+        const sv = data.saved || {};
+        if (sv.shop) {
+          setShop((cur) => cur || shopName(sv.shop));
+          if (sv.method === "legacy") setLegacy(true);
+          else setClientId((cur) => cur || sv.clientId || "");
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -309,7 +323,30 @@ const ShopifyImport = () => {
   // client ID and secret, else a legacy app's token
   // the store as resolved (its myshopify.com address), else as typed
   const shopValue = resolved?.domain || shop;
-  const credentials = () => (connection ? { connection } : legacy ? { shop: shopValue, token } : { shop: shopValue, clientId, clientSecret });
+  const credentials = () =>
+    connection ? { connection } : legacy ? { shop: shopValue, token, method: "legacy" } : { shop: shopValue, clientId, clientSecret, method: "app" };
+
+  const reloadConfig = () =>
+    api
+      .get("/v1/admin/shopify/config")
+      .then(({ data }) => setConfig((c) => ({ ...c, ...data })))
+      .catch(() => {});
+
+  const forget = async () => {
+    try {
+      await api.delete("/v1/admin/shopify/credentials");
+      setClientId("");
+      setClientSecret("");
+      setToken("");
+      setInfo(null);
+      toast.success(t("shopify.forgotten"));
+      reloadConfig();
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setForgetting(false);
+    }
+  };
 
   const runTest = async (creds) => {
     setTesting(true);
@@ -321,6 +358,7 @@ const ShopifyImport = () => {
       const { data } = await api.post("/v1/admin/shopify/test", creds);
       setInfo(data);
       if (data.domain) remember(shopName(data.domain));
+      reloadConfig(); // the credentials that worked are now saved
     } catch (err) {
       if (err?.response?.data?.i18n_code === "errors.shopifyNotSameOrganization") setNeedsOAuth(true);
       else if (err?.response?.data?.i18n_code === "errors.shopifyConnectionExpired") setConnection(null);
@@ -534,34 +572,85 @@ const ShopifyImport = () => {
               </Field>
               <ShopResolution resolving={resolving} resolved={resolved} />
               {legacy ? (
-                <Field label={t("shopify.token")} hint={t("shopify.tokenHint")} required>
+                <Field label={t("shopify.token")} hint={t("shopify.tokenHint")} required={!savedToken}>
                   {(id) => (
-                    <input id={id} className="input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="shpat_…" autoComplete="off" required />
+                    <input
+                      id={id}
+                      className="input"
+                      type="password"
+                      value={token}
+                      onChange={(e) => setToken(e.target.value)}
+                      placeholder={savedToken ? t("shopify.savedPlaceholder") : "shpat_…"}
+                      autoComplete="off"
+                      required={!savedToken}
+                    />
                   )}
                 </Field>
               ) : (
                 <div className="form-grid">
                   <TextField label={t("shopify.clientId")} value={clientId} onChange={setClientId} required autoComplete="off" />
-                  <Field label={t("shopify.clientSecret")} hint={t("shopify.secretHint")} required>
+                  <Field label={t("shopify.clientSecret")} hint={t("shopify.secretHint")} required={!savedSecret}>
                     {(id) => (
-                      <input id={id} className="input" type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} autoComplete="off" required />
+                      <input
+                        id={id}
+                        className="input"
+                        type="password"
+                        value={clientSecret}
+                        onChange={(e) => setClientSecret(e.target.value)}
+                        placeholder={savedSecret ? t("shopify.savedPlaceholder") : ""}
+                        autoComplete="off"
+                        required={!savedSecret}
+                      />
                     )}
                   </Field>
                 </div>
               )}
               <div className="row wrap">
-                <button type="submit" className="btn btn-secondary" disabled={testing || !shop || (legacy ? !token : !clientId || !clientSecret)}>
+                <button
+                  type="submit"
+                  className="btn btn-secondary has-tooltip"
+                  disabled={testing || !shop || (legacy ? !token && !savedToken : !clientId || (!clientSecret && !savedSecret))}
+                  data-tooltip={legacy ? t("shopify.testLegacyTip") : t("shopify.testTip")}
+                >
                   <FiKey aria-hidden="true" /> {testing ? t("common.loading") : t("shopify.test")}
+                  <span className="sr-only">: {legacy ? t("shopify.testLegacyTip") : t("shopify.testTip")}</span>
                 </button>
                 {!legacy && (
-                  <button type="button" className={`btn ${needsOAuth ? "btn-primary" : "btn-secondary"}`} onClick={connectOAuth} disabled={!shop || !clientId || !clientSecret}>
+                  <button
+                    type="button"
+                    className={`btn ${needsOAuth ? "btn-primary" : "btn-secondary"} has-tooltip`}
+                    onClick={connectOAuth}
+                    disabled={!shop || !clientId || (!clientSecret && !savedSecret)}
+                    data-tooltip={t("shopify.connectTip")}
+                  >
                     <FiLink aria-hidden="true" /> {t("shopify.connectOAuth")}
+                    <span className="sr-only">: {t("shopify.connectTip")}</span>
                   </button>
                 )}
-                <button type="button" className="link-like small" onClick={() => setLegacy((v) => !v)}>
-                  {legacy ? t("shopify.useApp") : t("shopify.useLegacy")}
+                <button
+                  type="button"
+                  className={`btn btn-secondary has-tooltip ${legacy ? "is-active" : ""}`}
+                  onClick={() => setLegacy((v) => !v)}
+                  aria-pressed={legacy}
+                  data-tooltip={legacy ? t("shopify.useApp") : t("shopify.useLegacy")}
+                >
+                  <FiRotateCcw aria-hidden="true" /> {legacy ? t("shopify.newMethod") : t("shopify.oldMethod")}
+                  <span className="sr-only">: {legacy ? t("shopify.useApp") : t("shopify.useLegacy")}</span>
                 </button>
+                {saved.shop && (
+                  <button type="button" className="btn btn-secondary text-danger has-tooltip" onClick={() => setForgetting(true)} data-tooltip={t("shopify.forgetTip")}>
+                    <FiTrash2 aria-hidden="true" /> {t("shopify.forget")}
+                    <span className="sr-only">: {t("shopify.forgetTip")}</span>
+                  </button>
+                )}
               </div>
+              <p className="small muted">
+                {!config.canSave
+                  ? t("shopify.cannotSave")
+                  : saved.shop
+                    ? t("shopify.savedNote", { shop: saved.shop, date: saved.savedAt ? new Date(saved.savedAt).toLocaleString(locale) : "" })
+                    : t("shopify.willSave")}
+              </p>
               {needsOAuth && <p className="small">{t("shopify.needsOAuth")}</p>}
             </form>
           )}
@@ -602,6 +691,14 @@ const ShopifyImport = () => {
         </section>
       )}
 
+      <ConfirmModal
+        show={forgetting}
+        title={t("shopify.forget")}
+        body={t("shopify.forgetConfirm", { shop: saved.shop })}
+        confirmLabel={t("shopify.forget")}
+        onConfirm={forget}
+        onCancel={() => setForgetting(false)}
+      />
       <Progress job={job} />
     </div>
   );

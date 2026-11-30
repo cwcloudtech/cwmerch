@@ -405,6 +405,7 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/shopify/job", h.Shopify.Job)
 				r.Get("/shopify/config", h.Shopify.Config)
 				r.Get("/shopify/resolve", h.Shopify.Resolve)
+				r.Delete("/shopify/credentials", h.Shopify.ForgetCredentials)
 				r.Post("/shopify/oauth/start", h.Shopify.OAuthStart)
 			})
 

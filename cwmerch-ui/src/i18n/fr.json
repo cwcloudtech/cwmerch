@@ -1932,8 +1932,8 @@
     "apiStep3": "Installez l'application sur la boutique (Install app, dans le cadre Installs) et approuvez ses accès.",
     "shop": "Boutique Shopify",
     "token": "Jeton d'accès à l'API Admin (ancienne application personnalisée)",
-    "tokenHint": "Uniquement les applications créées dans l'administration de la boutique avant 2026. Jamais enregistré.",
-    "test": "Tester la connexion",
+    "tokenHint": "Uniquement les applications créées dans l'administration de la boutique avant 2026. Enregistré chiffré dès que la connexion fonctionne.",
+    "test": "Tester",
     "connected": "Connecté à {{name}} ({{domain}}).",
     "apiCounts": {
       "products": "{{n}} produit(s)",
@@ -1952,8 +1952,8 @@
     "redirectHint": "Nécessaire seulement pour « Se connecter avec Shopify » (application hors de l'organisation de la boutique).",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
-    "secretHint": "Utilisé seulement pour l'import, jamais enregistré.",
-    "connectOAuth": "Se connecter avec Shopify",
+    "secretHint": "Enregistré chiffré (CWMERCH_SECRET_KEY) dès que la connexion fonctionne.",
+    "connectOAuth": "Se connecter",
     "useLegacy": "J'ai un jeton d'accès d'une ancienne application personnalisée",
     "useApp": "Utiliser une application du Dev Dashboard (client ID et secret)",
     "needsOAuth": "Cette application n'est pas dans l'organisation de la boutique, elle ne peut pas obtenir de jeton seule : cliquez sur « Se connecter avec Shopify » pour l'approuver sur la boutique (après avoir ajouté l'URL de redirection ci-dessus à l'application).",
@@ -1978,6 +1978,19 @@
       "checkSameApp": "Le Client ID et le secret doivent venir de la même application.",
       "checkInstalled": "L'application doit être installée sur cette boutique précise (Install app), et la boutique doit être celle affichée ci-dessus.",
       "checkRotated": "Si le secret a été renouvelé (rotate), seul le nouveau fonctionne."
-    }
+    },
+    "oldMethod": "Ancienne méthode",
+    "newMethod": "Nouvelle méthode",
+    "testTip": "Tester la connexion avec le client ID et le secret (client credentials)",
+    "testLegacyTip": "Tester la connexion avec le jeton d'accès de l'ancienne application",
+    "connectTip": "Se connecter avec Shopify (OAuth) : approuver l'application sur la boutique, pour une application hors de l'organisation de la boutique",
+    "forget": "Effacer les credentials",
+    "forgetTip": "Effacer la boutique, le client ID, le secret et le jeton enregistrés",
+    "forgetConfirm": "Les credentials enregistrés pour {{shop}} seront supprimés. Les imports déjà faits sont conservés.",
+    "forgotten": "Credentials effacés",
+    "savedPlaceholder": "•••••••• (enregistré : laissez vide pour le garder)",
+    "savedNote": "Credentials de {{shop}} enregistrés le {{date}} (le secret chiffré en base).",
+    "willSave": "Les credentials sont enregistrés (le secret chiffré) dès que la connexion fonctionne.",
+    "cannotSave": "Les credentials ne peuvent pas être enregistrés : définissez CWMERCH_SECRET_KEY sur l'API (les secrets ne sont jamais stockés en clair)."
   }
 }
