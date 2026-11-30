@@ -33,6 +33,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
 import { useSeo } from "../lib/seo";
+import { useDocT } from "../lib/documents";
 import { useVersion } from "../lib/manifest";
 import { useShop } from "../context/ShopContext";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -93,6 +94,7 @@ const isDesktop = () => typeof window !== "undefined" && window.matchMedia("(min
 const AdminLayout = () => {
   const { user, isAdmin, isSuperuser, logout } = useAuth();
   const { t } = useI18n();
+  const dt = useDocT(); // "Invoices" or "Purchase orders"
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -173,13 +175,13 @@ const AdminLayout = () => {
                   to={item.to}
                   end={item.end}
                   className="admin-nav-link"
-                  aria-label={collapsed ? t(item.key) : undefined}
-                  onMouseEnter={(e) => showFly(e, t(item.key), item.children)}
-                  onFocus={(e) => showFly(e, t(item.key), item.children)}
+                  aria-label={collapsed ? dt(item.key) : undefined}
+                  onMouseEnter={(e) => showFly(e, dt(item.key), item.children)}
+                  onFocus={(e) => showFly(e, dt(item.key), item.children)}
                   onMouseLeave={hideFly}
                   onBlur={hideFly}
                 >
-                  <Icon aria-hidden="true" /> <span>{t(item.key)}</span>
+                  <Icon aria-hidden="true" /> <span>{dt(item.key)}</span>
                 </NavLink>
                 {item.children && inSection(item) && (
                   <div className="admin-subnav">

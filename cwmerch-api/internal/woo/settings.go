@@ -41,6 +41,9 @@ type StoreAddress struct {
 
 // ShopSettings is what the storefront needs to render prices and checkout.
 type ShopSettings struct {
+	// InvoiceDocument: what the shop issues for its orders, invoice or
+	// purchase_order (the invoicing setting), for the wording of the UIs.
+	InvoiceDocument      string           `json:"invoiceDocument"`
 	Name                 string           `json:"name"`
 	Description          string           `json:"description"`
 	Currency             string           `json:"currency"`
@@ -156,7 +159,15 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	country, state := splitCountry(s.OptionOr(ctx, "woocommerce_default_country", "FR"))
 	currency := s.Currency(ctx)
 	calc := s.OptionBool(ctx, "woocommerce_calc_taxes", false)
+	var inv struct {
+		DocumentType string `json:"documentType"`
+	}
+	_, _, _ = s.Setting(ctx, "invoicing", &inv)
+	if inv.DocumentType != "purchase_order" {
+		inv.DocumentType = "invoice"
+	}
 	set := ShopSettings{
+		InvoiceDocument:      inv.DocumentType,
 		Name:                 s.Option(ctx, "blogname"),
 		Description:          s.Option(ctx, "blogdescription"),
 		Currency:             currency,

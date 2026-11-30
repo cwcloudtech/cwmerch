@@ -379,20 +379,62 @@ func (m *Mailer) wrap(ctx context.Context, heading string, content template.HTML
 		bodyBg, base, template.HTMLEscapeString(heading), text, content, nl2br(footer))
 }
 
-// SendInvoice emails an invoice PDF to the order's customer.
-func (m *Mailer) SendInvoice(ctx context.Context, o woo.Order, number, filename string, pdf []byte) bool {
+// InvoiceMail says what an invoice / purchase order email is.
+type InvoiceMail struct {
+	// PurchaseOrder: the document is a purchase order, not an invoice
+	PurchaseOrder bool
+	// IssuedAt is when the document was first generated (recalled on a resend)
+	IssuedAt time.Time
+	// Resend: sent again by hand (the first issue date is recalled)
+	Resend bool
+	// Replaces is the former number of a document whose number changed: the
+	// email says the new one cancels and replaces it
+	Replaces string
+}
+
+// SendInvoice emails an invoice (or purchase order) PDF to the order's
+// customer, in the site's default language.
+func (m *Mailer) SendInvoice(ctx context.Context, o woo.Order, number, filename string, pdf []byte, opt InvoiceMail) bool {
 	to := o.Billing.Email
 	if to == "" {
 		return false
 	}
 	lang := m.woo.Lang(ctx)
+	if lang != "fr" && lang != "ar" {
+		lang = "en"
+	}
 	values := m.values(ctx, o)
-	subject := fill(map[string]string{"en": "Your invoice {number} from {site_title}", "fr": "Votre facture {number} – {site_title}", "ar": "فاتورتك {number} من {site_title}"}[lang], values)
-	subject = strings.ReplaceAll(subject, "{number}", number)
+	po := opt.PurchaseOrder
+	pick := func(invoice, purchase map[string]string) string {
+		if po {
+			return purchase[lang]
+		}
+		return invoice[lang]
+	}
+	subject := pick(map[string]string{"en": "Your invoice {number} from {site_title}", "fr": "Votre facture {number} – {site_title}", "ar": "فاتورتك {number} من {site_title}"},
+		map[string]string{"en": "Your purchase order {number} from {site_title}", "fr": "Votre bon de commande {number} – {site_title}", "ar": "أمر الشراء {number} من {site_title}"})
+	if opt.Replaces != "" {
+		subject = pick(map[string]string{"en": "Corrected invoice {number} from {site_title}", "fr": "Facture rectifiée {number} – {site_title}", "ar": "فاتورة مصحّحة {number} من {site_title}"},
+			map[string]string{"en": "Corrected purchase order {number} from {site_title}", "fr": "Bon de commande rectifié {number} – {site_title}", "ar": "أمر شراء مصحّح {number} من {site_title}"})
+	}
+	subject = strings.ReplaceAll(fill(subject, values), "{number}", number)
 	greeting := map[string]string{"en": "Hi %s,", "fr": "Bonjour %s,", "ar": "مرحبًا %s،"}[lang]
-	body := map[string]string{"en": "Please find attached the invoice %s for your order #%s.", "fr": "Veuillez trouver ci-joint la facture %s de votre commande n°%s.", "ar": "تجد في المرفق الفاتورة %s الخاصة بطلبك رقم %s."}[lang]
-	content := fmt.Sprintf("<p>%s</p><p>%s</p>", template.HTMLEscapeString(fmt.Sprintf(greeting, orDefault(o.Billing.FirstName, ""))),
-		template.HTMLEscapeString(fmt.Sprintf(body, number, o.Number)))
+	body := fmt.Sprintf(pick(map[string]string{"en": "Please find attached the invoice %s for your order #%s.", "fr": "Veuillez trouver ci-joint la facture %s de votre commande n°%s.", "ar": "تجد في المرفق الفاتورة %s الخاصة بطلبك رقم %s."},
+		map[string]string{"en": "Please find attached the purchase order %s for your order #%s.", "fr": "Veuillez trouver ci-joint le bon de commande %s de votre commande n°%s.", "ar": "تجد في المرفق أمر الشراء %s الخاص بطلبك رقم %s."}), number, o.Number)
+	paras := []string{fmt.Sprintf(greeting, orDefault(o.Billing.FirstName, "")), body}
+	if opt.Replaces != "" {
+		paras = append(paras, fmt.Sprintf(pick(map[string]string{"en": "It cancels and replaces the previous invoice (%s).", "fr": "Elle annule et remplace la précédente (%s).", "ar": "وهي تلغي الفاتورة السابقة (%s) وتحلّ محلّها."},
+			map[string]string{"en": "It cancels and replaces the previous purchase order (%s).", "fr": "Il annule et remplace le précédent (%s).", "ar": "وهو يلغي أمر الشراء السابق (%s) ويحلّ محلّه."}), opt.Replaces))
+	}
+	if (opt.Resend || opt.Replaces != "") && !opt.IssuedAt.IsZero() {
+		date := m.woo.LocalTime(ctx, opt.IssuedAt).Format(map[string]string{"en": "January 2, 2006", "fr": "02/01/2006", "ar": "2006-01-02"}[lang])
+		paras = append(paras, fmt.Sprintf(pick(map[string]string{"en": "It was first generated on %s.", "fr": "Elle a été générée initialement le %s.", "ar": "صدرت لأول مرة في %s."},
+			map[string]string{"en": "It was first generated on %s.", "fr": "Il a été généré initialement le %s.", "ar": "صدر لأول مرة في %s."}), date))
+	}
+	content := ""
+	for _, p := range paras {
+		content += "<p>" + template.HTMLEscapeString(p) + "</p>"
+	}
 	att := []email.Attachment{{MimeType: "application/pdf", FileName: filename, B64: base64.StdEncoding.EncodeToString(pdf)}}
 	sent := m.sender.Send(ctx, m.from(ctx), to, "", "", subject, m.wrap(ctx, subject, template.HTML(content)), att)
 	if m.Notify != nil {

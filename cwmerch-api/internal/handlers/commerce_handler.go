@@ -353,7 +353,9 @@ func (h *CommerceHandler) SendInvoice(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"sent": sent})
 }
 
-func (h *CommerceHandler) sendInvoice(r *http.Request, inv invoicing.Invoice) bool {
+// sendInvoice emails the document again (its first issue date recalled);
+// replaces is the former number when its number just changed.
+func (h *CommerceHandler) sendInvoice(r *http.Request, inv invoicing.Invoice, replaces ...string) bool {
 	o, err := h.woo.Order(r.Context(), inv.OrderID)
 	if err != nil || h.mailer == nil {
 		return false
@@ -362,7 +364,38 @@ func (h *CommerceHandler) sendInvoice(r *http.Request, inv invoicing.Invoice) bo
 	if err != nil {
 		return false
 	}
-	return h.mailer.SendInvoice(r.Context(), o, inv.Number, invoicing.Filename(inv), pdf)
+	opt := wooemail.InvoiceMail{PurchaseOrder: inv.Model.Document == invoicing.DocPurchaseOrder, IssuedAt: inv.IssuedAt, Resend: true}
+	if len(replaces) > 0 {
+		opt.Replaces = replaces[0]
+	}
+	return h.mailer.SendInvoice(r.Context(), o, inv.Number, invoicing.Filename(inv), pdf, opt)
+}
+
+// InvoiceNumber is PUT /v1/admin/invoices/{id}/number {number}: changes an
+// issued document's number (refused when another document has it).
+func (h *CommerceHandler) InvoiceNumber(w http.ResponseWriter, r *http.Request) {
+	var p struct {
+		Number string `json:"number"`
+		// Notify: email the customer the document with its new number,
+		// cancelling and replacing the previous one
+		Notify bool `json:"notify"`
+	}
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	inv, old, err := h.invoices.SetNumber(r.Context(), idParam(r, "id"), p.Number)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	sent := false
+	if old != inv.Number {
+		if p.Notify {
+			sent = h.sendInvoice(r, inv, old)
+		}
+		h.record(r, models.AuditOrderUpdated, models.AuditSubjectOrder, sid(inv.OrderID), map[string]any{"invoice": inv.Number, "previousNumber": old, "sent": sent})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"invoice": inv, "previousNumber": old, "sent": sent})
 }
 
 func (h *CommerceHandler) OrderInvoice(w http.ResponseWriter, r *http.Request) {
@@ -374,8 +407,17 @@ func (h *CommerceHandler) OrderInvoice(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, inv)
 }
 
+// IssueOrderInvoice is POST /v1/admin/orders/{id}/invoice [{number}]: issues
+// the order's invoice (purchase order), with the next number or one typed by
+// hand (never another document's).
 func (h *CommerceHandler) IssueOrderInvoice(w http.ResponseWriter, r *http.Request) {
-	inv, created, err := h.invoices.Issue(r.Context(), idParam(r, "id"))
+	var p struct {
+		Number string `json:"number"`
+	}
+	if r.ContentLength > 0 && !decodeJSON(w, r, &p) {
+		return
+	}
+	inv, created, err := h.invoices.IssueNumbered(r.Context(), idParam(r, "id"), p.Number)
 	if err != nil {
 		writeWooError(w, err)
 		return

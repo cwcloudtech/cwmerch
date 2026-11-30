@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { FiEye, FiFileText } from "react-icons/fi";
 import { api, asArray, openBlobInTab } from "../../../api/client";
 import { useI18n } from "../../../i18n/I18nContext";
+import { useShop } from "../../../context/ShopContext";
 import { ErrorBox, SelectField, Spinner, Tabs, TextArea, TextField, Toggle } from "../../../components/ui";
 import { useAllCountries } from "../useAllCountries";
 import CountryDefaults, { TAX_MODES } from "./CountryDefaults";
@@ -30,6 +31,7 @@ const SELLER_FIELDS = [
 const EMPTY = {
   enabled: false,
   autoGenerate: "none",
+  documentType: "invoice",
   numberPrefix: "FAC-",
   nextNumber: 1,
   numberPadding: 5,
@@ -165,6 +167,7 @@ const TemplateEditor = ({ value, onChange }) => {
 
 const InvoiceSettingsForm = () => {
   const { t, errMsg } = useI18n();
+  const { reload: reloadShop } = useShop();
   const countries = useAllCountries();
   const [s, setS] = useState(null);
   const [error, setError] = useState(null);
@@ -212,6 +215,7 @@ const InvoiceSettingsForm = () => {
         stampAmount: num(s.stampAmount),
       };
       const { data } = await api.put("/v1/admin/invoicing/settings", body);
+      reloadShop(); // the wording (invoices / purchase orders) follows the setting
       if (data && typeof data === "object") setS({ ...EMPTY, ...data, seller: { ...(data.seller || {}) } });
       toast.success(t("admin.saved"));
     } catch (err) {
@@ -240,6 +244,12 @@ const InvoiceSettingsForm = () => {
       <section className="card stack settings-section">
         <h2>{t("invoicing.general")}</h2>
         <Toggle checked={s.enabled} onChange={set("enabled")} label={t("invoicing.fields.enabled")} hint={t("invoicing.enabledHint")} />
+        <Toggle
+          checked={s.documentType === "purchase_order"}
+          onChange={(on) => set("documentType")(on ? "purchase_order" : "invoice")}
+          label={t("invoicing.fields.purchaseOrders")}
+          hint={t("invoicing.purchaseOrdersHint")}
+        />
         <div className="form-grid">
           <SelectField
             label={t("invoicing.fields.autoGenerate")}

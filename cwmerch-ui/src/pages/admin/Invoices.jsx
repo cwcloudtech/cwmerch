@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiDownload, FiFileText, FiMail, FiSettings } from "react-icons/fi";
+import { FiDownload, FiEdit2, FiFileText, FiMail, FiSettings } from "react-icons/fi";
 import { api, downloadFile, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { formatMoney } from "../../lib/money";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, SearchBox } from "../../components/admin";
-import { Empty, ErrorBox, Pagination, Spinner } from "../../components/ui";
+import { Empty, ErrorBox, Field, Modal, Pagination, Spinner, Toggle } from "../../components/ui";
+import { useDocT } from "../../lib/documents";
 
 // useInvoiceActions: download PDF / Markdown and email an invoice.
 export const useInvoiceActions = () => {
-  const { t, errMsg } = useI18n();
+  const { errMsg } = useI18n();
+  const t = useDocT();
   const [busy, setBusy] = useState("");
   const run = async (key, fn) => {
     setBusy(key);
@@ -36,8 +38,8 @@ export const useInvoiceActions = () => {
   };
 };
 
-export const InvoiceActions = ({ invoice, actions, labels = false }) => {
-  const { t } = useI18n();
+export const InvoiceActions = ({ invoice, actions, labels = false, onEditNumber }) => {
+  const t = useDocT();
   const { busy, pdf, markdown, send } = actions;
   const cls = labels ? "btn btn-secondary btn-sm" : "icon-btn";
   return (
@@ -51,19 +53,79 @@ export const InvoiceActions = ({ invoice, actions, labels = false }) => {
       <button type="button" className={cls} onClick={() => send(invoice)} disabled={!!busy} aria-label={t("invoice.send")} title={t("invoice.send")}>
         <FiMail aria-hidden="true" /> {labels && t("invoice.send")}
       </button>
+      {onEditNumber && (
+        <button type="button" className={cls} onClick={() => onEditNumber(invoice)} disabled={!!busy} aria-label={t("invoice.editNumber")} title={t("invoice.editNumber")}>
+          <FiEdit2 aria-hidden="true" /> {labels && t("invoice.editNumber")}
+        </button>
+      )}
     </div>
+  );
+};
+
+// NumberModal changes a document's number (PUT /v1/admin/invoices/{id}/number):
+// refused when another document has it; the customer can be emailed the
+// document "cancelling and replacing" the previous one.
+export const NumberModal = ({ invoice, onClose, onDone }) => {
+  const { errMsg } = useI18n();
+  const t = useDocT();
+  const [number, setNumber] = useState(invoice?.number || "");
+  const [notify, setNotify] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!invoice) return null;
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.put(`/v1/admin/invoices/${invoice.id}/number`, { number, notify });
+      toast.success(data.sent ? t("invoice.numberChangedSent", { number: data.invoice.number }) : t("invoice.numberChanged", { number: data.invoice.number }));
+      onDone(data.invoice);
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      show
+      title={t("invoice.editNumber")}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </button>
+          <button type="submit" form="invoice-number-form" className="btn btn-primary" disabled={busy || !number.trim() || number.trim() === invoice.number}>
+            {t("common.save")}
+          </button>
+        </>
+      }
+    >
+      <form id="invoice-number-form" className="stack" onSubmit={save}>
+        <Field label={t("invoice.number")} required>
+          {(id) => <input id={id} className="input" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={64} autoFocus required />}
+        </Field>
+        <p className="small muted">{t("invoice.numberHint", { number: invoice.number })}</p>
+        <Toggle checked={notify} onChange={setNotify} label={t("invoice.notifyChange")} hint={t("invoice.notifyChangeHint", { number: invoice.number })} />
+        {error && <p className="text-danger small">{error}</p>}
+      </form>
+    </Modal>
   );
 };
 
 // Invoices: GET /v1/admin/invoices (paged, searchable).
 const Invoices = () => {
-  const { t, formatDate } = useI18n();
+  const { formatDate } = useI18n();
+  const t = useDocT();
+  const [editing, setEditing] = useState(null);
   const { settings } = useShop();
   const [params, setParams] = useSearchParams();
   const search = params.get("search") || "";
   const page = Number(params.get("page")) || 1;
   const actions = useInvoiceActions();
-  const { data, loading, error } = useAsync(
+  const { data, loading, error, reload } = useAsync(
     async () => normalizePaged((await api.get("/v1/admin/invoices", { params: { search: search || undefined, page, perPage: 20 } })).data, page),
     [search, page],
     { items: [], totalPages: 1, total: 0 }
@@ -141,7 +203,7 @@ const Invoices = () => {
                   </td>
                   <td>{inv.currency}</td>
                   <td>
-                    <InvoiceActions invoice={inv} actions={actions} />
+                    <InvoiceActions invoice={inv} actions={actions} onEditNumber={setEditing} />
                   </td>
                 </tr>
               ))}
@@ -150,6 +212,16 @@ const Invoices = () => {
         </div>
       )}
       <Pagination page={page} totalPages={data.totalPages} onChange={(p) => update({ page: String(p) })} />
+      {editing && (
+        <NumberModal
+          invoice={editing}
+          onClose={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 };

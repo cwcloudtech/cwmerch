@@ -317,6 +317,7 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/{id}/pdf", h.Commerce.InvoicePDF)
 					r.Get("/{id}/markdown", h.Commerce.InvoiceMarkdown)
 					r.Post("/{id}/send", h.Commerce.SendInvoice)
+					r.Put("/{id}/number", h.Commerce.InvoiceNumber)
 				})
 				r.Route("/customers", func(r chi.Router) {
 					r.Get("/", h.Customers.List)

@@ -5,8 +5,10 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -94,6 +96,8 @@ type Model struct {
 	HasStamp bool              `json:"hasStamp"`
 	Settings Settings          `json:"settings"`
 	T        map[string]string `json:"t"`
+	// Document is invoice or purchase_order (frozen with the document)
+	Document string `json:"document"`
 }
 
 // Invoice is an issued invoice.
@@ -185,7 +189,12 @@ func (s *Service) BuildModel(ctx context.Context, o woo.Order, set Settings, num
 	if lang == "fr" {
 		dateFmt = "02/01/2006"
 	}
-	model := Model{Settings: set, HasVAT: HasVAT(set.TaxMode), HasStamp: HasStamp(set.TaxMode), T: labels[lang], Lines: []Line{}, Taxes: []Tax{}}
+	doc := set.DocumentType
+	if doc != DocPurchaseOrder {
+		doc = DocInvoice
+	}
+	model := Model{Settings: set, HasVAT: HasVAT(set.TaxMode), HasStamp: HasStamp(set.TaxMode), T: labelsFor(lang, doc), Document: doc,
+		Lines: []Line{}, Taxes: []Tax{}}
 	model.Settings.Template = ""
 	model.Invoice = Header{Number: number, IssuedAt: issued.Format(dateFmt), OrderNumber: o.Number, OrderDate: o.CreatedAt.Format(dateFmt),
 		PaymentMethod: o.PaymentMethodTitle, Currency: cur}
@@ -336,18 +345,79 @@ func (s *Service) nextNumber(ctx context.Context, tx *sql.Tx, set Settings, at t
 	if c.Next < 1 {
 		c.Next = 1
 	}
+	format := func(n int) string {
+		seq := fmt.Sprintf("%0*d", set.NumberPadding, n)
+		if set.ResetYearly {
+			return set.NumberPrefix + strconv.Itoa(at.Year()) + "-" + seq
+		}
+		return set.NumberPrefix + seq
+	}
+	// a number given by hand may already hold the next one: skip it
+	number := format(c.Next)
+	for i := 0; i < 1000; i++ {
+		taken, err := s.numberTaken(ctx, tx, number, 0)
+		if err != nil {
+			return "", err
+		}
+		if !taken {
+			break
+		}
+		c.Next++
+		number = format(c.Next)
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE `+s.woo.T("cwmerch_settings")+` SET data = ? WHERE name = ?`, fmt.Sprintf(`{"next": %d}`, c.Next+1), key); err != nil {
 		return "", err
 	}
-	seq := fmt.Sprintf("%0*d", set.NumberPadding, c.Next)
-	if set.ResetYearly {
-		return set.NumberPrefix + strconv.Itoa(at.Year()) + "-" + seq, nil
+	return number, nil
+}
+
+// numberTaken tells whether another document (not exclude) already has this
+// number, case and surrounding spaces aside.
+func (s *Service) numberTaken(ctx context.Context, q interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}, number string, exclude uint64) (bool, error) {
+	var id uint64
+	err := q.QueryRowContext(ctx, `SELECT id FROM `+s.woo.T("cwmerch_invoices")+` WHERE LOWER(TRIM(number)) = LOWER(?) AND id <> ? LIMIT 1`,
+		strings.TrimSpace(number), exclude).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
 	}
-	return set.NumberPrefix + seq, nil
+	return err == nil, err
+}
+
+// manualNumber checks a number typed by hand: 1 to 64 printable characters,
+// not used by another document.
+func (s *Service) manualNumber(ctx context.Context, number string, exclude uint64) (string, error) {
+	number = strings.TrimSpace(number)
+	if number == "" || len(number) > 64 || strings.IndexFunc(number, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
+		return "", &woo.Error{Status: 400, Code: "errors.invalidInvoiceNumber", Message: "The number must hold 1 to 64 printable characters"}
+	}
+	taken, err := s.numberTaken(ctx, s.woo.DB, number, exclude)
+	if err != nil {
+		return "", err
+	}
+	if taken {
+		return "", &woo.Error{Status: 409, Code: "errors.duplicateInvoiceNumber", Message: "Another document already has the number " + number}
+	}
+	return number, nil
+}
+
+// docName is a document type's name in an order note.
+func docName(doc string) string {
+	if doc == DocPurchaseOrder {
+		return "Purchase order"
+	}
+	return "Invoice"
 }
 
 // Issue creates the order's invoice (or answers the existing one, created=false).
 func (s *Service) Issue(ctx context.Context, orderID uint64) (Invoice, bool, error) {
+	return s.IssueNumbered(ctx, orderID, "")
+}
+
+// IssueNumbered is Issue with a number typed by hand ("" = the next one);
+// a number given by hand doesn't use the counter.
+func (s *Service) IssueNumbered(ctx context.Context, orderID uint64, manual string) (Invoice, bool, error) {
 	if inv, err := s.ByOrder(ctx, orderID); err == nil {
 		return inv, false, nil
 	}
@@ -362,12 +432,20 @@ func (s *Service) Issue(ctx context.Context, orderID uint64) (Invoice, bool, err
 	if o.Status == "pending" || o.Status == "failed" || o.Status == "cancelled" || o.Status == "checkout-draft" {
 		return Invoice{}, false, &woo.Error{Status: 409, Code: "errors.orderNotInvoiceable", Message: "An unpaid or cancelled order cannot be invoiced"}
 	}
+	if strings.TrimSpace(manual) != "" {
+		if manual, err = s.manualNumber(ctx, manual, 0); err != nil {
+			return Invoice{}, false, err
+		}
+	}
 	issued := time.Now().UTC()
 	var id uint64
 	err = s.woo.DB.InTx(ctx, func(tx *sql.Tx) error {
-		number, err := s.nextNumber(ctx, tx, set, issued)
-		if err != nil {
-			return err
+		number := manual
+		if number == "" {
+			var err error
+			if number, err = s.nextNumber(ctx, tx, set, issued); err != nil {
+				return err
+			}
 		}
 		model := s.BuildModel(ctx, o, set, number, issued)
 		md, err := RenderMarkdown(set.Template, model)
@@ -389,7 +467,7 @@ func (s *Service) Issue(ctx context.Context, orderID uint64) (Invoice, bool, err
 	}
 	inv, err := s.Get(ctx, id)
 	if err == nil {
-		_, _ = s.woo.AddNote(ctx, orderID, "Invoice "+inv.Number+" issued.", false, "", "", 0)
+		_, _ = s.woo.AddNote(ctx, orderID, docName(inv.Model.Document)+" "+inv.Number+" issued.", false, "", "", 0)
 	}
 	return inv, true, err
 }
@@ -522,13 +600,84 @@ func sampleOrder(currency string) woo.Order {
 		TaxLines:  []woo.TaxLine{{RateID: 1, Label: "VAT", RatePercent: 20, TaxTotal: 10}}, Total: 60}
 }
 
+// SetNumber changes an issued document's number (regulations may ask for a
+// number of their own): the number must not be another document's. The
+// frozen data keep everything else; the document is rendered again from them.
+func (s *Service) SetNumber(ctx context.Context, id uint64, number string) (Invoice, string, error) {
+	inv, err := s.Get(ctx, id)
+	if err != nil {
+		return Invoice{}, "", err
+	}
+	if number, err = s.manualNumber(ctx, number, id); err != nil {
+		return Invoice{}, "", err
+	}
+	old := inv.Number
+	if number == old {
+		return inv, old, nil
+	}
+	var snap snapshot
+	if err := s.loadSnapshot(ctx, id, &snap); err != nil {
+		return Invoice{}, "", err
+	}
+	snap.Model.Invoice.Number = number
+	md, err := s.rerender(ctx, snap, old, number)
+	if err != nil {
+		return Invoice{}, "", err
+	}
+	snap.Markdown = md
+	raw, _ := json.Marshal(snap)
+	if _, err := s.woo.DB.ExecContext(ctx, `UPDATE `+s.woo.T("cwmerch_invoices")+` SET number = ?, data = ? WHERE id = ?`, number, string(raw), id); err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "duplicate") || strings.Contains(strings.ToLower(err.Error()), "unique") {
+			return Invoice{}, "", &woo.Error{Status: 409, Code: "errors.duplicateInvoiceNumber", Message: "Another document already has the number " + number}
+		}
+		return Invoice{}, "", err
+	}
+	_, _ = s.woo.AddNote(ctx, inv.OrderID, docName(inv.Model.Document)+" number changed from "+old+" to "+number+".", false, "", "", 0)
+	inv, err = s.Get(ctx, id)
+	return inv, old, err
+}
+
+func (s *Service) loadSnapshot(ctx context.Context, id uint64, snap *snapshot) error {
+	var raw []byte
+	if err := s.woo.DB.QueryRowContext(ctx, `SELECT data FROM `+s.woo.T("cwmerch_invoices")+` WHERE id = ?`, id).Scan(&raw); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return woo.ErrNotFound
+		}
+		return err
+	}
+	return json.Unmarshal(raw, snap)
+}
+
+// rerender is the document's Markdown with its new number: the frozen
+// Markdown with the old number replaced where it stands as a whole, else
+// (a number too short to replace safely) rendered again from the frozen data
+// with the shop's template.
+func (s *Service) rerender(ctx context.Context, snap snapshot, old, number string) (string, error) {
+	if len(old) >= 4 && strings.Contains(snap.Markdown, old) {
+		re := regexp.MustCompile(`(^|[^\pL\pN_-])` + regexp.QuoteMeta(old) + `($|[^\pL\pN_-])`)
+		if re.MatchString(snap.Markdown) {
+			return re.ReplaceAllStringFunc(snap.Markdown, func(m string) string { return strings.Replace(m, old, number, 1) }), nil
+		}
+	}
+	md, err := RenderMarkdown(s.Settings(ctx).Template, snap.Model)
+	if err != nil {
+		return "", &woo.Error{Status: 400, Code: "errors.invalidInvoiceTemplate", Message: "Invalid template: " + err.Error()}
+	}
+	return md, nil
+}
+
 // Markdown is an issued invoice's Markdown.
 func (s *Service) Markdown(inv Invoice) string { return inv.Markdown }
 
 // Filename is the PDF file name.
 func Filename(inv Invoice) string {
 	label := "invoice"
-	if inv.Model.T["Invoice"] == "Facture" {
+	switch {
+	case inv.Model.Document == DocPurchaseOrder && inv.Model.T["Invoice"] == "Bon de commande":
+		label = "bon-de-commande"
+	case inv.Model.Document == DocPurchaseOrder:
+		label = "purchase-order"
+	case inv.Model.T["Invoice"] == "Facture":
 		label = "facture"
 	}
 	return label + "-" + strings.Map(func(r rune) rune {

@@ -397,6 +397,9 @@ func yesNo(b bool) string {
 // now is UTC wall time truncated to the second, the precision of WP DATETIMEs.
 func now() time.Time { return time.Now().UTC().Truncate(time.Second) }
 
+// LocalTime is t as a wall time in the shop's timezone (for display).
+func (s *Store) LocalTime(ctx context.Context, t time.Time) time.Time { return s.localTime(ctx, t) }
+
 // localTime is t in the shop's timezone (for the post_date / non-GMT columns).
 func (s *Store) localTime(ctx context.Context, t time.Time) time.Time {
 	if tz := s.Option(ctx, "timezone_string"); tz != "" {

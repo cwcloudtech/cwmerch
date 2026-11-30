@@ -7,6 +7,7 @@ import { PayNowButton } from "../shop/Payment";
 import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
+import { useDocT } from "../../lib/documents";
 import OrderDetails from "../../components/OrderDetails";
 import { Empty, ErrorBox, Pagination, Spinner, StatusBadge } from "../../components/ui";
 
@@ -77,7 +78,7 @@ export const Orders = () => {
 // InvoiceButton probes GET /v1/users/me/orders/{id}/invoice once (the PDF is
 // kept for the click) and stays hidden when the order has no invoice (404).
 const InvoiceButton = ({ orderId }) => {
-  const { t } = useI18n();
+  const t = useDocT();
   const [file, setFile] = useState(null);
   useEffect(() => {
     let cancelled = false;

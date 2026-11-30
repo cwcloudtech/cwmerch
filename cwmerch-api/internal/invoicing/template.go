@@ -98,7 +98,29 @@ var Variables = []Variable{
 	{".Totals.HT, .Tax, .Stamp, .TTC, .Discount, .Shipping, .Refunded, .HasRefund", "Totals (formatted with the shop currency)"},
 	{".HasVAT / .HasStamp", "Whether VAT / the fiscal stamp apply (tax mode)"},
 	{".Settings.VatLabel, .StampLabel, .VatExemptionMention, .LegalMentions, .PaymentTerms, .Footer", "Invoicing settings"},
-	{".T.Invoice, .T.BilledTo, .T.TotalHT ...", "Labels in the invoice locale (en/fr)"},
+	{".T.Invoice, .T.BilledTo, .T.TotalHT ...", "Labels in the invoice locale (en/fr): \"Purchase order\" / \"Bon de commande\" when the shop issues purchase orders"},
+	{".Document", "invoice or purchase_order"},
+}
+
+// purchaseOrderLabels replace the invoice wording when the shop issues
+// purchase orders.
+var purchaseOrderLabels = map[string]map[string]string{
+	"en": {"Invoice": "Purchase order", "InvoiceDate": "Date", "BilledTo": "Customer"},
+	"fr": {"Invoice": "Bon de commande", "InvoiceDate": "Date du bon de commande", "BilledTo": "Client"},
+}
+
+// labelsFor are a document's labels in a locale.
+func labelsFor(lang, documentType string) map[string]string {
+	out := map[string]string{}
+	for k, v := range labels[lang] {
+		out[k] = v
+	}
+	if documentType == DocPurchaseOrder {
+		for k, v := range purchaseOrderLabels[lang] {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 var labels = map[string]map[string]string{

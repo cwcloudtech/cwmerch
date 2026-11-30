@@ -106,7 +106,9 @@
     "visitorChatRateLimited": "Trop de questions, réessayez plus tard.",
     "visitorChatNoSubscription": "Ajoutez d'abord un abonnement IA appartenant à un administrateur.",
     "visitorChatTooLong": "Votre message est trop long (1 000 caractères maximum).",
-    "invalidImageUrl": "L'image de fond doit être une adresse http(s)."
+    "invalidImageUrl": "L'image de fond doit être une adresse http(s).",
+    "duplicateInvoiceNumber": "Un autre document a déjà ce numéro.",
+    "invalidInvoiceNumber": "Le numéro doit contenir de 1 à 64 caractères imprimables."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -532,7 +534,8 @@
       "imageReimport": "Ré-importer les images WordPress",
       "searchReplace": "Rechercher et remplacer",
       "categoryVisibility": "Visibilité des catégories",
-      "shopifyImport": "Importer depuis Shopify"
+      "shopifyImport": "Importer depuis Shopify",
+      "purchaseOrders": "Bons de commande"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -1310,7 +1313,7 @@
     "download": "Télécharger la facture",
     "downloadPdf": "Télécharger le PDF",
     "downloadMarkdown": "Télécharger le Markdown",
-    "send": "Envoyer par e-mail",
+    "send": "Renvoyer par e-mail",
     "sent": "La facture a été envoyée au client.",
     "generate": "Générer la facture",
     "generated": "Facture générée.",
@@ -1328,7 +1331,15 @@
     "totalTax": "Taxes",
     "stamp": "Timbre",
     "totalTTC": "Total TTC",
-    "currency": "Devise"
+    "currency": "Devise",
+    "editNumber": "Modifier le numéro",
+    "numberHint": "Un autre numéro, pour une réglementation qui vous est propre (actuel : {{number}}). Il ne doit pas être celui d'un autre document.",
+    "numberChanged": "Numéro changé en {{number}}.",
+    "numberChangedSent": "Numéro changé en {{number}} ; la facture a été envoyée au client.",
+    "notifyChange": "L'envoyer au client par e-mail",
+    "notifyChangeHint": "Avec « elle annule et remplace la précédente ({{number}}) » et sa date de génération initiale.",
+    "manualNumber": "Numéro (facultatif)",
+    "manualNumberHint": "Un numéro de votre choix ; vide : le suivant de la numérotation."
   },
   "shopConfig": {
     "poweredBy": "Afficher « Propulsé par cwmerch » dans le pied de page",
@@ -1463,7 +1474,8 @@
       "vatNumberLabel": "Libellé du n° de TVA",
       "legalMentions": "Mentions légales",
       "paymentTerms": "Conditions de paiement",
-      "footer": "Pied de page"
+      "footer": "Pied de page",
+      "purchaseOrders": "Remplacer les factures par des bons de commande"
     },
     "sellerFields": {
       "name": "Raison sociale",
@@ -1480,7 +1492,8 @@
       "vatNumber": "N° de TVA",
       "iban": "IBAN",
       "bic": "BIC"
-    }
+    },
+    "purchaseOrdersHint": "Les documents deviennent des bons de commande (titre, e-mails, noms de fichiers, menus), avec la même numérotation (un autre préfixe peut être utile). WooCommerce n'a pas cette option. Les documents déjà émis restent tels quels."
   },
   "countryDefaults": {
     "title": "Table de décision par pays",
@@ -1993,5 +2006,38 @@
     "willSave": "Les credentials sont enregistrés (le secret chiffré) dès que la connexion fonctionne.",
     "cannotSave": "Les credentials ne peuvent pas être enregistrés : définissez CWMERCH_SECRET_KEY sur l'API (les secrets ne sont jamais stockés en clair).",
     "duplicates": "Les fichiers répètent entre eux {{products}} produit(s), {{customers}} client(s) et {{stock}} niveau(x) de stock : ils sont fusionnés (pas de doublons)."
+  },
+  "purchaseOrder": {
+    "title": "Bon de commande",
+    "download": "Télécharger le bon de commande",
+    "downloadPdf": "Télécharger le PDF",
+    "downloadMarkdown": "Télécharger le Markdown",
+    "send": "Renvoyer par e-mail",
+    "sent": "Le bon de commande a été envoyé au client.",
+    "generate": "Générer le bon de commande",
+    "generated": "Bon de commande généré.",
+    "noInvoice": "Pas encore de bon de commande pour cette commande.",
+    "count": "{{count}} bons de commande",
+    "settings": "Réglages des bons de commande",
+    "search": "Rechercher des bons de commande…",
+    "none": "Aucun bon de commande",
+    "noneHint": "Les bons de commande sont générés depuis les commandes (automatiquement ou depuis la page de la commande).",
+    "number": "Numéro",
+    "date": "Date",
+    "order": "Commande",
+    "customer": "Client",
+    "totalHT": "Total HT",
+    "totalTax": "Taxes",
+    "stamp": "Timbre",
+    "totalTTC": "Total TTC",
+    "currency": "Devise",
+    "editNumber": "Modifier le numéro",
+    "numberHint": "Un autre numéro, pour une réglementation qui vous est propre (actuel : {{number}}). Il ne doit pas être celui d'un autre document.",
+    "numberChanged": "Numéro changé en {{number}}.",
+    "numberChangedSent": "Numéro changé en {{number}} ; le bon de commande a été envoyé au client.",
+    "notifyChange": "L'envoyer au client par e-mail",
+    "notifyChangeHint": "Avec « il annule et remplace le précédent ({{number}}) » et sa date de génération initiale.",
+    "manualNumber": "Numéro (facultatif)",
+    "manualNumberHint": "Un numéro de votre choix ; vide : le suivant de la numérotation."
   }
 }

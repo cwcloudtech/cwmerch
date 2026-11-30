@@ -106,7 +106,9 @@
     "visitorChatRateLimited": "Too many questions, please try again later.",
     "visitorChatNoSubscription": "Add an AI subscription owned by an administrator first.",
     "visitorChatTooLong": "Your message is too long (1,000 characters max).",
-    "invalidImageUrl": "The background image must be an http(s) address."
+    "invalidImageUrl": "The background image must be an http(s) address.",
+    "duplicateInvoiceNumber": "Another document already has this number.",
+    "invalidInvoiceNumber": "The number must hold 1 to 64 printable characters."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -532,7 +534,8 @@
       "imageReimport": "Re-import WordPress images",
       "searchReplace": "Search and Replace",
       "categoryVisibility": "Category visibility",
-      "shopifyImport": "Import from Shopify"
+      "shopifyImport": "Import from Shopify",
+      "purchaseOrders": "Purchase orders"
     },
     "orders": {
       "actions": "Order actions",
@@ -1310,7 +1313,7 @@
     "download": "Download invoice",
     "downloadPdf": "Download PDF",
     "downloadMarkdown": "Download Markdown",
-    "send": "Send by email",
+    "send": "Send again by email",
     "sent": "The invoice has been emailed to the customer.",
     "generate": "Generate invoice",
     "generated": "Invoice generated.",
@@ -1328,7 +1331,15 @@
     "totalTax": "Tax",
     "stamp": "Stamp",
     "totalTTC": "Total incl. tax",
-    "currency": "Currency"
+    "currency": "Currency",
+    "editNumber": "Change the number",
+    "numberHint": "Another number, for a regulation of your own (current: {{number}}). It must not be another document's.",
+    "numberChanged": "Number changed to {{number}}.",
+    "numberChangedSent": "Number changed to {{number}}; the customer has been emailed the invoice.",
+    "notifyChange": "Email it to the customer",
+    "notifyChangeHint": "With \"it cancels and replaces the previous one ({{number}})\" and its first generation date.",
+    "manualNumber": "Number (optional)",
+    "manualNumberHint": "A number of your own; empty: the next one of the numbering."
   },
   "shopConfig": {
     "poweredBy": "Show “Powered by cwmerch” in the footer",
@@ -1463,7 +1474,8 @@
       "vatNumberLabel": "VAT number label",
       "legalMentions": "Legal mentions",
       "paymentTerms": "Payment terms",
-      "footer": "Footer"
+      "footer": "Footer",
+      "purchaseOrders": "Replace invoices with purchase orders"
     },
     "sellerFields": {
       "name": "Company name",
@@ -1480,7 +1492,8 @@
       "vatNumber": "VAT number",
       "iban": "IBAN",
       "bic": "BIC"
-    }
+    },
+    "purchaseOrdersHint": "The documents become purchase orders (title, emails, file names, menus), with the same numbering (you may want another prefix). WooCommerce has no such option. Documents already issued stay as they are."
   },
   "countryDefaults": {
     "title": "Country decision table",
@@ -1993,5 +2006,38 @@
     "willSave": "The credentials are saved (the secret sealed) once the connection works.",
     "cannotSave": "The credentials can't be saved: set CWMERCH_SECRET_KEY on the API (secrets are never stored in clear).",
     "duplicates": "The files repeat {{products}} product(s), {{customers}} customer(s) and {{stock}} stock level(s) between them: they are merged (no duplicates)."
+  },
+  "purchaseOrder": {
+    "title": "Purchase order",
+    "download": "Download purchase order",
+    "downloadPdf": "Download PDF",
+    "downloadMarkdown": "Download Markdown",
+    "send": "Send again by email",
+    "sent": "The purchase order has been emailed to the customer.",
+    "generate": "Generate purchase order",
+    "generated": "Purchase order generated.",
+    "noInvoice": "No purchase order for this order yet.",
+    "count": "{{count}} purchase orders",
+    "settings": "Purchase order settings",
+    "search": "Search purchase orders…",
+    "none": "No purchase order yet",
+    "noneHint": "Purchase orders are generated from orders (automatically or from the order page).",
+    "number": "Number",
+    "date": "Date",
+    "order": "Order",
+    "customer": "Customer",
+    "totalHT": "Total excl. tax",
+    "totalTax": "Tax",
+    "stamp": "Stamp",
+    "totalTTC": "Total incl. tax",
+    "currency": "Currency",
+    "editNumber": "Change the number",
+    "numberHint": "Another number, for a regulation of your own (current: {{number}}). It must not be another document's.",
+    "numberChanged": "Number changed to {{number}}.",
+    "numberChangedSent": "Number changed to {{number}}; the customer has been emailed the purchase order.",
+    "notifyChange": "Email it to the customer",
+    "notifyChangeHint": "With \"it cancels and replaces the previous one ({{number}})\" and its first generation date.",
+    "manualNumber": "Number (optional)",
+    "manualNumberHint": "A number of your own; empty: the next one of the numbering."
   }
 }

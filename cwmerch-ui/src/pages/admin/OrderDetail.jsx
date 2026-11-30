@@ -7,11 +7,12 @@ import { useAsync } from "../../lib/useAsync";
 import { ORDER_STATUSES } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
+import { useDocT } from "../../lib/documents";
 import AddressForm, { AddressView } from "../../components/AddressForm";
 import { OrderTotals } from "../../components/OrderDetails";
 import { PageHead } from "../../components/admin";
 import { useAllCountries } from "./useAllCountries";
-import { InvoiceActions, useInvoiceActions } from "./Invoices";
+import { InvoiceActions, NumberModal, useInvoiceActions } from "./Invoices";
 import { ConfirmModal, ErrorBox, Modal, Spinner, StatusBadge, TextArea, TextField, Toggle } from "../../components/ui";
 import GeoTag from "../../components/GeoTag";
 import { Select } from "../../components/Select";
@@ -73,9 +74,12 @@ const Notes = ({ orderId }) => {
 
 // InvoiceBox: GET /v1/admin/orders/{id}/invoice (404 → "Generate invoice").
 const InvoiceBox = ({ orderId }) => {
-  const { t, errMsg, formatDate } = useI18n();
+  const { errMsg, formatDate } = useI18n();
+  const t = useDocT();
   const actions = useInvoiceActions();
   const [busy, setBusy] = useState(false);
+  const [number, setNumber] = useState(""); // typed by hand (empty: the next one)
+  const [editing, setEditing] = useState(null);
   const { data: invoice, loading, error, setData } = useAsync(async () => {
     try {
       return (await api.get(`/v1/admin/orders/${orderId}/invoice`)).data;
@@ -87,7 +91,7 @@ const InvoiceBox = ({ orderId }) => {
   const generate = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post(`/v1/admin/orders/${orderId}/invoice`, {});
+      const { data } = await api.post(`/v1/admin/orders/${orderId}/invoice`, number.trim() ? { number: number.trim() } : {});
       setData(data);
       toast.success(t("invoice.generated"));
     } catch (err) {
@@ -108,12 +112,31 @@ const InvoiceBox = ({ orderId }) => {
           <p>
             <strong>{invoice.number}</strong> <span className="muted small">· {formatDate(invoice.issuedAt)}</span>
           </p>
-          <InvoiceActions invoice={invoice} actions={actions} labels />
+          <InvoiceActions invoice={invoice} actions={actions} labels onEditNumber={setEditing} />
+          {editing && (
+            <NumberModal
+              invoice={editing}
+              onClose={() => setEditing(null)}
+              onDone={(inv) => {
+                setEditing(null);
+                setData(inv);
+              }}
+            />
+          )}
         </>
       ) : (
         <>
           <p className="muted small">{t("invoice.noInvoice")}</p>
-          <div>
+          <div className="row wrap">
+            <input
+              className="input input-sm w-md"
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+              maxLength={64}
+              placeholder={t("invoice.manualNumber")}
+              aria-label={t("invoice.manualNumber")}
+              title={t("invoice.manualNumberHint")}
+            />
             <button type="button" className="btn btn-secondary btn-sm" onClick={generate} disabled={busy}>
               {t("invoice.generate")}
             </button>

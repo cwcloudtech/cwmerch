@@ -28,6 +28,14 @@ func validTaxMode(m string) bool {
 	return m == TaxVAT || m == TaxStamp || m == TaxVATStamp || m == TaxNone
 }
 
+// Document types: what the shop issues for its orders. WooCommerce has no
+// invoices of its own (plugins add them); some shops must issue purchase
+// orders ("bons de commande") instead, with the same numbering and layout.
+const (
+	DocInvoice       = "invoice"
+	DocPurchaseOrder = "purchase_order"
+)
+
 // HasVAT / HasStamp read a tax mode.
 func HasVAT(m string) bool   { return m == TaxVAT || m == TaxVATStamp }
 func HasStamp(m string) bool { return m == TaxStamp || m == TaxVATStamp }
@@ -72,6 +80,9 @@ type Settings struct {
 	PaymentTerms        string  `json:"paymentTerms"`
 	Footer              string  `json:"footer"`
 	Template            string  `json:"template"`
+	// DocumentType: invoice (default) or purchase_order (the documents are
+	// then named purchase orders: new ones only, issued ones stay as they are)
+	DocumentType string `json:"documentType"`
 }
 
 // CountryDefaults is one row of the decision table.
@@ -188,6 +199,9 @@ func (s *Service) SaveSettings(ctx context.Context, set Settings, by uint64) (Se
 		}
 	}
 	set.Country = strings.ToUpper(set.Country)
+	if set.DocumentType != DocPurchaseOrder {
+		set.DocumentType = DocInvoice
+	}
 	if err := s.woo.SaveSetting(ctx, "invoicing", set, by); err != nil {
 		return Settings{}, err
 	}
