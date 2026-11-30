@@ -4113,3 +4113,96 @@ pre {
     transition: none;
   }
 }
+
+/* ------------------------------------------- collapsible admin sidebar */
+.admin-collapse-toggle {
+  display: none;
+}
+@media (min-width: 900px) {
+  .admin-sidebar {
+    transition: width 0.18s ease;
+  }
+  .admin-collapse-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 10px 6px;
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--a-sidebar-text);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .admin-collapse-toggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #72aee6;
+  }
+  .admin-sidebar.is-collapsed {
+    width: 64px;
+    overflow-x: hidden;
+  }
+  .admin-sidebar.is-collapsed .wordmark,
+  .admin-sidebar.is-collapsed .admin-nav-link > span,
+  .admin-sidebar.is-collapsed .admin-collapse-toggle > span,
+  .admin-sidebar.is-collapsed .admin-subnav {
+    display: none;
+  }
+  .admin-sidebar.is-collapsed .admin-brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .admin-sidebar.is-collapsed .admin-collapse-toggle {
+    justify-content: center;
+    margin-inline: 12px;
+    padding-inline: 0;
+  }
+  .admin-sidebar.is-collapsed .admin-nav-link {
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+  }
+  .admin-sidebar.is-collapsed .admin-nav-link svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+.admin-flyout {
+  position: fixed;
+  z-index: 400;
+  min-height: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #1d2327;
+  color: #f0f0f1;
+  font-size: 0.85rem;
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  animation: select-in 0.1s ease-out;
+}
+.admin-flyout strong {
+  font-weight: 600;
+}
+.admin-flyout-links {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.admin-flyout-links a {
+  padding: 5px 2px;
+  color: #c3c4c7;
+  text-decoration: none;
+}
+.admin-flyout-links a:hover,
+.admin-flyout-links a:focus-visible,
+.admin-flyout-links a.active {
+  color: #fff;
+  font-weight: 600;
+}

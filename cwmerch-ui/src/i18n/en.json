@@ -827,7 +827,9 @@
       "enable": "Publish",
       "disable": "Unpublish",
       "deleteBody": "Delete the announcement \"{{title}}\"? This cannot be undone."
-    }
+    },
+    "collapseSidebar": "Collapse the menu",
+    "expandSidebar": "Expand the menu"
   },
   "productStatus": {
     "publish": "Published",

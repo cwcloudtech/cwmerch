@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   FiBarChart2,
@@ -23,6 +24,8 @@ import {
   FiX,
   FiList,
   FiDroplet,
+  FiChevronsLeft,
+  FiChevronsRight,
   FiDownloadCloud,
   FiStar,
 } from "react-icons/fi";
@@ -69,13 +72,57 @@ const SUPER_NAV = [
   { to: "/admin/search-replace", key: "admin.nav.searchReplace", icon: FiRepeat },
 ];
 
+// The sidebar can be collapsed to an icon rail (desktop only, remembered in
+// this browser), after cwclock's: each icon then shows its label in a
+// flyout on hover / focus, with the sub-menu links for a section that has
+// some. The flyout is portalled (the sidebar scrolls, it would be clipped).
+const COLLAPSED_KEY = "cwmerch.adminSidebarCollapsed";
+const readCollapsed = () => {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const isDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 900px)").matches;
+
 const AdminLayout = () => {
   const { user, isAdmin, isSuperuser, logout } = useAuth();
   const { t } = useI18n();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [fly, setFly] = useState(null); // {label, children, top, left|right}
+  const hideTimer = useRef(null);
+  const toggleCollapsed = () => {
+    setFly(null);
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(COLLAPSED_KEY, c ? "0" : "1");
+      } catch {
+        /* storage unavailable: until the next page load */
+      }
+      return !c;
+    });
+  };
+  const showFly = (e, label, children = null) => {
+    if (!collapsed || !isDesktop()) return;
+    clearTimeout(hideTimer.current);
+    const r = e.currentTarget.getBoundingClientRect();
+    const rtl = document.documentElement.dir === "rtl";
+    setFly({ label, children, top: r.top, ...(rtl ? { right: window.innerWidth - r.left + 8 } : { left: r.right + 8 }) });
+  };
+  const hideFly = () => {
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setFly(null), 120);
+  };
+  const keepFly = () => clearTimeout(hideTimer.current);
   useSeo({ title: `${t("nav.admin")} – cwmerch`, noindex: true });
-  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    setOpen(false);
+    setFly(null);
+  }, [location.pathname]);
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
 
   if (!user) return <Navigate to={`/my-account?redirect=${encodeURIComponent(location.pathname)}`} replace />;
   if (!isAdmin) return <Navigate to="/my-account" replace />;
@@ -88,7 +135,7 @@ const AdminLayout = () => {
       <a href="#admin-main" className="skip-link">
         {t("common.skipToContent")}
       </a>
-      <aside className={`admin-sidebar ${open ? "is-open" : ""}`} aria-label={t("nav.admin")}>
+      <aside className={`admin-sidebar ${open ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`} aria-label={t("nav.admin")}>
         <div className="admin-brand">
           <Link to="/admin" className="brand">
             <img src="/cwmerch-icon-512.png" alt="" width="36" height="36" />
@@ -98,12 +145,33 @@ const AdminLayout = () => {
             <FiX />
           </button>
         </div>
+        <button
+          type="button"
+          className="admin-collapse-toggle"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? t("admin.expandSidebar") : t("admin.collapseSidebar")}
+          onMouseEnter={(e) => showFly(e, t("admin.expandSidebar"))}
+          onMouseLeave={hideFly}
+        >
+          {collapsed ? <FiChevronsRight aria-hidden="true" className="flip-rtl" /> : <FiChevronsLeft aria-hidden="true" className="flip-rtl" />}
+          <span>{t("admin.collapseSidebar")}</span>
+        </button>
         <nav className="admin-nav">
           {items.map((item) => {
             const Icon = item.icon;
             return (
               <div key={item.to} className={`admin-nav-group ${item.children && inSection(item) ? "is-open" : ""}`}>
-                <NavLink to={item.to} end={item.end} className="admin-nav-link">
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className="admin-nav-link"
+                  aria-label={collapsed ? t(item.key) : undefined}
+                  onMouseEnter={(e) => showFly(e, t(item.key), item.children)}
+                  onFocus={(e) => showFly(e, t(item.key), item.children)}
+                  onMouseLeave={hideFly}
+                  onBlur={hideFly}
+                >
                   <Icon aria-hidden="true" /> <span>{t(item.key)}</span>
                 </NavLink>
                 {item.children && inSection(item) && (
@@ -120,15 +188,55 @@ const AdminLayout = () => {
           })}
         </nav>
         <div className="admin-sidebar-foot">
-          <Link to="/" className="admin-nav-link">
+          <Link
+            to="/"
+            className="admin-nav-link"
+            aria-label={collapsed ? t("admin.nav.visitStore") : undefined}
+            onMouseEnter={(e) => showFly(e, t("admin.nav.visitStore"))}
+            onFocus={(e) => showFly(e, t("admin.nav.visitStore"))}
+            onMouseLeave={hideFly}
+            onBlur={hideFly}
+          >
             <FiGrid aria-hidden="true" /> <span>{t("admin.nav.visitStore")}</span>
           </Link>
-          <button type="button" className="admin-nav-link link-like" onClick={logout}>
+          <button
+            type="button"
+            className="admin-nav-link link-like"
+            onClick={logout}
+            aria-label={collapsed ? t("account.logout") : undefined}
+            onMouseEnter={(e) => showFly(e, t("account.logout"))}
+            onFocus={(e) => showFly(e, t("account.logout"))}
+            onMouseLeave={hideFly}
+            onBlur={hideFly}
+          >
             <FiLogOut aria-hidden="true" className="flip-rtl" /> <span>{t("account.logout")}</span>
           </button>
         </div>
       </aside>
       {open && <div className="admin-scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
+      {fly &&
+        collapsed &&
+        createPortal(
+          <div
+            className={`admin-flyout ${fly.children ? "has-links" : ""}`}
+            style={{ top: fly.top, left: fly.left, right: fly.right }}
+            role={fly.children ? "menu" : "tooltip"}
+            onMouseEnter={keepFly}
+            onMouseLeave={hideFly}
+          >
+            <strong>{fly.label}</strong>
+            {fly.children && (
+              <div className="admin-flyout-links">
+                {fly.children.map((c) => (
+                  <NavLink key={c.to} to={c.to} end={c.end} role="menuitem" onFocus={keepFly} onBlur={hideFly}>
+                    {t(c.key)}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>,
+          document.body
+        )}
       <div className="admin-body">
         <header className="admin-topbar">
           <button type="button" className="icon-btn show-mobile" onClick={() => setOpen(true)} aria-label={t("common.openMenu")} aria-expanded={open}>

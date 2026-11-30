@@ -827,7 +827,9 @@
       "enable": "نشر",
       "disable": "إلغاء النشر",
       "deleteBody": "حذف الإعلان «{{title}}»؟ لا يمكن التراجع عن ذلك."
-    }
+    },
+    "collapseSidebar": "طي القائمة",
+    "expandSidebar": "توسيع القائمة"
   },
   "productStatus": {
     "publish": "منشور",

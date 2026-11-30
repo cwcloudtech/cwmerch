@@ -827,7 +827,9 @@
       "enable": "Publier",
       "disable": "Dépublier",
       "deleteBody": "Supprimer l'annonce « {{title}} » ? Cette action est définitive."
-    }
+    },
+    "collapseSidebar": "Réduire le menu",
+    "expandSidebar": "Déplier le menu"
   },
   "productStatus": {
     "publish": "Publié",
