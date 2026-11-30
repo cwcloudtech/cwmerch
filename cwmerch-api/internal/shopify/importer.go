@@ -44,7 +44,9 @@ type Step struct {
 	Created int64  `json:"created"`
 	Updated int64  `json:"updated"`
 	Skipped int64  `json:"skipped"`
-	Failed  int64  `json:"failed"`
+	// Unchanged: already in the shop and identical (nothing written)
+	Unchanged int64 `json:"unchanged"`
+	Failed    int64 `json:"failed"`
 }
 
 // Job is an import (one at a time).
@@ -131,6 +133,8 @@ func (s *Service) count(st *Step, outcome string, err error, what string) {
 			st.Updated++
 		case "skipped":
 			st.Skipped++
+		case "unchanged":
+			st.Unchanged++
 		default:
 			st.Failed++
 		}
@@ -183,6 +187,9 @@ func (s *Service) StartFiles(d Data, opts Options, by uint64) (*Job, error) {
 	}
 	snapshot := *j
 	s.run(func(ctx context.Context) error {
+		if dp, dc, ds := d.Dedupe(); dp+dc+ds > 0 {
+			s.warn(fmt.Sprintf("duplicates across the files merged: %d product(s), %d customer(s), %d stock level(s)", dp, dc, ds))
+		}
 		cats := map[string]uint64{}
 		if opts.Categories && opts.Products {
 			s.importCategoryPaths(ctx, d.Products, cats)
@@ -376,20 +383,18 @@ func (s *Service) skuFor(ctx context.Context, sku string, own uint64, what strin
 
 func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats map[string]uint64, opts Options, by uint64) {
 	what := p.Title
-	id, err := s.Woo.ProductIDBySlug(ctx, p.Handle)
+	id, err := s.findExisting(ctx, p)
 	if err != nil {
 		s.count(st, "failed", err, what)
 		return
 	}
 	variable := len(p.Options) > 0 && len(p.Variants) > 0
-	if id == 0 && !variable && len(p.Variants) > 0 {
-		// a product imported before under another slug: found by its SKU
-		if t, found, err := s.Woo.PostBySKU(ctx, p.Variants[0].SKU); err == nil && found && t.ParentID == 0 {
-			id = t.ID
-		}
-	}
 	if id != 0 && !opts.UpdateExisting {
 		s.count(st, "skipped", nil, what)
+		return
+	}
+	if id != 0 && s.identical(ctx, id, p, cats, opts) {
+		s.count(st, "unchanged", nil, what) // already there, identical: nothing written
 		return
 	}
 	status := "publish"

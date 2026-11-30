@@ -1923,7 +1923,7 @@
       "customers": "Customers",
       "stock": "Stock levels"
     },
-    "stepCounts": "{{created}} created · {{updated}} updated · {{skipped}} skipped · {{failed}} failed",
+    "stepCounts": "{{created}} created · {{updated}} updated · {{unchanged}} identical (untouched) · {{skipped}} skipped · {{failed}} failed",
     "problems": "{{n}} problem(s)",
     "passwordsNote": "Imported customers sign in after choosing a password with \"Forgot password\" on the sign-in page.",
     "apiHowTo": "How to create the Shopify app (Dev Dashboard)",
@@ -1991,6 +1991,7 @@
     "savedPlaceholder": "•••••••• (saved: leave empty to keep it)",
     "savedNote": "Credentials of {{shop}} saved on {{date}} (the secret sealed in the database).",
     "willSave": "The credentials are saved (the secret sealed) once the connection works.",
-    "cannotSave": "The credentials can't be saved: set CWMERCH_SECRET_KEY on the API (secrets are never stored in clear)."
+    "cannotSave": "The credentials can't be saved: set CWMERCH_SECRET_KEY on the API (secrets are never stored in clear).",
+    "duplicates": "The files repeat {{products}} product(s), {{customers}} customer(s) and {{stock}} stock level(s) between them: they are merged (no duplicates)."
   }
 }

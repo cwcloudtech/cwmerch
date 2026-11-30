@@ -204,3 +204,31 @@ func TestAPIProducts(t *testing.T) {
 		t.Fatalf("mug: %+v", mug)
 	}
 }
+
+func TestDedupe(t *testing.T) {
+	_, a, _ := ParseFile("p1.csv", strings.NewReader(productsCSV))
+	_, b, _ := ParseFile("p2.csv", strings.NewReader(productsCSV))
+	_, c1, _ := ParseFile("c1.csv", strings.NewReader(customersCSV))
+	_, c2, _ := ParseFile("c2.csv", strings.NewReader(customersCSV))
+	var d Data
+	d.Merge(a)
+	d.Merge(b)
+	d.Merge(c1)
+	d.Merge(c2)
+	dp, dc, _ := d.Dedupe()
+	if dp != 2 || dc != 1 || len(d.Products) != 2 || len(d.Customers) != 1 || len(d.Products[0].Variants) != 2 || len(d.Products[0].Images) != 3 {
+		t.Fatalf("dedupe: %d %d %+v", dp, dc, d)
+	}
+	if normNum("20.00") != "20" || normNum("9,5") != "9.5" || normNum("") != "" {
+		t.Fatal("normNum")
+	}
+	q := int64(3)
+	if itemOf([]string{"S"}, "A", "20.00", "", true, &q, "no", "0.20", "taxable", false, "") !=
+		itemOf([]string{"s"}, "A", "20", "", true, &q, "no", "0.2", "taxable", false, "") {
+		t.Fatal("itemOf normalisation")
+	}
+	p := d.Products[1]
+	if coreOfShopify(p) != coreOfShopify(Product{Title: " MUG ", BodyHTML: "<p>Mug</p>", Variants: p.Variants}) {
+		t.Fatal("core fingerprint")
+	}
+}

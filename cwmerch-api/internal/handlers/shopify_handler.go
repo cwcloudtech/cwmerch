@@ -74,6 +74,8 @@ func NewShopifyHandler(w *woo.Store, users *store.UserStore, audit *store.AuditS
 type shopifyAnalysis struct {
 	Files    []shopify.FileReport `json:"files"`
 	Currency string               `json:"currency"`
+	// Duplicates the files hold between them (merged at import)
+	Duplicates map[string]int `json:"duplicates"`
 }
 
 // readFiles parses the uploaded CSV files ("files", several allowed).
@@ -110,11 +112,13 @@ func (h *ShopifyHandler) readFiles(w http.ResponseWriter, r *http.Request) ([]sh
 // Analyze is POST /v1/admin/shopify/analyze: what the files are and hold
 // (nothing is written).
 func (h *ShopifyHandler) Analyze(w http.ResponseWriter, r *http.Request) {
-	reports, _, ok := h.readFiles(w, r)
+	reports, data, ok := h.readFiles(w, r)
 	if !ok {
 		return
 	}
-	writeJSON(w, http.StatusOK, shopifyAnalysis{Files: reports, Currency: h.woo.Currency(r.Context())})
+	dp, dc, ds := data.Dedupe()
+	writeJSON(w, http.StatusOK, shopifyAnalysis{Files: reports, Currency: h.woo.Currency(r.Context()),
+		Duplicates: map[string]int{"products": dp, "customers": dc, "stockLevels": ds}})
 }
 
 // ImportFiles is POST /v1/admin/shopify/import: imports the files (202, then

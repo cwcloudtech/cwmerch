@@ -1923,7 +1923,7 @@
       "customers": "Clients",
       "stock": "Niveaux de stock"
     },
-    "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{skipped}} ignoré(s) · {{failed}} en échec",
+    "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{unchanged}} identique(s) (non modifiés) · {{skipped}} ignoré(s) · {{failed}} en échec",
     "problems": "{{n}} problème(s)",
     "passwordsNote": "Les clients importés se connectent après avoir choisi un mot de passe avec « Mot de passe oublié » sur la page de connexion.",
     "apiHowTo": "Comment créer l'application Shopify (Dev Dashboard)",
@@ -1991,6 +1991,7 @@
     "savedPlaceholder": "•••••••• (enregistré : laissez vide pour le garder)",
     "savedNote": "Credentials de {{shop}} enregistrés le {{date}} (le secret chiffré en base).",
     "willSave": "Les credentials sont enregistrés (le secret chiffré) dès que la connexion fonctionne.",
-    "cannotSave": "Les credentials ne peuvent pas être enregistrés : définissez CWMERCH_SECRET_KEY sur l'API (les secrets ne sont jamais stockés en clair)."
+    "cannotSave": "Les credentials ne peuvent pas être enregistrés : définissez CWMERCH_SECRET_KEY sur l'API (les secrets ne sont jamais stockés en clair).",
+    "duplicates": "Les fichiers répètent entre eux {{products}} produit(s), {{customers}} client(s) et {{stock}} niveau(x) de stock : ils sont fusionnés (pas de doublons)."
   }
 }

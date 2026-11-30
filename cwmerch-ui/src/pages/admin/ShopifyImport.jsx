@@ -159,7 +159,9 @@ const Progress = ({ job }) => {
             <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <div className="progress-bar" style={{ width: `${pct}%` }} />
             </div>
-            <p className="small muted">{t("shopify.stepCounts", { created: s.created, updated: s.updated, skipped: s.skipped, failed: s.failed })}</p>
+            <p className="small muted">
+              {t("shopify.stepCounts", { created: s.created, updated: s.updated, unchanged: s.unchanged || 0, skipped: s.skipped, failed: s.failed })}
+            </p>
           </div>
         );
       })}
@@ -188,6 +190,7 @@ const ShopifyImport = () => {
   const { t, errMsg, locale } = useI18n();
   const [tab, setTab] = useState("files");
   const [files, setFiles] = useState([]); // [{file, report}]
+  const [duplicates, setDuplicates] = useState(null); // {products, customers, stockLevels} between files
   const [analyzing, setAnalyzing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [options, setOptions] = useState(DEFAULT_OPTIONS);
@@ -272,23 +275,34 @@ const ShopifyImport = () => {
       .catch(() => {});
   }, []);
 
-  const addFiles = async (list) => {
-    const csv = list.filter((f) => /\.(csv|txt)$/i.test(f.name) || f.type === "text/csv");
-    if (csv.length < list.length) toast.warn(t("shopify.csvOnly"));
-    if (!csv.length) return;
+  // analyze sends every file (the ones already there too): the duplicates
+  // between files are then counted on the whole set
+  const analyze = async (all) => {
+    if (!all.length) {
+      setFiles([]);
+      setDuplicates(null);
+      return;
+    }
     setAnalyzing(true);
     try {
       const form = new FormData();
-      csv.forEach((f) => form.append("files", f));
+      all.forEach((f) => form.append("files", f));
       const { data } = await api.post("/v1/admin/shopify/analyze", form, MULTIPART);
-      const added = csv.map((file, i) => ({ file, report: data.files?.[i] || { name: file.name, kind: "unknown" } }));
-      // a file dropped again replaces the previous one of the same name
-      setFiles((cur) => [...cur.filter((x) => !added.some((a) => a.file.name === x.file.name)), ...added]);
+      setFiles(all.map((file, i) => ({ file, report: data.files?.[i] || { name: file.name, kind: "unknown" } })));
+      setDuplicates(data.duplicates || null);
     } catch (err) {
       toast.error(errMsg(err));
     } finally {
       setAnalyzing(false);
     }
+  };
+
+  const addFiles = (list) => {
+    const csv = list.filter((f) => /\.(csv|txt)$/i.test(f.name) || f.type === "text/csv");
+    if (csv.length < list.length) toast.warn(t("shopify.csvOnly"));
+    if (!csv.length) return;
+    // a file dropped again replaces the previous one of the same name
+    analyze([...files.map((f) => f.file).filter((f) => !csv.some((c) => c.name === f.name)), ...csv]);
   };
 
   const kinds = new Set(files.map((f) => f.report.kind));
@@ -477,9 +491,14 @@ const ShopifyImport = () => {
           {files.length > 0 && (
             <ul className="shopify-files">
               {files.map((f) => (
-                <FileSummary key={f.file.name} file={f.report} onRemove={() => setFiles((cur) => cur.filter((x) => x !== f))} />
+                <FileSummary key={f.file.name} file={f.report} onRemove={() => analyze(files.filter((x) => x !== f).map((x) => x.file))} />
               ))}
             </ul>
+          )}
+          {duplicates && duplicates.products + duplicates.customers + duplicates.stockLevels > 0 && (
+            <p className="small muted">
+              {t("shopify.duplicates", { products: duplicates.products, customers: duplicates.customers, stock: duplicates.stockLevels })}
+            </p>
           )}
           {importable && (
             <>

@@ -147,3 +147,27 @@ func (s *Store) UpsertCategory(ctx context.Context, slug, name, description stri
 	t, err := s.CreateTerm(ctx, TaxCategory, in)
 	return t, err == nil, err
 }
+
+// ProductIDsByTitle are the products (not trashed) with this exact title,
+// case aside (at most 20), for an importer's duplicate check.
+func (s *Store) ProductIDsByTitle(ctx context.Context, title string) ([]uint64, error) {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return nil, nil
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT ID FROM `+s.T("posts")+` WHERE post_type = 'product' AND post_status <> 'trash'
+		AND LOWER(post_title) = LOWER(?) ORDER BY ID LIMIT 20`, title)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []uint64{}
+	for rows.Next() {
+		var id uint64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
