@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiCheckCircle, FiFileText, FiKey, FiPlay, FiUploadCloud, FiX, FiZap } from "react-icons/fi";
+import { FiCheckCircle, FiCopy, FiExternalLink, FiFileText, FiKey, FiLink, FiPlay, FiUploadCloud, FiX, FiZap } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
@@ -122,7 +122,8 @@ const Progress = ({ job }) => {
 
 // ShopifyImport brings a Shopify shop's products, categories and customers
 // in: from its CSV exports (several at once, each recognised automatically)
-// or from its Admin API with a custom app's access token.
+// or from its Admin API through an app made in Shopify's Dev Dashboard
+// (client ID + secret: client credentials grant, else OAuth).
 const ShopifyImport = () => {
   const { t, errMsg } = useI18n();
   const [tab, setTab] = useState("files");
@@ -131,7 +132,14 @@ const ShopifyImport = () => {
   const [dragging, setDragging] = useState(false);
   const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const [shop, setShop] = useState(readShop);
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [legacy, setLegacy] = useState(false); // a legacy custom app's token
   const [token, setToken] = useState("");
+  // an OAuth connection made with "Connect with Shopify" (back from Shopify)
+  const [connection, setConnection] = useState(null);
+  const [config, setConfig] = useState({ scopes: "read_products,read_inventory,read_customers", redirectUri: "" });
+  const [needsOAuth, setNeedsOAuth] = useState(false);
   const [info, setInfo] = useState(null);
   const [testing, setTesting] = useState(false);
   const [apiError, setApiError] = useState(null);
@@ -154,6 +162,13 @@ const ShopifyImport = () => {
     return () => clearTimeout(timer.current);
   }, [poll]);
   const running = job?.status === "running";
+
+  useEffect(() => {
+    api
+      .get("/v1/admin/shopify/config")
+      .then(({ data }) => setConfig((c) => ({ ...c, ...data })))
+      .catch(() => {});
+  }, []);
 
   const addFiles = async (list) => {
     const csv = list.filter((f) => /\.(csv|txt)$/i.test(f.name) || f.type === "text/csv");
@@ -202,19 +217,58 @@ const ShopifyImport = () => {
     }
   };
 
-  const test = async (e) => {
-    e?.preventDefault();
+  // the credentials of the API calls: the OAuth connection, else the app's
+  // client ID and secret, else a legacy app's token
+  const credentials = () => (connection ? { connection } : legacy ? { shop, token } : { shop, clientId, clientSecret });
+
+  const runTest = async (creds) => {
     setTesting(true);
     setInfo(null);
     setApiError(null);
+    setNeedsOAuth(false);
     try {
-      const { data } = await api.post("/v1/admin/shopify/test", { shop, token });
+      const { data } = await api.post("/v1/admin/shopify/test", creds);
       setInfo(data);
-      remember(shop);
+      if (data.domain) remember(data.domain);
     } catch (err) {
+      if (err?.response?.data?.i18n_code === "errors.shopifyNotSameOrganization") setNeedsOAuth(true);
+      else if (err?.response?.data?.i18n_code === "errors.shopifyConnectionExpired") setConnection(null);
       setApiError(err);
     } finally {
       setTesting(false);
+    }
+  };
+  const test = (e) => {
+    e?.preventDefault();
+    runTest(credentials());
+  };
+
+  // back from Shopify's approval page: ?connection=… (or ?shopifyError=…)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const conn = q.get("connection");
+    const failed = q.get("shopifyError");
+    if (!conn && !failed) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    setTab("api");
+    if (failed) {
+      toast.error(t(`shopify.oauthErrors.${failed}`, { defaultValue: t("shopify.oauthErrors.exchange") }));
+      return;
+    }
+    if (q.get("shop")) setShop(q.get("shop"));
+    setConnection(conn);
+    runTest({ connection: conn });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const connectOAuth = async () => {
+    setApiError(null);
+    try {
+      const { data } = await api.post("/v1/admin/shopify/oauth/start", { shop, clientId, clientSecret });
+      remember(shop);
+      window.location.assign(data.url);
+    } catch (err) {
+      setApiError(err);
     }
   };
 
@@ -222,7 +276,7 @@ const ShopifyImport = () => {
     setStarting(true);
     setApiError(null);
     try {
-      const { data } = await api.post("/v1/admin/shopify/import-api", { shop, token, options });
+      const { data } = await api.post("/v1/admin/shopify/import-api", { ...credentials(), options });
       setJob(data);
       clearTimeout(timer.current);
       timer.current = setTimeout(poll, 800);
@@ -232,6 +286,16 @@ const ShopifyImport = () => {
       setStarting(false);
     }
   };
+
+  const copy = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(t("shopify.copied"));
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+  const scopes = (config.scopes || "").split(",").filter(Boolean);
 
   const currencyMismatch = info && info.currency && info.localCurrency && info.currency !== info.localCurrency;
 
@@ -309,38 +373,90 @@ const ShopifyImport = () => {
 
       {tab === "api" && (
         <section className="card stack">
-          <details className="small">
+          <details className="small" open={!info && !connection}>
             <summary>{t("shopify.apiHowTo")}</summary>
-            <ol>
-              <li>{t("shopify.apiStep1")}</li>
-              <li>{t("shopify.apiStep2")}</li>
+            <ol className="stack-sm">
+              <li>
+                {t("shopify.apiStep1")}{" "}
+                <a href="https://dev.shopify.com/dashboard/" target="_blank" rel="noreferrer noopener">
+                  dev.shopify.com <FiExternalLink aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                {t("shopify.apiStep2")}
+                <div className="shopify-scopes">
+                  <ul>
+                    {scopes.map((sc) => (
+                      <li key={sc}>
+                        <code>{sc}</code> <span className="muted">{t(`shopify.scopes.${sc}`, { defaultValue: "" })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(config.scopes)}>
+                    <FiCopy aria-hidden="true" /> {t("shopify.copyScopes")}
+                  </button>
+                </div>
+              </li>
               <li>{t("shopify.apiStep3")}</li>
+              <li>{t("shopify.apiStep4")}</li>
             </ol>
+            {config.redirectUri && (
+              <div className="shopify-redirect stack-sm">
+                <p className="muted">{t("shopify.redirectHint")}</p>
+                <div className="row">
+                  <code className="break grow">{config.redirectUri}</code>
+                  <button type="button" className="icon-btn" onClick={() => copy(config.redirectUri)} aria-label={t("shopify.copy")} title={t("shopify.copy")}>
+                    <FiCopy />
+                  </button>
+                </div>
+              </div>
+            )}
           </details>
-          <form className="stack" onSubmit={test}>
-            <div className="form-grid">
-              <TextField label={t("shopify.shop")} value={shop} onChange={setShop} placeholder="my-shop.myshopify.com" required autoComplete="off" />
-              <Field label={t("shopify.token")} hint={t("shopify.tokenHint")}>
-                {(id) => (
-                  <input
-                    id={id}
-                    className="input"
-                    type="password"
-                    value={token}
-                    onChange={(e) => setToken(e.target.value)}
-                    placeholder="shpat_…"
-                    autoComplete="off"
-                    required
-                  />
-                )}
-              </Field>
-            </div>
-            <div className="row">
-              <button type="submit" className="btn btn-secondary" disabled={testing || !shop || !token}>
-                <FiKey aria-hidden="true" /> {testing ? t("common.loading") : t("shopify.test")}
+
+          {connection ? (
+            <div className="row wrap">
+              <span className="badge badge-completed">
+                <FiLink aria-hidden="true" /> {t("shopify.oauthConnected", { shop })}
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setConnection(null); setInfo(null); }}>
+                {t("shopify.disconnect")}
               </button>
             </div>
-          </form>
+          ) : (
+            <form className="stack" onSubmit={test}>
+              <TextField label={t("shopify.shop")} value={shop} onChange={setShop} placeholder="my-shop.myshopify.com" required autoComplete="off" />
+              {legacy ? (
+                <Field label={t("shopify.token")} hint={t("shopify.tokenHint")} required>
+                  {(id) => (
+                    <input id={id} className="input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="shpat_…" autoComplete="off" required />
+                  )}
+                </Field>
+              ) : (
+                <div className="form-grid">
+                  <TextField label={t("shopify.clientId")} value={clientId} onChange={setClientId} required autoComplete="off" />
+                  <Field label={t("shopify.clientSecret")} hint={t("shopify.secretHint")} required>
+                    {(id) => (
+                      <input id={id} className="input" type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} autoComplete="off" required />
+                    )}
+                  </Field>
+                </div>
+              )}
+              <div className="row wrap">
+                <button type="submit" className="btn btn-secondary" disabled={testing || !shop || (legacy ? !token : !clientId || !clientSecret)}>
+                  <FiKey aria-hidden="true" /> {testing ? t("common.loading") : t("shopify.test")}
+                </button>
+                {!legacy && (
+                  <button type="button" className={`btn ${needsOAuth ? "btn-primary" : "btn-secondary"}`} onClick={connectOAuth} disabled={!shop || !clientId || !clientSecret}>
+                    <FiLink aria-hidden="true" /> {t("shopify.connectOAuth")}
+                  </button>
+                )}
+                <button type="button" className="link-like small" onClick={() => setLegacy((v) => !v)}>
+                  {legacy ? t("shopify.useApp") : t("shopify.useLegacy")}
+                </button>
+              </div>
+              {needsOAuth && <p className="small">{t("shopify.needsOAuth")}</p>}
+            </form>
+          )}
           {apiError && (
             <div className="stack-sm">
               <p className="text-danger">{errMsg(apiError)}</p>

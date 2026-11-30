@@ -4288,3 +4288,24 @@ pre {
     font-size: 0.62rem;
   }
 }
+
+/* Shopify import: the scopes the app needs, the OAuth redirect URL */
+.shopify-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+.shopify-scopes ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  flex: 1 1 260px;
+}
+.shopify-redirect code,
+.shopify-scopes code {
+  font-size: 0.85em;
+}

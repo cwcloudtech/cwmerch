@@ -15,14 +15,13 @@ import (
 
 // DefaultAPIVersion is the Admin API version asked for (Shopify answers an
 // unsupported, too old one with its oldest supported version).
-const DefaultAPIVersion = "2026-01"
+const DefaultAPIVersion = "2026-10"
 
-// Client reads a shop through the Admin GraphQL API with the access token of
-// a custom app (Settings > Apps > Develop apps) allowed read_products,
-// read_inventory and read_customers.
+// Client reads a shop through the Admin GraphQL API with the token of an app
+// allowed read_products, read_inventory and read_customers (see auth.go).
 type Client struct {
 	Shop    string // xxx.myshopify.com
-	Token   string
+	Auth    TokenSource
 	Version string
 	HTTP    *http.Client
 	// Sleep waits between throttled retries (tests replace it).
@@ -98,12 +97,16 @@ func (c *Client) query(ctx context.Context, q string, vars map[string]any, out a
 	}
 	url := "https://" + c.Shop + "/admin/api/" + version + "/graphql.json"
 	for attempt := 0; ; attempt++ {
+		token, err := c.Auth.Token(ctx)
+		if err != nil {
+			return err
+		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 		if err != nil {
 			return err
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("X-Shopify-Access-Token", c.Token)
+		req.Header.Set("X-Shopify-Access-Token", token)
 		resp, err := client.Do(req)
 		if err != nil {
 			return err
@@ -121,9 +124,9 @@ func (c *Client) query(ctx context.Context, q string, vars map[string]any, out a
 			}
 			return &APIError{resp.StatusCode, fmt.Sprintf("Shopify answered %d", resp.StatusCode)}
 		case resp.StatusCode == http.StatusUnauthorized:
-			return &APIError{401, "Shopify refused the access token (401): check it is the Admin API access token of the app"}
+			return &APIError{401, "Shopify refused the access token (401): check the app is installed on the store"}
 		case resp.StatusCode == http.StatusForbidden:
-			return &APIError{403, "Shopify refused the request (403): the app needs the read_products, read_inventory and read_customers scopes"}
+			return &APIError{403, "Shopify refused the request (403): the app's version needs the read_products, read_inventory and read_customers scopes, approved on the store"}
 		case resp.StatusCode == http.StatusNotFound:
 			return &APIError{404, "No Shopify shop at this address (404)"}
 		case resp.StatusCode != http.StatusOK:

@@ -1,10 +1,16 @@
 package handlers
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
+	"sync"
+	"time"
 
 	"cwmerch-api/internal/models"
 	"cwmerch-api/internal/shopify"
@@ -20,19 +26,39 @@ type ShopifyHandler struct {
 	audit      auditor
 	apiVersion string
 	maxBytes   int64
-	// client builds the API client (tests point it elsewhere).
-	client func(shop, token string) *shopify.Client
+	apiBase    string
+	uiBase     string
+
+	mu sync.Mutex
+	// pending OAuth authorizations, by state (15 minutes)
+	pending map[string]shopifyPending
+	// OAuth connections, by id, usable by the user who made them (2 hours)
+	conns map[string]shopifyConn
+	// client credentials token sources, by shop + client id + secret digest
+	creds map[string]*shopify.ClientCredentials
+}
+
+type shopifyPending struct {
+	shop, clientID, clientSecret string
+	user                         uint64
+	at                           time.Time
+}
+
+type shopifyConn struct {
+	shop  string
+	auth  *shopify.OAuthToken
+	user  uint64
+	until time.Time
 }
 
 // shopifyMaxUpload caps the CSV files of one request.
 const shopifyMaxUpload = 100 << 20
 
-func NewShopifyHandler(w *woo.Store, users *store.UserStore, audit *store.AuditStore, imageMaxBytes int64, apiVersion string) *ShopifyHandler {
-	h := &ShopifyHandler{woo: w, audit: newAuditor(audit), apiVersion: apiVersion, maxBytes: shopifyMaxUpload}
+func NewShopifyHandler(w *woo.Store, users *store.UserStore, audit *store.AuditStore, imageMaxBytes int64, apiVersion, uiBase string) *ShopifyHandler {
+	h := &ShopifyHandler{woo: w, audit: newAuditor(audit), apiVersion: apiVersion, maxBytes: shopifyMaxUpload,
+		apiBase: strings.TrimRight(w.APIBase, "/"), uiBase: strings.TrimRight(uiBase, "/"),
+		pending: map[string]shopifyPending{}, conns: map[string]shopifyConn{}, creds: map[string]*shopify.ClientCredentials{}}
 	h.svc = &shopify.Service{Woo: w, Users: users, Hash: hashPassword, Importer: woo.Importer{APIBase: w.APIBase, MaxBytes: imageMaxBytes}}
-	h.client = func(shop, token string) *shopify.Client {
-		return &shopify.Client{Shop: shop, Token: token, Version: h.apiVersion}
-	}
 	return h
 }
 
@@ -114,10 +140,41 @@ func (h *ShopifyHandler) ImportFiles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
+// shopifyCredentials: the shop and one way to read it, in this order: an
+// OAuth connection made with "Connect with Shopify", a Dev Dashboard app's
+// client ID and secret (client credentials grant), or a legacy custom app's
+// access token. Nothing of it is stored.
 type shopifyCredentials struct {
-	Shop    string          `json:"shop"`
-	Token   string          `json:"token"`
-	Options shopify.Options `json:"options"`
+	Shop         string          `json:"shop"`
+	Connection   string          `json:"connection"`
+	ClientID     string          `json:"clientId"`
+	ClientSecret string          `json:"clientSecret"`
+	Token        string          `json:"token"`
+	Options      shopify.Options `json:"options"`
+}
+
+func randomID() string {
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// sweep drops the expired authorizations and connections (under h.mu).
+func (h *ShopifyHandler) sweep() {
+	now := time.Now()
+	for k, p := range h.pending {
+		if now.Sub(p.at) > 15*time.Minute {
+			delete(h.pending, k)
+		}
+	}
+	for k, c := range h.conns {
+		if now.After(c.until) {
+			delete(h.conns, k)
+		}
+	}
+	if len(h.creds) > 50 {
+		h.creds = map[string]*shopify.ClientCredentials{}
+	}
 }
 
 func (h *ShopifyHandler) apiClient(w http.ResponseWriter, r *http.Request) (*shopify.Client, shopifyCredentials, bool) {
@@ -125,16 +182,118 @@ func (h *ShopifyHandler) apiClient(w http.ResponseWriter, r *http.Request) (*sho
 	if !decodeJSON(w, r, &p) {
 		return nil, p, false
 	}
+	if p.Connection != "" {
+		h.mu.Lock()
+		h.sweep()
+		c, ok := h.conns[p.Connection]
+		h.mu.Unlock()
+		if !ok || c.user != callerID(r) {
+			writeError(w, http.StatusBadRequest, "The Shopify connection has expired: connect again", "errors.shopifyConnectionExpired")
+			return nil, p, false
+		}
+		p.Shop = c.shop
+		return &shopify.Client{Shop: c.shop, Auth: c.auth, Version: h.apiVersion}, p, true
+	}
 	shop, err := shopify.NormalizeShop(p.Shop)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error(), "errors.shopifyInvalidShop")
 		return nil, p, false
 	}
-	if strings.TrimSpace(p.Token) == "" {
-		writeError(w, http.StatusBadRequest, "The Admin API access token is required", "errors.shopifyTokenRequired")
-		return nil, p, false
+	p.Shop = shop
+	id, secret := strings.TrimSpace(p.ClientID), strings.TrimSpace(p.ClientSecret)
+	switch {
+	case id != "" && secret != "":
+		sum := sha256.Sum256([]byte(secret))
+		key := shop + "|" + id + "|" + hex.EncodeToString(sum[:])
+		h.mu.Lock()
+		h.sweep()
+		cc := h.creds[key]
+		if cc == nil {
+			cc = &shopify.ClientCredentials{Shop: shop, ClientID: id, ClientSecret: secret}
+			h.creds[key] = cc
+		}
+		h.mu.Unlock()
+		return &shopify.Client{Shop: shop, Auth: cc, Version: h.apiVersion}, p, true
+	case strings.TrimSpace(p.Token) != "":
+		return &shopify.Client{Shop: shop, Auth: shopify.StaticToken(strings.TrimSpace(p.Token)), Version: h.apiVersion}, p, true
 	}
-	return h.client(shop, strings.TrimSpace(p.Token)), p, true
+	writeError(w, http.StatusBadRequest, "The app's client ID and secret are required", "errors.shopifyCredentialsRequired")
+	return nil, p, false
+}
+
+// redirectURI is the OAuth callback to add to the app's redirect URLs.
+func (h *ShopifyHandler) redirectURI() string { return h.apiBase + "/v1/shopify/oauth/callback" }
+
+// Config is GET /v1/admin/shopify/config: what the app's configuration needs.
+func (h *ShopifyHandler) Config(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"redirectUri": h.redirectURI(), "scopes": shopify.Scopes, "apiVersion": h.apiVersion})
+}
+
+// OAuthStart is POST /v1/admin/shopify/oauth/start {shop, clientId,
+// clientSecret}: the Shopify page where the merchant approves the app.
+func (h *ShopifyHandler) OAuthStart(w http.ResponseWriter, r *http.Request) {
+	var p shopifyCredentials
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	shop, err := shopify.NormalizeShop(p.Shop)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error(), "errors.shopifyInvalidShop")
+		return
+	}
+	id, secret := strings.TrimSpace(p.ClientID), strings.TrimSpace(p.ClientSecret)
+	if id == "" || secret == "" {
+		writeError(w, http.StatusBadRequest, "The app's client ID and secret are required", "errors.shopifyCredentialsRequired")
+		return
+	}
+	if h.apiBase == "" {
+		writeError(w, http.StatusServiceUnavailable, "The API's public URL (CWMERCH_API_URL) is not configured", "errors.uploadsNotConfigured")
+		return
+	}
+	state := randomID()
+	h.mu.Lock()
+	h.sweep()
+	h.pending[state] = shopifyPending{shop: shop, clientID: id, clientSecret: secret, user: callerID(r), at: time.Now()}
+	h.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]string{"url": shopify.AuthorizeURL(shop, id, h.redirectURI(), state), "redirectUri": h.redirectURI()})
+}
+
+// OAuthCallback is GET /v1/shopify/oauth/callback (public: Shopify sends the
+// merchant's browser back here): checks the state and the HMAC, exchanges the
+// code and goes back to the import page with a connection id.
+func (h *ShopifyHandler) OAuthCallback(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	back := func(params url.Values) {
+		http.Redirect(w, r, h.uiBase+"/admin/shopify-import?"+params.Encode(), http.StatusFound)
+	}
+	fail := func(code string) { back(url.Values{"shopifyError": {code}}) }
+	h.mu.Lock()
+	h.sweep()
+	p, ok := h.pending[q.Get("state")]
+	delete(h.pending, q.Get("state"))
+	h.mu.Unlock()
+	if !ok {
+		fail("state")
+		return
+	}
+	if q.Get("error") != "" {
+		fail("denied")
+		return
+	}
+	if shop, err := shopify.NormalizeShop(q.Get("shop")); err != nil || shop != p.shop || !shopify.VerifyCallback(q, p.clientSecret) {
+		fail("signature")
+		return
+	}
+	auth, err := shopify.ExchangeCode(r.Context(), nil, p.shop, p.clientID, p.clientSecret, q.Get("code"))
+	if err != nil {
+		fail("exchange")
+		return
+	}
+	id := randomID()
+	h.mu.Lock()
+	h.conns[id] = shopifyConn{shop: p.shop, auth: auth, user: p.user, until: time.Now().Add(2 * time.Hour)}
+	h.mu.Unlock()
+	back(url.Values{"connection": {id}, "shop": {p.shop}})
 }
 
 type shopifyTest struct {
@@ -194,6 +353,8 @@ func writeShopifyError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, shopify.ErrRunning):
 		writeError(w, http.StatusConflict, err.Error(), "errors.shopifyImportRunning")
+	case errors.Is(err, shopify.ErrNotSameOrganization):
+		writeError(w, http.StatusBadRequest, "The app and the store are not in the same Shopify organization: connect with Shopify (OAuth) instead", "errors.shopifyNotSameOrganization")
 	case errors.As(err, &apiErr):
 		status := http.StatusBadGateway
 		if apiErr.Status == 401 || apiErr.Status == 403 || apiErr.Status == 404 {

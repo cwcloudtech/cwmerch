@@ -108,6 +108,9 @@ func New(h Handlers, c Config) http.Handler {
 		})
 
 		r.Get("/user/confirmation", h.User.Confirm)
+		// Shopify import: the OAuth callback (the merchant's browser, sent
+		// back by Shopify; identified by its state, HMAC checked)
+		r.Get("/shopify/oauth/callback", h.Shopify.OAuthCallback)
 
 		r.Route("/users", func(r chi.Router) {
 			r.Post("/", h.User.Register)
@@ -400,6 +403,8 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/shopify/test", h.Shopify.Test)
 				r.Post("/shopify/import-api", h.Shopify.ImportAPI)
 				r.Get("/shopify/job", h.Shopify.Job)
+				r.Get("/shopify/config", h.Shopify.Config)
+				r.Post("/shopify/oauth/start", h.Shopify.OAuthStart)
 			})
 
 			// user administration and audit: WordPress administrators only

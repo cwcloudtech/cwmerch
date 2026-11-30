@@ -49,7 +49,7 @@ The WooCommerce features, on WooCommerce's own storage:
 * **Back office**: dashboard, orders, products, categories, tags, attributes, coupons, customers, reviews
   moderation, reports (sales, top products/categories, stock, customers), settings (general, products,
   tax, shipping, payments, accounts, emails, advanced), users, audit trail (with the caller's IP and location), IP management (addresses seen by visits, orders, reviews and the audit trail, with their users and location; ban/unban), Shopify import (products, categories, customers and stock levels from the CSV exports,
-  recognised automatically, or from the Admin API with a custom app's token; customers get a random password and use "forgot password").
+  recognised automatically, or from the Admin API with a Dev Dashboard app's client ID and secret (client credentials, else OAuth); customers get a random password and use "forgot password").
   Product descriptions (long and short) use a WYSIWYG editor (Quill, like comwork-cloud-ui's emails)
   with an HTML tab; HTML the visual editor can't keep (Divi blocks, classes, styles, shortcodes) opens in
   the HTML tab and is never rewritten unless edited. Superusers edit a user (email, names, role, password,
@@ -349,7 +349,7 @@ The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PA
 | `CWMERCH_PASSWORD_HASH` | `bcrypt` | `bcrypt` (WordPress ≥ 6.8) or `phpass` |
 | `CWMERCH_UPLOADS_DIR`, `CWMERCH_UPLOADS_URL` | —, API `/v1/media` | Former WordPress' `wp-content/uploads` (read only: folder, else its public URL) for the images not yet copied into the database |
 | `CWMERCH_MAX_UPLOAD_SIZE` | `10485760` | Max image upload (bytes) |
-| `CWMERCH_SHOPIFY_API_VERSION` | `2026-01` | Shopify Admin GraphQL API version of the Shopify import |
+| `CWMERCH_SHOPIFY_API_VERSION` | `2026-10` | Shopify Admin GraphQL API version of the Shopify import |
 | `CWMERCH_API_ONLY` | `false` | API-only mode (no storefront/back-office routes) |
 | `CWMERCH_OIDC_GOOGLE_CLIENT_ID`, `CWMERCH_OIDC_GOOGLE_CLIENT_SECRET` | — | Google sign-in (redirect URI `<API URL>/v1/oidc/google/callback`) |
 | `CWCLOUD_API_URL`, `CWCLOUD_API_KEY` | `https://api.cwcloud.tech`, — | CWCloud email API |

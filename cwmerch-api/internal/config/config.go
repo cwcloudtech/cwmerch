@@ -148,7 +148,7 @@ func Load() Config {
 		OtelProto:                utils.GetEnv("CWMERCH_OTEL_PROTO", "otlp/grpc"),
 		MaxImageSize:             envInt64("CWMERCH_MAX_IMAGE_SIZE", 2<<20),
 		MaxUploadSize:            envInt64("CWMERCH_MAX_UPLOAD_SIZE", 10<<20),
-		ShopifyAPIVersion:        utils.GetEnv("CWMERCH_SHOPIFY_API_VERSION", "2026-01"),
+		ShopifyAPIVersion:        utils.GetEnv("CWMERCH_SHOPIFY_API_VERSION", "2026-10"),
 		APIBaseURL:               api,
 		UIBaseURL:                ui,
 		ShopURL:                  utils.GetBaseUrlFromEnvWithFallback("CWMERCH_SHOP_URL", ui),

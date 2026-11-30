@@ -1926,13 +1926,13 @@
     "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{skipped}} ignoré(s) · {{failed}} en échec",
     "problems": "{{n}} problème(s)",
     "passwordsNote": "Les clients importés se connectent après avoir choisi un mot de passe avec « Mot de passe oublié » sur la page de connexion.",
-    "apiHowTo": "Comment obtenir un jeton d'accès",
-    "apiStep1": "Dans l'administration Shopify : Paramètres > Applications et canaux de vente > Développer des applications > Créer une application.",
-    "apiStep2": "Configurez ses accès à l'API Admin : read_products, read_inventory et read_customers, puis installez l'application.",
-    "apiStep3": "Copiez le jeton d'accès à l'API Admin (shpat_…) et collez-le ci-dessous avec l'adresse myshopify.com de la boutique.",
+    "apiHowTo": "Comment créer l'application Shopify (Dev Dashboard)",
+    "apiStep1": "Dans le Dev Dashboard de Shopify, avec le compte du propriétaire de la boutique : Apps > Create app > Start from Dev Dashboard, et nommez-la (par ex. « import cwmerch »).",
+    "apiStep2": "Sur sa page Versions, renseignez l'App URL (https://shopify.dev/apps/default-app-home convient) et ces accès (scopes) à l'API Admin, puis publiez la version (Release) :",
+    "apiStep3": "Installez l'application sur la boutique (Install app, dans le cadre Installs) et approuvez ses accès.",
     "shop": "Adresse de la boutique",
-    "token": "Jeton d'accès à l'API Admin",
-    "tokenHint": "Utilisé seulement pour l'import, jamais enregistré.",
+    "token": "Jeton d'accès à l'API Admin (ancienne application personnalisée)",
+    "tokenHint": "Uniquement les applications créées dans l'administration de la boutique avant 2026. Jamais enregistré.",
     "test": "Tester la connexion",
     "connected": "Connecté à {{name}} ({{domain}}).",
     "apiCounts": {
@@ -1940,6 +1940,31 @@
       "collections": "{{n}} collection(s)",
       "customers": "{{n}} client(s)"
     },
-    "currencyMismatch": "La boutique Shopify vend en {{theirs}}, celle-ci en {{ours}} : les prix sont importés tels quels, sans conversion."
+    "currencyMismatch": "La boutique Shopify vend en {{theirs}}, celle-ci en {{ours}} : les prix sont importés tels quels, sans conversion.",
+    "apiStep4": "Dans les Settings de l'application, copiez son Client ID et son Client secret, et collez-les ci-dessous avec l'adresse myshopify.com de la boutique.",
+    "scopes": {
+      "read_products": "produits, variantes, collections et images",
+      "read_inventory": "niveaux de stock et poids",
+      "read_customers": "clients et leurs adresses"
+    },
+    "copyScopes": "Copier les scopes",
+    "copy": "Copier",
+    "copied": "Copié",
+    "redirectHint": "Seulement pour « Se connecter avec Shopify » (application hors de l'organisation de la boutique) : ajoutez cette URL de redirection à la version de l'application (Redirect URLs).",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "secretHint": "Utilisé seulement pour l'import, jamais enregistré.",
+    "connectOAuth": "Se connecter avec Shopify",
+    "useLegacy": "J'ai un jeton d'accès d'une ancienne application personnalisée",
+    "useApp": "Utiliser une application du Dev Dashboard (client ID et secret)",
+    "needsOAuth": "Cette application n'est pas dans l'organisation de la boutique, elle ne peut pas obtenir de jeton seule : cliquez sur « Se connecter avec Shopify » pour l'approuver sur la boutique (après avoir ajouté l'URL de redirection ci-dessus à l'application).",
+    "oauthConnected": "Connecté à {{shop}} via Shopify (valable 2 heures)",
+    "disconnect": "Déconnecter",
+    "oauthErrors": {
+      "state": "L'approbation Shopify a expiré ou a déjà servi : reconnectez-vous.",
+      "denied": "L'accès a été refusé sur Shopify.",
+      "signature": "La réponse de Shopify n'a pas pu être vérifiée (signature).",
+      "exchange": "Shopify a refusé de donner un jeton d'accès : vérifiez le client secret et l'URL de redirection."
+    }
   }
 }

@@ -1926,13 +1926,13 @@
     "stepCounts": "{{created}} أُنشئ · {{updated}} حُدّث · {{skipped}} تُجوهل · {{failed}} فشل",
     "problems": "{{n}} مشكلة",
     "passwordsNote": "يسجّل العملاء المستوردون الدخول بعد اختيار كلمة مرور عبر «نسيت كلمة المرور» في صفحة تسجيل الدخول.",
-    "apiHowTo": "كيف تحصل على رمز الوصول",
-    "apiStep1": "في إدارة Shopify: الإعدادات > التطبيقات وقنوات البيع > تطوير التطبيقات > إنشاء تطبيق.",
-    "apiStep2": "اضبط صلاحيات واجهة Admin البرمجية: read_products وread_inventory وread_customers، ثم ثبّت التطبيق.",
-    "apiStep3": "انسخ رمز الوصول إلى واجهة Admin (shpat_…) والصقه أدناه مع عنوان المتجر على myshopify.com.",
+    "apiHowTo": "كيف تنشئ تطبيق Shopify ‏(Dev Dashboard)",
+    "apiStep1": "في Dev Dashboard الخاص بـ Shopify، بحساب مالك المتجر: Apps > Create app > Start from Dev Dashboard، وسمّه (مثلًا «cwmerch import»).",
+    "apiStep2": "في صفحة Versions، حدّد App URL (يكفي https://shopify.dev/apps/default-app-home) وصلاحيات واجهة Admin التالية، ثم انشر الإصدار (Release):",
+    "apiStep3": "ثبّت التطبيق على المتجر (Install app في بطاقة Installs) ووافق على صلاحياته.",
     "shop": "عنوان المتجر",
-    "token": "رمز الوصول إلى واجهة Admin",
-    "tokenHint": "يُستخدم للاستيراد فقط ولا يُحفظ أبدًا.",
+    "token": "رمز الوصول إلى واجهة Admin (تطبيق مخصّص قديم)",
+    "tokenHint": "فقط للتطبيقات المنشأة في إدارة المتجر قبل 2026. لا يُحفظ أبدًا.",
     "test": "اختبار الاتصال",
     "connected": "متصل بـ {{name}} ‏({{domain}}).",
     "apiCounts": {
@@ -1940,6 +1940,31 @@
       "collections": "{{n}} مجموعة",
       "customers": "{{n}} عميل"
     },
-    "currencyMismatch": "يبيع متجر Shopify بعملة {{theirs}} وهذا المتجر بعملة {{ours}}: تُستورد الأسعار كما هي دون تحويل."
+    "currencyMismatch": "يبيع متجر Shopify بعملة {{theirs}} وهذا المتجر بعملة {{ours}}: تُستورد الأسعار كما هي دون تحويل.",
+    "apiStep4": "في Settings الخاصة بالتطبيق، انسخ Client ID وClient secret والصقهما أدناه مع عنوان المتجر على myshopify.com.",
+    "scopes": {
+      "read_products": "المنتجات والمتغيّرات والمجموعات والصور",
+      "read_inventory": "مستويات المخزون والأوزان",
+      "read_customers": "العملاء وعناوينهم"
+    },
+    "copyScopes": "نسخ الصلاحيات",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "redirectHint": "فقط لـ «الاتصال عبر Shopify» (تطبيق خارج مؤسسة المتجر): أضف عنوان إعادة التوجيه هذا إلى إصدار التطبيق (Redirect URLs).",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "secretHint": "يُستخدم للاستيراد فقط ولا يُحفظ أبدًا.",
+    "connectOAuth": "الاتصال عبر Shopify",
+    "useLegacy": "لديّ رمز وصول لتطبيق مخصّص قديم",
+    "useApp": "استخدام تطبيق من Dev Dashboard ‏(Client ID وsecret)",
+    "needsOAuth": "هذا التطبيق ليس ضمن مؤسسة المتجر، فلا يمكنه الحصول على رمز بمفرده: انقر «الاتصال عبر Shopify» للموافقة عليه في المتجر (بعد إضافة عنوان إعادة التوجيه أعلاه إلى التطبيق).",
+    "oauthConnected": "متصل بـ {{shop}} عبر Shopify (صالح لساعتين)",
+    "disconnect": "قطع الاتصال",
+    "oauthErrors": {
+      "state": "انتهت صلاحية موافقة Shopify أو استُخدمت سابقًا: اتصل مجددًا.",
+      "denied": "رُفض الوصول في Shopify.",
+      "signature": "تعذّر التحقق من ردّ Shopify (التوقيع).",
+      "exchange": "رفض Shopify منح رمز وصول: تحقّق من Client secret وعنوان إعادة التوجيه."
+    }
   }
 }

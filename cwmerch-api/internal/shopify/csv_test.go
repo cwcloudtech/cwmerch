@@ -136,7 +136,7 @@ func jsonResp(status int, body string) *http.Response {
 func TestAPIFallbackAndThrottle(t *testing.T) {
 	calls := []string{}
 	throttled := false
-	c := &Client{Shop: "s.myshopify.com", Token: "t", Sleep: func(time.Duration) {},
+	c := &Client{Shop: "s.myshopify.com", Auth: StaticToken("t"), Sleep: func(time.Duration) {},
 		HTTP: &http.Client{Transport: roundTrip(func(r *http.Request) *http.Response {
 			if r.Header.Get("X-Shopify-Access-Token") != "t" || r.URL.Host != "s.myshopify.com" {
 				return jsonResp(401, "")
@@ -169,7 +169,7 @@ func TestAPIFallbackAndThrottle(t *testing.T) {
 
 func TestAPIProducts(t *testing.T) {
 	page := 0
-	c := &Client{Shop: "s.myshopify.com", Token: "t", Sleep: func(time.Duration) {},
+	c := &Client{Shop: "s.myshopify.com", Auth: StaticToken("t"), Sleep: func(time.Duration) {},
 		HTTP: &http.Client{Transport: roundTrip(func(r *http.Request) *http.Response {
 			page++
 			if page == 1 {
