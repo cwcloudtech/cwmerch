@@ -105,7 +105,8 @@
     "visitorChatDisabled": "روبوت المحادثة غير مفعّل.",
     "visitorChatRateLimited": "أسئلة كثيرة جداً، حاول لاحقاً.",
     "visitorChatNoSubscription": "أضف أولاً اشتراك ذكاء اصطناعي يملكه مدير.",
-    "visitorChatTooLong": "رسالتك طويلة جداً (1000 حرف كحد أقصى)."
+    "visitorChatTooLong": "رسالتك طويلة جداً (1000 حرف كحد أقصى).",
+    "invalidImageUrl": "يجب أن تكون صورة الخلفية عنوان http(s)."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1215,7 +1216,7 @@
       "whatsapp": "رقم WhatsApp",
       "pinterest": "Pinterest"
     },
-    "inheritHint": "الحقول الفارغة تأخذ القيمة المكتشفة (Divi ثم WooCommerce ثم WordPress ثم القيمة الافتراضية لـ cwmerch) والمعروضة باللون الرمادي. يُحفظ فقط ما تُدخله، فيحتفظ المتجر بمظهره بعد إزالة Divi أو WordPress.",
+    "inheritHint": "الحقول الفارغة تأخذ القيمة المكتشفة (Divi ثم القالب الفرعي (أداة التخصيص وCSS الإضافي وstyle.css) ثم WooCommerce ثم WordPress ثم القيمة الافتراضية لـ cwmerch) والمعروضة باللون الرمادي. يُحفظ فقط ما تُدخله، فيحتفظ المتجر بمظهره بعد إزالة Divi أو WordPress.",
     "detectedTheme": "مُكتشَف ({{sources}})",
     "useDetected": "استخدام القيمة المكتشفة",
     "source": {
@@ -1223,7 +1224,8 @@
       "woocommerce": "WooCommerce",
       "wordpress": "WordPress",
       "derived": "تباين",
-      "default": "افتراضي"
+      "default": "افتراضي",
+      "child": "القالب الفرعي"
     },
     "external": "خارجي",
     "reimport": "إعادة الاستيراد",
@@ -1251,6 +1253,25 @@
       "price": "السعر تصاعدياً",
       "price-desc": "السعر تنازلياً",
       "title": "الاسم (أ ← ي)"
+    },
+    "backgroundImage": "صورة الخلفية",
+    "backgroundSize": "حجم صورة الخلفية",
+    "backgroundRepeat": "التكرار",
+    "backgroundAttachment": "التمرير",
+    "bgSize": {
+      "cover": "تغطية",
+      "contain": "احتواء",
+      "auto": "الحجم الأصلي"
+    },
+    "bgRepeat": {
+      "no-repeat": "بدون تكرار",
+      "repeat": "تبليط",
+      "repeat-x": "أفقياً",
+      "repeat-y": "عمودياً"
+    },
+    "bgAttachment": {
+      "scroll": "تتحرك مع الصفحة",
+      "fixed": "ثابتة"
     }
   },
   "shopClosed": {

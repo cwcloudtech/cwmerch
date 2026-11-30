@@ -119,6 +119,9 @@ func (s *Store) DBCopies(ctx context.Context, urls []string) map[string]string {
 // withDBCopies points the appearance's images at their database copies.
 func (s *Store) withDBCopies(ctx context.Context, a *Appearance) {
 	urls := []string{a.Favicon}
+	if a.Background != nil {
+		urls = append(urls, a.Background.Src)
+	}
 	if a.Logo != nil {
 		urls = append(urls, a.Logo.Src)
 	}
@@ -135,6 +138,11 @@ func (s *Store) withDBCopies(ctx context.Context, a *Appearance) {
 		}
 	}
 	swap(&a.Favicon)
+	if a.Background != nil {
+		b := *a.Background
+		swap(&b.Src)
+		a.Background = &b
+	}
 	if a.Logo != nil {
 		l := *a.Logo
 		swap(&l.Src)
@@ -229,8 +237,20 @@ func (s *Store) externalImages(ctx context.Context, a Appearance, apiBase string
 	} else if look := s.DetectedLook(ctx); look.Logo != nil && isExternal(look.Logo.Src, apiBase) {
 		out = append(out, ExternalImage{Field: "logo", URL: look.Logo.Src, Detected: true})
 	}
-	if isExternal(a.Favicon, apiBase) {
-		out = append(out, ExternalImage{Field: "favicon", URL: a.Favicon})
+	look := s.DetectedLook(ctx)
+	if strings.TrimSpace(a.Favicon) != "" {
+		if isExternal(a.Favicon, apiBase) {
+			out = append(out, ExternalImage{Field: "favicon", URL: a.Favicon})
+		}
+	} else if isExternal(look.Favicon, apiBase) {
+		out = append(out, ExternalImage{Field: "favicon", URL: look.Favicon, Detected: true})
+	}
+	if a.Background != nil && strings.TrimSpace(a.Background.Src) != "" {
+		if isExternal(a.Background.Src, apiBase) {
+			out = append(out, ExternalImage{Field: "background", URL: a.Background.Src})
+		}
+	} else if look.Background != nil && isExternal(look.Background.Src, apiBase) {
+		out = append(out, ExternalImage{Field: "background", URL: look.Background.Src, Detected: true})
 	}
 	for i, sl := range a.Banner.Slides {
 		if isExternal(sl.Image, apiBase) {
@@ -348,6 +368,13 @@ func (s *Store) ImportAppearanceImages(ctx context.Context, im Importer, fields 
 		}
 		r.To = to
 		switch {
+		case e.Detected:
+			// A detected image (logo, favicon, background) isn't saved in
+			// cwmerch's settings: its database copy wins over its address.
+		case e.Field == "background":
+			if a.Background != nil {
+				a.Background.Src = to
+			}
 		case e.Field == "logo" && e.Detected:
 			// The detected logo isn't saved in cwmerch's settings: its database
 			// copy wins over its address wherever it is shown.

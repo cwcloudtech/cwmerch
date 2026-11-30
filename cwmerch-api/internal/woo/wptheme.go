@@ -48,12 +48,16 @@ const (
 // "divi"...). The editor shows it as the placeholder of every field the admin
 // didn't override.
 type Look struct {
-	Name    string            `json:"name"`
-	Tagline string            `json:"tagline"`
-	Logo    *Image            `json:"logo"`
-	Colors  Colors            `json:"colors"`
-	Fonts   Fonts             `json:"fonts"`
-	Sources map[string]string `json:"sources"`
+	Name    string `json:"name"`
+	Tagline string `json:"tagline"`
+	Logo    *Image `json:"logo"`
+	// Favicon is WordPress' site icon; Background the page background image
+	// (the child theme's, else the theme's customizer).
+	Favicon    string            `json:"favicon,omitempty"`
+	Background *BackgroundImage  `json:"background,omitempty"`
+	Colors     Colors            `json:"colors"`
+	Fonts      Fonts             `json:"fonts"`
+	Sources    map[string]string `json:"sources"`
 }
 
 type themeColors struct {
@@ -97,11 +101,13 @@ func (s *Store) DetectedLook(ctx context.Context) (look Look) {
 		}
 	}()
 	stylesheet := strings.TrimSpace(s.Option(ctx, "stylesheet"))
+	child := s.childThemeLook(ctx)
 	layers := []struct {
 		source string
 		tc     themeColors
 	}{
 		{SourceDivi, s.diviColors(ctx)},
+		{SourceChildTheme, child.tc},
 		{SourceWooCommerce, s.wooColors(ctx)},
 		{SourceWordPress, s.wordPressColors(ctx, stylesheet)},
 	}
@@ -135,8 +141,16 @@ func (s *Store) DetectedLook(ctx context.Context) (look Look) {
 		}
 	}
 	look.Fonts, look.Sources["fonts.heading"], look.Sources["fonts.body"] = base.Fonts, SourceDefault, SourceDefault
-	if logo, src := s.detectedLogo(ctx, stylesheet); logo != nil {
+	if logo, src := s.detectedLogo(ctx, stylesheet, child.logo); logo != nil {
 		look.Logo, look.Sources["logo"] = logo, src
+	}
+	if fav := s.detectedFavicon(ctx); fav != "" {
+		look.Favicon, look.Sources["favicon"] = fav, SourceWordPress
+	}
+	if child.background != nil {
+		look.Background, look.Sources["background"] = child.background, SourceChildTheme
+	} else if bg := s.themeBackground(ctx); bg != nil {
+		look.Background, look.Sources["background"] = bg, SourceWordPress
 	}
 	for i := len(layers) - 1; i >= 0; i-- { // first layer wins
 		if f := layers[i].tc.fonts.Heading; f != "" {
@@ -152,7 +166,7 @@ func (s *Store) DetectedLook(ctx context.Context) (look Look) {
 // inherited reports whether anything came from Divi, WooCommerce or WordPress.
 func (l Look) inherited() bool {
 	for _, src := range l.Sources {
-		if src == SourceDivi || src == SourceWooCommerce || src == SourceWordPress {
+		if src == SourceDivi || src == SourceChildTheme || src == SourceWooCommerce || src == SourceWordPress {
 			return true
 		}
 	}
@@ -162,7 +176,7 @@ func (l Look) inherited() bool {
 // sourceNames lists the sources used, in priority order (for the preset name).
 func (l Look) sourceNames() []string {
 	var out []string
-	for _, s := range []struct{ id, name string }{{SourceDivi, "Divi"}, {SourceWooCommerce, "WooCommerce"}, {SourceWordPress, "WordPress"}} {
+	for _, s := range []struct{ id, name string }{{SourceDivi, "Divi"}, {SourceChildTheme, "child theme"}, {SourceWooCommerce, "WooCommerce"}, {SourceWordPress, "WordPress"}} {
 		for _, src := range l.Sources {
 			if src == s.id {
 				out = append(out, s.name)
@@ -234,7 +248,7 @@ func (s *Store) ThemesFor(ctx context.Context) []Theme {
 // default), WooCommerce (the email header image), or WordPress (the theme's
 // custom_logo, or a block theme's site_logo), in that order. Only an https://
 // URL is kept: a plain-http one would be blocked as mixed content.
-func (s *Store) detectedLogo(ctx context.Context, stylesheet string) (*Image, string) {
+func (s *Store) detectedLogo(ctx context.Context, stylesheet string, childLogo *Image) (*Image, string) {
 	secure := func(u string) string {
 		u = strings.TrimSpace(u)
 		if strings.HasPrefix(strings.ToLower(u), "https://") && !strings.ContainsAny(u, " \t\n\"'<>") {
@@ -246,6 +260,9 @@ func (s *Store) detectedLogo(ctx context.Context, stylesheet string) (*Image, st
 		if u := secure(opts.String("divi_logo")); u != "" && !strings.Contains(strings.ToLower(u), "/themes/divi/images/logo.png") {
 			return &Image{Src: u}, SourceDivi
 		}
+	}
+	if childLogo != nil {
+		return childLogo, SourceChildTheme
 	}
 	if u := secure(s.Option(ctx, "woocommerce_email_header_image")); u != "" {
 		return &Image{Src: u}, SourceWooCommerce
@@ -294,6 +311,10 @@ func (s *Store) wooColors(ctx context.Context) themeColors {
 // wordPressColors reads the theme: a block theme's global styles, else a
 // classic theme's customizer.
 func (s *Store) wordPressColors(ctx context.Context, stylesheet string) themeColors {
+	// A child theme's own settings are the child layer; here, its parent's.
+	if _, parent, ok := s.activeChildTheme(ctx); ok {
+		stylesheet = parent
+	}
 	if isDivi(stylesheet) || isDivi(s.Option(ctx, "template")) {
 		return themeColors{} // Divi's colors are read from its own options
 	}
@@ -551,4 +572,39 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+// detectedFavicon is WordPress' site icon (Customizer > Site Identity).
+func (s *Store) detectedFavicon(ctx context.Context) string {
+	id := ParseID(s.Option(ctx, "site_icon"))
+	if id == 0 {
+		return ""
+	}
+	imgs, err := s.images(ctx, []uint64{id})
+	if err != nil {
+		return ""
+	}
+	if img, ok := imgs[id]; ok {
+		return secureURL(img.Src)
+	}
+	return ""
+}
+
+// themeBackground is the (parent) theme customizer's background image.
+func (s *Store) themeBackground(ctx context.Context) *BackgroundImage {
+	theme := strings.TrimSpace(s.Option(ctx, "stylesheet"))
+	if _, parent, ok := s.activeChildTheme(ctx); ok {
+		theme = parent
+	}
+	if theme == "" {
+		return nil
+	}
+	mods := php.UnmarshalArray(s.Option(ctx, "theme_mods_"+theme))
+	if mods == nil || secureURL(mods.String("background_image")) == "" {
+		return nil
+	}
+	return &BackgroundImage{Src: mods.String("background_image"), Size: cssKeyword(mods.String("background_size"), "auto", "cover", "contain"),
+		Repeat:     cssKeyword(mods.String("background_repeat"), "repeat", "no-repeat", "repeat-x", "repeat-y"),
+		Position:   cssPosition(strings.TrimSpace(mods.String("background_position_x") + " " + mods.String("background_position_y"))),
+		Attachment: cssKeyword(mods.String("background_attachment"), "scroll", "fixed")}
 }

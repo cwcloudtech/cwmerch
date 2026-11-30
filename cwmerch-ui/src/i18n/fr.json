@@ -105,7 +105,8 @@
     "visitorChatDisabled": "Le chatbot n'est pas activé.",
     "visitorChatRateLimited": "Trop de questions, réessayez plus tard.",
     "visitorChatNoSubscription": "Ajoutez d'abord un abonnement IA appartenant à un administrateur.",
-    "visitorChatTooLong": "Votre message est trop long (1 000 caractères maximum)."
+    "visitorChatTooLong": "Votre message est trop long (1 000 caractères maximum).",
+    "invalidImageUrl": "L'image de fond doit être une adresse http(s)."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1215,7 +1216,7 @@
       "whatsapp": "Numéro WhatsApp",
       "pinterest": "Pinterest"
     },
-    "inheritHint": "Les champs vides reprennent la valeur détectée (Divi, puis WooCommerce, puis WordPress, puis le défaut de cwmerch), affichée en gris. Seul ce que vous saisissez est enregistré : la boutique garde son apparence une fois Divi ou WordPress retirés.",
+    "inheritHint": "Les champs vides reprennent la valeur détectée (Divi, puis le thème enfant (son personnaliseur, son CSS additionnel et son style.css), puis WooCommerce, puis WordPress, puis le défaut de cwmerch), affichée en gris. Seul ce que vous saisissez est enregistré : la boutique garde son apparence une fois Divi ou WordPress retirés.",
     "detectedTheme": "Détecté ({{sources}})",
     "useDetected": "Reprendre la valeur détectée",
     "source": {
@@ -1223,7 +1224,8 @@
       "woocommerce": "WooCommerce",
       "wordpress": "WordPress",
       "derived": "Contraste",
-      "default": "Défaut"
+      "default": "Défaut",
+      "child": "Thème enfant"
     },
     "external": "Externe",
     "reimport": "Réimporter",
@@ -1251,6 +1253,25 @@
       "price": "Prix croissant",
       "price-desc": "Prix décroissant",
       "title": "Nom (A → Z)"
+    },
+    "backgroundImage": "Image de fond",
+    "backgroundSize": "Taille de l'image de fond",
+    "backgroundRepeat": "Répétition",
+    "backgroundAttachment": "Défilement",
+    "bgSize": {
+      "cover": "Couvrir",
+      "contain": "Contenir",
+      "auto": "Taille d'origine"
+    },
+    "bgRepeat": {
+      "no-repeat": "Pas de répétition",
+      "repeat": "Mosaïque",
+      "repeat-x": "Horizontale",
+      "repeat-y": "Verticale"
+    },
+    "bgAttachment": {
+      "scroll": "Défile avec la page",
+      "fixed": "Fixe"
     }
   },
   "shopClosed": {

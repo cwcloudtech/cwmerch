@@ -125,10 +125,12 @@ var homeSectionOrders = map[string]bool{"": true, "date": true, "popularity": tr
 
 // Appearance is the storefront's look, edited in the admin.
 type Appearance struct {
-	Name         string            `json:"name"`
-	Tagline      string            `json:"tagline"`
-	Logo         *Image            `json:"logo"`
-	Favicon      string            `json:"favicon"`
+	Name    string `json:"name"`
+	Tagline string `json:"tagline"`
+	Logo    *Image `json:"logo"`
+	Favicon string `json:"favicon"`
+	// Background is the page background image (nil: the detected one, if any).
+	Background   *BackgroundImage  `json:"background,omitempty"`
 	Theme        string            `json:"theme"`
 	Colors       Colors            `json:"colors"`
 	Fonts        Fonts             `json:"fonts"`
@@ -218,6 +220,12 @@ func (s *Store) Appearance(ctx context.Context, withCSS bool) (Appearance, error
 	if a.Logo == nil || strings.TrimSpace(a.Logo.Src) == "" {
 		a.Logo = look.Logo
 	}
+	if strings.TrimSpace(a.Favicon) == "" {
+		a.Favicon = look.Favicon
+	}
+	if a.Background == nil || strings.TrimSpace(a.Background.Src) == "" {
+		a.Background = look.Background
+	}
 	if a.Name == "" {
 		a.Name = look.Name
 	}
@@ -247,11 +255,29 @@ func (s *Store) AdminAppearance(ctx context.Context) (AdminAppearance, error) {
 		return AdminAppearance{}, err
 	}
 	look := s.DetectedLook(ctx)
+	srcs := []string{look.Favicon}
 	if look.Logo != nil {
-		if c, ok := s.DBCopies(ctx, []string{look.Logo.Src})[look.Logo.Src]; ok {
+		srcs = append(srcs, look.Logo.Src)
+	}
+	if look.Background != nil {
+		srcs = append(srcs, look.Background.Src)
+	}
+	copies := s.DBCopies(ctx, srcs)
+	if look.Logo != nil {
+		if c, ok := copies[look.Logo.Src]; ok {
 			l := *look.Logo
 			l.Src = c
 			look.Logo = &l
+		}
+	}
+	if c, ok := copies[look.Favicon]; ok {
+		look.Favicon = c
+	}
+	if look.Background != nil {
+		if c, ok := copies[look.Background.Src]; ok {
+			b := *look.Background
+			b.Src = c
+			look.Background = &b
 		}
 	}
 	return AdminAppearance{Appearance: a, Detected: look}, nil
@@ -274,6 +300,19 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 	}
 	if len(a.CustomCSS) > 100_000 {
 		return AdminAppearance{}, refuse(400, "errors.cssTooLarge", "Custom CSS is too large")
+	}
+	if a.Background != nil {
+		a.Background.Src = strings.TrimSpace(a.Background.Src)
+		if a.Background.Src == "" {
+			a.Background = nil
+		} else if !safeImageURL(a.Background.Src) {
+			return AdminAppearance{}, refuse(400, "errors.invalidImageUrl", "The background image must be an http(s) address")
+		} else {
+			a.Background.Size = cssKeyword(a.Background.Size, "auto", "cover", "contain")
+			a.Background.Repeat = cssKeyword(a.Background.Repeat, "repeat", "no-repeat", "repeat-x", "repeat-y")
+			a.Background.Position = cssPosition(a.Background.Position)
+			a.Background.Attachment = cssKeyword(a.Background.Attachment, "scroll", "fixed")
+		}
 	}
 	if a.Radius < 0 || a.Radius > 40 {
 		a.Radius = 8
@@ -370,4 +409,10 @@ func (s *Store) AppearanceCSS(ctx context.Context) (string, time.Time, error) {
 		b.WriteString("\n/* custom CSS */\n" + a.CustomCSS + "\n")
 	}
 	return b.String(), a.UpdatedAt, nil
+}
+
+// safeImageURL: an http(s) address that can't break out of a CSS url().
+func safeImageURL(u string) bool {
+	l := strings.ToLower(u)
+	return (strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://")) && !strings.ContainsAny(u, " \t\n\"'<>()\\")
 }

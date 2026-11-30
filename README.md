@@ -88,13 +88,18 @@ Plus:
   ocean, sunset, midnight, minimal, luxury), fonts, corner radius, announcement bar, home sections (incl. "Products of a category" showcases: own
   title, category with its subcategories, count, order, in stock only), social
   links and **custom CSS**. Each colour and font is resolved field by field: the admin's **override**
-  (cwmerch settings), else **Divi** (theme options `et_divi`, global colours `et_global_data`), else
+  (cwmerch settings), else **Divi** (theme options `et_divi`, global colours `et_global_data`), else the
+  **child theme** when one is active (its customizer `theme_mods_<child>`, its Additional CSS and its
+  `style.css`, fetched from WordPress in the background and kept in cwmerch's settings so it survives the
+  WordPress shutdown: brand CSS variables, body / header / footer / buttons / links rules), else
   **WooCommerce** (email colours changed from its defaults), else **WordPress** (block theme global styles
   or classic theme customizer), else the blue classic theme. The editor shows every inherited value as the
   placeholder of its field, with its source; only the overrides are saved (nothing detected is ever written,
   so several API instances never race), so the shop stays editable once Divi or WordPress are decommissioned.
-  The **logo** follows the same order (Divi's `divi_logo`, WooCommerce's email header image, WordPress'
-  `custom_logo` / `site_logo`), and only an `https://` URL is taken.
+  The **logo** follows the same order (Divi's `divi_logo`, the child theme's `custom_logo`, WooCommerce's
+  email header image, WordPress' `custom_logo` / `site_logo`), and only an `https://` URL is taken. The
+  **favicon** defaults to WordPress' site icon, and the page **background image** (with its size, repeat,
+  position and scrolling) to the child theme's (customizer or `body` CSS), else the theme's customizer.
   Read best-effort: missing options, tables or columns are ignored.
 * **Forgotten password** and **contact form** (CWCloud `contactreq`).
 * **Languages**: English, French and **Arabic** (right-to-left layout) for the storefront, the customer

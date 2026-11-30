@@ -84,6 +84,28 @@ const setFavicon = (href) => {
   link.href = href;
 };
 
+// setBackgroundImage puts the shop's page background image on <body> (none: cleared).
+const BG_SIZES = new Set(["auto", "cover", "contain"]);
+const BG_REPEATS = new Set(["repeat", "no-repeat", "repeat-x", "repeat-y"]);
+export const backgroundStyle = (bg) => {
+  const src = bg?.src || "";
+  if (!src || /["'()\\\s<>]/.test(src)) return null;
+  return {
+    backgroundImage: `url("${src}")`,
+    backgroundSize: BG_SIZES.has(bg.size) ? bg.size : "cover",
+    backgroundRepeat: BG_REPEATS.has(bg.repeat) ? bg.repeat : "no-repeat",
+    backgroundPosition: /^[a-z0-9.% -]{1,40}$/i.test(bg.position || "") ? bg.position : "center top",
+    backgroundAttachment: bg.attachment === "fixed" ? "fixed" : "scroll",
+  };
+};
+const setBackgroundImage = (bg) => {
+  const style = backgroundStyle(bg);
+  const body = document.body.style;
+  ["backgroundImage", "backgroundSize", "backgroundRepeat", "backgroundPosition", "backgroundAttachment"].forEach((k) => {
+    body[k] = style ? style[k] : "";
+  });
+};
+
 const injectCustomCss = (version) => {
   const id = "cwmerch-custom-css";
   let link = document.getElementById(id);
@@ -104,5 +126,6 @@ export const applyAppearance = (app) => {
   Object.entries(cssVarsFor(app)).forEach(([k, v]) => root.style.setProperty(k, v));
   loadGoogleFonts(app?.fonts);
   setFavicon(app?.favicon || app?.logo?.src);
+  setBackgroundImage(app?.background);
   injectCustomCss(app?.updatedAt);
 };

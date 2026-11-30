@@ -105,7 +105,8 @@
     "visitorChatDisabled": "The chatbot is not enabled.",
     "visitorChatRateLimited": "Too many questions, please try again later.",
     "visitorChatNoSubscription": "Add an AI subscription owned by an administrator first.",
-    "visitorChatTooLong": "Your message is too long (1,000 characters max)."
+    "visitorChatTooLong": "Your message is too long (1,000 characters max).",
+    "invalidImageUrl": "The background image must be an http(s) address."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1215,7 +1216,7 @@
       "whatsapp": "WhatsApp number",
       "pinterest": "Pinterest"
     },
-    "inheritHint": "Empty fields inherit the detected value (Divi, then WooCommerce, then WordPress, then the cwmerch default), shown in grey. Only what you fill in is saved, so the shop keeps its look once Divi or WordPress are gone.",
+    "inheritHint": "Empty fields inherit the detected value (Divi, then the child theme (its customizer, Additional CSS and style.css), then WooCommerce, then WordPress, then the cwmerch default), shown in grey. Only what you fill in is saved, so the shop keeps its look once Divi or WordPress are gone.",
     "detectedTheme": "Detected ({{sources}})",
     "useDetected": "Use the detected value",
     "source": {
@@ -1223,7 +1224,8 @@
       "woocommerce": "WooCommerce",
       "wordpress": "WordPress",
       "derived": "Contrast",
-      "default": "Default"
+      "default": "Default",
+      "child": "Child theme"
     },
     "external": "External",
     "reimport": "Re-import",
@@ -1251,6 +1253,25 @@
       "price": "Price: low to high",
       "price-desc": "Price: high to low",
       "title": "Name (A → Z)"
+    },
+    "backgroundImage": "Background image",
+    "backgroundSize": "Background size",
+    "backgroundRepeat": "Repeat",
+    "backgroundAttachment": "Scrolling",
+    "bgSize": {
+      "cover": "Cover",
+      "contain": "Contain",
+      "auto": "Original size"
+    },
+    "bgRepeat": {
+      "no-repeat": "No repeat",
+      "repeat": "Tile",
+      "repeat-x": "Horizontally",
+      "repeat-y": "Vertically"
+    },
+    "bgAttachment": {
+      "scroll": "Scrolls with the page",
+      "fixed": "Fixed"
     }
   },
   "shopClosed": {

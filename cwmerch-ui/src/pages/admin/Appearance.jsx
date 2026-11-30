@@ -369,7 +369,11 @@ const Appearance = () => {
         if (a.logo?.src) set("logo")({ id: 0, src: res.to });
         if (data.appearance?.detected) setDetected({ ...EMPTY_DETECTED, ...data.appearance.detected });
       } else if (field === "favicon") {
-        set("favicon")(res.to);
+        if (a.favicon) set("favicon")(res.to);
+        if (data.appearance?.detected) setDetected({ ...EMPTY_DETECTED, ...data.appearance.detected });
+      } else if (field === "background") {
+        if (a.background?.src) set("background")({ ...a.background, src: res.to });
+        if (data.appearance?.detected) setDetected({ ...EMPTY_DETECTED, ...data.appearance.detected });
       } else {
         const m = field.match(/^banner\.slides\.(\d+)\.(image|mobileImage)$/);
         if (m) setSlide(Number(m[1]), { [m[2]]: res.to });
@@ -391,7 +395,7 @@ const Appearance = () => {
         setA((x) => {
           const fresh = fromServer(data);
           // keep the form's other edits: only the image fields come from the server
-          return { ...x, logo: fresh.logo, favicon: fresh.favicon, banner: { ...x.banner, slides: (x.banner.slides || []).map((sl, i) => ({ ...sl, image: fresh.banner.slides?.[i]?.image ?? sl.image, mobileImage: fresh.banner.slides?.[i]?.mobileImage ?? sl.mobileImage })) } };
+          return { ...x, logo: fresh.logo, favicon: fresh.favicon, background: fresh.background, banner: { ...x.banner, slides: (x.banner.slides || []).map((sl, i) => ({ ...sl, image: fresh.banner.slides?.[i]?.image ?? sl.image, mobileImage: fresh.banner.slides?.[i]?.mobileImage ?? sl.mobileImage })) } };
         });
       })
       .catch(() => {});
@@ -442,7 +446,49 @@ const Appearance = () => {
               external={externalOf("logo")}
               onReimport={reimport("logo")}
             />
-            <ImageInput label={t("appearance.favicon")} value={a.favicon} onChange={set("favicon")} external={externalOf("favicon")} onReimport={reimport("favicon")} />
+            <ImageInput
+              label={t("appearance.favicon")}
+              value={a.favicon}
+              onChange={set("favicon")}
+              detected={detected.favicon}
+              source={detected.sources?.favicon}
+              external={externalOf("favicon")}
+              onReimport={reimport("favicon")}
+            />
+            <ImageInput
+              label={t("appearance.backgroundImage")}
+              value={a.background?.src || ""}
+              onChange={(src) => set("background")(src ? { size: "cover", repeat: "no-repeat", position: "center top", attachment: "scroll", ...(a.background || {}), src } : null)}
+              detected={detected.background?.src}
+              source={detected.sources?.background}
+              external={externalOf("background")}
+              onReimport={reimport("background")}
+            />
+            {(a.background?.src || detected.background?.src) && (
+              <div className="form-grid">
+                <SelectField
+                  label={t("appearance.backgroundSize")}
+                  value={a.background?.size || detected.background?.size || "cover"}
+                  disabled={!a.background?.src}
+                  onChange={(size) => set("background")({ ...a.background, size })}
+                  options={["cover", "contain", "auto"].map((x) => ({ value: x, label: t(`appearance.bgSize.${x}`) }))}
+                />
+                <SelectField
+                  label={t("appearance.backgroundRepeat")}
+                  value={a.background?.repeat || detected.background?.repeat || "no-repeat"}
+                  disabled={!a.background?.src}
+                  onChange={(repeat) => set("background")({ ...a.background, repeat })}
+                  options={["no-repeat", "repeat", "repeat-x", "repeat-y"].map((x) => ({ value: x, label: t(`appearance.bgRepeat.${x}`) }))}
+                />
+                <SelectField
+                  label={t("appearance.backgroundAttachment")}
+                  value={a.background?.attachment || detected.background?.attachment || "scroll"}
+                  disabled={!a.background?.src}
+                  onChange={(attachment) => set("background")({ ...a.background, attachment })}
+                  options={["scroll", "fixed"].map((x) => ({ value: x, label: t(`appearance.bgAttachment.${x}`) }))}
+                />
+              </div>
+            )}
           </section>
 
           <section className="card stack">
