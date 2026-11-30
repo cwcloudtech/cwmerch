@@ -33,6 +33,8 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
 import { useSeo } from "../lib/seo";
+import { useVersion } from "../lib/manifest";
+import { useShop } from "../context/ShopContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 const NAV = [
@@ -120,6 +122,9 @@ const AdminLayout = () => {
   };
   const keepFly = () => clearTimeout(hideTimer.current);
   useSeo({ title: `${t("nav.admin")} – cwmerch`, noindex: true });
+  const { settings } = useShop();
+  // the build's version (manifest.json), else the API's, shown like cwclock
+  const version = useVersion(settings?.version);
   useEffect(() => {
     setOpen(false);
     setFly(null);
@@ -213,6 +218,11 @@ const AdminLayout = () => {
           >
             <FiLogOut aria-hidden="true" className="flip-rtl" /> <span>{t("account.logout")}</span>
           </button>
+          {version && (
+            <div className="admin-version" title={`v${version}`}>
+              v{version}
+            </div>
+          )}
         </div>
       </aside>
       {open && <div className="admin-scrim" onClick={() => setOpen(false)} aria-hidden="true" />}

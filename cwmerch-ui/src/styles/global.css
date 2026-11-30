@@ -4272,3 +4272,19 @@ pre {
 .break {
   overflow-wrap: anywhere;
 }
+
+/* admin sidebar: the version, in italics at the bottom (as in cwclock) */
+.admin-version {
+  padding: 6px 12px 2px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.45);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .admin-sidebar.is-collapsed .admin-version {
+    padding: 6px 2px 2px;
+    font-size: 0.62rem;
+  }
+}
