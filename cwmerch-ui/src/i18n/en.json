@@ -531,7 +531,8 @@
       "seo": "SEO",
       "imageReimport": "Re-import WordPress images",
       "searchReplace": "Search and Replace",
-      "categoryVisibility": "Category visibility"
+      "categoryVisibility": "Category visibility",
+      "shopifyImport": "Import from Shopify"
     },
     "orders": {
       "actions": "Order actions",
@@ -1872,5 +1873,73 @@
     "copy": "Copy",
     "copied": "Copied",
     "copyFailed": "Could not copy to the clipboard."
+  },
+  "shopify": {
+    "title": "Import from Shopify",
+    "subtitle": "Bring a Shopify shop's products, categories and customers into this shop.",
+    "tabFiles": "CSV exports",
+    "tabApi": "Shopify API",
+    "filesIntro": "In Shopify, export your products (Products > Export), customers (Customers > Export) and, if you want the stock levels, the inventory (Products > Inventory > Export), as CSV for Excel, Numbers or other spreadsheet programs. Drop them all here: each file is recognised automatically.",
+    "drop": "Drop your Shopify CSV files here, or click to choose them",
+    "dropHint": "Several files at once · products, customers, inventory",
+    "analyzing": "Reading the files…",
+    "csvOnly": "Only CSV files are read",
+    "rows": "{{n}} line(s)",
+    "counts": {
+      "products": "{{n}} product(s)",
+      "variants": "{{n}} variant(s)",
+      "images": "{{n}} image(s)",
+      "categories": "{{n}} categorie(s)",
+      "customers": "{{n}} customer(s)",
+      "stockLevels": "{{n}} stock level(s)"
+    },
+    "kinds": {
+      "products": "Products",
+      "customers": "Customers",
+      "inventory": "Inventory",
+      "orders": "Orders (not imported)",
+      "unknown": "Not recognised"
+    },
+    "inventoryOnly": "The stock levels are applied to the products already here (by SKU, else by handle and options).",
+    "options": {
+      "products": "Products",
+      "categories": "Categories",
+      "categoriesHint": "From the collections (API), else from the product type or Shopify's category.",
+      "images": "Images",
+      "imagesHint": "Downloaded from Shopify and stored in the database.",
+      "updateExisting": "Update the products already imported",
+      "updateExistingHint": "A product with the same handle (slug) or SKU is updated instead of skipped.",
+      "customers": "Customers",
+      "customersHint": "Accounts are created with a random password (Shopify never exports passwords): customers choose theirs with \"Forgot password\". Existing accounts are left untouched."
+    },
+    "import": "Import",
+    "progress": "Import",
+    "running": "Running…",
+    "done": "Done",
+    "starting": "Starting…",
+    "steps": {
+      "categories": "Categories",
+      "products": "Products",
+      "customers": "Customers",
+      "stock": "Stock levels"
+    },
+    "stepCounts": "{{created}} created · {{updated}} updated · {{skipped}} skipped · {{failed}} failed",
+    "problems": "{{n}} problem(s)",
+    "passwordsNote": "Imported customers sign in after choosing a password with \"Forgot password\" on the sign-in page.",
+    "apiHowTo": "How to get an access token",
+    "apiStep1": "In your Shopify admin: Settings > Apps and sales channels > Develop apps > Create an app.",
+    "apiStep2": "Configure its Admin API scopes: read_products, read_inventory and read_customers, then install the app.",
+    "apiStep3": "Copy the Admin API access token (shpat_…) and paste it below with the shop's myshopify.com address.",
+    "shop": "Shop address",
+    "token": "Admin API access token",
+    "tokenHint": "Only used for the import, never stored.",
+    "test": "Test the connection",
+    "connected": "Connected to {{name}} ({{domain}}).",
+    "apiCounts": {
+      "products": "{{n}} product(s)",
+      "collections": "{{n}} collection(s)",
+      "customers": "{{n}} customer(s)"
+    },
+    "currencyMismatch": "The Shopify shop sells in {{theirs}}, this shop in {{ours}}: prices are imported as they are, not converted."
   }
 }

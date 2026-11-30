@@ -1,0 +1,106 @@
+// Package shopify reads a Shopify shop's catalogue and customers, from its
+// CSV exports (products, customers, inventory) or from its Admin API, into
+// one model the importer writes to WooCommerce.
+package shopify
+
+// Product is a Shopify product with its variants and images.
+type Product struct {
+	Handle         string       `json:"handle"`
+	Title          string       `json:"title"`
+	BodyHTML       string       `json:"-"`
+	Vendor         string       `json:"vendor,omitempty"`
+	Type           string       `json:"type,omitempty"`
+	Category       []string     `json:"category,omitempty"` // Shopify's taxonomy path, root first
+	Tags           []string     `json:"tags,omitempty"`
+	Status         string       `json:"status"` // active, draft, archived
+	SEOTitle       string       `json:"-"`
+	SEODescription string       `json:"-"`
+	Options        []string     `json:"options,omitempty"` // option names (Size, Color...)
+	Variants       []Variant    `json:"variants"`
+	Images         []ImageRef   `json:"images,omitempty"`
+	Collections    []Collection `json:"collections,omitempty"` // from the API only
+}
+
+// Variant is one sellable combination of a product's options.
+type Variant struct {
+	SKU       string   `json:"sku,omitempty"`
+	Price     string   `json:"price"`
+	CompareAt string   `json:"compareAt,omitempty"`
+	Barcode   string   `json:"barcode,omitempty"`
+	Tracked   bool     `json:"tracked"`
+	Qty       *int64   `json:"qty,omitempty"`
+	Continue  bool     `json:"continue"` // sell when out of stock
+	Grams     float64  `json:"grams,omitempty"`
+	Taxable   bool     `json:"taxable"`
+	Shipping  bool     `json:"shipping"`
+	Options   []string `json:"options,omitempty"` // values, in the product's option order
+	Image     string   `json:"image,omitempty"`
+}
+
+// ImageRef is an image address with its alternative text.
+type ImageRef struct {
+	Src string `json:"src"`
+	Alt string `json:"alt,omitempty"`
+}
+
+// Collection is a Shopify collection (a category for WooCommerce).
+type Collection struct {
+	Handle   string    `json:"handle"`
+	Title    string    `json:"title"`
+	BodyHTML string    `json:"-"`
+	Image    *ImageRef `json:"image,omitempty"`
+}
+
+// Customer is a Shopify customer with its default address.
+type Customer struct {
+	Email     string   `json:"email"`
+	FirstName string   `json:"firstName"`
+	LastName  string   `json:"lastName"`
+	Company   string   `json:"company,omitempty"`
+	Address1  string   `json:"address1,omitempty"`
+	Address2  string   `json:"address2,omitempty"`
+	City      string   `json:"city,omitempty"`
+	Province  string   `json:"province,omitempty"` // code when known
+	Country   string   `json:"country,omitempty"`  // ISO code when known
+	Zip       string   `json:"zip,omitempty"`
+	Phone     string   `json:"phone,omitempty"`
+	Note      string   `json:"-"`
+	Tags      []string `json:"tags,omitempty"`
+	// Password is a plain password when the export has one (Shopify's own
+	// exports never do: the importer then generates a random one).
+	Password string `json:"-"`
+}
+
+// StockLevel is an inventory export's quantity for one variant (summed over
+// the locations).
+type StockLevel struct {
+	SKU     string   `json:"sku,omitempty"`
+	Handle  string   `json:"handle,omitempty"`
+	Options []string `json:"options,omitempty"`
+	Qty     int64    `json:"qty"`
+}
+
+// Data is everything read from the files or the API.
+type Data struct {
+	Products    []Product    `json:"products"`
+	Customers   []Customer   `json:"customers"`
+	Collections []Collection `json:"collections"`
+	Stock       []StockLevel `json:"stock"`
+}
+
+// Merge adds another file's data.
+func (d *Data) Merge(o Data) {
+	d.Products = append(d.Products, o.Products...)
+	d.Customers = append(d.Customers, o.Customers...)
+	d.Collections = append(d.Collections, o.Collections...)
+	d.Stock = append(d.Stock, o.Stock...)
+}
+
+// The kinds of file recognised.
+const (
+	KindProducts  = "products"
+	KindCustomers = "customers"
+	KindInventory = "inventory"
+	KindOrders    = "orders" // recognised, not imported
+	KindUnknown   = "unknown"
+)

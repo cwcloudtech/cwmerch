@@ -145,6 +145,16 @@ func (s *Store) UploadMedia(ctx context.Context, filename, contentType string, r
 		return Image{}, err
 	}
 	url := DBMediaURL(s.APIBase, mediaID, name)
+	id, err := s.insertAttachment(ctx, url, base, ctype, int64(len(data)), authorID)
+	if err != nil {
+		return Image{}, err
+	}
+	return Image{ID: id, Src: url, Name: base}, nil
+}
+
+// insertAttachment creates the attachment post of a database file (its
+// address is the attached file), as WordPress would for an upload.
+func (s *Store) insertAttachment(ctx context.Context, url, base, ctype string, size int64, authorID uint64) (uint64, error) {
 	t := now()
 	local := s.localTime(ctx, t)
 	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+s.T("posts")+` (post_author, post_date, post_date_gmt, post_content, post_title, post_excerpt,
@@ -153,16 +163,16 @@ func (s *Store) UploadMedia(ctx context.Context, filename, contentType string, r
 		VALUES (?, ?, ?, '', ?, '', 'inherit', 'open', 'closed', ?, '', '', ?, ?, '', 0, ?, 0, 'attachment', ?, 0)`,
 		authorID, local, t, base, Slugify(base), local, t, url, ctype)
 	if err != nil {
-		return Image{}, err
+		return 0, err
 	}
 	id64, _ := res.LastInsertId()
 	id := uint64(id64)
-	meta := php.NewArray().Set("file", url).Set("filesize", int64(len(data))).Set("sizes", php.NewArray()).
+	meta := php.NewArray().Set("file", url).Set("filesize", size).Set("sizes", php.NewArray()).
 		Set("image_meta", php.NewArray())
 	if err := s.setPostMetas(ctx, s.DB, id, map[string]string{"_wp_attached_file": url, "_wp_attachment_metadata": php.Marshal(meta)}); err != nil {
-		return Image{}, err
+		return 0, err
 	}
-	return Image{ID: id, Src: url, Name: base}, nil
+	return id, nil
 }
 
 // MediaFile resolves a path under the uploads folder (for GET /v1/media/*),

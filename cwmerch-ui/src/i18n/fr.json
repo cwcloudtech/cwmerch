@@ -531,7 +531,8 @@
       "seo": "SEO",
       "imageReimport": "Ré-importer les images WordPress",
       "searchReplace": "Rechercher et remplacer",
-      "categoryVisibility": "Visibilité des catégories"
+      "categoryVisibility": "Visibilité des catégories",
+      "shopifyImport": "Importer depuis Shopify"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -1872,5 +1873,73 @@
     "copy": "Copier",
     "copied": "Copié",
     "copyFailed": "Impossible de copier dans le presse-papiers."
+  },
+  "shopify": {
+    "title": "Importer depuis Shopify",
+    "subtitle": "Récupérez les produits, catégories et clients d'une boutique Shopify dans cette boutique.",
+    "tabFiles": "Exports CSV",
+    "tabApi": "API Shopify",
+    "filesIntro": "Dans Shopify, exportez vos produits (Produits > Exporter), vos clients (Clients > Exporter) et, si vous voulez les niveaux de stock, l'inventaire (Produits > Stock > Exporter), au format CSV pour Excel, Numbers ou un autre tableur. Déposez-les tous ici : chaque fichier est reconnu automatiquement.",
+    "drop": "Déposez vos fichiers CSV Shopify ici, ou cliquez pour les choisir",
+    "dropHint": "Plusieurs fichiers à la fois · produits, clients, inventaire",
+    "analyzing": "Lecture des fichiers…",
+    "csvOnly": "Seuls les fichiers CSV sont lus",
+    "rows": "{{n}} ligne(s)",
+    "counts": {
+      "products": "{{n}} produit(s)",
+      "variants": "{{n}} variante(s)",
+      "images": "{{n}} image(s)",
+      "categories": "{{n}} catégorie(s)",
+      "customers": "{{n}} client(s)",
+      "stockLevels": "{{n}} niveau(x) de stock"
+    },
+    "kinds": {
+      "products": "Produits",
+      "customers": "Clients",
+      "inventory": "Inventaire",
+      "orders": "Commandes (non importées)",
+      "unknown": "Non reconnu"
+    },
+    "inventoryOnly": "Les niveaux de stock sont appliqués aux produits déjà présents (par UGS, sinon par identifiant et options).",
+    "options": {
+      "products": "Produits",
+      "categories": "Catégories",
+      "categoriesHint": "Depuis les collections (API), sinon depuis le type de produit ou la catégorie Shopify.",
+      "images": "Images",
+      "imagesHint": "Téléchargées depuis Shopify et enregistrées en base.",
+      "updateExisting": "Mettre à jour les produits déjà importés",
+      "updateExistingHint": "Un produit avec le même identifiant (slug) ou la même UGS est mis à jour au lieu d'être ignoré.",
+      "customers": "Clients",
+      "customersHint": "Les comptes sont créés avec un mot de passe aléatoire (Shopify n'exporte jamais les mots de passe) : les clients choisissent le leur avec « Mot de passe oublié ». Les comptes existants ne sont pas modifiés."
+    },
+    "import": "Importer",
+    "progress": "Import",
+    "running": "En cours…",
+    "done": "Terminé",
+    "starting": "Démarrage…",
+    "steps": {
+      "categories": "Catégories",
+      "products": "Produits",
+      "customers": "Clients",
+      "stock": "Niveaux de stock"
+    },
+    "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{skipped}} ignoré(s) · {{failed}} en échec",
+    "problems": "{{n}} problème(s)",
+    "passwordsNote": "Les clients importés se connectent après avoir choisi un mot de passe avec « Mot de passe oublié » sur la page de connexion.",
+    "apiHowTo": "Comment obtenir un jeton d'accès",
+    "apiStep1": "Dans l'administration Shopify : Paramètres > Applications et canaux de vente > Développer des applications > Créer une application.",
+    "apiStep2": "Configurez ses accès à l'API Admin : read_products, read_inventory et read_customers, puis installez l'application.",
+    "apiStep3": "Copiez le jeton d'accès à l'API Admin (shpat_…) et collez-le ci-dessous avec l'adresse myshopify.com de la boutique.",
+    "shop": "Adresse de la boutique",
+    "token": "Jeton d'accès à l'API Admin",
+    "tokenHint": "Utilisé seulement pour l'import, jamais enregistré.",
+    "test": "Tester la connexion",
+    "connected": "Connecté à {{name}} ({{domain}}).",
+    "apiCounts": {
+      "products": "{{n}} produit(s)",
+      "collections": "{{n}} collection(s)",
+      "customers": "{{n}} client(s)"
+    },
+    "currencyMismatch": "La boutique Shopify vend en {{theirs}}, celle-ci en {{ours}} : les prix sont importés tels quels, sans conversion."
   }
 }

@@ -10,8 +10,10 @@ const (
 	AuditDatabaseCloned = "database.cloned"
 	AuditSearchReplaced = "database.searchReplaced"
 	AuditMediaImported  = "media.importedToDatabase"
-	AuditSignedIn       = "auth.signedIn"
-	AuditSignedOut      = "auth.signedOut"
+	// AuditShopifyImported: a Shopify import (CSV files or Admin API) started.
+	AuditShopifyImported = "shopify.imported"
+	AuditSignedIn        = "auth.signedIn"
+	AuditSignedOut       = "auth.signedOut"
 
 	AuditAccountRegistered           = "account.registered"
 	AuditAccountConfirmed            = "account.confirmed"
@@ -110,7 +112,7 @@ var AuditActions = []string{
 	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded,
 	AuditOrderPlaced, AuditOrderCreated, AuditOrderUpdated, AuditOrderStatusChanged, AuditOrderDeleted, AuditOrderNoteAdded,
 	AuditOrderNoteDeleted, AuditOrderRefunded, AuditOrderEmailSent, AuditCouponSaved, AuditCouponDeleted,
-	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditRootUserCreated,
+	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditRootUserCreated,
 	AuditSettingsUpdated, AuditTaxSaved, AuditTaxDeleted, AuditShippingSaved, AuditShippingDeleted, AuditGatewayUpdated,
 	AuditEmailUpdated, AuditAppearanceUpdated, AuditReviewCreated, AuditReviewUpdated, AuditReviewDeleted, AuditReviewReplied,
 	AuditCustomerUpdate, AuditContactSent, AuditAICall,

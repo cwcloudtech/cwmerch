@@ -1,0 +1,660 @@
+package shopify
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+
+	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/woo"
+)
+
+// Users creates the customers' accounts (the WordPress users).
+type Users interface {
+	FindByEmail(ctx context.Context, email string) (models.User, error)
+	CreateWP(ctx context.Context, email, passwordHash, name, surname, wpRole, status string) (models.User, error)
+}
+
+// Options choose what an import brings in.
+type Options struct {
+	Categories bool `json:"categories"`
+	Products   bool `json:"products"`
+	Customers  bool `json:"customers"`
+	Images     bool `json:"images"`
+	// UpdateExisting: a product already there (same handle = slug) is
+	// updated; otherwise it is left as is. Existing customer accounts are
+	// never modified.
+	UpdateExisting bool `json:"updateExisting"`
+}
+
+// Step is one part of an import's progress.
+type Step struct {
+	Kind    string `json:"kind"` // categories, products, customers, stock
+	Total   int64  `json:"total"`
+	Done    int64  `json:"done"`
+	Created int64  `json:"created"`
+	Updated int64  `json:"updated"`
+	Skipped int64  `json:"skipped"`
+	Failed  int64  `json:"failed"`
+}
+
+// Job is an import (one at a time).
+type Job struct {
+	ID         string     `json:"id"`
+	Source     string     `json:"source"` // files | api
+	Shop       string     `json:"shop,omitempty"`
+	Status     string     `json:"status"` // running | done | failed
+	Options    Options    `json:"options"`
+	Steps      []*Step    `json:"steps"`
+	Errors     []string   `json:"errors"`
+	Error      string     `json:"error,omitempty"`
+	StartedAt  time.Time  `json:"startedAt"`
+	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+	StartedBy  uint64     `json:"startedBy"`
+}
+
+const maxJobErrors = 100
+
+// Service runs the imports.
+type Service struct {
+	Woo      *woo.Store
+	Users    Users
+	Hash     func(password string) (string, error)
+	Importer woo.Importer
+	Log      *slog.Logger
+
+	mu  sync.Mutex
+	job *Job
+}
+
+// ErrRunning refuses a second import while one runs.
+var ErrRunning = errors.New("an import is already running")
+
+// Current is a copy of the running or last job.
+func (s *Service) Current() *Job {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.job == nil {
+		return nil
+	}
+	j := *s.job
+	j.Steps = make([]*Step, len(s.job.Steps))
+	for i, st := range s.job.Steps {
+		c := *st
+		j.Steps[i] = &c
+	}
+	j.Errors = append([]string{}, s.job.Errors...)
+	return &j
+}
+
+func (s *Service) begin(source, shop string, opts Options, by uint64) (*Job, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.job != nil && s.job.Status == "running" {
+		return nil, ErrRunning
+	}
+	s.job = &Job{ID: uuid.NewString(), Source: source, Shop: shop, Status: "running", Options: opts, Steps: []*Step{},
+		Errors: []string{}, StartedAt: time.Now().UTC(), StartedBy: by}
+	return s.job, nil
+}
+
+// update changes the job under the lock.
+func (s *Service) update(fn func(j *Job)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	fn(s.job)
+}
+
+func (s *Service) step(kind string, total int64) *Step {
+	st := &Step{Kind: kind, Total: total}
+	s.update(func(j *Job) { j.Steps = append(j.Steps, st) })
+	return st
+}
+
+// count records one item's outcome: created, updated, skipped or failed.
+func (s *Service) count(st *Step, outcome string, err error, what string) {
+	s.update(func(j *Job) {
+		st.Done++
+		switch outcome {
+		case "created":
+			st.Created++
+		case "updated":
+			st.Updated++
+		case "skipped":
+			st.Skipped++
+		default:
+			st.Failed++
+		}
+		if err != nil && len(j.Errors) < maxJobErrors {
+			j.Errors = append(j.Errors, what+": "+err.Error())
+		}
+	})
+}
+
+func (s *Service) warn(msg string) {
+	s.update(func(j *Job) {
+		if len(j.Errors) < maxJobErrors {
+			j.Errors = append(j.Errors, msg)
+		}
+	})
+}
+
+func (s *Service) finish(err error) {
+	s.update(func(j *Job) {
+		now := time.Now().UTC()
+		j.FinishedAt = &now
+		j.Status = "done"
+		if err != nil {
+			j.Status, j.Error = "failed", err.Error()
+		}
+	})
+}
+
+// run executes fn in the background with a panic guard.
+func (s *Service) run(fn func(ctx context.Context) error) {
+	go func() {
+		ctx := context.Background()
+		defer func() {
+			if p := recover(); p != nil {
+				if s.Log != nil {
+					s.Log.Error("shopify import panic", "panic", p)
+				}
+				s.finish(fmt.Errorf("the import stopped unexpectedly"))
+			}
+		}()
+		s.finish(fn(ctx))
+	}()
+}
+
+// StartFiles imports parsed CSV exports.
+func (s *Service) StartFiles(d Data, opts Options, by uint64) (*Job, error) {
+	j, err := s.begin("files", "", opts, by)
+	if err != nil {
+		return nil, err
+	}
+	snapshot := *j
+	s.run(func(ctx context.Context) error {
+		cats := map[string]uint64{}
+		if opts.Categories && opts.Products {
+			s.importCategoryPaths(ctx, d.Products, cats)
+		}
+		if opts.Products {
+			st := s.step("products", int64(len(d.Products)))
+			for _, p := range d.Products {
+				s.importProduct(ctx, st, p, cats, opts, by)
+			}
+			if len(d.Stock) > 0 {
+				s.applyStock(ctx, d.Stock, by)
+			}
+		}
+		if opts.Customers {
+			st := s.step("customers", int64(len(d.Customers)))
+			for _, c := range d.Customers {
+				s.importCustomer(ctx, st, c)
+			}
+		}
+		return nil
+	})
+	return &snapshot, nil
+}
+
+// StartAPI imports from the shop's Admin API.
+func (s *Service) StartAPI(c *Client, info ShopInfo, opts Options, by uint64) (*Job, error) {
+	j, err := s.begin("api", c.Shop, opts, by)
+	if err != nil {
+		return nil, err
+	}
+	snapshot := *j
+	total := func(n *int64) int64 {
+		if n == nil {
+			return 0
+		}
+		return *n
+	}
+	s.run(func(ctx context.Context) error {
+		cats := map[string]uint64{}
+		if opts.Categories {
+			cols, err := c.Collections(ctx)
+			if err != nil {
+				s.warn("collections: " + err.Error())
+			} else {
+				st := s.step("categories", int64(len(cols)))
+				for _, col := range cols {
+					s.importCollection(ctx, st, col, cats, opts, by)
+				}
+			}
+		}
+		if opts.Products {
+			st := s.step("products", total(info.Products))
+			if err := c.Products(ctx, func(p Product) error {
+				s.importProduct(ctx, st, p, cats, opts, by)
+				return nil
+			}); err != nil {
+				s.warn("products: " + err.Error())
+			}
+		}
+		if opts.Customers {
+			st := s.step("customers", total(info.Customers))
+			if err := c.Customers(ctx, func(cu Customer) error {
+				s.importCustomer(ctx, st, cu)
+				return nil
+			}); err != nil {
+				s.warn("customers: " + err.Error())
+			}
+		}
+		return nil
+	})
+	return &snapshot, nil
+}
+
+// ------------------------------------------------------------- categories
+
+// importCategoryPaths creates the categories of the CSV products (their type,
+// else Shopify's category path), keyed by their joined path.
+func (s *Service) importCategoryPaths(ctx context.Context, products []Product, cats map[string]uint64) {
+	paths := [][]string{}
+	seen := map[string]bool{}
+	for _, p := range products {
+		if c := CategoryOf(p); len(c) > 0 && !seen[strings.Join(c, " > ")] {
+			seen[strings.Join(c, " > ")] = true
+			paths = append(paths, c)
+		}
+	}
+	st := s.step("categories", int64(len(paths)))
+	for _, path := range paths {
+		key := strings.Join(path, " > ")
+		id, created, err := s.Woo.EnsureCategoryPath(ctx, path)
+		if err != nil {
+			s.count(st, "failed", err, key)
+			continue
+		}
+		cats["path:"+key] = id
+		s.count(st, map[bool]string{true: "created", false: "skipped"}[created], nil, key)
+	}
+}
+
+func (s *Service) importCollection(ctx context.Context, st *Step, col Collection, cats map[string]uint64, opts Options, by uint64) {
+	var img *woo.Image
+	if opts.Images && col.Image != nil {
+		if im, err := s.Woo.ImportImage(ctx, s.Importer, col.Image.Src, col.Image.Alt, by); err == nil {
+			img = &im
+		} else {
+			s.warn(fmt.Sprintf("%s: image %s: %v", col.Handle, col.Image.Src, err))
+		}
+	}
+	t, created, err := s.Woo.UpsertCategory(ctx, col.Handle, col.Title, col.BodyHTML, img)
+	if err != nil {
+		s.count(st, "failed", err, col.Title)
+		return
+	}
+	cats["col:"+col.Handle] = t.ID
+	s.count(st, map[bool]string{true: "created", false: "updated"}[created], nil, col.Title)
+}
+
+// categoryIDs are a product's categories: its collections (API), else its
+// type / Shopify category.
+func (s *Service) categoryIDs(ctx context.Context, p Product, cats map[string]uint64) []woo.TermRef {
+	refs := []woo.TermRef{}
+	for _, c := range p.Collections {
+		if id := cats["col:"+c.Handle]; id != 0 {
+			refs = append(refs, woo.TermRef{ID: id})
+		}
+	}
+	if len(refs) > 0 {
+		return refs
+	}
+	path := CategoryOf(p)
+	if len(path) == 0 {
+		return refs
+	}
+	key := "path:" + strings.Join(path, " > ")
+	id, ok := cats[key]
+	if !ok {
+		var err error
+		if id, _, err = s.Woo.EnsureCategoryPath(ctx, path); err != nil {
+			return refs
+		}
+		cats[key] = id
+	}
+	return append(refs, woo.TermRef{ID: id})
+}
+
+// --------------------------------------------------------------- products
+
+// weightIn converts grams to the shop's weight unit.
+func weightIn(unit string, g float64) string {
+	if g <= 0 {
+		return ""
+	}
+	v := g
+	switch strings.ToLower(unit) {
+	case "kg":
+		v = g / 1000
+	case "lbs":
+		v = g / 453.59237
+	case "oz":
+		v = g / 28.349523125
+	}
+	return strconv.FormatFloat(float64(int64(v*1000+0.5))/1000, 'f', -1, 64)
+}
+
+// prices are WooCommerce's regular and sale prices of a Shopify price and
+// compare-at price (the compare-at is the price before the reduction).
+func prices(v Variant) (regular, sale string) {
+	p, _ := strconv.ParseFloat(v.Price, 64)
+	c, _ := strconv.ParseFloat(v.CompareAt, 64)
+	if v.CompareAt != "" && c > p {
+		return v.CompareAt, v.Price
+	}
+	return v.Price, ""
+}
+
+func str(v string) *string { return &v }
+func boolp(v bool) *bool   { return &v }
+
+// skuFor keeps a SKU unless another product or variation already uses it.
+func (s *Service) skuFor(ctx context.Context, sku string, own uint64, what string) *string {
+	sku = strings.TrimSpace(sku)
+	if sku == "" {
+		return str("")
+	}
+	if t, found, err := s.Woo.PostBySKU(ctx, sku); err == nil && found && t.ID != own {
+		s.warn(fmt.Sprintf("%s: SKU %s is already used by #%d, left empty", what, sku, t.ID))
+		return str("")
+	}
+	return &sku
+}
+
+func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats map[string]uint64, opts Options, by uint64) {
+	what := p.Title
+	id, err := s.Woo.ProductIDBySlug(ctx, p.Handle)
+	if err != nil {
+		s.count(st, "failed", err, what)
+		return
+	}
+	variable := len(p.Options) > 0 && len(p.Variants) > 0
+	if id == 0 && !variable && len(p.Variants) > 0 {
+		// a product imported before under another slug: found by its SKU
+		if t, found, err := s.Woo.PostBySKU(ctx, p.Variants[0].SKU); err == nil && found && t.ParentID == 0 {
+			id = t.ID
+		}
+	}
+	if id != 0 && !opts.UpdateExisting {
+		s.count(st, "skipped", nil, what)
+		return
+	}
+	status := "publish"
+	if p.Status != "" && p.Status != "active" {
+		status = "draft"
+	}
+	in := woo.ProductInput{Name: str(p.Title), Slug: str(p.Handle), Status: &status, Description: str(p.BodyHTML),
+		Type: str(map[bool]string{true: "variable", false: "simple"}[variable])}
+	tags := []woo.TermRef{}
+	for _, t := range p.Tags {
+		tags = append(tags, woo.TermRef{Name: t})
+	}
+	in.Tags = &tags
+	if opts.Categories {
+		if refs := s.categoryIDs(ctx, p, cats); len(refs) > 0 {
+			in.Categories = &refs
+		}
+	}
+	// images: the product's, in order; the variants point at theirs
+	bySrc := map[string]woo.Image{}
+	if opts.Images && len(p.Images) > 0 {
+		imgs := []woo.Image{}
+		for _, ref := range p.Images {
+			img, err := s.Woo.ImportImage(ctx, s.Importer, ref.Src, ref.Alt, by)
+			if err != nil {
+				s.warn(fmt.Sprintf("%s: image %s: %v", what, ref.Src, err))
+				continue
+			}
+			bySrc[ref.Src] = img
+			imgs = append(imgs, img)
+		}
+		in.Images = &imgs
+	}
+	attrs := []woo.ProductAttribute{}
+	if p.Vendor != "" {
+		attrs = append(attrs, woo.ProductAttribute{Name: "Brand", Visible: true, Options: []string{p.Vendor}})
+	}
+	if variable {
+		for i, name := range p.Options {
+			values, seen := []string{}, map[string]bool{}
+			for _, v := range p.Variants {
+				if i < len(v.Options) && v.Options[i] != "" && !seen[v.Options[i]] {
+					seen[v.Options[i]] = true
+					values = append(values, v.Options[i])
+				}
+			}
+			attrs = append(attrs, woo.ProductAttribute{Name: name, Visible: true, Variation: true, Options: values})
+		}
+	}
+	in.Attributes = &attrs
+	unit := s.Woo.OptionOr(ctx, "woocommerce_weight_unit", "kg")
+	if !variable && len(p.Variants) > 0 {
+		v := p.Variants[0]
+		reg, sale := prices(v)
+		in.RegularPrice, in.SalePrice = &reg, &sale
+		in.SKU = s.skuFor(ctx, v.SKU, id, what)
+		in.Weight = str(weightIn(unit, v.Grams))
+		in.Virtual = boolp(!v.Shipping)
+		in.TaxStatus = str(map[bool]string{true: "taxable", false: "none"}[v.Taxable])
+		s.stockInput(v, &in.ManageStock, &in.StockQuantity, &in.StockStatus, &in.Backorders)
+	}
+	saved, err := s.Woo.SaveProduct(ctx, id, in, by)
+	if err != nil {
+		s.count(st, "failed", err, what)
+		return
+	}
+	if variable {
+		s.importVariations(ctx, saved.ID, p, bySrc, unit, by)
+	}
+	if p.SEOTitle != "" || p.SEODescription != "" {
+		if meta, err := s.Woo.ProductSEO(ctx, saved.ID); err == nil {
+			if p.SEOTitle != "" {
+				meta.Title = p.SEOTitle
+			}
+			if p.SEODescription != "" {
+				meta.Description = p.SEODescription
+			}
+			if _, err := s.Woo.SaveProductSEO(ctx, saved.ID, meta, nil, nil); err != nil {
+				s.warn(fmt.Sprintf("%s: SEO: %v", what, err))
+			}
+		}
+	}
+	s.count(st, map[bool]string{true: "updated", false: "created"}[id != 0], nil, what)
+}
+
+func (s *Service) stockInput(v Variant, manage **bool, qty **int64, status **string, backorders **string) {
+	if v.Tracked {
+		*manage = boolp(true)
+		if v.Qty != nil {
+			q := *v.Qty
+			*qty = &q
+		}
+		*backorders = str(map[bool]string{true: "notify", false: "no"}[v.Continue])
+		return
+	}
+	*manage, *status = boolp(false), str("instock")
+}
+
+func optionKey(values []string) string {
+	parts := make([]string, len(values))
+	for i, v := range values {
+		parts[i] = strings.ToLower(strings.TrimSpace(v))
+	}
+	return strings.Join(parts, "\x00")
+}
+
+// variationKey is a WooCommerce variation's option values in the product's
+// option order.
+func variationKey(v woo.Variation, options []string) string {
+	vals := make([]string, len(options))
+	for i, name := range options {
+		for _, a := range v.Attributes {
+			if a.Slug == woo.Slugify(name) || strings.EqualFold(a.Name, name) {
+				vals[i] = a.Option
+			}
+		}
+	}
+	return optionKey(vals)
+}
+
+func (s *Service) importVariations(ctx context.Context, parentID uint64, p Product, bySrc map[string]woo.Image, unit string, by uint64) {
+	existing := map[string]uint64{}
+	if vs, err := s.Woo.Variations(ctx, parentID); err == nil {
+		for _, v := range vs {
+			existing[variationKey(v, p.Options)] = v.ID
+		}
+	}
+	for i, v := range p.Variants {
+		what := fmt.Sprintf("%s (%s)", p.Title, strings.Join(v.Options, " / "))
+		attrs := []woo.AttributeValue{}
+		for j, name := range p.Options {
+			opt := ""
+			if j < len(v.Options) {
+				opt = v.Options[j]
+			}
+			attrs = append(attrs, woo.AttributeValue{Slug: woo.Slugify(name), Name: name, Option: opt})
+		}
+		id := existing[optionKey(v.Options)]
+		if id == 0 {
+			if t, found, err := s.Woo.PostBySKU(ctx, v.SKU); err == nil && found && t.ParentID == parentID {
+				id = t.ID
+			}
+		}
+		reg, sale := prices(v)
+		menu := i
+		in := woo.VariationInput{RegularPrice: &reg, SalePrice: &sale, Attributes: &attrs, Status: str("publish"),
+			SKU: s.skuFor(ctx, v.SKU, id, what), Weight: str(weightIn(unit, v.Grams)), Virtual: boolp(!v.Shipping),
+			TaxStatus: str(map[bool]string{true: "taxable", false: "none"}[v.Taxable]), MenuOrder: &menu}
+		s.stockInput(v, &in.ManageStock, &in.StockQuantity, &in.StockStatus, &in.Backorders)
+		if img, ok := bySrc[v.Image]; ok && v.Image != "" {
+			in.Image = &img
+		}
+		if _, err := s.Woo.SaveVariation(ctx, parentID, id, in, by); err != nil {
+			s.warn(what + ": " + err.Error())
+		}
+	}
+}
+
+// ------------------------------------------------------------------ stock
+
+func (s *Service) applyStock(ctx context.Context, levels []StockLevel, by uint64) {
+	st := s.step("stock", int64(len(levels)))
+	for _, l := range levels {
+		what := l.SKU
+		if what == "" {
+			what = strings.TrimSpace(l.Handle + " " + strings.Join(l.Options, " / "))
+		}
+		target, found, err := s.Woo.PostBySKU(ctx, l.SKU)
+		if err == nil && !found && l.Handle != "" {
+			target, found, err = s.byOptions(ctx, l.Handle, l.Options)
+		}
+		if err != nil {
+			s.count(st, "failed", err, what)
+			continue
+		}
+		if !found {
+			s.count(st, "skipped", nil, what)
+			continue
+		}
+		q := l.Qty
+		if target.ParentID != 0 {
+			_, err = s.Woo.SaveVariation(ctx, target.ParentID, target.ID, woo.VariationInput{ManageStock: boolp(true), StockQuantity: &q}, by)
+		} else {
+			_, err = s.Woo.SaveProduct(ctx, target.ID, woo.ProductInput{ManageStock: boolp(true), StockQuantity: &q}, by)
+		}
+		if err != nil {
+			s.count(st, "failed", err, what)
+			continue
+		}
+		s.count(st, "updated", nil, what)
+	}
+}
+
+// byOptions finds a product by handle, then its variation by option values.
+func (s *Service) byOptions(ctx context.Context, handle string, options []string) (woo.SKUTarget, bool, error) {
+	id, err := s.Woo.ProductIDBySlug(ctx, handle)
+	if err != nil || id == 0 {
+		return woo.SKUTarget{}, false, err
+	}
+	if len(options) == 0 {
+		return woo.SKUTarget{ID: id}, true, nil
+	}
+	vs, err := s.Woo.Variations(ctx, id)
+	if err != nil {
+		return woo.SKUTarget{}, false, err
+	}
+	want := map[string]bool{}
+	for _, o := range options {
+		want[strings.ToLower(o)] = true
+	}
+	for _, v := range vs {
+		match := len(v.Attributes) == len(want)
+		for _, a := range v.Attributes {
+			if !want[strings.ToLower(a.Option)] {
+				match = false
+			}
+		}
+		if match {
+			return woo.SKUTarget{ID: v.ID, ParentID: id}, true, nil
+		}
+	}
+	return woo.SKUTarget{}, false, nil
+}
+
+// -------------------------------------------------------------- customers
+
+func randomPassword() string {
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func (s *Service) importCustomer(ctx context.Context, st *Step, c Customer) {
+	what := c.Email
+	if c.Email == "" {
+		s.count(st, "skipped", nil, what)
+		return
+	}
+	if _, err := s.Users.FindByEmail(ctx, c.Email); err == nil {
+		s.count(st, "skipped", nil, what) // an existing account is never modified
+		return
+	}
+	// Shopify never exports passwords: a random one, the customer chooses
+	// theirs with "forgot password"
+	password := c.Password
+	if password == "" {
+		password = randomPassword()
+	}
+	hash, err := s.Hash(password)
+	if err != nil {
+		s.count(st, "failed", err, what)
+		return
+	}
+	u, err := s.Users.CreateWP(ctx, c.Email, hash, c.FirstName, c.LastName, "customer", "")
+	if err != nil {
+		s.count(st, "failed", err, what)
+		return
+	}
+	id, _ := strconv.ParseUint(u.ID, 10, 64)
+	addr := woo.Address{FirstName: c.FirstName, LastName: c.LastName, Company: c.Company, Address1: c.Address1, Address2: c.Address2,
+		City: c.City, State: c.Province, Postcode: c.Zip, Country: c.Country, Phone: c.Phone}
+	billing := addr
+	billing.Email = c.Email
+	if _, err := s.Woo.UpdateCustomer(ctx, id, woo.CustomerUpdate{Billing: &billing, Shipping: &addr}); err != nil {
+		s.warn(what + ": address: " + err.Error())
+	}
+	s.count(st, "created", nil, what)
+}

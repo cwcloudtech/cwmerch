@@ -34,8 +34,10 @@ type Config struct {
 	OtelProto          string
 	MaxImageSize       int64
 	MaxUploadSize      int64
-	APIBaseURL         string
-	UIBaseURL          string
+	// ShopifyAPIVersion is the Shopify Admin API version the importer asks for.
+	ShopifyAPIVersion string
+	APIBaseURL        string
+	UIBaseURL         string
 	// ShopURL is the storefront's public URL (permalinks, canonical links);
 	// defaults to UIBaseURL.
 	ShopURL string
@@ -146,6 +148,7 @@ func Load() Config {
 		OtelProto:                utils.GetEnv("CWMERCH_OTEL_PROTO", "otlp/grpc"),
 		MaxImageSize:             envInt64("CWMERCH_MAX_IMAGE_SIZE", 2<<20),
 		MaxUploadSize:            envInt64("CWMERCH_MAX_UPLOAD_SIZE", 10<<20),
+		ShopifyAPIVersion:        utils.GetEnv("CWMERCH_SHOPIFY_API_VERSION", "2026-01"),
 		APIBaseURL:               api,
 		UIBaseURL:                ui,
 		ShopURL:                  utils.GetBaseUrlFromEnvWithFallback("CWMERCH_SHOP_URL", ui),

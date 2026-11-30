@@ -1,0 +1,378 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "react-toastify";
+import { FiCheckCircle, FiFileText, FiKey, FiPlay, FiUploadCloud, FiX, FiZap } from "react-icons/fi";
+import { api } from "../../api/client";
+import { useI18n } from "../../i18n/I18nContext";
+import { PageHead } from "../../components/admin";
+import { Field, Tabs, TextField, Toggle } from "../../components/ui";
+import ErrorConsole, { aiErrorText } from "../../components/ErrorConsole";
+
+const KIND_BADGE = { products: "processing", customers: "completed", inventory: "on-hold", orders: "pending", unknown: "failed" };
+const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, images: true, updateExisting: true };
+const SHOP_KEY = "cwmerch.shopifyShop";
+const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
+
+const readShop = () => {
+  try {
+    return localStorage.getItem(SHOP_KEY) || "";
+  } catch {
+    return "";
+  }
+};
+
+// FileSummary is one uploaded file: its detected kind and what it holds.
+const FileSummary = ({ file, onRemove }) => {
+  const { t } = useI18n();
+  const counts = ["products", "variants", "images", "categories", "customers", "stockLevels"].filter((k) => file[k]);
+  return (
+    <li className="shopify-file">
+      <FiFileText aria-hidden="true" />
+      <div className="grow">
+        <div className="row wrap">
+          <strong className="break">{file.name}</strong>
+          <span className={`badge badge-${KIND_BADGE[file.kind] || "pending"}`}>{t(`shopify.kinds.${file.kind}`)}</span>
+        </div>
+        {!file.error && (
+          <p className="small muted">
+            {[t("shopify.rows", { n: file.rows }), ...counts.map((k) => t(`shopify.counts.${k}`, { n: file[k] }))].join(" · ")}
+          </p>
+        )}
+        {file.error && <p className="small text-danger">{file.error}</p>}
+        {file.warnings?.map((w) => (
+          <p key={w} className="small muted">
+            ⚠ {w}
+          </p>
+        ))}
+      </div>
+      <button type="button" className="icon-btn" onClick={onRemove} aria-label={t("common.remove")} title={t("common.remove")}>
+        <FiX />
+      </button>
+    </li>
+  );
+};
+
+const Options = ({ options, setOptions, show }) => {
+  const { t } = useI18n();
+  const set = (k) => (v) => setOptions((o) => ({ ...o, [k]: v }));
+  return (
+    <div className="stack-sm">
+      {show.includes("products") && <Toggle checked={options.products} onChange={set("products")} label={t("shopify.options.products")} />}
+      {show.includes("categories") && (
+        <Toggle checked={options.categories} onChange={set("categories")} label={t("shopify.options.categories")} hint={t("shopify.options.categoriesHint")} />
+      )}
+      {show.includes("images") && <Toggle checked={options.images} onChange={set("images")} label={t("shopify.options.images")} hint={t("shopify.options.imagesHint")} />}
+      {show.includes("updateExisting") && (
+        <Toggle checked={options.updateExisting} onChange={set("updateExisting")} label={t("shopify.options.updateExisting")} hint={t("shopify.options.updateExistingHint")} />
+      )}
+      {show.includes("customers") && (
+        <Toggle checked={options.customers} onChange={set("customers")} label={t("shopify.options.customers")} hint={t("shopify.options.customersHint")} />
+      )}
+    </div>
+  );
+};
+
+// Progress shows the running or last import.
+const Progress = ({ job }) => {
+  const { t } = useI18n();
+  if (!job) return null;
+  return (
+    <section className="card stack" aria-live="polite">
+      <div className="row-between">
+        <h2>{t("shopify.progress")}</h2>
+        {job.status === "running" && <span className="badge badge-processing">{t("shopify.running")}</span>}
+        {job.status === "done" && (
+          <span className="badge badge-completed">
+            <FiCheckCircle aria-hidden="true" /> {t("shopify.done")}
+          </span>
+        )}
+        {job.status === "failed" && <span className="badge badge-failed">{job.error}</span>}
+      </div>
+      {job.steps?.length === 0 && <p className="muted">{t("shopify.starting")}</p>}
+      {job.steps?.map((s) => {
+        const pct = s.total ? Math.min(100, Math.round((s.done / s.total) * 100)) : job.status === "running" ? 0 : 100;
+        return (
+          <div key={s.kind} className="stack-sm">
+            <div className="row-between">
+              <strong>{t(`shopify.steps.${s.kind}`)}</strong>
+              <span className="small muted">{s.total ? `${s.done} / ${s.total}` : s.done}</span>
+            </div>
+            <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="progress-bar" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="small muted">{t("shopify.stepCounts", { created: s.created, updated: s.updated, skipped: s.skipped, failed: s.failed })}</p>
+          </div>
+        );
+      })}
+      {job.errors?.length > 0 && (
+        <details>
+          <summary className="small">{t("shopify.problems", { n: job.errors.length })}</summary>
+          <ul className="small">
+            {job.errors.map((e, i) => (
+              <li key={i} className="break">
+                {e}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {job.status === "done" && job.options?.customers && <p className="small muted">{t("shopify.passwordsNote")}</p>}
+    </section>
+  );
+};
+
+// ShopifyImport brings a Shopify shop's products, categories and customers
+// in: from its CSV exports (several at once, each recognised automatically)
+// or from its Admin API with a custom app's access token.
+const ShopifyImport = () => {
+  const { t, errMsg } = useI18n();
+  const [tab, setTab] = useState("files");
+  const [files, setFiles] = useState([]); // [{file, report}]
+  const [analyzing, setAnalyzing] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [options, setOptions] = useState(DEFAULT_OPTIONS);
+  const [shop, setShop] = useState(readShop);
+  const [token, setToken] = useState("");
+  const [info, setInfo] = useState(null);
+  const [testing, setTesting] = useState(false);
+  const [apiError, setApiError] = useState(null);
+  const [job, setJob] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const timer = useRef(null);
+
+  const poll = useCallback(async () => {
+    timer.current = null;
+    try {
+      const { data } = await api.get("/v1/admin/shopify/job");
+      setJob(data);
+      if (data.status === "running") timer.current = setTimeout(poll, 1000);
+    } catch {
+      /* no import yet */
+    }
+  }, []);
+  useEffect(() => {
+    poll();
+    return () => clearTimeout(timer.current);
+  }, [poll]);
+  const running = job?.status === "running";
+
+  const addFiles = async (list) => {
+    const csv = list.filter((f) => /\.(csv|txt)$/i.test(f.name) || f.type === "text/csv");
+    if (csv.length < list.length) toast.warn(t("shopify.csvOnly"));
+    if (!csv.length) return;
+    setAnalyzing(true);
+    try {
+      const form = new FormData();
+      csv.forEach((f) => form.append("files", f));
+      const { data } = await api.post("/v1/admin/shopify/analyze", form, MULTIPART);
+      const added = csv.map((file, i) => ({ file, report: data.files?.[i] || { name: file.name, kind: "unknown" } }));
+      // a file dropped again replaces the previous one of the same name
+      setFiles((cur) => [...cur.filter((x) => !added.some((a) => a.file.name === x.file.name)), ...added]);
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const kinds = new Set(files.map((f) => f.report.kind));
+  const importable = files.some((f) => ["products", "customers", "inventory"].includes(f.report.kind) && !f.report.error);
+
+  const importFiles = async () => {
+    setStarting(true);
+    try {
+      const form = new FormData();
+      files.filter((f) => !f.report.error).forEach((f) => form.append("files", f.file));
+      form.append("options", JSON.stringify(options));
+      const { data } = await api.post("/v1/admin/shopify/import", form, MULTIPART);
+      setJob(data);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(poll, 800);
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const remember = (s) => {
+    try {
+      localStorage.setItem(SHOP_KEY, s);
+    } catch {
+      /* not remembered */
+    }
+  };
+
+  const test = async (e) => {
+    e?.preventDefault();
+    setTesting(true);
+    setInfo(null);
+    setApiError(null);
+    try {
+      const { data } = await api.post("/v1/admin/shopify/test", { shop, token });
+      setInfo(data);
+      remember(shop);
+    } catch (err) {
+      setApiError(err);
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const importAPI = async () => {
+    setStarting(true);
+    setApiError(null);
+    try {
+      const { data } = await api.post("/v1/admin/shopify/import-api", { shop, token, options });
+      setJob(data);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(poll, 800);
+    } catch (err) {
+      setApiError(err);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const currencyMismatch = info && info.currency && info.localCurrency && info.currency !== info.localCurrency;
+
+  return (
+    <div className="stack">
+      <PageHead title={t("shopify.title")} subtitle={t("shopify.subtitle")} />
+      <Tabs
+        tabs={[
+          { id: "files", label: t("shopify.tabFiles") },
+          { id: "api", label: t("shopify.tabApi") },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
+
+      {tab === "files" && (
+        <section className="card stack">
+          <p className="muted">{t("shopify.filesIntro")}</p>
+          <label
+            className={`dropzone ${dragging ? "is-dragging" : ""} ${analyzing ? "is-busy" : ""}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              addFiles(Array.from(e.dataTransfer.files || []));
+            }}
+          >
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              multiple
+              className="sr-only"
+              disabled={analyzing || running}
+              onChange={(e) => {
+                const list = Array.from(e.target.files || []);
+                e.target.value = "";
+                addFiles(list);
+              }}
+            />
+            <FiUploadCloud aria-hidden="true" className="dropzone-icon" />
+            <strong>{analyzing ? t("shopify.analyzing") : t("shopify.drop")}</strong>
+            <span className="small muted">{t("shopify.dropHint")}</span>
+          </label>
+          {files.length > 0 && (
+            <ul className="shopify-files">
+              {files.map((f) => (
+                <FileSummary key={f.file.name} file={f.report} onRemove={() => setFiles((cur) => cur.filter((x) => x !== f))} />
+              ))}
+            </ul>
+          )}
+          {importable && (
+            <>
+              <Options
+                options={options}
+                setOptions={setOptions}
+                show={[
+                  ...(kinds.has("products") ? ["products", "categories", "images", "updateExisting"] : []),
+                  ...(kinds.has("customers") ? ["customers"] : []),
+                ]}
+              />
+              {kinds.has("inventory") && !kinds.has("products") && <p className="small muted">{t("shopify.inventoryOnly")}</p>}
+              <div className="row">
+                <button type="button" className="btn btn-primary" onClick={importFiles} disabled={starting || running}>
+                  <FiPlay aria-hidden="true" /> {t("shopify.import")}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {tab === "api" && (
+        <section className="card stack">
+          <details className="small">
+            <summary>{t("shopify.apiHowTo")}</summary>
+            <ol>
+              <li>{t("shopify.apiStep1")}</li>
+              <li>{t("shopify.apiStep2")}</li>
+              <li>{t("shopify.apiStep3")}</li>
+            </ol>
+          </details>
+          <form className="stack" onSubmit={test}>
+            <div className="form-grid">
+              <TextField label={t("shopify.shop")} value={shop} onChange={setShop} placeholder="my-shop.myshopify.com" required autoComplete="off" />
+              <Field label={t("shopify.token")} hint={t("shopify.tokenHint")}>
+                {(id) => (
+                  <input
+                    id={id}
+                    className="input"
+                    type="password"
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    placeholder="shpat_…"
+                    autoComplete="off"
+                    required
+                  />
+                )}
+              </Field>
+            </div>
+            <div className="row">
+              <button type="submit" className="btn btn-secondary" disabled={testing || !shop || !token}>
+                <FiKey aria-hidden="true" /> {testing ? t("common.loading") : t("shopify.test")}
+              </button>
+            </div>
+          </form>
+          {apiError && (
+            <div className="stack-sm">
+              <p className="text-danger">{errMsg(apiError)}</p>
+              <ErrorConsole text={aiErrorText(apiError)} />
+            </div>
+          )}
+          {info && (
+            <div className="stack">
+              <p>
+                <FiCheckCircle aria-hidden="true" className="text-success" /> {t("shopify.connected", { name: info.name, domain: info.domain })}
+              </p>
+              <p className="small muted">
+                {["products", "collections", "customers"]
+                  .filter((k) => info[k] !== undefined && info[k] !== null)
+                  .map((k) => t(`shopify.apiCounts.${k}`, { n: info[k] }))
+                  .join(" · ")}
+              </p>
+              {currencyMismatch && <p className="small text-danger">{t("shopify.currencyMismatch", { theirs: info.currency, ours: info.localCurrency })}</p>}
+              <Options options={options} setOptions={setOptions} show={["products", "categories", "images", "updateExisting", "customers"]} />
+              <div className="row">
+                <button type="button" className="btn btn-primary" onClick={importAPI} disabled={starting || running || (!options.products && !options.customers && !options.categories)}>
+                  <FiZap aria-hidden="true" /> {t("shopify.import")}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      <Progress job={job} />
+    </div>
+  );
+};
+
+export default ShopifyImport;

@@ -40,6 +40,8 @@ type Handlers struct {
 	SearchReplace *handlers.SearchReplaceHandler
 	// MediaImport copies the images served from elsewhere into the database.
 	MediaImport *handlers.MediaImportHandler
+	// Shopify imports a Shopify shop (CSV exports or Admin API).
+	Shopify *handlers.ShopifyHandler
 }
 
 // Config is what the router needs besides the handlers.
@@ -392,6 +394,12 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/media/db-import/items", h.MediaImport.Items)
 				r.Post("/media/db-import/one", h.MediaImport.ImportOne)
 				r.Post("/appearance/import-images", h.ShopAdmin.ImportImages)
+				// import a Shopify shop: its CSV exports or its Admin API
+				r.Post("/shopify/analyze", h.Shopify.Analyze)
+				r.Post("/shopify/import", h.Shopify.ImportFiles)
+				r.Post("/shopify/test", h.Shopify.Test)
+				r.Post("/shopify/import-api", h.Shopify.ImportAPI)
+				r.Get("/shopify/job", h.Shopify.Job)
 			})
 
 			// user administration and audit: WordPress administrators only
