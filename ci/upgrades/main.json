@@ -14,5 +14,13 @@
         "yaml_path": "roles/cwmerch/defaults/main.yml",
         "sql_path": "roles/cwmerch/templates/migrations",
         "sql_type": "mysql"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/tn-infra/dynamic/prima-infra.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "prima-infra",
+        "yaml_path": "roles/cwmerch/defaults/main.yml",
+        "sql_path": "roles/cwmerch/templates/migrations",
+        "sql_type": "mysql"
     }
 ]
