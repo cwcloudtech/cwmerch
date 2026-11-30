@@ -3,6 +3,7 @@ import { FiMessageCircle, FiSend, FiTrash2, FiX } from "react-icons/fi";
 import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import Markdown from "./Markdown";
+import ErrorConsole, { aiErrorText } from "./ErrorConsole";
 
 // VisitorChat is the storefront chatbot (an option the administrators turn on):
 // a floating button opening a chat with the shop's assistant, which answers
@@ -27,6 +28,7 @@ const VisitorChat = ({ config, raised }) => {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [detail, setDetail] = useState("");
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -61,6 +63,7 @@ const VisitorChat = ({ config, raised }) => {
     setMessages(next);
     setDraft("");
     setNotice("");
+    setDetail("");
     setBusy(true);
     try {
       const { data } = await api.post("/v1/shop/chat", { messages: next.slice(-10) }, { params: { lng: locale } });
@@ -72,6 +75,7 @@ const VisitorChat = ({ config, raised }) => {
         setNotice(t("visitorChat.rateLimited", { minutes: Math.max(1, Math.ceil(secs / 60)) }));
       } else {
         setNotice(errMsg(err));
+        setDetail(aiErrorText(err)); // only given to signed-in shop managers
       }
       // the question wasn't answered: give it back to edit or resend later
       setMessages((m) => m.slice(0, -1));
@@ -116,6 +120,11 @@ const VisitorChat = ({ config, raised }) => {
             )}
           </div>
           {notice && <p className="visitor-chat-notice">{notice}</p>}
+          {detail && (
+            <div className="visitor-chat-console">
+              <ErrorConsole text={detail} />
+            </div>
+          )}
           <form className="visitor-chat-form" onSubmit={send}>
             <label className="sr-only" htmlFor="visitor-chat-input">
               {t("visitorChat.placeholder")}

@@ -3982,3 +3982,37 @@ pre {
   gap: 6px;
   min-width: 0;
 }
+
+/* Troubleshooting console under a failed AI call (after shadai's) */
+.error-console {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  text-align: start;
+}
+.error-console > summary {
+  cursor: pointer;
+  color: var(--c-muted, var(--cwmerch-muted, inherit));
+}
+.error-console-bar {
+  margin-top: 6px;
+}
+.error-console-body {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--c-border, var(--cwmerch-border, #d0d7de));
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+}
+.visitor-chat-console {
+  margin: 0 12px 8px;
+  max-height: 180px;
+  overflow: auto;
+}

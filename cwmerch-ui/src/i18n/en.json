@@ -1859,5 +1859,11 @@
     "emptyAuto": "Empty: hidden automatically",
     "toggle": "Show \"{{name}}\" on the storefront",
     "none": "No category."
+  },
+  "errorConsole": {
+    "title": "Troubleshooting",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Could not copy to the clipboard."
   }
 }

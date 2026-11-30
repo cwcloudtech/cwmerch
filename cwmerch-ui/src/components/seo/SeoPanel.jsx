@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { Field, Spinner, Tabs, TextArea, TextField, Toggle, SelectField } from "../ui";
 import { UploadButton, uploadMedia } from "../admin";
 import { Select } from "../Select";
+import ErrorConsole, { aiErrorText } from "../ErrorConsole";
 
 export const EMPTY_SEO = {
   focusKeyphrase: "",
@@ -257,10 +258,12 @@ export const AiSuggestions = ({ target, onApply, canApply = () => true }) => {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);
   const [error, setError] = useState(null);
+  const [errorDetail, setErrorDetail] = useState("");
   const [applied, setApplied] = useState({});
   const run = async () => {
     setBusy(true);
     setError(null);
+    setErrorDetail("");
     setApplied({});
     try {
       const { data } = await api.post("/v1/admin/seo/suggest", target(), { params: { lng: locale } });
@@ -268,6 +271,7 @@ export const AiSuggestions = ({ target, onApply, canApply = () => true }) => {
     } catch (err) {
       const code = err?.response?.data?.i18n_code;
       setError(code === "errors.aiNotConfigured" || err?.response?.status === 428 ? t("seo.aiNotConfigured") : errMsg(err));
+      setErrorDetail(aiErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -282,6 +286,7 @@ export const AiSuggestions = ({ target, onApply, canApply = () => true }) => {
       </div>
       {busy && <Spinner label={t("seo.aiRunning")} />}
       {error && <p className="notice notice-warning small">{error}</p>}
+      <ErrorConsole text={errorDetail} />
       {res && !busy && (
         <div className="stack">
           {res.summary && <p className="seo-ai-summary">{res.summary}</p>}

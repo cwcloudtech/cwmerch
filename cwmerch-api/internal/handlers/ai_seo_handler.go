@@ -170,7 +170,7 @@ func (h *AIHandler) SEOSuggest(w http.ResponseWriter, r *http.Request) {
 		MaxTokens: 4096,
 	})
 	if err != nil {
-		h.writeProviderError(w, connection, err)
+		h.writeProviderError(w, r, connection, err, true)
 		return
 	}
 	summary, suggestions, _ := parseSEOSuggestions(answer.Message)

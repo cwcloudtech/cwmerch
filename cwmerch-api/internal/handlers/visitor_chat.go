@@ -285,7 +285,7 @@ func (h *AIHandler) VisitorChat(w http.ResponseWriter, r *http.Request) {
 		}
 		answer, err = h.client.Ask(r.Context(), connection, request)
 		if err != nil {
-			h.writeProviderError(w, connection, err)
+			h.writeProviderError(w, r, connection, err, h.callerManagesShop(r))
 			return
 		}
 		if len(answer.ToolCalls) == 0 || request.Tools == nil {

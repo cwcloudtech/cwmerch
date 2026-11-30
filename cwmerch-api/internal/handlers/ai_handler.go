@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -621,7 +622,7 @@ func (h *AIHandler) chatAnswer(w http.ResponseWriter, r *http.Request, userID, c
 	for round := 0; round < maxToolRounds; round++ {
 		answer, err := h.client.Ask(r.Context(), connection, request)
 		if err != nil {
-			h.writeProviderError(w, connection, err)
+			h.writeProviderError(w, r, connection, err, true)
 			return ai.Response{}, models.AIConnection{}, false
 		}
 		if len(answer.ToolCalls) == 0 {
@@ -643,25 +644,78 @@ func (h *AIHandler) chatAnswer(w http.ResponseWriter, r *http.Request, userID, c
 	request.Tools = nil
 	answer, err := h.client.Ask(r.Context(), connection, request)
 	if err != nil {
-		h.writeProviderError(w, connection, err)
+		h.writeProviderError(w, r, connection, err, true)
 		return ai.Response{}, models.AIConnection{}, false
 	}
 	return answer, connection, true
 }
 
-// writeProviderError maps a provider-call failure to the code the clients translate.
-func (h *AIHandler) writeProviderError(w http.ResponseWriter, connection models.AIConnection, err error) {
+// aiErrorDetail is what the troubleshooting console shows under a failed AI
+// call: the provider's own HTTP status and answer (the subscription's key masked).
+type aiErrorDetail struct {
+	Provider string `json:"provider"`
+	Model    string `json:"model,omitempty"`
+	Endpoint string `json:"endpoint,omitempty"`
+	Status   int    `json:"status,omitempty"`
+	Body     string `json:"body,omitempty"`
+	Error    string `json:"error,omitempty"`
+	CID      string `json:"cid,omitempty"`
+}
+
+var urlQuery = regexp.MustCompile(`\?[^\s"']*`)
+
+// redactAI masks the connection's key (and any URL query string, where some
+// providers take it) in what is shown.
+func redactAI(s string, connection models.AIConnection) string {
+	if t := strings.TrimSpace(connection.Token); len(t) >= 6 {
+		s = strings.ReplaceAll(s, t, "***")
+	}
+	return s
+}
+
+// writeProviderError maps a provider-call failure to the code the clients
+// translate; with detail, the response also carries what the provider said.
+func (h *AIHandler) writeProviderError(w http.ResponseWriter, r *http.Request, connection models.AIConnection, err error, detail bool) {
 	var refused ai.ErrRefused
+	d := aiErrorDetail{Provider: connection.Provider, Model: connection.Model}
+	if r != nil {
+		d.CID = firstNonBlankStr(w.Header().Get("X-Cid"), r.Header.Get("X-Cid"))
+	}
 	switch {
 	case errors.Is(err, ai.ErrNotConfigured):
 		writeError(w, http.StatusPreconditionRequired, "Add an AI subscription first", codeAINotConfigured)
+		return
 	case errors.As(err, &refused):
-		slog.Error("ai: the provider refused", "provider", connection.Provider, "model", connection.Model, "err", err)
-		writeError(w, http.StatusBadGateway, "The AI provider refused the request: "+refused.Detail, codeAIRefused)
+		slog.Error("ai: the provider refused", "provider", connection.Provider, "model", connection.Model, "status", refused.Status, "err", redactAI(err.Error(), connection))
+		d.Status, d.Endpoint = refused.Status, redactAI(refused.Endpoint, connection)
+		d.Body = redactAI(refused.Body, connection)
+		if d.Body == "" {
+			d.Body = redactAI(refused.Detail, connection)
+		}
+		body := map[string]any{"message": "The AI provider refused the request: " + redactAI(refused.Detail, connection), "i18n_code": codeAIRefused}
+		if detail {
+			body["detail"] = d
+		}
+		writeJSON(w, http.StatusBadGateway, body)
 	default:
-		slog.Error("ai: the provider could not be reached", "provider", connection.Provider, "err", err)
-		writeError(w, http.StatusBadGateway, "The AI provider could not be reached", codeAIUpstream)
+		msg := redactAI(urlQuery.ReplaceAllString(err.Error(), ""), connection)
+		slog.Error("ai: the provider could not be reached", "provider", connection.Provider, "err", msg)
+		d.Error = msg
+		body := map[string]any{"message": "The AI provider could not be reached", "i18n_code": codeAIUpstream}
+		if detail {
+			body["detail"] = d
+		}
+		writeJSON(w, http.StatusBadGateway, body)
 	}
+}
+
+func firstNonBlankStr(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // --- account context ---

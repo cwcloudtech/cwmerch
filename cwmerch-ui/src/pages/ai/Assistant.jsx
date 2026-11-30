@@ -8,6 +8,7 @@ import { ConfirmModal, Modal, Spinner, Tabs } from "../../components/ui";
 import { useAi } from "./useAi";
 import Subscriptions, { CwcloudSignupLink } from "./Subscriptions";
 import { Select } from "../../components/Select";
+import ErrorConsole, { aiErrorText } from "../../components/ErrorConsole";
 
 const HISTORY_KEY = "cwmerch.assistant.historyCollapsed";
 
@@ -127,7 +128,7 @@ const Assistant = ({ embedded = false }) => {
         return;
       }
       const message = errMsg(err);
-      setMessages((m) => [...m, { role: "error", content: message }]);
+      setMessages((m) => [...m, { role: "error", content: message, detail: aiErrorText(err) }]);
     } finally {
       setSending(false);
     }
@@ -219,7 +220,10 @@ const Assistant = ({ embedded = false }) => {
                       )}
                     </>
                   ) : (
-                    <span className="pre-line">{m.content}</span>
+                    <>
+                      <span className="pre-line">{m.content}</span>
+                      {m.role === "error" && <ErrorConsole text={m.detail} />}
+                    </>
                   )}
                 </div>
               ))}

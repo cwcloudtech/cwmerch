@@ -48,6 +48,10 @@ var ErrNotConfigured = errors.New("ai: no connection available")
 type ErrRefused struct {
 	Status int
 	Detail string
+	// Body is the provider's whole answer (capped), Endpoint where it was sent
+	// (without query string): the troubleshooting console shows them.
+	Body     string
+	Endpoint string
 }
 
 func (e ErrRefused) Error() string {
@@ -779,7 +783,7 @@ func (c *Client) askCWCloud(ctx context.Context, connection models.AIConnection,
 		if status < 300 {
 			status = http.StatusBadGateway // a ko on a 2xx is still a refusal
 		}
-		return Response{}, ErrRefused{Status: status, Detail: detail}
+		return Response{}, ErrRefused{Status: status, Detail: detail, Body: bodyDump(raw), Endpoint: endpointOf(req)}
 	}
 
 	response := Response{
@@ -874,7 +878,7 @@ func (c *Client) call(ctx context.Context, connection models.AIConnection, path 
 		return err
 	}
 	if resp.StatusCode >= 300 {
-		return ErrRefused{Status: resp.StatusCode, Detail: snippet(raw)}
+		return ErrRefused{Status: resp.StatusCode, Detail: snippet(raw), Body: bodyDump(raw), Endpoint: endpointOf(req)}
 	}
 	return json.Unmarshal(raw, out)
 }
@@ -887,4 +891,25 @@ func snippet(body []byte) string {
 		return text[:limit] + "..."
 	}
 	return text
+}
+
+// bodyDump is a provider's answer as shown in the troubleshooting console.
+func bodyDump(body []byte) string {
+	const limit = 16 << 10
+	text := strings.TrimSpace(string(body))
+	if len(text) > limit {
+		return text[:limit] + "\n... (truncated)"
+	}
+	return text
+}
+
+// endpointOf is the request's method and URL without its query (a provider
+// may take its key there).
+func endpointOf(req *http.Request) string {
+	if req == nil || req.URL == nil {
+		return ""
+	}
+	u := *req.URL
+	u.RawQuery, u.User = "", nil
+	return req.Method + " " + u.String()
 }

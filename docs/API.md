@@ -207,6 +207,10 @@ Same contract as cwclock:
   `{status, message}`; 404 `errors.visitorChatDisabled` when off, 429 `errors.visitorChatRateLimited` + `Retry-After` /
   `retryAfter` past `CWMERCH_VISITOR_CHAT_MAX_PROMPTS` per `CWMERCH_VISITOR_CHAT_WINDOW` per IP (not for shop managers).
   Its only tool, `cwmerch_shop_api`, reads `/v1/shop/products|categories|tags|settings` anonymously.
+* When the AI provider fails, the chat / SEO suggestion endpoints answer 502 (`errors.aiProviderRefused` or `errors.aiUpstream`) with a
+  `detail` for the troubleshooting console: `{provider, model, endpoint, status, body, error, cid}` (the provider's own HTTP status and
+  answer, up to 16 KB; the subscription's key masked and URL query strings dropped). The public visitor chatbot only gives it to signed-in
+  shop managers.
 * `POST /v1/ai/chat` `{message, connectionId?, conversationId?, messages?:[{role, message}], settings?}` →
   `{status, message (Markdown answer), usage, model, conversationId, title, downloadTtlSeconds?}`.
   The agent loop calls cwmerch's own API **with the caller's JWT** (tool `cwmerch_api`), guided by the embedded Markdown skills,
