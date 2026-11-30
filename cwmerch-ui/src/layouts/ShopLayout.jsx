@@ -15,6 +15,7 @@ import { useAsync } from "../lib/useAsync";
 import Announcements from "../components/AnnouncementBanner";
 import SeoPageAudit from "../components/seo/SeoPageAudit";
 import VisitorChat from "../components/VisitorChat";
+import ShopLogo from "../components/ShopLogo";
 
 // Public storefront routes replaced by the "closed" page when the shop is off
 // (home, catalogue, product, category, tag, cart, checkout — not order-received/payment).
@@ -54,14 +55,12 @@ export const SocialLinks = ({ social }) => {
 };
 
 // Brand shows the shop's own logo, else the cwmerch logo (mascot + wordmark).
-export const Brand = ({ appearance, name, small }) => {
-  const logo = appearance?.logo?.src;
-  return (
-    <Link to="/" className={`brand ${small ? "brand-sm" : ""}`}>
-      {logo ? <img src={logo} alt={name} className="brand-logo" /> : <img src="/cwmerch-logo-small.png" alt={name || "cwmerch"} className="brand-logo brand-logo-default" width="1229" height="590" />}
-    </Link>
-  );
-};
+// eslint-disable-next-line no-unused-vars
+export const Brand = ({ appearance, name, small }) => (
+  <Link to="/" className={`brand ${small ? "brand-sm" : ""}`} aria-label={name || undefined}>
+    <ShopLogo alt={name} />
+  </Link>
+);
 
 // NavScroller keeps the menu on one line: it slides horizontally instead of
 // wrapping, on its own (every few seconds, back to the start at the end;
@@ -241,15 +240,15 @@ const ShopLayout = () => {
           <div className="header-actions">
             <LanguageSwitcher />
             {isAdmin && (
-              <Link to="/admin" className="icon-btn" aria-label={t("nav.admin")} title={t("nav.admin")}>
+              <Link to="/admin" className="icon-btn has-tooltip" aria-label={t("nav.admin")} data-tooltip={t("nav.admin")}>
                 <FiSettings />
               </Link>
             )}
-            <Link to="/my-account" className="icon-btn" aria-label={user ? t("nav.myAccount") : t("nav.signIn")} title={user ? t("nav.myAccount") : t("nav.signIn")}>
+            <Link to="/my-account" className="icon-btn has-tooltip" aria-label={user ? t("nav.myAccount") : t("nav.signIn")} data-tooltip={user ? t("nav.myAccount") : t("nav.signIn")}>
               <FiUser />
             </Link>
             {!shopClosed && (
-              <Link to="/cart" className="icon-btn cart-link" aria-label={t("nav.cartCount", { count })} title={t("nav.cart")}>
+              <Link to="/cart" className="icon-btn cart-link has-tooltip" aria-label={t("nav.cartCount", { count })} data-tooltip={t("nav.cart")}>
                 <FiShoppingBag />
                 {count > 0 && (
                   <span className="cart-badge" aria-hidden="true">

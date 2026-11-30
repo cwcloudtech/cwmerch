@@ -31,12 +31,12 @@ const LanguageSwitcher = ({ className = "" }) => {
     <div className={`lang-switch ${open ? "is-open" : ""} ${className}`} ref={ref}>
       <button
         type="button"
-        className="lang-switch-btn"
+        className="lang-switch-btn has-tooltip"
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`${t("common.language")}: ${current.label}`}
-        title={t("common.language")}
+        data-tooltip={open ? undefined : t("common.language")}
         onClick={() => setOpen((o) => !o)}
       >
         <span className="lang-flag" aria-hidden="true">
