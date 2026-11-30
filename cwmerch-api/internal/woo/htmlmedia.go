@@ -216,6 +216,14 @@ func (s *Store) withHeadCopies(ctx context.Context, h *SEOHead) {
 	withImageCopy(copies, &h.TwitterImage)
 }
 
+// SharingImageCopy is a sharing image's address, its database copy's when
+// it has one (as withHeadCopies does for the SEO heads).
+func (s *Store) SharingImageCopy(ctx context.Context, url string) string {
+	h := SEOHead{OGImage: url}
+	s.withHeadCopies(ctx, &h)
+	return h.OGImage
+}
+
 // ------------------------------------------------------------------ import
 
 // ContentImage is an image used in some content, still served from elsewhere.

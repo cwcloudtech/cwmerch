@@ -101,7 +101,7 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	}
 	// pages without an SEO head of their own (contact, cart, account...) are
 	// shared with the default sharing image, else the shop's logo
-	h := Head{Title: shop, Description: tagline, Canonical: r.publicUI + path, Image: firstOf(set.OGDefaultImage, r.woo.ShareFallbackImage(ctx)), Type: "website", Lang: lang}
+	h := Head{Title: shop, Description: tagline, Canonical: r.publicUI + path, Image: r.woo.SharingImageCopy(ctx, firstOf(set.OGDefaultImage, r.woo.ShareFallbackImage(ctx))), Type: "website", Lang: lang}
 	org := map[string]any{"@context": "https://schema.org", "@type": "Organization", "name": firstOf(set.CompanyName, shop), "url": r.publicUI + "/"}
 	if l := firstOf(set.CompanyLogo, logo); l != "" {
 		org["logo"] = l
