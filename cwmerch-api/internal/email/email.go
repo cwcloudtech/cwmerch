@@ -94,15 +94,25 @@ func (s *Sender) LogoURL() string { return s.selfBaseURL + "/v1/assets/logo.png"
 
 // Send posts one email best-effort (from "" = the default address).
 func (s *Sender) Send(ctx context.Context, from, to, cc, replyTo, subject, htmlContent string, attachments []Attachment) bool {
+	return s.send(ctx, request{From: from, To: to, Cc: cc, ReplyTo: replyTo, Subject: subject, Content: htmlContent, Attachments: attachments})
+}
+
+// SendBcc is Send with a blind copy (e.g. the shop's administration address).
+func (s *Sender) SendBcc(ctx context.Context, from, to, bcc, subject, htmlContent string, attachments []Attachment) bool {
+	return s.send(ctx, request{From: from, To: to, Bcc: bcc, Subject: subject, Content: htmlContent, Attachments: attachments})
+}
+
+func (s *Sender) send(ctx context.Context, payload request) bool {
+	from, to, subject := payload.From, payload.To, payload.Subject
 	if utils.IsBlank(from) {
 		from = s.from
 	}
+	payload.From = from
 	apiURL, apiKey := s.creds(ctx)
 	if utils.IsBlank(apiURL) || utils.IsBlank(apiKey) {
 		slog.WarnContext(ctx, "cwcloud email api is not configured (shop settings or CWCLOUD_API_KEY), skipping email", "to", to, "subject", subject)
 		return false
 	}
-	payload := request{From: from, To: to, Cc: cc, ReplyTo: replyTo, Subject: subject, Content: htmlContent, Attachments: attachments}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to marshal email payload", "error", err)

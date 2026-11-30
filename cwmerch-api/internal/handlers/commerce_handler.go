@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -25,14 +26,36 @@ type CommerceHandler struct {
 	payments *payments.Service
 	invoices *invoicing.Service
 	mailer   *wooemail.Mailer
-	users    *store.UserStore
-	sender   *email.Sender
+	// notify posts to Discord (optional)
+	notify func(text string)
+	users  *store.UserStore
+	sender *email.Sender
 }
 
 // WithSender wires the raw email sender (test emails).
 func (h *CommerceHandler) WithSender(s *email.Sender) *CommerceHandler {
 	h.sender = s
 	return h
+}
+
+// WithNotifier sets the Discord notifications (invoices issued by hand,
+// number changes).
+func (h *CommerceHandler) WithNotifier(fn func(text string)) *CommerceHandler {
+	h.notify = fn
+	return h
+}
+
+func (h *CommerceHandler) discord(text string) {
+	if h.notify != nil {
+		h.notify(text)
+	}
+}
+
+func docLabel(inv invoicing.Invoice) string {
+	if inv.Model.Document == invoicing.DocPurchaseOrder {
+		return "purchase order"
+	}
+	return "invoice"
 }
 
 func NewCommerceHandler(w *woo.Store, p *payments.Service, inv *invoicing.Service, mailer *wooemail.Mailer, users *store.UserStore, audit *store.AuditStore) *CommerceHandler {
@@ -390,6 +413,7 @@ func (h *CommerceHandler) InvoiceNumber(w http.ResponseWriter, r *http.Request) 
 	}
 	sent := false
 	if old != inv.Number {
+		h.discord(fmt.Sprintf("[INVOICE] :pencil2: %s number of order #%d changed from %s to %s", docLabel(inv), inv.OrderID, old, inv.Number))
 		if p.Notify {
 			sent = h.sendInvoice(r, inv, old)
 		}
@@ -426,6 +450,11 @@ func (h *CommerceHandler) IssueOrderInvoice(w http.ResponseWriter, r *http.Reque
 	if created {
 		status = http.StatusCreated
 		h.record(r, models.AuditOrderUpdated, models.AuditSubjectOrder, sid(inv.OrderID), map[string]any{"invoice": inv.Number})
+		how := ""
+		if strings.TrimSpace(p.Number) != "" {
+			how = " (number typed by hand)"
+		}
+		h.discord(fmt.Sprintf("[INVOICE] :receipt: %s %s issued for order #%d%s", docLabel(inv), inv.Number, inv.OrderID, how))
 	}
 	writeJSON(w, status, inv)
 }

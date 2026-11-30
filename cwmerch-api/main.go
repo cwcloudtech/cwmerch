@@ -149,6 +149,9 @@ func main() {
 		}
 		discordText(fmt.Sprintf("[EMAIL] :envelope: %s for order #%d %s to %s", emailID, orderID, state, to))
 	}
+	wooMailer.OnInvoice = func(_ context.Context, n wooemail.InvoiceNotice) {
+		discordText(invoiceNotice(n))
+	}
 	sealer, err := secrets.New(cfg.SecretKey)
 	if err != nil {
 		tel.Logger.Error("CWMERCH_SECRET_KEY cannot be used", "error", err)
@@ -250,7 +253,7 @@ func main() {
 		Reviews:   handlers.NewReviewsHandler(shop, audit).WithGeo(geo).WithIPLinks(sessions),
 		Customers: handlers.NewCustomersHandler(shop, audit),
 		Clone:     handlers.NewCloneHandler(cloner, audit),
-		Commerce:  handlers.NewCommerceHandler(shop, pay, invoices, wooMailer, users, audit).WithSender(mailer),
+		Commerce:  handlers.NewCommerceHandler(shop, pay, invoices, wooMailer, users, audit).WithSender(mailer).WithNotifier(discordText),
 	}
 	searcher := searchreplace.New(database)
 	searcher.OnDone = func(j searchreplace.Job) {
@@ -341,4 +344,27 @@ func (e orderEvents) OrderCustomerNote(ctx context.Context, o woo.Order, note st
 
 func (e orderEvents) OrderRefunded(ctx context.Context, o woo.Order, r woo.Refund, full bool) {
 	e.mailer.OrderRefunded(ctx, o, r, full)
+}
+
+// invoiceNotice is the Discord line of an invoice / purchase order email.
+func invoiceNotice(n wooemail.InvoiceNotice) string {
+	doc := "invoice"
+	if n.Mail.PurchaseOrder {
+		doc = "purchase order"
+	}
+	what := "emailed"
+	switch {
+	case n.Mail.Replaces != "":
+		what = "emailed (cancels and replaces " + n.Mail.Replaces + ")"
+	case n.Mail.Resend:
+		what = "emailed again"
+	}
+	if !n.Sent {
+		what = "NOT " + what
+	}
+	line := fmt.Sprintf("[INVOICE] :envelope: %s %s for order #%d %s to %s", doc, n.Number, n.OrderID, what, n.To)
+	if n.Bcc != "" {
+		line += " (bcc " + n.Bcc + ")"
+	}
+	return line
 }

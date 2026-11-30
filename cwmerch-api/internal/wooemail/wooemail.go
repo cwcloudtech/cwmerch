@@ -26,6 +26,9 @@ type Mailer struct {
 	sender *email.Sender
 	// Notify is called after each email (Discord), optional.
 	Notify func(ctx context.Context, emailID, to string, orderID uint64, sent bool)
+	// OnInvoice is called after each invoice / purchase order email (Discord),
+	// optional (else Notify).
+	OnInvoice func(ctx context.Context, n InvoiceNotice)
 }
 
 func New(w *woo.Store, sender *email.Sender) *Mailer { return &Mailer{woo: w, sender: sender} }
@@ -379,7 +382,8 @@ func (m *Mailer) wrap(ctx context.Context, heading string, content template.HTML
 		bodyBg, base, template.HTMLEscapeString(heading), text, content, nl2br(footer))
 }
 
-// InvoiceMail says what an invoice / purchase order email is.
+// InvoiceMail says what an invoice / purchase order email is (see also
+// Mailer.OnInvoice).
 type InvoiceMail struct {
 	// PurchaseOrder: the document is a purchase order, not an invoice
 	PurchaseOrder bool
@@ -436,9 +440,26 @@ func (m *Mailer) SendInvoice(ctx context.Context, o woo.Order, number, filename 
 		content += "<p>" + template.HTMLEscapeString(p) + "</p>"
 	}
 	att := []email.Attachment{{MimeType: "application/pdf", FileName: filename, B64: base64.StdEncoding.EncodeToString(pdf)}}
-	sent := m.sender.Send(ctx, m.from(ctx), to, "", "", subject, m.wrap(ctx, subject, template.HTML(content)), att)
-	if m.Notify != nil {
+	// the shop's administration address always gets a blind copy
+	bcc := strings.TrimSpace(m.woo.Option(ctx, "admin_email"))
+	if strings.EqualFold(bcc, to) {
+		bcc = ""
+	}
+	sent := m.sender.SendBcc(ctx, m.from(ctx), to, bcc, subject, m.wrap(ctx, subject, template.HTML(content)), att)
+	switch {
+	case m.OnInvoice != nil:
+		m.OnInvoice(ctx, InvoiceNotice{Number: number, OrderID: o.ID, To: to, Bcc: bcc, Sent: sent, Mail: opt})
+	case m.Notify != nil:
 		m.Notify(ctx, "customer_invoice_pdf", to, o.ID, sent)
 	}
 	return sent
+}
+
+// InvoiceNotice is an invoice / purchase order email, for the notifications.
+type InvoiceNotice struct {
+	Number  string
+	OrderID uint64
+	To, Bcc string
+	Sent    bool
+	Mail    InvoiceMail
 }
