@@ -1928,7 +1928,7 @@
     "passwordsNote": "يسجّل العملاء المستوردون الدخول بعد اختيار كلمة مرور عبر «نسيت كلمة المرور» في صفحة تسجيل الدخول.",
     "apiHowTo": "كيف تنشئ تطبيق Shopify ‏(Dev Dashboard)",
     "apiStep1": "في Dev Dashboard الخاص بـ Shopify، بحساب مالك المتجر: Apps > Create app > Start from Dev Dashboard، وسمّه (مثلًا «cwmerch import»).",
-    "apiStep2": "في صفحة Versions، حدّد App URL (يكفي https://shopify.dev/apps/default-app-home) وصلاحيات واجهة Admin التالية، ثم انشر الإصدار (Release):",
+    "apiStep2": "في صفحة Versions، املأ هذه الحقول ثم انشر الإصدار (Release):",
     "apiStep3": "ثبّت التطبيق على المتجر (Install app في بطاقة Installs) ووافق على صلاحياته.",
     "shop": "عنوان المتجر",
     "token": "رمز الوصول إلى واجهة Admin (تطبيق مخصّص قديم)",
@@ -1947,10 +1947,9 @@
       "read_inventory": "مستويات المخزون والأوزان",
       "read_customers": "العملاء وعناوينهم"
     },
-    "copyScopes": "نسخ الصلاحيات",
     "copy": "نسخ",
     "copied": "تم النسخ",
-    "redirectHint": "فقط لـ «الاتصال عبر Shopify» (تطبيق خارج مؤسسة المتجر): أضف عنوان إعادة التوجيه هذا إلى إصدار التطبيق (Redirect URLs).",
+    "redirectHint": "مطلوب فقط لـ «الاتصال عبر Shopify» (تطبيق خارج مؤسسة المتجر).",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
     "secretHint": "يُستخدم للاستيراد فقط ولا يُحفظ أبدًا.",
@@ -1965,6 +1964,10 @@
       "denied": "رُفض الوصول في Shopify.",
       "signature": "تعذّر التحقق من ردّ Shopify (التوقيع).",
       "exchange": "رفض Shopify منح رمز وصول: تحقّق من Client secret وعنوان إعادة التوجيه."
-    }
+    },
+    "appUrl": "App URL",
+    "appUrlHint": "صفحة Shopify الافتراضية: لا يُفتح التطبيق داخل إدارة Shopify.",
+    "scopesLabel": "Scopes",
+    "redirectUrl": "Redirect URLs"
   }
 }

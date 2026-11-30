@@ -1928,7 +1928,7 @@
     "passwordsNote": "Les clients importés se connectent après avoir choisi un mot de passe avec « Mot de passe oublié » sur la page de connexion.",
     "apiHowTo": "Comment créer l'application Shopify (Dev Dashboard)",
     "apiStep1": "Dans le Dev Dashboard de Shopify, avec le compte du propriétaire de la boutique : Apps > Create app > Start from Dev Dashboard, et nommez-la (par ex. « import cwmerch »).",
-    "apiStep2": "Sur sa page Versions, renseignez l'App URL (https://shopify.dev/apps/default-app-home convient) et ces accès (scopes) à l'API Admin, puis publiez la version (Release) :",
+    "apiStep2": "Sur sa page Versions, remplissez ces champs, puis publiez la version (Release) :",
     "apiStep3": "Installez l'application sur la boutique (Install app, dans le cadre Installs) et approuvez ses accès.",
     "shop": "Adresse de la boutique",
     "token": "Jeton d'accès à l'API Admin (ancienne application personnalisée)",
@@ -1947,10 +1947,9 @@
       "read_inventory": "niveaux de stock et poids",
       "read_customers": "clients et leurs adresses"
     },
-    "copyScopes": "Copier les scopes",
     "copy": "Copier",
     "copied": "Copié",
-    "redirectHint": "Seulement pour « Se connecter avec Shopify » (application hors de l'organisation de la boutique) : ajoutez cette URL de redirection à la version de l'application (Redirect URLs).",
+    "redirectHint": "Nécessaire seulement pour « Se connecter avec Shopify » (application hors de l'organisation de la boutique).",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
     "secretHint": "Utilisé seulement pour l'import, jamais enregistré.",
@@ -1965,6 +1964,10 @@
       "denied": "L'accès a été refusé sur Shopify.",
       "signature": "La réponse de Shopify n'a pas pu être vérifiée (signature).",
       "exchange": "Shopify a refusé de donner un jeton d'accès : vérifiez le client secret et l'URL de redirection."
-    }
+    },
+    "appUrl": "App URL",
+    "appUrlHint": "La page d'attente de Shopify : l'application ne s'ouvre pas dans l'administration Shopify.",
+    "scopesLabel": "Scopes",
+    "redirectUrl": "Redirect URLs"
   }
 }

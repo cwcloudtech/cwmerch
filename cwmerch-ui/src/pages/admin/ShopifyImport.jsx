@@ -20,6 +20,28 @@ const readShop = () => {
   }
 };
 
+// The App URL of an app that isn't embedded in the Shopify admin (Shopify's
+// own placeholder page).
+const APP_URL = "https://shopify.dev/apps/default-app-home";
+
+// CopyField is a value to paste in the app's configuration, with a copy button.
+const CopyField = ({ label, hint, value, onCopy, children }) => {
+  const { t } = useI18n();
+  return (
+    <div className="copy-field">
+      <div className="row-between">
+        <strong className="small">{label}</strong>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCopy(value)} aria-label={`${t("shopify.copy")} – ${label}`}>
+          <FiCopy aria-hidden="true" /> {t("shopify.copy")}
+        </button>
+      </div>
+      <code className="copy-field-value break">{value}</code>
+      {children}
+      {hint && <p className="small muted">{hint}</p>}
+    </div>
+  );
+};
+
 // FileSummary is one uploaded file: its detected kind and what it holds.
 const FileSummary = ({ file, onRemove }) => {
   const { t } = useI18n();
@@ -384,33 +406,25 @@ const ShopifyImport = () => {
               </li>
               <li>
                 {t("shopify.apiStep2")}
-                <div className="shopify-scopes">
-                  <ul>
-                    {scopes.map((sc) => (
-                      <li key={sc}>
-                        <code>{sc}</code> <span className="muted">{t(`shopify.scopes.${sc}`, { defaultValue: "" })}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(config.scopes)}>
-                    <FiCopy aria-hidden="true" /> {t("shopify.copyScopes")}
-                  </button>
+                <div className="shopify-config stack-sm">
+                  <CopyField label={t("shopify.appUrl")} hint={t("shopify.appUrlHint")} value={APP_URL} onCopy={copy} />
+                  <CopyField label={t("shopify.scopesLabel")} value={config.scopes} onCopy={copy}>
+                    <ul className="shopify-scope-list">
+                      {scopes.map((sc) => (
+                        <li key={sc}>
+                          <code>{sc}</code> <span className="muted">{t(`shopify.scopes.${sc}`, { defaultValue: "" })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CopyField>
+                  {config.redirectUri && (
+                    <CopyField label={t("shopify.redirectUrl")} hint={t("shopify.redirectHint")} value={config.redirectUri} onCopy={copy} />
+                  )}
                 </div>
               </li>
               <li>{t("shopify.apiStep3")}</li>
               <li>{t("shopify.apiStep4")}</li>
             </ol>
-            {config.redirectUri && (
-              <div className="shopify-redirect stack-sm">
-                <p className="muted">{t("shopify.redirectHint")}</p>
-                <div className="row">
-                  <code className="break grow">{config.redirectUri}</code>
-                  <button type="button" className="icon-btn" onClick={() => copy(config.redirectUri)} aria-label={t("shopify.copy")} title={t("shopify.copy")}>
-                    <FiCopy />
-                  </button>
-                </div>
-              </div>
-            )}
           </details>
 
           {connection ? (

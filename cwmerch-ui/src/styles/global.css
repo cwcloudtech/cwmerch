@@ -4309,3 +4309,33 @@ pre {
 .shopify-scopes code {
   font-size: 0.85em;
 }
+
+/* Shopify import: the values to paste in the app's configuration */
+.copy-field {
+  padding: 10px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-surface);
+}
+.copy-field > * + * {
+  margin-top: 6px;
+}
+.copy-field p {
+  margin-bottom: 0;
+}
+.copy-field-value {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--c-bg, rgba(0, 0, 0, 0.04));
+  border: 1px solid var(--c-border);
+  font-size: 0.85em;
+  user-select: all;
+}
+.shopify-scope-list {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+.shopify-config {
+  margin: 8px 0;
+}

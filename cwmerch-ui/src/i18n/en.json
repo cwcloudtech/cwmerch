@@ -1928,7 +1928,7 @@
     "passwordsNote": "Imported customers sign in after choosing a password with \"Forgot password\" on the sign-in page.",
     "apiHowTo": "How to create the Shopify app (Dev Dashboard)",
     "apiStep1": "In Shopify's Dev Dashboard, with the store owner's account: Apps > Create app > Start from Dev Dashboard, and name it (e.g. \"cwmerch import\").",
-    "apiStep2": "On its Versions page, set the App URL (https://shopify.dev/apps/default-app-home will do) and these Admin API scopes, then Release the version:",
+    "apiStep2": "On its Versions page, fill in these fields, then Release the version:",
     "apiStep3": "Install the app on the store (Install app, in the Installs card) and approve its access.",
     "shop": "Shop address",
     "token": "Admin API access token (legacy custom app)",
@@ -1947,10 +1947,9 @@
       "read_inventory": "stock levels and weights",
       "read_customers": "customers and their addresses"
     },
-    "copyScopes": "Copy the scopes",
     "copy": "Copy",
     "copied": "Copied",
-    "redirectHint": "Only for \"Connect with Shopify\" (an app outside the store's organization): add this redirect URL to the app's version (Redirect URLs).",
+    "redirectHint": "Only needed for \"Connect with Shopify\" (an app outside the store's organization).",
     "clientId": "Client ID",
     "clientSecret": "Client secret",
     "secretHint": "Only used for the import, never stored.",
@@ -1965,6 +1964,10 @@
       "denied": "The access was refused on Shopify.",
       "signature": "Shopify's answer could not be verified (signature).",
       "exchange": "Shopify refused to give an access token: check the client secret and the redirect URL."
-    }
+    },
+    "appUrl": "App URL",
+    "appUrlHint": "Shopify's placeholder page: the app isn't opened in the Shopify admin.",
+    "scopesLabel": "Scopes",
+    "redirectUrl": "Redirect URLs"
   }
 }
