@@ -720,6 +720,7 @@ func (s *Store) ProductHead(ctx context.Context, set SEOSettings, p Product, met
 		image = p.Images[0].Src
 	}
 	h.finish(set, meta, image, vars)
+	s.withShareFallback(ctx, &h)
 	s.withHeadCopies(ctx, &h)
 	return h
 }
@@ -743,12 +744,15 @@ func (s *Store) TermHead(ctx context.Context, set SEOSettings, taxonomy string, 
 		image = t.Image.Src
 	}
 	h.finish(set, meta, image, vars)
+	s.withShareFallback(ctx, &h)
 	s.withHeadCopies(ctx, &h)
 	return h
 }
 
 // HomeHead resolves the home page's head.
-func (s *Store) HomeHead(ctx context.Context, set SEOSettings, image string) SEOHead {
+// Its sharing image: the home's social image, else the default sharing image,
+// else the shop's logo (withShareFallback).
+func (s *Store) HomeHead(ctx context.Context, set SEOSettings) SEOHead {
 	vars := s.baseSEOVars(ctx, set)
 	h := SEOHead{Kind: "home", Canonical: s.SiteURL + "/"}
 	h.Title = ReplaceSEOVars(firstNonBlank(set.HomeTitle, defHomeTitle), vars)
@@ -756,7 +760,8 @@ func (s *Store) HomeHead(ctx context.Context, set SEOSettings, image string) SEO
 	if h.Description == "" {
 		h.Description, h.DescriptionIsAuto = vars["sitedesc"], true
 	}
-	h.finish(set, SEOMeta{OGTitle: set.OGHomeTitle, OGDescription: set.OGHomeDesc, OGImage: set.OGHomeImage}, image, vars)
+	h.finish(set, SEOMeta{OGTitle: set.OGHomeTitle, OGDescription: set.OGHomeDesc, OGImage: set.OGHomeImage}, "", vars)
+	s.withShareFallback(ctx, &h)
 	s.withHeadCopies(ctx, &h)
 	return h
 }
@@ -768,8 +773,39 @@ func (s *Store) ShopHead(ctx context.Context, set SEOSettings, path string) SEOH
 	h.Title = ReplaceSEOVars(firstNonBlank(set.ShopTitle, defShopTitle), vars)
 	h.Description = ReplaceSEOVars(set.ShopDescription, vars)
 	h.finish(set, SEOMeta{}, "", vars)
+	s.withShareFallback(ctx, &h)
 	s.withHeadCopies(ctx, &h)
 	return h
+}
+
+// ShareFallbackImage is the sharing image of a page with no social image (its
+// own, its first image or the default sharing image): the shop's logo, else
+// the first banner slide; never cwmerch's own logo.
+func (s *Store) ShareFallbackImage(ctx context.Context) string {
+	app, err := s.Appearance(ctx, false)
+	if err != nil {
+		return ""
+	}
+	if app.Logo != nil && strings.TrimSpace(app.Logo.Src) != "" {
+		return strings.TrimSpace(app.Logo.Src)
+	}
+	if len(app.Banner.Slides) > 0 {
+		return strings.TrimSpace(app.Banner.Slides[0].Image)
+	}
+	return ""
+}
+
+func (s *Store) withShareFallback(ctx context.Context, h *SEOHead) {
+	if h.OGImage != "" && h.TwitterImage != "" {
+		return
+	}
+	img := s.ShareFallbackImage(ctx)
+	if h.OGImage == "" {
+		h.OGImage = img
+	}
+	if h.TwitterImage == "" {
+		h.TwitterImage = img
+	}
 }
 
 // ProductForSEO is a product by id whatever its status (the admin's view).

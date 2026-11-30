@@ -204,10 +204,12 @@ export const TemplateField = ({ label, value, onChange, placeholder, multiline, 
   );
 };
 
-const ImageField = ({ label, value, onChange, placeholder }) => {
+// ImageField edits an image URL (typed or uploaded); placeholder: the image
+// used when it is empty, shown faded.
+export const ImageField = ({ label, value, onChange, placeholder, hint }) => {
   const { t, errMsg } = useI18n();
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint}>
       {(id) => (
         <div className="row wrap">
           {value || placeholder ? <img src={value || placeholder} alt="" className={`thumb-md ${value ? "" : "is-inherited"}`} /> : <span className="img-placeholder thumb-md" />}

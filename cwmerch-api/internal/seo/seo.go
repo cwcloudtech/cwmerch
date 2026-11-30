@@ -99,7 +99,9 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	if set.WebsiteName != "" {
 		shop = set.WebsiteName
 	}
-	h := Head{Title: shop, Description: tagline, Canonical: r.publicUI + path, Image: logo, Type: "website", Lang: lang}
+	// pages without an SEO head of their own (contact, cart, account...) are
+	// shared with the default sharing image, else the shop's logo
+	h := Head{Title: shop, Description: tagline, Canonical: r.publicUI + path, Image: firstOf(set.OGDefaultImage, r.woo.ShareFallbackImage(ctx)), Type: "website", Lang: lang}
 	org := map[string]any{"@context": "https://schema.org", "@type": "Organization", "name": firstOf(set.CompanyName, shop), "url": r.publicUI + "/"}
 	if l := firstOf(set.CompanyLogo, logo); l != "" {
 		org["logo"] = l
@@ -129,16 +131,9 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	kind, ref := pl.RouteKind(path)
 	switch {
 	case kind == "home":
-		image := h.Image
-		if len(app.Banner.Slides) > 0 && app.Banner.Slides[0].Image != "" && image == "" {
-			image = app.Banner.Slides[0].Image
-		}
-		h.apply(r.woo.HomeHead(ctx, set, image))
+		h.apply(r.woo.HomeHead(ctx, set))
 		h.JSONLD = []any{org, map[string]any{"@context": "https://schema.org", "@type": "WebSite", "name": shop, "url": r.publicUI + "/",
 			"potentialAction": map[string]any{"@type": "SearchAction", "target": r.publicUI + pl.ShopPath() + "?search={search_term_string}", "query-input": "required name=search_term_string"}}}
-		if len(app.Banner.Slides) > 0 && app.Banner.Slides[0].Image != "" && h.Image == "" {
-			h.Image = app.Banner.Slides[0].Image
-		}
 	case kind == "shop":
 		h.apply(r.woo.ShopHead(ctx, set, pl.ShopPath()))
 		if h.Description == "" {

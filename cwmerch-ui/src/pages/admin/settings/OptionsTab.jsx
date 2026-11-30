@@ -20,8 +20,13 @@ const choicesOf = (choices) => {
 const isOn = (v) => v === true || v === "yes" || v === "1" || v === 1;
 const toWire = (original, on) => (typeof original === "boolean" ? on : on ? "yes" : "no");
 
-const OptionField = ({ field, value, onChange, countries }) => {
+// Options explained in the UI's languages (the others keep WooCommerce's labels).
+const TRANSLATED = { blogdescription: { label: "seo.vars.sitedesc", hint: "settings.fieldHints.blogdescription" } };
+
+const OptionField = ({ field: raw, value, onChange, countries }) => {
   const { t } = useI18n();
+  const tr = TRANSLATED[raw.name];
+  const field = tr ? { ...raw, label: t(tr.label), description: raw.description || t(tr.hint) } : raw;
   const choices = choicesOf(field.choices);
   const countryChoices = useMemo(() => {
     if (choices.length) return choices;

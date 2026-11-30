@@ -231,7 +231,7 @@ func SettingFields() []SettingField {
 	}
 	return []SettingField{
 		{Name: "blogname", Group: "general", Type: "text", Label: "Shop name"},
-		{Name: "blogdescription", Group: "general", Type: "text", Label: "Tagline"},
+		{Name: "blogdescription", Group: "general", Type: "text", Label: "Tagline (site description)"},
 		{Name: "admin_email", Group: "general", Type: "text", Label: "Administration email"},
 		{Name: "woocommerce_store_address", Group: "general", Type: "text", Label: "Address line 1"},
 		{Name: "woocommerce_store_address_2", Group: "general", Type: "text", Label: "Address line 2"},

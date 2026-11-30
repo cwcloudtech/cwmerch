@@ -946,6 +946,9 @@
       "invoicing": "Facturation",
       "cwcloud": "E-mails & contact (CWCloud)",
       "permalinks": "Permaliens"
+    },
+    "fieldHints": {
+      "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages)."
     }
   },
   "tax": {
@@ -1742,13 +1745,15 @@
       "twitterSite": "Identifiant X",
       "otherProfiles": "Autres profils",
       "otherProfilesHint": "Une URL par ligne (Instagram, LinkedIn, YouTube...).",
-      "defaultImage": "Image de partage par défaut"
+      "defaultImage": "Image de partage par défaut",
+      "homeImageHint": "Affichée quand la page d'accueil est partagée. Vide : l'image de partage par défaut, sinon le logo de la boutique.",
+      "defaultImageHint": "Utilisée quand une page n'a pas d'image à elle (image sociale, image du produit ou de la catégorie). Vide : le logo de la boutique."
     },
     "vars": {
       "title": "Titre",
       "sitename": "Nom du site",
       "sep": "Séparateur",
-      "sitedesc": "Slogan",
+      "sitedesc": "Slogan (description du site)",
       "excerpt": "Extrait",
       "primary_category": "Catégorie principale",
       "term_title": "Titre du terme",

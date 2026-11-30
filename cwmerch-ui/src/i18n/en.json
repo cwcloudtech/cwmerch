@@ -946,6 +946,9 @@
       "invoicing": "Invoicing",
       "cwcloud": "Emails & contact (CWCloud)",
       "permalinks": "Permalinks"
+    },
+    "fieldHints": {
+      "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings)."
     }
   },
   "tax": {
@@ -1742,13 +1745,15 @@
       "twitterSite": "X username",
       "otherProfiles": "Other profiles",
       "otherProfilesHint": "One URL per line (Instagram, LinkedIn, YouTube...).",
-      "defaultImage": "Default sharing image"
+      "defaultImage": "Default sharing image",
+      "homeImageHint": "Shown when the home page is shared. Empty: the default sharing image, else the shop's logo.",
+      "defaultImageHint": "Used when a page has no image of its own (social image, product or category image). Empty: the shop's logo."
     },
     "vars": {
       "title": "Title",
       "sitename": "Site name",
       "sep": "Separator",
-      "sitedesc": "Tagline",
+      "sitedesc": "Tagline (site description)",
       "excerpt": "Excerpt",
       "primary_category": "Primary category",
       "term_title": "Term title",

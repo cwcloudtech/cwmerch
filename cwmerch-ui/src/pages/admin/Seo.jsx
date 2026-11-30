@@ -7,7 +7,8 @@ import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, SearchBox } from "../../components/admin";
 import { ErrorBox, Pagination, SelectField, Spinner, Tabs, TextArea, TextField, Toggle } from "../../components/ui";
-import { ScoreDot, TemplateField, VARIABLES } from "../../components/seo/SeoPanel";
+import { ImageField, ScoreDot, TemplateField, VARIABLES } from "../../components/seo/SeoPanel";
+import { useShop } from "../../context/ShopContext";
 import SeoEditModal from "../../components/seo/SeoEditModal";
 
 const TYPES = ["product", "product_cat", "product_tag", "pages"];
@@ -153,6 +154,10 @@ const Overview = () => {
 
 const Settings = () => {
   const { t, errMsg } = useI18n();
+  const { appearance } = useShop();
+  // what a page is shared with when no sharing image is set (as the API does)
+  const logo = appearance?.logo?.src || "";
+  const shareFallback = logo || appearance?.banner?.slides?.[0]?.image || "";
   const [s, setS] = useState(null);
   const [seps, setSeps] = useState([]);
   const [error, setError] = useState(null);
@@ -211,8 +216,8 @@ const Settings = () => {
         <TemplateField label={t("seo.metaDescription")} value={s.homeDescription} onChange={set("homeDescription")} multiline variables={siteVars} />
         <div className="form-grid">
           <TextField label={t("seo.ogTitle")} value={s.ogHomeTitle} onChange={set("ogHomeTitle")} />
-          <TextField label={t("seo.ogImage")} type="url" value={s.ogHomeImage} onChange={set("ogHomeImage")} placeholder="https://..." />
         </div>
+        <ImageField label={t("seo.ogImage")} value={s.ogHomeImage} onChange={set("ogHomeImage")} placeholder={s.ogDefaultImage || shareFallback} hint={t("seo.settings.homeImageHint")} />
         <TextArea label={t("seo.ogDescription")} value={s.ogHomeDescription} onChange={set("ogHomeDescription")} rows={2} />
       </section>
 
@@ -254,8 +259,10 @@ const Settings = () => {
         ) : (
           <div className="form-grid">
             <TextField label={t("seo.settings.companyName")} value={s.companyName} onChange={set("companyName")} />
-            <TextField label={t("seo.settings.companyLogo")} type="url" value={s.companyLogo} onChange={set("companyLogo")} placeholder="https://..." />
           </div>
+        )}
+        {s.companyOrPerson !== "person" && (
+          <ImageField label={t("seo.settings.companyLogo")} value={s.companyLogo} onChange={set("companyLogo")} placeholder={logo} />
         )}
       </section>
 
@@ -274,7 +281,7 @@ const Settings = () => {
           onChange={(v) => set("otherSocialUrls")(v.split("\n"))}
           rows={3}
         />
-        <TextField label={t("seo.settings.defaultImage")} type="url" value={s.ogDefaultImage} onChange={set("ogDefaultImage")} placeholder="https://..." />
+        <ImageField label={t("seo.settings.defaultImage")} value={s.ogDefaultImage} onChange={set("ogDefaultImage")} placeholder={shareFallback} hint={t("seo.settings.defaultImageHint")} />
       </section>
 
       <ErrorBox error={error} />

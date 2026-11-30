@@ -220,16 +220,8 @@ func (s *SEOService) resolve(ctx context.Context, t seoTarget, lng string) (seoP
 		in.Keyphrase, in.Slug, in.Name, in.Text, in.Images, in.KeyphraseUsedBy, in.Cornerstone =
 			meta.FocusKeyphrase, term.Slug, term.Name, term.Description, images, used, meta.Cornerstone
 	case seoanalysis.KindHome:
-		app, _ := s.woo.Appearance(ctx, false)
-		image := ""
-		if app.Logo != nil {
-			image = app.Logo.Src
-		}
-		if len(app.Banner.Slides) > 0 && app.Banner.Slides[0].Image != "" {
-			image = app.Banner.Slides[0].Image
-		}
 		page.Name, page.Path, page.EditPath = s.woo.Option(ctx, "blogname"), "/", "/admin/seo?tab=settings"
-		page.Head = s.woo.HomeHead(ctx, set, image)
+		page.Head = s.woo.HomeHead(ctx, set)
 	case seoanalysis.KindShop:
 		path := s.woo.Permalinks(ctx).ShopPath()
 		page.Name, page.Path, page.EditPath = page.Head.Title, path, "/admin/seo?tab=settings"
