@@ -12,9 +12,20 @@ const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, ima
 const SHOP_KEY = "cwmerch.shopifyShop";
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
+// shopName keeps the store's name only ("my-shop"), whatever is typed or
+// pasted: "my-shop.myshopify.com", "https://my-shop.myshopify.com/admin" or
+// "admin.shopify.com/store/my-shop".
+export const shopName = (v) => {
+  let s = (v || "").trim().toLowerCase().replace(/^https?:\/\//, "");
+  const store = s.match(/^admin\.shopify\.com\/store\/([^/?#]+)/);
+  if (store) return store[1];
+  s = s.split(/[/?#]/)[0];
+  return s.replace(/\.myshopify\.com$/, "");
+};
+
 const readShop = () => {
   try {
-    return localStorage.getItem(SHOP_KEY) || "";
+    return shopName(localStorage.getItem(SHOP_KEY) || "");
   } catch {
     return "";
   }
@@ -251,7 +262,7 @@ const ShopifyImport = () => {
     try {
       const { data } = await api.post("/v1/admin/shopify/test", creds);
       setInfo(data);
-      if (data.domain) remember(data.domain);
+      if (data.domain) remember(shopName(data.domain));
     } catch (err) {
       if (err?.response?.data?.i18n_code === "errors.shopifyNotSameOrganization") setNeedsOAuth(true);
       else if (err?.response?.data?.i18n_code === "errors.shopifyConnectionExpired") setConnection(null);
@@ -277,7 +288,7 @@ const ShopifyImport = () => {
       toast.error(t(`shopify.oauthErrors.${failed}`, { defaultValue: t("shopify.oauthErrors.exchange") }));
       return;
     }
-    if (q.get("shop")) setShop(q.get("shop"));
+    if (q.get("shop")) setShop(shopName(q.get("shop")));
     setConnection(conn);
     runTest({ connection: conn });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -438,7 +449,26 @@ const ShopifyImport = () => {
             </div>
           ) : (
             <form className="stack" onSubmit={test}>
-              <TextField label={t("shopify.shop")} value={shop} onChange={setShop} placeholder="my-shop.myshopify.com" required autoComplete="off" />
+              <Field label={t("shopify.shop")} hint={t("shopify.shopHint")} required>
+                {(id) => (
+                  <div className="input-affix">
+                    <input
+                      id={id}
+                      className="input"
+                      value={shop}
+                      onChange={(e) => setShop(e.target.value.includes(".") || e.target.value.includes("/") ? shopName(e.target.value) : e.target.value.toLowerCase())}
+                      placeholder="my-shop"
+                      required
+                      autoComplete="off"
+                      spellCheck={false}
+                      dir="ltr"
+                    />
+                    <span className="input-affix-suffix" aria-hidden="true">
+                      .myshopify.com
+                    </span>
+                  </div>
+                )}
+              </Field>
               {legacy ? (
                 <Field label={t("shopify.token")} hint={t("shopify.tokenHint")} required>
                   {(id) => (

@@ -112,6 +112,7 @@ func TestParseInventory(t *testing.T) {
 func TestNormalizeShop(t *testing.T) {
 	for in, want := range map[string]string{
 		"my-shop": "my-shop.myshopify.com", "https://My-Shop.myshopify.com/admin": "my-shop.myshopify.com", "my-shop.myshopify.com": "my-shop.myshopify.com",
+		"https://admin.shopify.com/store/my-shop/products": "my-shop.myshopify.com",
 	} {
 		if got, err := NormalizeShop(in); err != nil || got != want {
 			t.Errorf("%s: %s %v", in, got, err)

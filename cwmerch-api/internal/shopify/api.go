@@ -33,12 +33,17 @@ var shopHost = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*\.myshopify\.com$`)
 // ErrInvalidShop is an address that is not a shop's myshopify.com domain.
 var ErrInvalidShop = errors.New("the shop must be its myshopify.com address (e.g. my-shop.myshopify.com)")
 
-// NormalizeShop accepts "my-shop", "my-shop.myshopify.com" or an admin URL
+// NormalizeShop accepts "my-shop", "my-shop.myshopify.com", an admin URL or
+// "admin.shopify.com/store/my-shop"
 // and answers "my-shop.myshopify.com"; only myshopify.com hosts are allowed
 // (the Admin API is only served there, and no other host is ever called).
 func NormalizeShop(v string) (string, error) {
 	v = strings.ToLower(strings.TrimSpace(v))
 	v = strings.TrimPrefix(strings.TrimPrefix(v, "https://"), "http://")
+	// the new admin's address: admin.shopify.com/store/<name>
+	if rest, ok := strings.CutPrefix(v, "admin.shopify.com/store/"); ok {
+		v = rest
+	}
 	if i := strings.IndexAny(v, "/?#"); i >= 0 {
 		v = v[:i]
 	}

@@ -1930,7 +1930,7 @@
     "apiStep1": "في Dev Dashboard الخاص بـ Shopify، بحساب مالك المتجر: Apps > Create app > Start from Dev Dashboard، وسمّه (مثلًا «cwmerch import»).",
     "apiStep2": "في صفحة Versions، املأ هذه الحقول ثم انشر الإصدار (Release):",
     "apiStep3": "ثبّت التطبيق على المتجر (Install app في بطاقة Installs) ووافق على صلاحياته.",
-    "shop": "عنوان المتجر",
+    "shop": "اسم متجر Shopify",
     "token": "رمز الوصول إلى واجهة Admin (تطبيق مخصّص قديم)",
     "tokenHint": "فقط للتطبيقات المنشأة في إدارة المتجر قبل 2026. لا يُحفظ أبدًا.",
     "test": "اختبار الاتصال",
@@ -1941,7 +1941,7 @@
       "customers": "{{n}} عميل"
     },
     "currencyMismatch": "يبيع متجر Shopify بعملة {{theirs}} وهذا المتجر بعملة {{ours}}: تُستورد الأسعار كما هي دون تحويل.",
-    "apiStep4": "في Settings الخاصة بالتطبيق، انسخ Client ID وClient secret والصقهما أدناه مع عنوان المتجر على myshopify.com.",
+    "apiStep4": "في Settings الخاصة بالتطبيق، انسخ Client ID وClient secret والصقهما أدناه مع اسم المتجر.",
     "scopes": {
       "read_products": "المنتجات والمتغيّرات والمجموعات والصور",
       "read_inventory": "مستويات المخزون والأوزان",
@@ -1968,6 +1968,7 @@
     "appUrl": "App URL",
     "appUrlHint": "صفحة Shopify الافتراضية: لا يُفتح التطبيق داخل إدارة Shopify.",
     "scopesLabel": "Scopes",
-    "redirectUrl": "Redirect URLs"
+    "redirectUrl": "Redirect URLs",
+    "shopHint": "الاسم في عنوانه: my-shop لـ my-shop.myshopify.com (يظهر في رابط إدارة Shopify)."
   }
 }

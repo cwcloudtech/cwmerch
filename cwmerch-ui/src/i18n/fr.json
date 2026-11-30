@@ -1930,7 +1930,7 @@
     "apiStep1": "Dans le Dev Dashboard de Shopify, avec le compte du propriétaire de la boutique : Apps > Create app > Start from Dev Dashboard, et nommez-la (par ex. « import cwmerch »).",
     "apiStep2": "Sur sa page Versions, remplissez ces champs, puis publiez la version (Release) :",
     "apiStep3": "Installez l'application sur la boutique (Install app, dans le cadre Installs) et approuvez ses accès.",
-    "shop": "Adresse de la boutique",
+    "shop": "Nom de la boutique Shopify",
     "token": "Jeton d'accès à l'API Admin (ancienne application personnalisée)",
     "tokenHint": "Uniquement les applications créées dans l'administration de la boutique avant 2026. Jamais enregistré.",
     "test": "Tester la connexion",
@@ -1941,7 +1941,7 @@
       "customers": "{{n}} client(s)"
     },
     "currencyMismatch": "La boutique Shopify vend en {{theirs}}, celle-ci en {{ours}} : les prix sont importés tels quels, sans conversion.",
-    "apiStep4": "Dans les Settings de l'application, copiez son Client ID et son Client secret, et collez-les ci-dessous avec l'adresse myshopify.com de la boutique.",
+    "apiStep4": "Dans les Settings de l'application, copiez son Client ID et son Client secret, et collez-les ci-dessous avec le nom de la boutique.",
     "scopes": {
       "read_products": "produits, variantes, collections et images",
       "read_inventory": "niveaux de stock et poids",
@@ -1968,6 +1968,7 @@
     "appUrl": "App URL",
     "appUrlHint": "La page d'attente de Shopify : l'application ne s'ouvre pas dans l'administration Shopify.",
     "scopesLabel": "Scopes",
-    "redirectUrl": "Redirect URLs"
+    "redirectUrl": "Redirect URLs",
+    "shopHint": "Le nom de son adresse : ma-boutique pour ma-boutique.myshopify.com (visible dans l'URL de votre administration Shopify)."
   }
 }

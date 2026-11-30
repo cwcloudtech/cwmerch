@@ -4339,3 +4339,29 @@ pre {
 .shopify-config {
   margin: 8px 0;
 }
+
+/* an input with a fixed suffix (the Shopify store's name + ".myshopify.com") */
+.input-affix {
+  display: flex;
+  align-items: stretch;
+  direction: ltr;
+}
+.input-affix .input {
+  flex: 1;
+  min-width: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.input-affix-suffix {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--c-border);
+  border-inline-start: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-muted, inherit);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
