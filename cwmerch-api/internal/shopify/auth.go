@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 // Scopes are the Admin API access scopes the import needs (declared on the
@@ -54,6 +55,21 @@ type tokenResponse struct {
 	Errors           any    `json:"errors"`
 }
 
+// ErrInvalidClient: Shopify refuses the client ID or secret.
+var ErrInvalidClient = errors.New("Shopify refused the client ID or secret")
+
+// CleanCredential drops what a copy-paste can add to a client ID or secret:
+// spaces, line breaks, zero-width and other invisible characters (neither
+// ever contains any).
+func CleanCredential(v string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || !unicode.IsPrint(r) || unicode.Is(unicode.Cf, r) {
+			return -1
+		}
+		return r
+	}, v)
+}
+
 // ErrNotSameOrganization: the client credentials grant is refused because the
 // app and the store aren't in the same organization (OAuth is needed).
 var ErrNotSameOrganization = errors.New("the app and the store are not in the same Shopify organization")
@@ -67,7 +83,8 @@ func httpClient(c *http.Client) *http.Client {
 
 // tokenRequest posts a grant to the shop's token endpoint.
 func tokenRequest(ctx context.Context, hc *http.Client, shop string, form url.Values) (tokenResponse, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://"+shop+"/admin/oauth/access_token", strings.NewReader(form.Encode()))
+	endpoint := "https://" + shop + "/admin/oauth/access_token"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
 	if err != nil {
 		return tokenResponse{}, err
 	}
@@ -75,14 +92,16 @@ func tokenRequest(ctx context.Context, hc *http.Client, shop string, form url.Va
 	req.Header.Set("Accept", "application/json")
 	resp, err := httpClient(hc).Do(req)
 	if err != nil {
-		return tokenResponse{}, err
+		return tokenResponse{}, unreachable("POST", endpoint, err)
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	var tr tokenResponse
 	_ = json.Unmarshal(raw, &tr)
 	if tr.Error == "shop_not_permitted" {
-		return tr, ErrNotSameOrganization
+		e := answered(400, ErrNotSameOrganization.Error(), "POST", endpoint, resp, raw)
+		e.Err = ErrNotSameOrganization
+		return tr, e
 	}
 	if resp.StatusCode != http.StatusOK || tr.AccessToken == "" {
 		msg := strings.TrimSpace(tr.ErrorDescription)
@@ -99,10 +118,14 @@ func tokenRequest(ctx context.Context, hc *http.Client, shop string, form url.Va
 		if status == http.StatusOK {
 			status = http.StatusBadGateway
 		}
-		if status == http.StatusUnauthorized || status == http.StatusForbidden || tr.Error == "invalid_client" {
-			return tr, &APIError{400, "Shopify refused the client ID or secret: " + msg}
+		low := strings.ToLower(msg)
+		if status == http.StatusUnauthorized || status == http.StatusForbidden || tr.Error == "invalid_client" ||
+			strings.Contains(low, "client secret") || strings.Contains(low, "client_secret") || strings.Contains(low, "client id") {
+			e := answered(400, "Shopify refused the client ID or secret: "+msg, "POST", endpoint, resp, raw)
+			e.Err = ErrInvalidClient
+			return tr, e
 		}
-		return tr, &APIError{status, fmt.Sprintf("Shopify refused the token request (%d): %s", resp.StatusCode, msg)}
+		return tr, answered(status, fmt.Sprintf("Shopify refused the token request (%d): %s", resp.StatusCode, msg), "POST", endpoint, resp, raw)
 	}
 	return tr, nil
 }

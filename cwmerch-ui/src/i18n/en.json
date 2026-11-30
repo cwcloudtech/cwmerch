@@ -1930,7 +1930,7 @@
     "apiStep1": "In Shopify's Dev Dashboard, with the store owner's account: Apps > Create app > Start from Dev Dashboard, and name it (e.g. \"cwmerch import\").",
     "apiStep2": "On its Versions page, fill in these fields, then Release the version:",
     "apiStep3": "Install the app on the store (Install app, in the Installs card) and approve its access.",
-    "shop": "Shopify store name",
+    "shop": "Shopify store",
     "token": "Admin API access token (legacy custom app)",
     "tokenHint": "Apps created in the store admin before 2026 only. Never stored.",
     "test": "Test the connection",
@@ -1969,6 +1969,15 @@
     "appUrlHint": "Shopify's placeholder page: the app isn't opened in the Shopify admin.",
     "scopesLabel": "Scopes",
     "redirectUrl": "Redirect URLs",
-    "shopHint": "The name in its address: my-shop for my-shop.myshopify.com (shown in your Shopify admin's URL)."
+    "shopHint": "Its name, its handle (my-shop for my-shop.myshopify.com) or its own domain (www.my-shop.com): the store found is shown below.",
+    "resolving": "Looking for the store…",
+    "notFound": "No Shopify store found for this name or address yet (a name is only a guess: try the handle or the domain).",
+    "protected": "(password-protected storefront: its name isn't public)",
+    "invalidClient": {
+      "checkSecret": "Copy the Client secret again from the app's Settings (reveal it, then copy all of it), not the Client ID.",
+      "checkSameApp": "The Client ID and the secret must come from the same app.",
+      "checkInstalled": "The app must be installed on this very store (Install app), and the store must be the one shown above.",
+      "checkRotated": "If the secret was rotated, only the new one works."
+    }
   }
 }

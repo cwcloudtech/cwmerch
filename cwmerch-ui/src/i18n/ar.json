@@ -1930,7 +1930,7 @@
     "apiStep1": "في Dev Dashboard الخاص بـ Shopify، بحساب مالك المتجر: Apps > Create app > Start from Dev Dashboard، وسمّه (مثلًا «cwmerch import»).",
     "apiStep2": "في صفحة Versions، املأ هذه الحقول ثم انشر الإصدار (Release):",
     "apiStep3": "ثبّت التطبيق على المتجر (Install app في بطاقة Installs) ووافق على صلاحياته.",
-    "shop": "اسم متجر Shopify",
+    "shop": "متجر Shopify",
     "token": "رمز الوصول إلى واجهة Admin (تطبيق مخصّص قديم)",
     "tokenHint": "فقط للتطبيقات المنشأة في إدارة المتجر قبل 2026. لا يُحفظ أبدًا.",
     "test": "اختبار الاتصال",
@@ -1969,6 +1969,15 @@
     "appUrlHint": "صفحة Shopify الافتراضية: لا يُفتح التطبيق داخل إدارة Shopify.",
     "scopesLabel": "Scopes",
     "redirectUrl": "Redirect URLs",
-    "shopHint": "الاسم في عنوانه: my-shop لـ my-shop.myshopify.com (يظهر في رابط إدارة Shopify)."
+    "shopHint": "اسمه أو معرّفه (my-shop لـ my-shop.myshopify.com) أو نطاقه الخاص (www.my-shop.com): يظهر المتجر الموجود أدناه.",
+    "resolving": "جارٍ البحث عن المتجر…",
+    "notFound": "لم يُعثر بعد على متجر Shopify بهذا الاسم أو العنوان (الاسم مجرد تخمين: جرّب المعرّف أو النطاق).",
+    "protected": "(واجهة محمية بكلمة مرور: اسمها غير علني)",
+    "invalidClient": {
+      "checkSecret": "انسخ Client secret مجددًا من Settings الخاصة بالتطبيق (أظهره ثم انسخه كاملًا)، لا Client ID.",
+      "checkSameApp": "يجب أن يكون Client ID والسر من التطبيق نفسه.",
+      "checkInstalled": "يجب تثبيت التطبيق على هذا المتجر بالذات (Install app)، ويجب أن يكون المتجر هو المعروض أعلاه.",
+      "checkRotated": "إذا جُدّد السر، فالجديد وحده يعمل."
+    }
   }
 }

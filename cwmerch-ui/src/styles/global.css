@@ -4365,3 +4365,7 @@ pre {
   font-size: 0.9em;
   white-space: nowrap;
 }
+
+.shop-resolution {
+  margin-top: -6px;
+}

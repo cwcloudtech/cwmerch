@@ -57,12 +57,44 @@ func NormalizeShop(v string) (string, error) {
 }
 
 // APIError is an answer of the API that is not data.
+// The troubleshooting detail (what Shopify actually answered) is kept for the
+// back office's error console: upstream status, endpoint, request id, body.
 type APIError struct {
-	Status int
+	Status int // the status cwmerch answers with
 	Msg    string
+	// Upstream is Shopify's HTTP status (0: Shopify could not be reached).
+	Upstream  int
+	Endpoint  string
+	RequestID string
+	Body      string
+	// Err is a known cause (ErrNotSameOrganization...), for errors.Is.
+	Err error
 }
 
 func (e *APIError) Error() string { return e.Msg }
+func (e *APIError) Unwrap() error { return e.Err }
+
+// maxDetailBody caps the body kept for the console.
+const maxDetailBody = 8 << 10
+
+// answered is an APIError carrying Shopify's answer.
+func answered(status int, msg string, method, endpoint string, resp *http.Response, raw []byte) *APIError {
+	e := &APIError{Status: status, Msg: msg, Endpoint: method + " " + endpoint}
+	if resp != nil {
+		e.Upstream = resp.StatusCode
+		e.RequestID = resp.Header.Get("X-Request-Id")
+	}
+	if len(raw) > maxDetailBody {
+		raw = append(raw[:maxDetailBody:maxDetailBody], []byte("\n… (truncated)")...)
+	}
+	e.Body = string(raw)
+	return e
+}
+
+// Unreachable is an APIError for a request that got no answer.
+func unreachable(method, endpoint string, err error) *APIError {
+	return &APIError{Status: http.StatusBadGateway, Msg: "Shopify could not be reached: " + err.Error(), Endpoint: method + " " + endpoint}
+}
 
 type gqlError struct {
 	Message    string `json:"message"`
@@ -114,7 +146,10 @@ func (c *Client) query(ctx context.Context, q string, vars map[string]any, out a
 		req.Header.Set("X-Shopify-Access-Token", token)
 		resp, err := client.Do(req)
 		if err != nil {
-			return err
+			if ctx.Err() != nil {
+				return err
+			}
+			return unreachable("POST", url, err)
 		}
 		raw, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 		resp.Body.Close()
@@ -127,19 +162,19 @@ func (c *Client) query(ctx context.Context, q string, vars map[string]any, out a
 				sleep(time.Duration(attempt+1) * time.Second)
 				continue
 			}
-			return &APIError{resp.StatusCode, fmt.Sprintf("Shopify answered %d", resp.StatusCode)}
+			return answered(resp.StatusCode, fmt.Sprintf("Shopify answered %d", resp.StatusCode), "POST", url, resp, raw)
 		case resp.StatusCode == http.StatusUnauthorized:
-			return &APIError{401, "Shopify refused the access token (401): check the app is installed on the store"}
+			return answered(401, "Shopify refused the access token (401): check the app is installed on the store", "POST", url, resp, raw)
 		case resp.StatusCode == http.StatusForbidden:
-			return &APIError{403, "Shopify refused the request (403): the app's version needs the read_products, read_inventory and read_customers scopes, approved on the store"}
+			return answered(403, "Shopify refused the request (403): the app's version needs the read_products, read_inventory and read_customers scopes, approved on the store", "POST", url, resp, raw)
 		case resp.StatusCode == http.StatusNotFound:
-			return &APIError{404, "No Shopify shop at this address (404)"}
+			return answered(404, "No Shopify shop at this address (404)", "POST", url, resp, raw)
 		case resp.StatusCode != http.StatusOK:
-			return &APIError{resp.StatusCode, fmt.Sprintf("Shopify answered %d: %s", resp.StatusCode, strings.TrimSpace(string(raw[:min(len(raw), 300)])))}
+			return answered(resp.StatusCode, fmt.Sprintf("Shopify answered %d: %s", resp.StatusCode, strings.TrimSpace(string(raw[:min(len(raw), 300)]))), "POST", url, resp, raw)
 		}
 		var r gqlResponse
 		if err := json.Unmarshal(raw, &r); err != nil {
-			return &APIError{502, "Shopify's answer is not JSON"}
+			return answered(502, "Shopify's answer is not JSON", "POST", url, resp, raw)
 		}
 		if len(r.Errors) > 0 {
 			throttled := false
@@ -165,7 +200,7 @@ func (c *Client) query(ctx context.Context, q string, vars map[string]any, out a
 					code = 403
 				}
 			}
-			return &APIError{code, "Shopify: " + strings.Join(msgs, "; ")}
+			return answered(code, "Shopify: "+strings.Join(msgs, "; "), "POST", url, resp, raw)
 		}
 		return json.Unmarshal(r.Data, out)
 	}

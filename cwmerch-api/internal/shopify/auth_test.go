@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 )
@@ -107,5 +108,97 @@ func TestVerifyCallback(t *testing.T) {
 	}
 	if !strings.Contains(AuthorizeURL("s.myshopify.com", "id", "https://api/cb", "st"), "scope=read_products%2Cread_inventory%2Cread_customers") {
 		t.Fatal("authorize url scopes")
+	}
+}
+
+func TestResolveCandidates(t *testing.T) {
+	for in, want := range map[string]string{
+		"my-shop": "my-shop.myshopify.com",
+		"https://admin.shopify.com/store/my-shop/orders": "my-shop.myshopify.com",
+		"My-Shop.myshopify.com":                          "my-shop.myshopify.com",
+		"https://www.Jardins.com/products/x":             "www.jardins.com",
+		"Jardins Sidi Amor":                              "jardins-sidi-amor.myshopify.com|jardinssidiamor.myshopify.com",
+		"Épicerie fine":                                  "epicerie-fine.myshopify.com|epiceriefine.myshopify.com",
+		"bad host.com":                                   "",
+		"localhost:8080":                                 "localhost.myshopify.com",
+	} {
+		if got := strings.Join(candidates(in), "|"); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestResolveLookup(t *testing.T) {
+	hc := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Transport: roundTrip(func(r *http.Request) *http.Response {
+			switch r.URL.Host {
+			case "shop-a.myshopify.com": // redirected to its primary domain
+				resp := jsonResp(301, "")
+				resp.Header.Set("Location", "https://www.shop-a.com/meta.json")
+				return resp
+			case "www.shop-a.com":
+				return jsonResp(200, `{"name":"Shop A","currency":"TND","url":"https://www.shop-a.com","myshopify_domain":"shop-a.myshopify.com"}`)
+			case "dev-shop.myshopify.com":
+				resp := jsonResp(302, "")
+				resp.Header.Set("Location", "https://dev-shop.myshopify.com/password")
+				return resp
+			case "www.not-shopify.com":
+				return jsonResp(200, `{"hello":"world"}`)
+			}
+			return jsonResp(404, "")
+		})}
+	ref, err := Resolve(context.Background(), hc, "shop-a")
+	if err != nil || ref.Domain != "shop-a.myshopify.com" || ref.Name != "Shop A" || ref.Currency != "TND" {
+		t.Fatalf("shop-a: %+v %v", ref, err)
+	}
+	if ref, err = Resolve(context.Background(), hc, "www.shop-a.com"); err != nil || ref.Domain != "shop-a.myshopify.com" {
+		t.Fatalf("domain: %+v %v", ref, err)
+	}
+	if ref, err = Resolve(context.Background(), hc, "Dev Shop"); err != nil || ref.Domain != "dev-shop.myshopify.com" || !ref.Protected {
+		t.Fatalf("protected: %+v %v", ref, err)
+	}
+	if _, err = Resolve(context.Background(), hc, "www.not-shopify.com"); !errors.Is(err, ErrShopNotFound) {
+		t.Fatalf("not shopify: %v", err)
+	}
+	if _, err = Resolve(context.Background(), hc, "nothing-here"); !errors.Is(err, ErrShopNotFound) {
+		t.Fatalf("missing: %v", err)
+	}
+}
+
+func TestResolvePublicOnly(t *testing.T) {
+	for _, addr := range []string{"127.0.0.1:443", "10.0.0.5:443", "192.168.1.1:443", "169.254.169.254:443", "[::1]:443"} {
+		if publicOnly("tcp", addr, nil) == nil {
+			t.Errorf("%s allowed", addr)
+		}
+	}
+	if err := publicOnly("tcp", "23.227.38.65:443", nil); err != nil {
+		t.Errorf("public refused: %v", err)
+	}
+}
+
+// TestResolveLive asks the real Shopify (SHOPIFY_LIVE=1 only).
+func TestResolveLive(t *testing.T) {
+	if os.Getenv("SHOPIFY_LIVE") != "1" {
+		t.Skip("SHOPIFY_LIVE=1 to run")
+	}
+	for _, in := range []string{"www.allbirds.com", "weareallbirds", "Allbirds", "this-shop-does-not-exist-xyz123"} {
+		ref, err := Resolve(context.Background(), nil, in)
+		t.Logf("%s → %+v %v", in, ref, err)
+	}
+}
+
+func TestInvalidClientAndClean(t *testing.T) {
+	var seen []url.Values
+	cc := &ClientCredentials{Shop: "s.myshopify.com", ClientID: "id", ClientSecret: "x", HTTP: tokenServer(t, &seen, func(url.Values) (int, string) {
+		return 400, `{"error":"invalid_request","error_description":"Missing or invalid client secret"}`
+	})}
+	_, err := cc.Token(context.Background())
+	var apiErr *APIError
+	if !errors.Is(err, ErrInvalidClient) || !errors.As(err, &apiErr) || apiErr.Upstream != 400 || !strings.Contains(apiErr.Body, "invalid client secret") ||
+		apiErr.Endpoint != "POST https://s.myshopify.com/admin/oauth/access_token" {
+		t.Fatalf("invalid client: %v %+v", err, apiErr)
+	}
+	if got := CleanCredential(" shpss_ab​cd\n12 "); got != "shpss_abcd12" {
+		t.Fatalf("clean: %q", got)
 	}
 }

@@ -1930,7 +1930,7 @@
     "apiStep1": "Dans le Dev Dashboard de Shopify, avec le compte du propriétaire de la boutique : Apps > Create app > Start from Dev Dashboard, et nommez-la (par ex. « import cwmerch »).",
     "apiStep2": "Sur sa page Versions, remplissez ces champs, puis publiez la version (Release) :",
     "apiStep3": "Installez l'application sur la boutique (Install app, dans le cadre Installs) et approuvez ses accès.",
-    "shop": "Nom de la boutique Shopify",
+    "shop": "Boutique Shopify",
     "token": "Jeton d'accès à l'API Admin (ancienne application personnalisée)",
     "tokenHint": "Uniquement les applications créées dans l'administration de la boutique avant 2026. Jamais enregistré.",
     "test": "Tester la connexion",
@@ -1969,6 +1969,15 @@
     "appUrlHint": "La page d'attente de Shopify : l'application ne s'ouvre pas dans l'administration Shopify.",
     "scopesLabel": "Scopes",
     "redirectUrl": "Redirect URLs",
-    "shopHint": "Le nom de son adresse : ma-boutique pour ma-boutique.myshopify.com (visible dans l'URL de votre administration Shopify)."
+    "shopHint": "Son nom, son identifiant (ma-boutique pour ma-boutique.myshopify.com) ou son propre domaine (www.ma-boutique.com) : la boutique trouvée s'affiche ci-dessous.",
+    "resolving": "Recherche de la boutique…",
+    "notFound": "Aucune boutique Shopify trouvée pour ce nom ou cette adresse pour l'instant (un nom n'est qu'une supposition : essayez l'identifiant ou le domaine).",
+    "protected": "(vitrine protégée par mot de passe : son nom n'est pas public)",
+    "invalidClient": {
+      "checkSecret": "Recopiez le Client secret depuis les Settings de l'application (affichez-le, puis copiez-le en entier), pas le Client ID.",
+      "checkSameApp": "Le Client ID et le secret doivent venir de la même application.",
+      "checkInstalled": "L'application doit être installée sur cette boutique précise (Install app), et la boutique doit être celle affichée ci-dessus.",
+      "checkRotated": "Si le secret a été renouvelé (rotate), seul le nouveau fonctionne."
+    }
   }
 }

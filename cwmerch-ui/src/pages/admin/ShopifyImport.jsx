@@ -12,16 +12,20 @@ const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, ima
 const SHOP_KEY = "cwmerch.shopifyShop";
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
-// shopName keeps the store's name only ("my-shop"), whatever is typed or
-// pasted: "my-shop.myshopify.com", "https://my-shop.myshopify.com/admin" or
-// "admin.shopify.com/store/my-shop".
-export const shopName = (v) => {
-  let s = (v || "").trim().toLowerCase().replace(/^https?:\/\//, "");
+// shopInput tidies what is typed or pasted: a myshopify.com address or an
+// admin URL ("admin.shopify.com/store/my-shop") becomes the handle ("my-shop"),
+// another address its host ("www.my-shop.com"); a name is kept as typed.
+export const shopInput = (v) => {
+  const raw = v || "";
+  let s = raw.trim().toLowerCase().replace(/^https?:\/\//, "");
   const store = s.match(/^admin\.shopify\.com\/store\/([^/?#]+)/);
   if (store) return store[1];
+  if (!/[./]/.test(s)) return raw; // a handle or a name
   s = s.split(/[/?#]/)[0];
   return s.replace(/\.myshopify\.com$/, "");
 };
+const isHandle = (v) => /^[a-z0-9][a-z0-9-]*$/.test(v || "");
+const shopName = shopInput;
 
 const readShop = () => {
   try {
@@ -50,6 +54,29 @@ const CopyField = ({ label, hint, value, onCopy, children }) => {
       {children}
       {hint && <p className="small muted">{hint}</p>}
     </div>
+  );
+};
+
+// ShopResolution shows the store found for what was typed.
+const ShopResolution = ({ resolving, resolved }) => {
+  const { t } = useI18n();
+  if (resolving) return <p className="small muted shop-resolution">{t("shopify.resolving")}</p>;
+  if (!resolved) return null;
+  if (resolved.notFound) return <p className="small muted shop-resolution">{t("shopify.notFound")}</p>;
+  return (
+    <p className="small shop-resolution">
+      <FiCheckCircle aria-hidden="true" className="text-success" />{" "}
+      {resolved.name ? (
+        <>
+          <strong>{resolved.name}</strong> · <code>{resolved.domain}</code>
+          {resolved.currency && <span className="muted"> · {resolved.currency}</span>}
+        </>
+      ) : (
+        <>
+          <code>{resolved.domain}</code> <span className="muted">{t("shopify.protected")}</span>
+        </>
+      )}
+    </p>
   );
 };
 
@@ -165,6 +192,10 @@ const ShopifyImport = () => {
   const [dragging, setDragging] = useState(false);
   const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const [shop, setShop] = useState(readShop);
+  // the store behind what is typed: {domain, name, currency, protected} |
+  // {notFound} | null (not looked up yet)
+  const [resolved, setResolved] = useState(null);
+  const [resolving, setResolving] = useState(false);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [legacy, setLegacy] = useState(false); // a legacy custom app's token
@@ -173,6 +204,7 @@ const ShopifyImport = () => {
   const [connection, setConnection] = useState(null);
   const [config, setConfig] = useState({ scopes: "read_products,read_inventory,read_customers", redirectUri: "" });
   const [needsOAuth, setNeedsOAuth] = useState(false);
+  const [oauthDetail, setOauthDetail] = useState("");
   const [info, setInfo] = useState(null);
   const [testing, setTesting] = useState(false);
   const [apiError, setApiError] = useState(null);
@@ -195,6 +227,29 @@ const ShopifyImport = () => {
     return () => clearTimeout(timer.current);
   }, [poll]);
   const running = job?.status === "running";
+
+  // look the store up as it is typed (debounced): its name and address
+  useEffect(() => {
+    const v = (shop || "").trim();
+    setResolved(null);
+    if (v.length < 2) return undefined;
+    let live = true;
+    const timer = setTimeout(async () => {
+      setResolving(true);
+      try {
+        const { data } = await api.get("/v1/admin/shopify/resolve", { params: { shop: v } });
+        if (live) setResolved(data);
+      } catch {
+        if (live) setResolved({ notFound: true });
+      } finally {
+        if (live) setResolving(false);
+      }
+    }, 600);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [shop]);
 
   useEffect(() => {
     api
@@ -252,12 +307,15 @@ const ShopifyImport = () => {
 
   // the credentials of the API calls: the OAuth connection, else the app's
   // client ID and secret, else a legacy app's token
-  const credentials = () => (connection ? { connection } : legacy ? { shop, token } : { shop, clientId, clientSecret });
+  // the store as resolved (its myshopify.com address), else as typed
+  const shopValue = resolved?.domain || shop;
+  const credentials = () => (connection ? { connection } : legacy ? { shop: shopValue, token } : { shop: shopValue, clientId, clientSecret });
 
   const runTest = async (creds) => {
     setTesting(true);
     setInfo(null);
     setApiError(null);
+    setOauthDetail("");
     setNeedsOAuth(false);
     try {
       const { data } = await api.post("/v1/admin/shopify/test", creds);
@@ -286,6 +344,8 @@ const ShopifyImport = () => {
     setTab("api");
     if (failed) {
       toast.error(t(`shopify.oauthErrors.${failed}`, { defaultValue: t("shopify.oauthErrors.exchange") }));
+      // what Shopify answered when the code exchange failed
+      if (q.get("shopifyDetail")) setOauthDetail(q.get("shopifyDetail"));
       return;
     }
     if (q.get("shop")) setShop(shopName(q.get("shop")));
@@ -297,8 +357,8 @@ const ShopifyImport = () => {
   const connectOAuth = async () => {
     setApiError(null);
     try {
-      const { data } = await api.post("/v1/admin/shopify/oauth/start", { shop, clientId, clientSecret });
-      remember(shop);
+      const { data } = await api.post("/v1/admin/shopify/oauth/start", { shop: shopValue, clientId, clientSecret });
+      remember(shopName(shopValue));
       window.location.assign(data.url);
     } catch (err) {
       setApiError(err);
@@ -451,24 +511,28 @@ const ShopifyImport = () => {
             <form className="stack" onSubmit={test}>
               <Field label={t("shopify.shop")} hint={t("shopify.shopHint")} required>
                 {(id) => (
-                  <div className="input-affix">
+                  <div className={isHandle(shop) ? "input-affix" : undefined}>
                     <input
                       id={id}
                       className="input"
                       value={shop}
-                      onChange={(e) => setShop(e.target.value.includes(".") || e.target.value.includes("/") ? shopName(e.target.value) : e.target.value.toLowerCase())}
+                      onChange={(e) => setShop(shopInput(e.target.value))}
                       placeholder="my-shop"
                       required
                       autoComplete="off"
                       spellCheck={false}
                       dir="ltr"
+                      aria-describedby={`${id}-resolved`}
                     />
-                    <span className="input-affix-suffix" aria-hidden="true">
-                      .myshopify.com
-                    </span>
+                    {isHandle(shop) && (
+                      <span className="input-affix-suffix" aria-hidden="true">
+                        .myshopify.com
+                      </span>
+                    )}
                   </div>
                 )}
               </Field>
+              <ShopResolution resolving={resolving} resolved={resolved} />
               {legacy ? (
                 <Field label={t("shopify.token")} hint={t("shopify.tokenHint")} required>
                   {(id) => (
@@ -504,9 +568,17 @@ const ShopifyImport = () => {
           {apiError && (
             <div className="stack-sm">
               <p className="text-danger">{errMsg(apiError)}</p>
+              {apiError?.response?.data?.i18n_code === "errors.shopifyInvalidClient" && (
+                <ul className="small">
+                  {["checkSecret", "checkSameApp", "checkInstalled", "checkRotated"].map((k) => (
+                    <li key={k}>{t(`shopify.invalidClient.${k}`)}</li>
+                  ))}
+                </ul>
+              )}
               <ErrorConsole text={aiErrorText(apiError)} />
             </div>
           )}
+          {oauthDetail && <ErrorConsole text={oauthDetail} />}
           {info && (
             <div className="stack">
               <p>

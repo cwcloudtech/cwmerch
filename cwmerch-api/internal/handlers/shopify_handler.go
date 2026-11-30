@@ -1,11 +1,13 @@
 package handlers
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -28,6 +30,8 @@ type ShopifyHandler struct {
 	maxBytes   int64
 	apiBase    string
 	uiBase     string
+	// resolve finds a store from its name or address (tests replace it)
+	resolve func(ctx context.Context, in string) (shopify.ShopRef, error)
 
 	mu sync.Mutex
 	// pending OAuth authorizations, by state (15 minutes)
@@ -59,6 +63,8 @@ func NewShopifyHandler(w *woo.Store, users *store.UserStore, audit *store.AuditS
 		apiBase: strings.TrimRight(w.APIBase, "/"), uiBase: strings.TrimRight(uiBase, "/"),
 		pending: map[string]shopifyPending{}, conns: map[string]shopifyConn{}, creds: map[string]*shopify.ClientCredentials{}}
 	h.svc = &shopify.Service{Woo: w, Users: users, Hash: hashPassword, Importer: woo.Importer{APIBase: w.APIBase, MaxBytes: imageMaxBytes}}
+	rc := shopify.ResolveClient()
+	h.resolve = func(ctx context.Context, in string) (shopify.ShopRef, error) { return shopify.Resolve(ctx, rc, in) }
 	return h
 }
 
@@ -194,13 +200,12 @@ func (h *ShopifyHandler) apiClient(w http.ResponseWriter, r *http.Request) (*sho
 		p.Shop = c.shop
 		return &shopify.Client{Shop: c.shop, Auth: c.auth, Version: h.apiVersion}, p, true
 	}
-	shop, err := shopify.NormalizeShop(p.Shop)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error(), "errors.shopifyInvalidShop")
+	shop, ok := h.shopDomain(w, r, p.Shop)
+	if !ok {
 		return nil, p, false
 	}
 	p.Shop = shop
-	id, secret := strings.TrimSpace(p.ClientID), strings.TrimSpace(p.ClientSecret)
+	id, secret := shopify.CleanCredential(p.ClientID), shopify.CleanCredential(p.ClientSecret)
 	switch {
 	case id != "" && secret != "":
 		sum := sha256.Sum256([]byte(secret))
@@ -221,6 +226,21 @@ func (h *ShopifyHandler) apiClient(w http.ResponseWriter, r *http.Request) (*sho
 	return nil, p, false
 }
 
+// shopDomain is the store's myshopify.com address: what was typed when it is
+// one (or a handle), else what its storefront says (its own domain, its name).
+func (h *ShopifyHandler) shopDomain(w http.ResponseWriter, r *http.Request, in string) (string, bool) {
+	v := strings.ToLower(strings.TrimSpace(in))
+	if shop, err := shopify.NormalizeShop(v); err == nil && (strings.HasSuffix(strings.SplitN(strings.TrimPrefix(strings.TrimPrefix(v, "https://"), "http://"), "/", 2)[0], ".myshopify.com") || !strings.ContainsAny(v, ". ")) {
+		return shop, true
+	}
+	ref, err := h.resolve(r.Context(), in)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "No Shopify store found for this name or address", "errors.shopifyShopNotFound")
+		return "", false
+	}
+	return ref.Domain, true
+}
+
 // redirectURI is the OAuth callback to add to the app's redirect URLs.
 func (h *ShopifyHandler) redirectURI() string { return h.apiBase + "/v1/shopify/oauth/callback" }
 
@@ -236,12 +256,11 @@ func (h *ShopifyHandler) OAuthStart(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &p) {
 		return
 	}
-	shop, err := shopify.NormalizeShop(p.Shop)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error(), "errors.shopifyInvalidShop")
+	shop, ok := h.shopDomain(w, r, p.Shop)
+	if !ok {
 		return
 	}
-	id, secret := strings.TrimSpace(p.ClientID), strings.TrimSpace(p.ClientSecret)
+	id, secret := shopify.CleanCredential(p.ClientID), shopify.CleanCredential(p.ClientSecret)
 	if id == "" || secret == "" {
 		writeError(w, http.StatusBadRequest, "The app's client ID and secret are required", "errors.shopifyCredentialsRequired")
 		return
@@ -286,7 +305,16 @@ func (h *ShopifyHandler) OAuthCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	auth, err := shopify.ExchangeCode(r.Context(), nil, p.shop, p.clientID, p.clientSecret, q.Get("code"))
 	if err != nil {
-		fail("exchange")
+		// what Shopify answered, for the page's error console
+		detail := err.Error()
+		var apiErr *shopify.APIError
+		if errors.As(err, &apiErr) {
+			detail = fmt.Sprintf("provider: shopify\nHTTP %d\n%s\n\n%s", apiErr.Upstream, apiErr.Endpoint, apiErr.Body)
+		}
+		if len(detail) > 1500 {
+			detail = detail[:1500]
+		}
+		back(url.Values{"shopifyError": {"exchange"}, "shopifyDetail": {detail}})
 		return
 	}
 	id := randomID()
@@ -348,20 +376,55 @@ func (h *ShopifyHandler) Job(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, j)
 }
 
+// writeShopifyError answers a failed Shopify call with, for the back
+// office's error console, what Shopify actually answered (HTTP status,
+// endpoint, request id, body) - the same detail as a failed AI call.
 func writeShopifyError(w http.ResponseWriter, err error) {
 	var apiErr *shopify.APIError
-	switch {
-	case errors.Is(err, shopify.ErrRunning):
+	if errors.Is(err, shopify.ErrRunning) {
 		writeError(w, http.StatusConflict, err.Error(), "errors.shopifyImportRunning")
-	case errors.Is(err, shopify.ErrNotSameOrganization):
-		writeError(w, http.StatusBadRequest, "The app and the store are not in the same Shopify organization: connect with Shopify (OAuth) instead", "errors.shopifyNotSameOrganization")
-	case errors.As(err, &apiErr):
-		status := http.StatusBadGateway
-		if apiErr.Status == 401 || apiErr.Status == 403 || apiErr.Status == 404 {
+		return
+	}
+	d := aiErrorDetail{Provider: "shopify", CID: w.Header().Get("X-Cid")}
+	status, code, msg := http.StatusBadGateway, "errors.shopifyUnreachable", "Shopify could not be reached: "+err.Error()
+	if errors.As(err, &apiErr) {
+		d.Status, d.Endpoint, d.Body = apiErr.Upstream, apiErr.Endpoint, apiErr.Body
+		if apiErr.RequestID != "" {
+			d.Endpoint += " (x-request-id: " + apiErr.RequestID + ")"
+		}
+		if apiErr.Upstream == 0 {
+			d.Error = apiErr.Msg
+		}
+		status, code, msg = http.StatusBadGateway, "errors.shopifyAPI", apiErr.Msg
+		if apiErr.Status == 400 || apiErr.Status == 401 || apiErr.Status == 403 || apiErr.Status == 404 {
 			status = http.StatusBadRequest
 		}
-		writeError(w, status, apiErr.Msg, "errors.shopifyAPI")
-	default:
-		writeError(w, http.StatusBadGateway, "Shopify could not be reached: "+err.Error(), "errors.shopifyUnreachable")
+	} else {
+		d.Error = err.Error()
 	}
+	if errors.Is(err, shopify.ErrInvalidClient) {
+		status, code = http.StatusBadRequest, "errors.shopifyInvalidClient"
+	}
+	if errors.Is(err, shopify.ErrNotSameOrganization) {
+		status, code = http.StatusBadRequest, "errors.shopifyNotSameOrganization"
+		msg = "The app and the store are not in the same Shopify organization: connect with Shopify (OAuth) instead"
+	}
+	// written as is (not as a server error): the cause is Shopify's, shown
+	writeJSON(w, status, map[string]any{"message": msg, "i18n_code": code, "detail": d})
+}
+
+// Resolve is GET /v1/admin/shopify/resolve?shop=: the store behind a
+// handle, a myshopify.com address, the store's own domain or its name.
+func (h *ShopifyHandler) Resolve(w http.ResponseWriter, r *http.Request) {
+	in := strings.TrimSpace(r.URL.Query().Get("shop"))
+	if in == "" || len(in) > 200 {
+		writeError(w, http.StatusBadRequest, "The store's name or address is required", "errors.shopifyInvalidShop")
+		return
+	}
+	ref, err := h.resolve(r.Context(), in)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "No Shopify store found for this name or address", "errors.shopifyShopNotFound")
+		return
+	}
+	writeJSON(w, http.StatusOK, ref)
 }
