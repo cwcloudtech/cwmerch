@@ -11,6 +11,7 @@ import { PageHead, SearchBox } from "../../components/admin";
 import { ConfirmModal, ErrorBox, Modal, Pagination, Spinner, TextField } from "../../components/ui";
 import GeoTag from "../../components/GeoTag";
 import { Select } from "../../components/Select";
+import { NEW_PASSWORD } from "../../lib/password";
 
 
 export const SuperuserOnly = ({ children }) => {
@@ -122,7 +123,7 @@ const EditUser = ({ user, self, onClose, onSaved }) => {
           </Select>
           {self && <span className="hint">{t("users.ownRole")}</span>}
         </label>
-        <TextField label={t("auth.newPassword")} hint={t("account.passwordBlank")} type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
+        <TextField label={t("auth.newPassword")} hint={`${t("account.passwordBlank")} ${t("auth.passwordRules")}`} type="password" value={form.password} onChange={set("password")} {...NEW_PASSWORD} />
         <fieldset className="fieldset stack">
           <legend>MFA</legend>
           {mfaOn ? (

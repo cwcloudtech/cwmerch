@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import AuthLogo from "../../components/AuthLogo";
 import { ErrorBox, TextField } from "../../components/ui";
+import { NEW_PASSWORD } from "../../lib/password";
 
 const ResetPassword = () => {
   const { t, errMsg } = useI18n();
@@ -47,8 +48,8 @@ const ResetPassword = () => {
         </p>
       ) : (
         <form className="card stack" onSubmit={submit}>
-          <TextField label={t("auth.newPassword")} type="password" value={password} onChange={setPassword} required autoComplete="new-password" autoFocus />
-          <TextField label={t("auth.confirmPassword")} type="password" value={confirmPassword} onChange={setConfirmPassword} required autoComplete="new-password" />
+          <TextField label={t("auth.newPassword")} hint={t("auth.passwordRules")} type="password" value={password} onChange={setPassword} required {...NEW_PASSWORD} autoFocus />
+          <TextField label={t("auth.confirmPassword")} type="password" value={confirmPassword} onChange={setConfirmPassword} required {...NEW_PASSWORD} />
           <ErrorBox error={error} />
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {t("auth.savePassword")}

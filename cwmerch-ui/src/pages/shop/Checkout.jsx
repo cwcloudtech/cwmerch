@@ -11,6 +11,7 @@ import AddressForm, { EMPTY_ADDRESS } from "../../components/AddressForm";
 import { ErrorBox, TextArea, TextField, Toggle } from "../../components/ui";
 import { CartNotices, CartTotals, ShippingRates } from "./Cart";
 import { paymentReturnPath } from "../../lib/payment";
+import { NEW_PASSWORD } from "../../lib/password";
 
 // PHONE_RE: 8 to 15 digits, with + . - ( ) and spaces allowed (as the API checks).
 const PHONE_CHARS = /^[+\d.\-()\s]+$/;
@@ -198,7 +199,7 @@ const Checkout = () => {
             <section className="card">
               <Toggle checked={createAccount} onChange={setCreateAccount} label={t("checkout.createAccount")} />
               {createAccount && (
-                <TextField label={t("auth.password")} type="password" value={accountPassword} onChange={setAccountPassword} required autoComplete="new-password" />
+                <TextField label={t("auth.password")} hint={t("auth.passwordRules")} type="password" value={accountPassword} onChange={setAccountPassword} required {...NEW_PASSWORD} />
               )}
             </section>
           )}

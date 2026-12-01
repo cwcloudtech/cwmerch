@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { ErrorBox, TextField } from "../../components/ui";
+import { NEW_PASSWORD } from "../../lib/password";
 
 // EmailChange: a new email only replaces the current one once confirmed
 // through the link sent to it (POST /v1/users/me/email).
@@ -113,8 +114,8 @@ const Details = () => {
       <EmailChange />
       <fieldset className="fieldset">
         <legend>{t("account.passwordChange")}</legend>
-        <TextField label={t("auth.newPassword")} hint={t("account.passwordBlank")} type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
-        <TextField label={t("auth.confirmPassword")} type="password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" />
+        <TextField label={t("auth.newPassword")} hint={`${t("account.passwordBlank")} ${t("auth.passwordRules")}`} type="password" value={form.password} onChange={set("password")} {...NEW_PASSWORD} />
+        <TextField label={t("auth.confirmPassword")} type="password" value={form.confirmPassword} onChange={set("confirmPassword")} {...NEW_PASSWORD} />
       </fieldset>
       <ErrorBox error={error} />
       <div>

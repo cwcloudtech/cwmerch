@@ -9,6 +9,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import { ErrorBox, TextField } from "../../components/ui";
 import MfaChallenge from "./MfaChallenge";
+import { NEW_PASSWORD } from "../../lib/password";
 
 // OidcButtons: "Sign in with Google" (or "Sign up with Google" under the
 // register form) when the shop has Google OIDC configured (the settings'
@@ -129,7 +130,7 @@ const Login = () => {
             <TextField label={t("auth.lastName")} value={reg.surname} onChange={(surname) => setReg({ ...reg, surname })} required autoComplete="family-name" />
           </div>
           <TextField label={t("auth.email")} type="email" value={reg.email} onChange={(email) => setReg({ ...reg, email })} required autoComplete="email" />
-          <TextField label={t("auth.password")} type="password" value={reg.password} onChange={(password) => setReg({ ...reg, password })} required autoComplete="new-password" />
+          <TextField label={t("auth.password")} hint={t("auth.passwordRules")} type="password" value={reg.password} onChange={(password) => setReg({ ...reg, password })} required {...NEW_PASSWORD} />
           <p className="small muted">{t("auth.privacyNotice")}</p>
           <ErrorBox error={regError} />
           <button type="submit" className="btn btn-secondary btn-block" disabled={busy}>

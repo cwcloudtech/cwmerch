@@ -365,7 +365,8 @@
     "signIn": "تسجيل الدخول",
     "signInWithGoogle": "تسجيل الدخول باستخدام Google",
     "welcome": "مرحبًا {{name}}!",
-    "signUpWithGoogle": "التسجيل باستخدام Google"
+    "signUpWithGoogle": "التسجيل باستخدام Google",
+    "passwordRules": "8 أحرف على الأقل، مع حرف كبير وحرف صغير ورمز خاص (مثل ! ? @ # -)."
   },
   "account": {
     "addressSaved": "تم حفظ العنوان.",
