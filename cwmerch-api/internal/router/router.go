@@ -292,6 +292,7 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/cwcloud-settings", h.Commerce.CWCloudSettings)
 				r.Put("/cwcloud-settings", h.Commerce.UpdateCWCloudSettings)
 				r.Post("/cwcloud-settings/test-email", h.Commerce.TestEmail)
+				r.Post("/cwcloud-settings/test-connection", h.Commerce.TestCWCloud)
 				r.Get("/permalinks", h.Commerce.Permalinks)
 				r.Put("/permalinks", h.Commerce.UpdatePermalinks)
 				r.Get("/shop-config", h.Commerce.ShopConfig)

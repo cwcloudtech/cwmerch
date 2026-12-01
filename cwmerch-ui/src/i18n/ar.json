@@ -110,7 +110,11 @@
     "duplicateInvoiceNumber": "لدى مستند آخر هذا الرقم بالفعل.",
     "invalidInvoiceNumber": "يجب أن يحتوي الرقم على 1 إلى 64 حرفًا قابلًا للطباعة.",
     "pageContentRequired": "تحتاج الصفحة المفعّلة إلى محتوى.",
-    "pageTitleTooLong": "العنوان طويل جدًا (200 حرف كحد أقصى)."
+    "pageTitleTooLong": "العنوان طويل جدًا (200 حرف كحد أقصى).",
+    "cwcloudNoKey": "لا يوجد مفتاح API لـ CWCloud: أضف واحدًا أولًا.",
+    "cwcloudInvalidURL": "عنوان API لـ CWCloud غير صالح.",
+    "cwcloudUnreachable": "تعذّر الوصول إلى CWCloud.",
+    "cwcloudRefused": "رفض CWCloud مفتاح API."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1575,7 +1579,10 @@
       "contact-form-7": "من نموذج Contact Form 7 «{{form}}» (يُحفظ هناك).",
       "option": "محفوظ في خيارات ووردبريس.",
       "admin_email": "افتراضيًا، بريد مدير ووردبريس."
-    }
+    },
+    "openConsole": "تسجيل الدخول إلى وحدة تحكم CWCloud",
+    "testConnection": "اختبار الاتصال",
+    "connectionOk": "تم الاتصال بـ CWCloud ‏{{who}}"
   },
   "clone": {
     "title": "استنساخ البيانات",

@@ -110,7 +110,11 @@
     "duplicateInvoiceNumber": "Un autre document a déjà ce numéro.",
     "invalidInvoiceNumber": "Le numéro doit contenir de 1 à 64 caractères imprimables.",
     "pageContentRequired": "Une page activée doit avoir un contenu.",
-    "pageTitleTooLong": "Le titre est trop long (200 caractères au plus)."
+    "pageTitleTooLong": "Le titre est trop long (200 caractères au plus).",
+    "cwcloudNoKey": "Aucune clé d'API CWCloud : ajoutez-en une d'abord.",
+    "cwcloudInvalidURL": "URL de l'API CWCloud invalide.",
+    "cwcloudUnreachable": "CWCloud est injoignable.",
+    "cwcloudRefused": "CWCloud a refusé la clé d'API."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1575,7 +1579,10 @@
       "contact-form-7": "Issu du formulaire Contact Form 7 « {{form}} » (enregistré là).",
       "option": "Enregistré dans les options WordPress.",
       "admin_email": "Par défaut, l'e-mail administrateur de WordPress."
-    }
+    },
+    "openConsole": "Se connecter à la console CWCloud",
+    "testConnection": "Tester la connexion",
+    "connectionOk": "Connexion à CWCloud réussie {{who}}"
   },
   "clone": {
     "title": "Cloner les données",

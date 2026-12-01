@@ -110,7 +110,11 @@
     "duplicateInvoiceNumber": "Another document already has this number.",
     "invalidInvoiceNumber": "The number must hold 1 to 64 printable characters.",
     "pageContentRequired": "An enabled page needs some content.",
-    "pageTitleTooLong": "The title is too long (200 characters at most)."
+    "pageTitleTooLong": "The title is too long (200 characters at most).",
+    "cwcloudNoKey": "No CWCloud API key: add one first.",
+    "cwcloudInvalidURL": "Invalid CWCloud API URL.",
+    "cwcloudUnreachable": "CWCloud could not be reached.",
+    "cwcloudRefused": "CWCloud refused the API key."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1575,7 +1579,10 @@
       "contact-form-7": "From the Contact Form 7 form \"{{form}}\" (saved there).",
       "option": "Saved in WordPress' options.",
       "admin_email": "Defaults to the WordPress admin email."
-    }
+    },
+    "openConsole": "Sign in to the CWCloud console",
+    "testConnection": "Test the connection",
+    "connectionOk": "Connected to CWCloud {{who}}"
   },
   "clone": {
     "title": "Clone data",

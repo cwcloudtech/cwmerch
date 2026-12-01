@@ -26,6 +26,18 @@ export const cwcloudConsoleUrl = () => {
 
 export const cwcloudSignupUrl = () => `${cwcloudConsoleUrl()}/signup`;
 
+// cwcloudConsoleFor is the console of the public CWCloud APIs only:
+// api.cwcloud.tech -> console.cwcloud.tech, api.cwcloud.tn ->
+// console.cwcloud.tn; "" for any other address (a CWCloud tenant's API).
+const CWCLOUD_CONSOLES = { "api.cwcloud.tech": "https://console.cwcloud.tech", "api.cwcloud.tn": "https://console.cwcloud.tn" };
+export const cwcloudConsoleFor = (apiUrl) => {
+  try {
+    return CWCLOUD_CONSOLES[new URL(apiUrl).hostname.toLowerCase()] || "";
+  } catch {
+    return "";
+  }
+};
+
 export const TOKEN_KEY = "cwmerch.token";
 export const UNAUTHORIZED_EVENT = "cwmerch:unauthorized";
 // Fired when a storefront call answers 403 errors.shopDisabled (the shop is closed).

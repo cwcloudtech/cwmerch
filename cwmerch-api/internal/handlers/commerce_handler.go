@@ -1,11 +1,14 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -526,6 +529,79 @@ func (h *CommerceHandler) UpdateCWCloudSettings(w http.ResponseWriter, r *http.R
 
 type testEmailPayload struct {
 	To string `json:"to"`
+}
+
+// TestCWCloud is POST /v1/admin/cwcloud-settings/test-connection
+// {apiUrl?, apiKey?}: calls GET {apiUrl}/v1/user with the key (the form's
+// values, else the saved ones). On failure, the troubleshooting detail (HTTP
+// status, endpoint, body: the key masked), as for the AI subscriptions.
+func (h *CommerceHandler) TestCWCloud(w http.ResponseWriter, r *http.Request) {
+	var p struct {
+		APIURL string `json:"apiUrl"`
+		APIKey string `json:"apiKey"`
+	}
+	if r.ContentLength > 0 && !decodeJSON(w, r, &p) {
+		return
+	}
+	savedURL, savedKey := h.woo.CWCloudAPI(r.Context())
+	base := strings.TrimRight(strings.TrimSpace(p.APIURL), "/")
+	if base == "" {
+		base = savedURL
+	}
+	// a pasted key may carry spaces or line breaks (never part of a key)
+	key := strings.Map(func(r rune) rune {
+		if r <= ' ' || r == 0x7f {
+			return -1
+		}
+		return r
+	}, p.APIKey)
+	if key == "" {
+		key = savedKey
+	}
+	if key == "" {
+		writeError(w, http.StatusBadRequest, "No CWCloud API key: add one first", "errors.cwcloudNoKey")
+		return
+	}
+	u, err := url.Parse(base)
+	if base == "" || err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		writeError(w, http.StatusBadRequest, "Invalid CWCloud API URL", "errors.cwcloudInvalidURL")
+		return
+	}
+	endpoint := base + "/v1/user"
+	mask := func(s string) string {
+		if len(key) >= 6 {
+			s = strings.ReplaceAll(s, key, "***")
+		}
+		return s
+	}
+	d := aiErrorDetail{Provider: "cwcloud", Endpoint: "GET " + endpoint, CID: w.Header().Get("X-Cid")}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, endpoint, nil)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid CWCloud API URL", "errors.cwcloudInvalidURL")
+		return
+	}
+	req.Header.Set("X-Auth-Token", key)
+	req.Header.Set("Accept", "application/json")
+	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	if err != nil {
+		d.Error = mask(err.Error())
+		writeJSON(w, http.StatusBadGateway, map[string]any{"message": "CWCloud could not be reached", "i18n_code": "errors.cwcloudUnreachable", "detail": d})
+		return
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
+	if resp.StatusCode != http.StatusOK {
+		d.Status, d.Body = resp.StatusCode, mask(string(raw))
+		writeJSON(w, http.StatusBadGateway, map[string]any{"message": fmt.Sprintf("CWCloud refused the key (HTTP %d)", resp.StatusCode),
+			"i18n_code": "errors.cwcloudRefused", "detail": d})
+		return
+	}
+	var user struct {
+		Email    string `json:"email"`
+		Username string `json:"username"`
+	}
+	_ = json.Unmarshal(raw, &user)
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "email": user.Email, "username": user.Username})
 }
 
 // TestEmail sends a test email with the configured CWCloud key.
