@@ -35,6 +35,12 @@ const (
 	apiToolTextCap = 64 * 1024
 )
 
+// toolKeyRevokedNote is what the model reads when its temporary access key was
+// refused mid-prompt (deleted from the API keys screen, most likely by the user).
+const toolKeyRevokedNote = "your temporary access key (ai-agent-*) was revoked, probably by the user: " +
+	"stop calling the cwmerch API for this question, do not retry, and tell the user that the assistant's " +
+	"access was revoked so you could not finish; answer with what you already have"
+
 // apiToolClient is the HTTP client the cwmerch_api tool calls this very API with.
 // Its proxy is pinned off: the call is to the loopback self-base, and routing a
 // self-call through a corporate proxy would hang, then fail.
@@ -226,6 +232,14 @@ func (h *AIHandler) toolCwclockAPI(r *http.Request, toolKey, method, path string
 	contentType := resp.Header.Get("Content-Type")
 
 	if resp.StatusCode == http.StatusUnauthorized {
+		if toolKey != "" {
+			// The key was valid when minted: it was deleted (or expired) since,
+			// most likely the user revoking the assistant's access mid-prompt.
+			return aiToolJSON(map[string]any{
+				"status": resp.StatusCode, "forbidden": true, "revoked": true,
+				"note": toolKeyRevokedNote,
+			})
+		}
 		return aiToolJSON(map[string]any{
 			"status": resp.StatusCode, "forbidden": true,
 			"note": "the assistant could not authenticate this call; tell the user the request could not " +

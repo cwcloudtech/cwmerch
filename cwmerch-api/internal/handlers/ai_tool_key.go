@@ -12,7 +12,9 @@ import (
 // X-Api-Key, and it is deleted as soon as the model has answered, whatever the
 // outcome (success, provider error, panic). Should the deletion never happen, the
 // key expires by itself after CWMERCH_AI_TOOL_KEY_TTL_HOURS (2 by default) and is
-// purged the next time the user prompts. These keys are never listed.
+// purged the next time the user prompts. These keys are listed with the user's
+// own, so the user can delete one at any time — even mid-prompt, which revokes the
+// assistant's access: the next tool call gets a 401 the model is told to stop on.
 
 // defaultToolKeyTTL is the key's lifetime when none was wired.
 const defaultToolKeyTTL = 2 * time.Hour
@@ -65,6 +67,8 @@ func (h *AIHandler) mintToolKey(ctx context.Context, userID string) (string, fun
 	return token, func() {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), toolKeyCleanupTimeout)
 		defer cancel()
+		// an already-deleted key (revoked by the user) is not an error: the store
+		// answers nil for it
 		if err := h.toolKeys.DeleteToolKey(cleanup, userID, id); err != nil {
 			slog.Error("ai: could not delete the tool key (it expires by itself)", "user", userID, "id", id, "error", err)
 		}

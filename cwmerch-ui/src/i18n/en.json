@@ -435,6 +435,8 @@
     "totpTitle": "Authenticator app (TOTP)"
   },
   "apiKeys": {
+    "aiAgent": "AI agent temporary key",
+    "aiAgentHint": "Created by the AI assistant for one question and deleted once it has answered. Delete it to revoke the assistant's access right away.",
     "create": "Create an API key",
     "createdTitle": "Your new API key",
     "createdWarning": "Copy it now: it will not be shown again.",

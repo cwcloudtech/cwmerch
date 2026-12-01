@@ -8,9 +8,12 @@ import { ConfirmModal, Empty, ErrorBox, Modal, Spinner, TextField } from "../../
 import DatePicker, { isoOf } from "../../components/DatePicker";
 
 // ApiKeys: long-term API keys (X-Api-Key). Ported from cwclock: the plaintext
-// token is shown once, right after creation.
+// token is shown once, right after creation. The assistant's temporary
+// ai-agent-* keys (one per question, deleted once answered) are listed too, with
+// a badge and their expiration date and time; deleting one revokes the
+// assistant's access, even mid-answer.
 const ApiKeys = () => {
-  const { t, errMsg, formatDate } = useI18n();
+  const { t, errMsg, formatDate, formatDateTime } = useI18n();
   const { data: keys, loading, error, reload } = useAsync(async () => asArray((await api.get("/v1/users/me/api-keys")).data), [], []);
   const [form, setForm] = useState({ description: "", expiresAt: "" });
   const [created, setCreated] = useState(null);
@@ -96,7 +99,18 @@ const ApiKeys = () => {
             <li key={k.id} className="list-row">
               <span>
                 <strong>{k.description}</strong>{" "}
-                <span className="muted small">{k.expiresAt ? t("apiKeys.expiresOn", { date: formatDate(k.expiresAt) }) : t("apiKeys.never")}</span>
+                {k.aiAgent && (
+                  <>
+                    <span className="badge badge-ai-agent" title={t("apiKeys.aiAgentHint")}>
+                      {t("apiKeys.aiAgent")}
+                    </span>{" "}
+                  </>
+                )}
+                <span className="muted small">
+                  {k.expiresAt
+                    ? t("apiKeys.expiresOn", { date: k.aiAgent ? formatDateTime(k.expiresAt) : formatDate(k.expiresAt) })
+                    : t("apiKeys.never")}
+                </span>
               </span>
               <button type="button" className="icon-btn danger" onClick={() => setDeleting(k)} aria-label={t("apiKeys.deleteNamed", { name: k.description })}>
                 <FiTrash2 />

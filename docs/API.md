@@ -54,7 +54,7 @@ API. This file is the human overview of the same surface.
 | `GET /v1/users/me/orders` | paged `Order` list of the caller |
 | `GET /v1/users/me/orders/{id}` | one of the caller's orders |
 | `GET /v1/users/me/downloads` | `[{productId, productName, downloadId, name, url, remaining, expiresAt}]` |
-| `GET/POST /v1/users/me/api-keys`, `DELETE /{id}` | long-term API keys (`{description, expiresAt?}` → plaintext `token` once; the assistant's `ai-agent-*` keys are hidden and the prefix is reserved) |
+| `GET/POST /v1/users/me/api-keys`, `DELETE /{id}` | long-term API keys (`{description, expiresAt?}` → plaintext `token` once; the assistant's temporary `ai-agent-*` keys are listed with `aiAgent: true` and can be deleted; the prefix is reserved) |
 | `GET /v1/users/me/mfa` | `{totpEnabled, webauthn:[{id,name,createdAt}]}` |
 | `POST /v1/users/me/mfa/totp/setup` | `{secret, otpauthUrl, qrCode(data URI)}` |
 | `POST /v1/users/me/mfa/totp/confirm` `{code}`, `DELETE /v1/users/me/mfa/totp` | |
@@ -216,8 +216,11 @@ Same contract as cwclock:
   The agent loop calls cwmerch's own API **as the caller** (tool `cwmerch_api`) with a short-lived API key minted for each prompt
   (`X-Api-Key`, description `ai-agent-` + 6 random characters, expiring after `CWMERCH_AI_TOOL_KEY_TTL_HOURS`, default 2) and deleted
   as soon as the answer is done, error or not — the caller's own JWT or API key is never forwarded to the tools; if the key can't be
-  minted the tools get no credential (401). The user's expired `ai-agent-*` leftovers are purged at each prompt; these keys are never
-  listed by `GET /v1/users/me/api-keys`, and a user can't create one with that prefix (400 `errors.apiKeyReservedDescription`). Guided by the embedded Markdown skills,
+  minted the tools get no credential (401). The user's expired `ai-agent-*` leftovers are purged at each prompt; these keys are
+  listed by `GET /v1/users/me/api-keys` with `aiAgent: true` (shown with an "AI agent temporary key" badge and their expiration date
+  and time) and the user may delete one with `DELETE /v1/users/me/api-keys/{id}` at any time, even mid-prompt: that revokes the
+  assistant's access, its next tool call gets a 401 and the model is told to stop and say so. A user can't create a key with that prefix
+  (400 `errors.apiKeyReservedDescription`). Guided by the embedded Markdown skills,
   with every provider (CWCloud included: its `/v1/ai/prompt` gets cwmerch's `system` prompt and `tools`);
   generated PDFs (accounting exports) come back as links to `GET /v1/ai-downloads/{id}`.
 * `GET /v1/ai/conversations/`, `GET /v1/ai/conversations/{id}`, `DELETE /v1/ai/conversations/` (`{ids?, all?}`)

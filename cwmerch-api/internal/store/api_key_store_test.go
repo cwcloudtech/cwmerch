@@ -24,8 +24,8 @@ func TestNewToolKeyName(t *testing.T) {
 	}
 }
 
-// IsToolKeyName is what hides the assistant's keys from the listing and
-// reserves the prefix; the users' own keys stay visible.
+// IsToolKeyName is what flags the assistant's keys in the listing (aiAgent) and
+// reserves the prefix; the users' own keys are not flagged.
 func TestIsToolKeyName(t *testing.T) {
 	for name, want := range map[string]bool{
 		"ai-agent-a1b2c3":   true,

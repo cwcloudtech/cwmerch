@@ -63,7 +63,8 @@ Plus:
 * **MFA** with a TOTP app or a **YubiKey** / security key (WebAuthn).
 * **AI assistant** with an agentic loop: the model calls cwmerch's own API as the signed-in user (so it
   can only do what the user may do) with a short-lived `ai-agent-*` API key minted for each prompt and
-  deleted once it is answered — the user's own JWT or API key is never handed to the tools — guided by
+  deleted once it is answered (listed in *API keys* with an "AI agent temporary key" badge: delete it to
+  revoke the assistant's access, even mid-answer) — the user's own JWT or API key is never handed to the tools — guided by
   embedded Markdown skills, and only writes after an explicit confirmation. AI subscriptions (OpenAI, Anthropic, Mistral, Gemini, OpenRouter, DeepSeek,
   CWCloud) are per user and **shareable with other users**.
 * **Visitor chatbot** (option, off by default, AI subscriptions page): a chat box on the storefront where

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"time"
@@ -13,18 +14,26 @@ import (
 	"cwmerch-api/internal/utils"
 )
 
-type ApiKeyHandler struct {
-	auditor
-	keys *store.ApiKeyStore
+// apiKeyStore is what the handler needs from *store.ApiKeyStore.
+type apiKeyStore interface {
+	ListByUser(ctx context.Context, userID string) ([]models.ApiKey, error)
+	Create(ctx context.Context, userID, description string, expiresAt *time.Time) (models.ApiKey, string, error)
+	Delete(ctx context.Context, userID, id string) error
 }
 
-func NewApiKeyHandler(keys *store.ApiKeyStore, audit *store.AuditStore) *ApiKeyHandler {
+type ApiKeyHandler struct {
+	auditor
+	keys apiKeyStore
+}
+
+func NewApiKeyHandler(keys apiKeyStore, audit *store.AuditStore) *ApiKeyHandler {
 	return &ApiKeyHandler{auditor: newAuditor(audit), keys: keys}
 }
 
 // List returns the connected user's own API keys - this is self-service,
 // there is no admin view over other users' keys. The assistant's short-lived
-// ai-agent-* keys are never listed.
+// ai-agent-* keys are listed too (flagged aiAgent), so the user sees them and can
+// delete one, even while the assistant is still answering.
 func (h *ApiKeyHandler) List(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 
@@ -53,7 +62,8 @@ func (h *ApiKeyHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Please add a description", CodeApiKeyDescription)
 		return
 	}
-	// ai-agent-* names the assistant's per-prompt keys, which are hidden and purged
+	// ai-agent-* names the assistant's per-prompt keys (deleted after each prompt,
+	// expired leftovers purged): a user key can't take that name
 	if store.IsToolKeyName(p.Description) {
 		writeError(w, http.StatusBadRequest, "This description is reserved", CodeApiKeyReservedDescription)
 		return
@@ -88,6 +98,9 @@ func (h *ApiKeyHandler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Delete revokes one of the caller's keys — the assistant's ai-agent-* keys
+// included, even mid-prompt: the assistant's next tool call is then refused (401)
+// and it stops.
 func (h *ApiKeyHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	id := chi.URLParam(r, "id")

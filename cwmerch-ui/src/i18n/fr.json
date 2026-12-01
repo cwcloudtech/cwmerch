@@ -435,6 +435,8 @@
     "totpTitle": "Application d'authentification (TOTP)"
   },
   "apiKeys": {
+    "aiAgent": "Clé temporaire de l'agent IA",
+    "aiAgentHint": "Créée par l'assistant IA pour une question et supprimée dès qu'il a répondu. Supprimez-la pour lui retirer l'accès immédiatement.",
     "create": "Créer une clé d'API",
     "createdTitle": "Votre nouvelle clé d'API",
     "createdWarning": "Copiez-la maintenant : elle ne sera plus affichée.",

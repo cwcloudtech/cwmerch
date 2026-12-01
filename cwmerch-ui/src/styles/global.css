@@ -679,6 +679,11 @@ textarea.mono {
   color: #570000;
   border-color: transparent;
 }
+.badge-ai-agent {
+  background: #e3dcf5;
+  color: #3b2a6b;
+  border-color: transparent;
+}
 .badge-refunded,
 .badge-pending,
 .badge-checkout-draft {

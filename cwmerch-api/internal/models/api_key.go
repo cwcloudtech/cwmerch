@@ -13,6 +13,9 @@ type ApiKey struct {
 	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
+	// AIAgent flags the assistant's temporary per-prompt key (ai-agent-*), shown
+	// with a badge; the user may delete it like any other key.
+	AIAgent bool `json:"aiAgent,omitempty"`
 }
 
 // ApiKeyCreated is returned only from the create endpoint: it's the only

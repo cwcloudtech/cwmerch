@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"log/slog"
 	"math/big"
 	"strings"
 	"time"
@@ -73,10 +74,7 @@ func (s *ApiKeyStore) ListByUser(ctx context.Context, userID string) ([]models.A
 			return nil, err
 		}
 		k.UserID = idString(uid)
-		// the assistant's per-prompt keys are internal: never listed
-		if IsToolKeyName(k.Description) {
-			continue
-		}
+		k.AIAgent = IsToolKeyName(k.Description)
 		keys = append(keys, k)
 	}
 	return keys, rows.Err()
@@ -106,8 +104,9 @@ func (s *ApiKeyStore) VerifyHash(ctx context.Context, hash string) (string, erro
 
 // ToolKeyPrefix names the short-lived API keys minted for the AI assistant's
 // tool calls: one per chat prompt, deleted as soon as the model has answered
-// (it expires by itself otherwise). They are never listed, and a user can't
-// create a key whose description starts with it.
+// (it expires by itself otherwise). They are listed like any key, so the user
+// sees them and can delete one (revoking the assistant's access mid-prompt); a
+// user can't create a key whose description starts with it.
 const ToolKeyPrefix = "ai-agent-"
 
 const toolKeyAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
@@ -131,7 +130,7 @@ func NewToolKeyName() (string, error) {
 }
 
 // IsToolKeyName tells the assistant's per-prompt keys apart (case-insensitive,
-// like the PostgreSQL citext column).
+// like the PostgreSQL citext column): flagged in the listing, reserved on create.
 func IsToolKeyName(description string) bool {
 	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(description)), ToolKeyPrefix)
 }
@@ -153,11 +152,18 @@ func (s *ApiKeyStore) CreateToolKey(ctx context.Context, userID string, ttl time
 }
 
 // DeleteToolKey removes one of the assistant's per-prompt keys (and only one
-// of those).
+// of those). A key already gone — the user deleted it mid-prompt — is not an
+// error.
 func (s *ApiKeyStore) DeleteToolKey(ctx context.Context, userID, id string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM `+s.db.T("cwmerch_api_keys")+
+	res, err := s.db.ExecContext(ctx, `DELETE FROM `+s.db.T("cwmerch_api_keys")+
 		` WHERE id = ? AND user_id = ? AND description LIKE ?`, id, userIDArg(userID), ToolKeyPrefix+"%")
-	return err
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		slog.Debug("ai: the tool key was already deleted", "user", userID, "id", id)
+	}
+	return nil
 }
 
 // PurgeExpiredToolKeys deletes the user's expired ai-agent-* leftovers (a key
