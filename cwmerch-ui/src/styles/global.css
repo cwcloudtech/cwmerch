@@ -2718,6 +2718,10 @@ img.is-placeholder {
 .sticky-save {
   position: sticky;
   bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   padding: 12px 0;
   background: linear-gradient(transparent, var(--c-bg) 30%);
 }
