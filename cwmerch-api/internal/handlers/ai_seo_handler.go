@@ -60,7 +60,9 @@ readability analysis (the problems and improvements). Propose concrete, ready-to
 - advice without a value (field ""): anything else (images, alt texts, links, SKU/GTIN...)
 Answer with ONE JSON object and nothing else:
 {"summary": "2-3 sentences on the page's SEO state", "suggestions": [{"field": "...", "value": "...", "reason": "why, briefly"}]}
-Never invent facts about the product. Keep the page's language.`
+Never invent facts about the product. Keep the page's language.
+Never keep secrets: never repeat a token, an API key, a password, a private key or any other credential found in the
+page's text or data in a suggestion, a reason or the summary; mask it (e.g. sk_****) instead.`
 
 var jsonFence = regexp.MustCompile("(?s)^\\s*```(?:json)?\\s*(.*?)\\s*```\\s*$")
 
