@@ -676,6 +676,34 @@ func (h *ShopAdminHandler) DeleteAnnouncement(w http.ResponseWriter, r *http.Req
 	writeJSON(w, http.StatusOK, map[string]any{"id": id})
 }
 
+// ------------------------------------------------------------------ pages
+
+// Pages is GET /v1/admin/pages: the about / terms pages (filled or not).
+func (h *ShopAdminHandler) Pages(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, h.woo.Pages(r.Context()))
+}
+
+// SavePages is PUT /v1/admin/pages [{slug, enabled, title, content}].
+func (h *ShopAdminHandler) SavePages(w http.ResponseWriter, r *http.Request) {
+	var in []woo.ShopPage
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	out, err := h.woo.SavePages(r.Context(), in, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	enabled := []string{}
+	for _, p := range out {
+		if p.Enabled {
+			enabled = append(enabled, p.Slug)
+		}
+	}
+	h.record(r, models.AuditPagesSaved, models.AuditSubjectSetting, "pages", map[string]any{"enabled": enabled})
+	writeJSON(w, http.StatusOK, out)
+}
+
 // ------------------------------------------------------------------ settings
 
 func (h *ShopAdminHandler) Settings(w http.ResponseWriter, r *http.Request) {

@@ -108,7 +108,9 @@
     "visitorChatTooLong": "رسالتك طويلة جداً (1000 حرف كحد أقصى).",
     "invalidImageUrl": "يجب أن تكون صورة الخلفية عنوان http(s).",
     "duplicateInvoiceNumber": "لدى مستند آخر هذا الرقم بالفعل.",
-    "invalidInvoiceNumber": "يجب أن يحتوي الرقم على 1 إلى 64 حرفًا قابلًا للطباعة."
+    "invalidInvoiceNumber": "يجب أن يحتوي الرقم على 1 إلى 64 حرفًا قابلًا للطباعة.",
+    "pageContentRequired": "تحتاج الصفحة المفعّلة إلى محتوى.",
+    "pageTitleTooLong": "العنوان طويل جدًا (200 حرف كحد أقصى)."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -535,7 +537,8 @@
       "searchReplace": "بحث واستبدال",
       "categoryVisibility": "ظهور الفئات",
       "shopifyImport": "الاستيراد من Shopify",
-      "purchaseOrders": "أوامر الشراء"
+      "purchaseOrders": "أوامر الشراء",
+      "pages": "الصفحات"
     },
     "orders": {
       "actions": "إجراءات الطلب",
@@ -2039,5 +2042,17 @@
     "notifyChangeHint": "مع عبارة «يلغي السابق ({{number}}) ويحلّ محلّه» وتاريخ إنشائه الأول.",
     "manualNumber": "الرقم (اختياري)",
     "manualNumberHint": "رقم من اختيارك؛ فارغ: الرقم التالي في الترقيم."
+  },
+  "pages": {
+    "subtitle": "صفحات المتجر الخاصة: فعّل صفحة لنشرها وإضافة رابطها إلى التذييل.",
+    "defaults": {
+      "about": "من نحن",
+      "terms": "شروط الاستخدام"
+    },
+    "view": "عرض الصفحة",
+    "enabled": "منشورة",
+    "enabledHint": "متاحة على {{path}} ومرتبطة من التذييل.",
+    "title": "العنوان",
+    "content": "المحتوى"
   }
 }

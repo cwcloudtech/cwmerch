@@ -12,6 +12,7 @@ import Checkout from "./pages/shop/Checkout";
 import OrderReceived from "./pages/shop/OrderReceived";
 import Payment from "./pages/shop/Payment";
 import Contact from "./pages/shop/Contact";
+import ShopPage from "./pages/shop/ShopPage";
 import ForgotPassword from "./pages/shop/ForgotPassword";
 import ResetPassword from "./pages/shop/ResetPassword";
 import ConfirmEmail from "./pages/shop/ConfirmEmail";
@@ -47,6 +48,8 @@ const App = () => {
             <Route path="checkout/order-received/:id" element={<OrderReceived />} />
             <Route path="checkout/payment/:orderId" element={<Payment />} />
             <Route path="contact" element={<Contact />} />
+            <Route path="about" element={<ShopPage slug="about" />} />
+            <Route path="terms" element={<ShopPage slug="terms" />} />
             <Route path="forgot-password" element={<ForgotPassword />} />
             <Route path="reset-password" element={<ResetPassword />} />
             <Route path="confirm-email" element={<ConfirmEmail />} />

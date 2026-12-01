@@ -108,7 +108,9 @@
     "visitorChatTooLong": "Your message is too long (1,000 characters max).",
     "invalidImageUrl": "The background image must be an http(s) address.",
     "duplicateInvoiceNumber": "Another document already has this number.",
-    "invalidInvoiceNumber": "The number must hold 1 to 64 printable characters."
+    "invalidInvoiceNumber": "The number must hold 1 to 64 printable characters.",
+    "pageContentRequired": "An enabled page needs some content.",
+    "pageTitleTooLong": "The title is too long (200 characters at most)."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -535,7 +537,8 @@
       "searchReplace": "Search and Replace",
       "categoryVisibility": "Category visibility",
       "shopifyImport": "Import from Shopify",
-      "purchaseOrders": "Purchase orders"
+      "purchaseOrders": "Purchase orders",
+      "pages": "Pages"
     },
     "orders": {
       "actions": "Order actions",
@@ -2039,5 +2042,17 @@
     "notifyChangeHint": "With \"it cancels and replaces the previous one ({{number}})\" and its first generation date.",
     "manualNumber": "Number (optional)",
     "manualNumberHint": "A number of your own; empty: the next one of the numbering."
+  },
+  "pages": {
+    "subtitle": "The shop's own pages: turn one on to publish it and link it from the footer.",
+    "defaults": {
+      "about": "About us",
+      "terms": "Terms of service"
+    },
+    "view": "View the page",
+    "enabled": "Published",
+    "enabledHint": "Served at {{path}} and linked from the footer.",
+    "title": "Title",
+    "content": "Content"
   }
 }

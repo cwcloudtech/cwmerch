@@ -108,7 +108,9 @@
     "visitorChatTooLong": "Votre message est trop long (1 000 caractères maximum).",
     "invalidImageUrl": "L'image de fond doit être une adresse http(s).",
     "duplicateInvoiceNumber": "Un autre document a déjà ce numéro.",
-    "invalidInvoiceNumber": "Le numéro doit contenir de 1 à 64 caractères imprimables."
+    "invalidInvoiceNumber": "Le numéro doit contenir de 1 à 64 caractères imprimables.",
+    "pageContentRequired": "Une page activée doit avoir un contenu.",
+    "pageTitleTooLong": "Le titre est trop long (200 caractères au plus)."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -535,7 +537,8 @@
       "searchReplace": "Rechercher et remplacer",
       "categoryVisibility": "Visibilité des catégories",
       "shopifyImport": "Importer depuis Shopify",
-      "purchaseOrders": "Bons de commande"
+      "purchaseOrders": "Bons de commande",
+      "pages": "Pages"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -2039,5 +2042,17 @@
     "notifyChangeHint": "Avec « il annule et remplace le précédent ({{number}}) » et sa date de génération initiale.",
     "manualNumber": "Numéro (facultatif)",
     "manualNumberHint": "Un numéro de votre choix ; vide : le suivant de la numérotation."
+  },
+  "pages": {
+    "subtitle": "Les pages de la boutique : activez-en une pour la publier et l'ajouter au pied de page.",
+    "defaults": {
+      "about": "À propos",
+      "terms": "Conditions d'utilisation"
+    },
+    "view": "Voir la page",
+    "enabled": "Publiée",
+    "enabledHint": "Disponible à {{path}} et liée depuis le pied de page.",
+    "title": "Titre",
+    "content": "Contenu"
   }
 }

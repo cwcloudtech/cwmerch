@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import { FiExternalLink } from "react-icons/fi";
+import { api } from "../../api/client";
+import { useShop } from "../../context/ShopContext";
+import { useI18n } from "../../i18n/I18nContext";
+import { PageHead } from "../../components/admin";
+import { ErrorBox, Spinner, TextField, Toggle } from "../../components/ui";
+import RichTextEditor from "../../components/RichTextEditor";
+
+// Pages: the shop's own pages (about us, terms of service), each turned on or
+// off and written with the rich text / HTML editor; an enabled page is
+// served at /<slug> and linked from the storefront's footer.
+const Pages = () => {
+  const { t, errMsg } = useI18n();
+  const { reload: reloadShop } = useShop();
+  const [pages, setPages] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api
+      .get("/v1/admin/pages")
+      .then(({ data }) => setPages(data))
+      .catch(setError);
+  }, []);
+  if (!pages) return error ? <ErrorBox error={error} /> : <Spinner />;
+  const set = (slug, k) => (v) => setPages((ps) => ps.map((p) => (p.slug === slug ? { ...p, [k]: v } : p)));
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const { data } = await api.put("/v1/admin/pages", pages);
+      setPages(data);
+      reloadShop(); // the footer links follow
+      toast.success(t("admin.saved"));
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="stack-lg" onSubmit={save}>
+      <PageHead title={t("admin.nav.pages")} subtitle={t("pages.subtitle")} />
+      {pages.map((p) => (
+        <section key={p.slug} className="card stack">
+          <div className="row-between">
+            <h2>{t(`pages.defaults.${p.slug}`)}</h2>
+            {p.enabled && (
+              <Link to={`/${p.slug}`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm">
+                <FiExternalLink aria-hidden="true" /> {t("pages.view")}
+              </Link>
+            )}
+          </div>
+          <Toggle checked={!!p.enabled} onChange={set(p.slug, "enabled")} label={t("pages.enabled")} hint={t("pages.enabledHint", { path: `/${p.slug}` })} />
+          <TextField label={t("pages.title")} value={p.title || ""} onChange={set(p.slug, "title")} placeholder={t(`pages.defaults.${p.slug}`)} maxLength={200} />
+          <RichTextEditor label={t("pages.content")} value={p.content || ""} onChange={set(p.slug, "content")} minHeight={260} />
+        </section>
+      ))}
+      <div className="row">
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {t("common.saveChanges")}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+export default Pages;

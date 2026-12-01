@@ -547,6 +547,16 @@ type publicAnnouncement struct {
 // Announcements is GET /v1/shop/announcements: the enabled, unexpired
 // announcements, in order. Never fails the storefront: an error (the V5
 // migration not applied yet...) is an empty list.
+// Page is GET /v1/shop/pages/{slug}: an enabled page (about, terms).
+func (h *ShopHandler) Page(w http.ResponseWriter, r *http.Request) {
+	p, err := h.woo.PublicPage(r.Context(), chi.URLParam(r, "slug"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
 func (h *ShopHandler) Announcements(w http.ResponseWriter, r *http.Request) {
 	out := []publicAnnouncement{}
 	list, err := h.woo.ActiveAnnouncements(r.Context())

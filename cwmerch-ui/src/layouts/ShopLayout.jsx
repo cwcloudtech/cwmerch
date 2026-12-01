@@ -292,6 +292,11 @@ const ShopLayout = () => {
             <Link to="/my-account">{t("nav.myAccount")}</Link>
             {!shopClosed && <Link to="/cart">{t("nav.cart")}</Link>}
             {settings.contactEnabled !== false && <Link to="/contact">{t("nav.contact")}</Link>}
+            {(settings.pages || []).map((p) => (
+              <Link key={p.slug} to={`/${p.slug}`}>
+                {p.title || t(`pages.defaults.${p.slug}`)}
+              </Link>
+            ))}
           </nav>
           {(contact.phone || contact.email || contact.address) && (
             <div className="footer-contact">

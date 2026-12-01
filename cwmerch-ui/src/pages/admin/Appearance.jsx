@@ -8,6 +8,7 @@ import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import HeroSlider from "../../components/HeroSlider";
 import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
+import CodeEditor from "../../components/code/CodeEditor";
 import { ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
 const SECTION_TYPES = ["categories", "category", "featured", "latest", "onSale", "bestSellers", "text"];
@@ -690,7 +691,7 @@ const Appearance = () => {
 
           <section className="card stack">
             <h2>{t("appearance.customCss")}</h2>
-            <TextArea label={t("appearance.customCssLabel")} hint={t("appearance.customCssHint")} value={a.customCss} onChange={set("customCss")} rows={8} className="mono-area" spellCheck={false} dir="ltr" />
+            <CodeEditor language="css" label={t("appearance.customCssLabel")} hint={t("appearance.customCssHint")} value={a.customCss || ""} onChange={set("customCss")} />
           </section>
         </div>
         <aside className="appearance-side">

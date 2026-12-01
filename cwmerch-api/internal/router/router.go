@@ -167,6 +167,7 @@ func New(h Handlers, c Config) http.Handler {
 			r.Get("/countries", h.Shop.Countries)
 			r.Get("/appearance", h.Shop.Appearance)
 			r.Get("/announcements", h.Shop.Announcements)
+			r.Get("/pages/{slug}", h.Shop.Page)
 			r.Get("/themes", h.Shop.Themes)
 			r.Get("/custom.css", h.Shop.CustomCSS)
 			// paying an order already placed keeps working when the shop closes
@@ -336,6 +337,8 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/terms/{taxonomy}/{id}", h.SEO.Term)
 					r.Put("/terms/{taxonomy}/{id}", h.SEO.SaveTerm)
 				})
+				r.Get("/pages", h.ShopAdmin.Pages)
+				r.Put("/pages", h.ShopAdmin.SavePages)
 				r.Route("/announcements", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.Announcements)
 					r.Post("/", h.ShopAdmin.CreateAnnouncement)

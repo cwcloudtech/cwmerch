@@ -27,6 +27,7 @@ import {
   FiChevronsLeft,
   FiChevronsRight,
   FiDownloadCloud,
+  FiBookOpen,
   FiShoppingBag,
   FiStar,
 } from "react-icons/fi";
@@ -63,6 +64,7 @@ const NAV = [
   { to: "/admin/reports", key: "admin.nav.reports", icon: FiBarChart2 },
   { to: "/admin/accounting", key: "admin.nav.accounting", icon: FiFileText },
   { to: "/admin/appearance", key: "admin.nav.appearance", icon: FiDroplet },
+  { to: "/admin/pages", key: "admin.nav.pages", icon: FiBookOpen },
   { to: "/admin/image-reimport", key: "admin.nav.imageReimport", icon: FiDownloadCloud },
   { to: "/admin/shopify-import", key: "admin.nav.shopifyImport", icon: FiShoppingBag },
   { to: "/admin/seo", key: "admin.nav.seo", icon: FiTrendingUp },

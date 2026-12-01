@@ -43,7 +43,9 @@ type StoreAddress struct {
 type ShopSettings struct {
 	// InvoiceDocument: what the shop issues for its orders, invoice or
 	// purchase_order (the invoicing setting), for the wording of the UIs.
-	InvoiceDocument      string           `json:"invoiceDocument"`
+	InvoiceDocument string `json:"invoiceDocument"`
+	// Pages are the shop's enabled pages (about, terms), for the footer.
+	Pages                []PageLink       `json:"pages"`
 	Name                 string           `json:"name"`
 	Description          string           `json:"description"`
 	Currency             string           `json:"currency"`
@@ -168,6 +170,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	}
 	set := ShopSettings{
 		InvoiceDocument:      inv.DocumentType,
+		Pages:                s.PageLinks(ctx),
 		Name:                 s.Option(ctx, "blogname"),
 		Description:          s.Option(ctx, "blogdescription"),
 		Currency:             currency,

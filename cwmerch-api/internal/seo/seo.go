@@ -172,6 +172,22 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 			"product:availability": map[bool]string{true: "in stock", false: "out of stock"}[p.StockStatus != "outofstock"]}
 	case strings.Trim(path, "/") == "contact":
 		h.Title = titleOf("Contact", shop)
+	case strings.Trim(path, "/") == "about" || strings.Trim(path, "/") == "terms":
+		slug := strings.Trim(path, "/")
+		p, err := r.woo.PublicPage(ctx, slug)
+		if err != nil {
+			h.NoIndex, h.Title = true, titleOf("Not found", shop)
+			break
+		}
+		title := p.Title
+		if title == "" {
+			title = map[string]map[string]string{"about": {"fr": "À propos", "ar": "من نحن"}, "terms": {"fr": "Conditions d'utilisation", "ar": "شروط الاستخدام"}}[slug][lang]
+		}
+		if title == "" {
+			title = map[string]string{"about": "About us", "terms": "Terms of service"}[slug]
+		}
+		h.Title = titleOf(title, shop)
+		h.Description = PlainText(p.Content, 160)
 	default:
 		// account, cart, checkout, admin, assistant...: not for search engines
 		h.NoIndex = true
@@ -405,6 +421,9 @@ func (r *Renderer) Sitemap(ctx context.Context) ([]byte, error) {
 	seo := r.woo.SEOSettings(ctx)
 	pl := r.woo.Permalinks(ctx)
 	set.URLs = append(set.URLs, sURL{Loc: r.publicUI + "/"}, sURL{Loc: r.publicUI + pl.ShopPath()})
+	for _, p := range r.woo.PageLinks(ctx) {
+		set.URLs = append(set.URLs, sURL{Loc: r.publicUI + "/" + p.Slug})
+	}
 	for _, tax := range []string{woo.TaxCategory, woo.TaxTag} {
 		terms, err := r.woo.Terms(ctx, tax)
 		if err == nil && tax == woo.TaxCategory {
