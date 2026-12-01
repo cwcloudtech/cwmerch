@@ -4515,3 +4515,68 @@ pre {
   padding-top: 8px;
   border-top: 1px solid var(--c-border);
 }
+
+/* cookie notice (cwcloud-website's card): bottom left, clear of the chat button */
+.cookie-banner {
+  position: fixed;
+  inset-inline-start: 18px;
+  bottom: 18px;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  max-width: min(560px, calc(100vw - 110px));
+  padding: 14px 16px;
+  color: var(--cwmerch-text, #0f172a);
+  background: var(--cwmerch-bg, #fff);
+  border: 1px solid var(--cwmerch-border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.3);
+  animation: cookie-in 0.22s ease-out;
+}
+@keyframes cookie-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cookie-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--cwmerch-primary, #3b8fe0);
+  background: color-mix(in srgb, var(--cwmerch-primary, #3b8fe0) 12%, transparent);
+  border-radius: 10px;
+}
+.cookie-banner-text {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--cwmerch-muted, #64748b);
+}
+.cookie-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+@media (max-width: 600px) {
+  .cookie-banner {
+    inset-inline-start: 12px;
+    bottom: 12px;
+    max-width: calc(100vw - 92px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cookie-banner {
+    animation: none;
+  }
+}

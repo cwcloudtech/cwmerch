@@ -2067,5 +2067,11 @@
     "in90": "Dans 90 jours",
     "in1y": "Dans un an",
     "none": "Aucune"
+  },
+  "cookies": {
+    "label": "Cookies",
+    "text": "Cette boutique utilise des cookies pour vous offrir la meilleure expérience (votre panier, votre session, vos préférences).",
+    "terms": "Conditions d'utilisation",
+    "ok": "OK"
   }
 }

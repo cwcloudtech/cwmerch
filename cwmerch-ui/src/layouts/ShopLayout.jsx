@@ -15,6 +15,7 @@ import { useAsync } from "../lib/useAsync";
 import Announcements from "../components/AnnouncementBanner";
 import SeoPageAudit from "../components/seo/SeoPageAudit";
 import VisitorChat from "../components/VisitorChat";
+import CookieBanner from "../components/CookieBanner";
 import ShopLogo from "../components/ShopLogo";
 
 // Public storefront routes replaced by the "closed" page when the shop is off
@@ -280,6 +281,7 @@ const ShopLayout = () => {
       </main>
       {isAdmin && !closedHere && <SeoPageAudit />}
       {chatConfig?.enabled && !closedHere && <VisitorChat config={chatConfig} raised={isAdmin} />}
+      <CookieBanner hasTerms={(settings.pages || []).some((p) => p.slug === "terms")} />
       <footer className="site-footer">
         <div className="container footer-grid">
           <div>
