@@ -1284,7 +1284,10 @@
     "bgAttachment": {
       "scroll": "Scrolls with the page",
       "fixed": "Fixed"
-    }
+    },
+    "logoBackdropHeader": "Light backdrop behind the header logo",
+    "logoBackdropFooter": "Light backdrop behind the footer logo",
+    "logoBackdropHint": "A lighter, translucent badge behind the logo, so that a dark logo stands out on a dark background."
   },
   "shopClosed": {
     "title": "Shop closed",
@@ -2054,5 +2057,15 @@
     "enabledHint": "Served at {{path}} and linked from the footer.",
     "title": "Title",
     "content": "Content"
+  },
+  "datePicker": {
+    "choose": "Choose a date",
+    "clear": "Clear the date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "in30": "In 30 days",
+    "in90": "In 90 days",
+    "in1y": "In a year",
+    "none": "None"
   }
 }

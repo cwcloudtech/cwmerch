@@ -55,9 +55,10 @@ export const SocialLinks = ({ social }) => {
 };
 
 // Brand shows the shop's own logo, else the cwmerch logo (mascot + wordmark).
-// eslint-disable-next-line no-unused-vars
-export const Brand = ({ appearance, name, small }) => (
-  <Link to="/" className={`brand ${small ? "brand-sm" : ""}`} aria-label={name || undefined}>
+// backdrop: the logo on a lighter, translucent badge (Appearance switches,
+// for a dark logo on a dark header / footer).
+export const Brand = ({ name, small, backdrop }) => (
+  <Link to="/" className={`brand ${small ? "brand-sm" : ""} ${backdrop ? "brand-backdrop" : ""}`} aria-label={name || undefined}>
     <ShopLogo alt={name} />
   </Link>
 );
@@ -214,7 +215,7 @@ const ShopLayout = () => {
       <header className="site-header">
         <div className="container header-row">
           <div className="brand-block">
-            <Brand appearance={appearance} name={shopName} />
+            <Brand name={shopName} backdrop={appearance?.logoBackdropHeader} />
             {tagline && <span className="tagline hide-mobile">{tagline}</span>}
           </div>
           {shopClosed ? (
@@ -282,7 +283,7 @@ const ShopLayout = () => {
       <footer className="site-footer">
         <div className="container footer-grid">
           <div>
-            <Brand appearance={appearance} name={shopName} small />
+            <Brand name={shopName} small backdrop={appearance?.logoBackdropFooter} />
             {tagline && <p className="footer-muted">{tagline}</p>}
             <SocialLinks social={appearance?.social} />
           </div>

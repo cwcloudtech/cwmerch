@@ -1284,7 +1284,10 @@
     "bgAttachment": {
       "scroll": "Défile avec la page",
       "fixed": "Fixe"
-    }
+    },
+    "logoBackdropHeader": "Fond clair derrière le logo de l'en-tête",
+    "logoBackdropFooter": "Fond clair derrière le logo du pied de page",
+    "logoBackdropHint": "Un badge plus clair et translucide derrière le logo, pour faire ressortir un logo foncé sur un fond foncé."
   },
   "shopClosed": {
     "title": "Boutique fermée",
@@ -2054,5 +2057,15 @@
     "enabledHint": "Disponible à {{path}} et liée depuis le pied de page.",
     "title": "Titre",
     "content": "Contenu"
+  },
+  "datePicker": {
+    "choose": "Choisir une date",
+    "clear": "Effacer la date",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "in30": "Dans 30 jours",
+    "in90": "Dans 90 jours",
+    "in1y": "Dans un an",
+    "none": "Aucune"
   }
 }

@@ -41,6 +41,8 @@ const DEFAULTS = {
   social: {},
   contact: { phone: "", email: "", address: "" },
   footerText: "",
+  logoBackdropHeader: false,
+  logoBackdropFooter: false,
   customCss: "",
 };
 
@@ -177,7 +179,7 @@ const Preview = ({ a }) => {
       {a.announcement?.enabled && a.announcement.text && <div className="announcement">{a.announcement.text}</div>}
       <div className="site-header preview-header">
         <div className="header-row">
-          <span className="brand">
+          <span className={`brand ${a.logoBackdropHeader ? "brand-backdrop" : ""}`}>
             {a.logo?.src ? <img src={a.logo.src} alt="" className="brand-logo" /> : <img src="/cwmerch-logo-small.png" alt={a.name || "cwmerch"} className="brand-logo brand-logo-default" width="1229" height="590" />}
           </span>
           {a.tagline && <span className="tagline">{a.tagline}</span>}
@@ -208,6 +210,9 @@ const Preview = ({ a }) => {
         </div>
       </div>
       <div className="site-footer preview-footer">
+        <span className={`brand brand-sm ${a.logoBackdropFooter ? "brand-backdrop" : ""}`}>
+          {a.logo?.src ? <img src={a.logo.src} alt="" className="brand-logo" /> : <img src="/cwmerch-logo-small.png" alt={a.name || "cwmerch"} className="brand-logo brand-logo-default" width="1229" height="590" />}
+        </span>
         <p>{a.footerText || `© ${a.name || "cwmerch"}`}</p>
       </div>
     </div>
@@ -447,6 +452,20 @@ const Appearance = () => {
               external={externalOf("logo")}
               onReimport={reimport("logo")}
             />
+            <div className="form-grid">
+              <Toggle
+                checked={!!a.logoBackdropHeader}
+                onChange={set("logoBackdropHeader")}
+                label={t("appearance.logoBackdropHeader")}
+                hint={t("appearance.logoBackdropHint")}
+              />
+              <Toggle
+                checked={!!a.logoBackdropFooter}
+                onChange={set("logoBackdropFooter")}
+                label={t("appearance.logoBackdropFooter")}
+                hint={t("appearance.logoBackdropHint")}
+              />
+            </div>
             <ImageInput
               label={t("appearance.favicon")}
               value={a.favicon}

@@ -141,8 +141,12 @@ type Appearance struct {
 	Social       map[string]string `json:"social"`
 	Contact      map[string]string `json:"contact"`
 	FooterText   string            `json:"footerText"`
-	CustomCSS    string            `json:"customCss,omitempty"`
-	UpdatedAt    time.Time         `json:"updatedAt"`
+	// LogoBackdropHeader / LogoBackdropFooter put the logo on a lighter,
+	// translucent badge (a dark logo on a dark header / footer)
+	LogoBackdropHeader bool      `json:"logoBackdropHeader"`
+	LogoBackdropFooter bool      `json:"logoBackdropFooter"`
+	CustomCSS          string    `json:"customCss,omitempty"`
+	UpdatedAt          time.Time `json:"updatedAt"`
 }
 
 func defaultAppearance() Appearance {

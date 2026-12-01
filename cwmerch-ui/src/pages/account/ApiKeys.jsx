@@ -5,6 +5,7 @@ import { api, apiUrl, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
 import { ConfirmModal, Empty, ErrorBox, Modal, Spinner, TextField } from "../../components/ui";
+import DatePicker, { isoOf } from "../../components/DatePicker";
 
 // ApiKeys: long-term API keys (X-Api-Key). Ported from cwclock: the plaintext
 // token is shown once, right after creation.
@@ -24,7 +25,9 @@ const ApiKeys = () => {
     try {
       const { data } = await api.post("/v1/users/me/api-keys", {
         description: form.description.trim(),
-        expiresAt: form.expiresAt ? `${form.expiresAt}T23:59:59Z` : null,
+        // the end of the chosen day where the user is (not in UTC: in Tunisia or
+        // France, 23:59:59Z is already the next day)
+        expiresAt: form.expiresAt ? new Date(`${form.expiresAt}T23:59:59`).toISOString() : null,
       });
       setCreated(data.token);
       setForm({ description: "", expiresAt: "" });
@@ -66,7 +69,14 @@ const ApiKeys = () => {
         <h2>{t("apiKeys.create")}</h2>
         <div className="form-grid">
           <TextField label={t("apiKeys.description")} value={form.description} onChange={(description) => setForm({ ...form, description })} required />
-          <TextField label={t("apiKeys.expiresAt")} hint={t("apiKeys.expiresHint")} type="date" value={form.expiresAt} onChange={(expiresAt) => setForm({ ...form, expiresAt })} />
+          <DatePicker
+            label={t("apiKeys.expiresAt")}
+            hint={t("apiKeys.expiresHint")}
+            value={form.expiresAt}
+            onChange={(expiresAt) => setForm({ ...form, expiresAt })}
+            min={isoOf(new Date(Date.now() + 86400000))}
+            placeholder={t("apiKeys.never")}
+          />
         </div>
         <ErrorBox error={formError} />
         <div>
