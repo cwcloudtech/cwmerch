@@ -256,7 +256,7 @@ recipient read from Contact Form 7 (or WordPress' admin email), editable from th
 
 ## PostgreSQL and clone data
 
-**cwmerch runs on PostgreSQL too** — something WooCommerce users have dreamed of for years. Set
+**cwmerch runs on PostgreSQL too** (**PostgreSQL 11 or later**: the migrations' triggers use `EXECUTE FUNCTION`, unknown to PostgreSQL 10) — something WooCommerce users have dreamed of for years. Set
 `DB_TYPE=postgres` (the port defaults to 5432) and run the `cwmerch-db/postgresql` migrations: the same
 WordPress/WooCommerce + cwmerch schema, lowercase, text columns as `citext` so searches stay
 case-insensitive. The API keeps a single set of queries, written in MySQL's dialect, and translates them
