@@ -89,8 +89,14 @@ func New(h Handlers, c Config) http.Handler {
 	manager := middleware.RequireManager(c.Users)
 	superuser := middleware.RequireSuperuser(c.Users)
 
+	// uptime probes: "pong" in plain text
+	r.Get("/ping", handlers.Ping)
+	r.Head("/ping", handlers.Ping)
+
 	r.Route("/v1", func(r chi.Router) {
 		r.Get("/health", handlers.Health)
+		r.Get("/ping", handlers.Ping)
+		r.Head("/ping", handlers.Ping)
 		r.Get("/manifest", handlers.NewManifestHandler(c.ManifestPath))
 		r.Get("/assets/logo.png", handlers.AssetsLogo)
 		r.Post("/contact", h.Contact.Create)
