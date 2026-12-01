@@ -64,6 +64,7 @@
     "invalidDateRange": "نطاق التاريخ غير صالح.",
     "invalidExpiration": "تاريخ انتهاء الصلاحية غير صالح.",
     "apiKeyDescription": "الوصف مطلوب.",
+    "apiKeyReservedDescription": "لا يمكن أن يبدأ الوصف بـ \"ai-agent-\" (محجوز للمساعد).",
     "cantDeleteOwnAccount": "لا يمكنك حذف حسابك الخاص.",
     "imageTooLarge": "الصورة كبيرة جدًا.",
     "contactFormFailed": "تعذّر إرسال رسالتك.",

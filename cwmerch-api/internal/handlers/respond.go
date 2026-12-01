@@ -53,6 +53,7 @@ const (
 	CodeNameAndSurnameRequired      = "errors.nameAndSurnameRequired"
 	CodePasswordsMismatch           = "errors.passwordsMismatch"
 	CodeApiKeyDescription           = "errors.apiKeyDescription"
+	CodeApiKeyReservedDescription   = "errors.apiKeyReservedDescription"
 	CodeInvalidExpiration           = "errors.invalidExpiration"
 	CodeImageTooLarge               = "errors.imageTooLarge"
 	CodeInvalidInvoiceStatus        = "errors.invalidInvoiceStatus"

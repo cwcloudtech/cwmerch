@@ -64,6 +64,7 @@
     "invalidDateRange": "Invalid date range.",
     "invalidExpiration": "Invalid expiration date.",
     "apiKeyDescription": "A description is required.",
+    "apiKeyReservedDescription": "A description can't start with \"ai-agent-\" (reserved for the assistant).",
     "cantDeleteOwnAccount": "You cannot delete your own account.",
     "imageTooLarge": "The image is too large.",
     "contactFormFailed": "Your message could not be sent.",

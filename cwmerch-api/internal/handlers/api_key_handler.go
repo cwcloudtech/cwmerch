@@ -23,7 +23,8 @@ func NewApiKeyHandler(keys *store.ApiKeyStore, audit *store.AuditStore) *ApiKeyH
 }
 
 // List returns the connected user's own API keys - this is self-service,
-// there is no admin view over other users' keys.
+// there is no admin view over other users' keys. The assistant's short-lived
+// ai-agent-* keys are never listed.
 func (h *ApiKeyHandler) List(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 
@@ -50,6 +51,11 @@ func (h *ApiKeyHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	if utils.IsBlank(p.Description) {
 		writeError(w, http.StatusBadRequest, "Please add a description", CodeApiKeyDescription)
+		return
+	}
+	// ai-agent-* names the assistant's per-prompt keys, which are hidden and purged
+	if store.IsToolKeyName(p.Description) {
+		writeError(w, http.StatusBadRequest, "This description is reserved", CodeApiKeyReservedDescription)
 		return
 	}
 

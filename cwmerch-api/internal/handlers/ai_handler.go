@@ -69,6 +69,10 @@ type AIHandler struct {
 	seo *SEOService
 	// visitorLimit rate limits the storefront chatbot per IP.
 	visitorLimit *visitorLimiter
+	// toolKeys mints the per-prompt ai-agent-* API key the tools authenticate
+	// with (never the caller's own credential), toolKeyTTL its lifetime.
+	toolKeys   toolKeyStore
+	toolKeyTTL time.Duration
 }
 
 // NewAIHandler builds the /v1/ai handler. users resolves a share target and its
@@ -618,15 +622,31 @@ func (h *AIHandler) chatAnswer(w http.ResponseWriter, r *http.Request, userID, c
 		return ai.Response{}, models.AIConnection{}, false
 	}
 
+	answer, err := h.runAgent(r, userID, connection, request)
+	if err != nil {
+		h.writeProviderError(w, r, connection, err, true)
+		return ai.Response{}, models.AIConnection{}, false
+	}
+	return answer, connection, true
+}
+
+// runAgent is chatAnswer's agent loop over a resolved connection. The tools
+// authenticate with an ai-agent-* key minted for this prompt only — never the
+// caller's own credential — deleted once the model has answered (success, error
+// or panic alike: the deletion is deferred).
+func (h *AIHandler) runAgent(r *http.Request, userID string, connection models.AIConnection,
+	request ai.Request) (ai.Response, error) {
+	toolKey, releaseToolKey := h.mintToolKey(r.Context(), userID)
+	defer releaseToolKey()
+
 	request.Tools = h.aiTools()
 	for round := 0; round < maxToolRounds; round++ {
 		answer, err := h.client.Ask(r.Context(), connection, request)
 		if err != nil {
-			h.writeProviderError(w, r, connection, err, true)
-			return ai.Response{}, models.AIConnection{}, false
+			return ai.Response{}, err
 		}
 		if len(answer.ToolCalls) == 0 {
-			return answer, connection, true
+			return answer, nil
 		}
 		request.Messages = append(request.Messages,
 			ai.Turn{Role: models.AIChatRoleAssistant, Text: answer.Message, ToolCalls: answer.ToolCalls})
@@ -634,7 +654,7 @@ func (h *AIHandler) chatAnswer(w http.ResponseWriter, r *http.Request, userID, c
 			slog.Info("ai: tool call", "tool", call.Name, "provider", connection.Provider)
 			request.Messages = append(request.Messages, ai.Turn{
 				Role: ai.RoleTool, ToolCallID: call.ID, ToolName: call.Name,
-				Text: h.runTool(r, call),
+				Text: h.runTool(r, toolKey, call),
 			})
 		}
 	}
@@ -642,12 +662,7 @@ func (h *AIHandler) chatAnswer(w http.ResponseWriter, r *http.Request, userID, c
 	// Rounds exhausted: one last call with the tools withheld, so the model must turn
 	// what it has gathered into an answer rather than keep searching.
 	request.Tools = nil
-	answer, err := h.client.Ask(r.Context(), connection, request)
-	if err != nil {
-		h.writeProviderError(w, r, connection, err, true)
-		return ai.Response{}, models.AIConnection{}, false
-	}
-	return answer, connection, true
+	return h.client.Ask(r.Context(), connection, request)
 }
 
 // aiErrorDetail is what the troubleshooting console shows under a failed AI

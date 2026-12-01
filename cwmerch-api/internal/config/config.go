@@ -77,6 +77,9 @@ type Config struct {
 	AIDownloadTTL      time.Duration
 	AIDownloadMaxBytes int64
 	AIDownloadSweep    time.Duration
+	// AIToolKeyTTL is how long the assistant's per-prompt ai-agent-* API key
+	// lives at most (it is deleted as soon as the answer is done).
+	AIToolKeyTTL time.Duration
 	// SecretKey seals payment providers' credentials (base64 32 bytes).
 	SecretKey string
 
@@ -179,6 +182,7 @@ func Load() Config {
 		AIDownloadMaxBytes:       envInt64("CWMERCH_AI_DOWNLOAD_MAX_BYTES", 25<<20),
 		SecretKey:                os.Getenv("CWMERCH_SECRET_KEY"),
 		AIDownloadSweep:          envDuration("CWMERCH_AI_DOWNLOAD_SWEEP_INTERVAL", 5*time.Minute),
+		AIToolKeyTTL:             time.Duration(envInt("CWMERCH_AI_TOOL_KEY_TTL_HOURS", 2)) * time.Hour,
 		RootUsername:             strings.TrimSpace(os.Getenv("CWMERCH_ROOT_USERNAME")),
 		RootEmail:                strings.TrimSpace(os.Getenv("CWMERCH_ROOT_EMAIL")),
 		RootPassword:             os.Getenv("CWMERCH_ROOT_PASSWORD"),

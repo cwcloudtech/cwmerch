@@ -17,8 +17,9 @@ import (
 // The assistant's tool (ai-instruct-132). The model is handed cwmerch's own API and
 // expected to call it — read the user's data, and generate reports and invoices —
 // before it answers, rather than telling the user how to click through the UI. One
-// tool: cwmerch_api, a GET/POST against this very API as the signed-in user (its own
-// Auth / OrgMembership / RequireRole gates decide what comes back).
+// tool: cwmerch_api, a call against this very API as the signed-in user, with a
+// short-lived ai-agent-* API key minted for the prompt (its own Auth / RequireRole
+// gates decide what comes back).
 const (
 	toolCwclockAPIName = "cwmerch_api"
 	// toolSEOName runs the SEO and readability analysis of a page.
@@ -115,7 +116,7 @@ func (h *AIHandler) aiTools() []ai.Tool {
 // runTool executes one tool call and returns its result as a JSON string. It never
 // returns an error: a failed tool reports the failure to the model as data, so the
 // agent loop and the chat carry on.
-func (h *AIHandler) runTool(r *http.Request, call ai.ToolCall) string {
+func (h *AIHandler) runTool(r *http.Request, toolKey string, call ai.ToolCall) string {
 	switch call.Name {
 	case toolCwclockAPIName:
 		var args struct {
@@ -130,7 +131,7 @@ func (h *AIHandler) runTool(r *http.Request, call ai.ToolCall) string {
 			return aiToolJSON(map[string]any{"error": "write refused: describe the exact change to the user, ask for their explicit " +
 				"agreement, and only then call again with confirmed=true"})
 		}
-		return h.toolCwclockAPI(r, args.Method, args.Path, args.Body)
+		return h.toolCwclockAPI(r, toolKey, args.Method, args.Path, args.Body)
 	case toolSEOName:
 		var args struct {
 			Kind string `json:"kind"`
@@ -139,23 +140,24 @@ func (h *AIHandler) runTool(r *http.Request, call ai.ToolCall) string {
 		}
 		_ = json.Unmarshal(call.Args, &args)
 		body, _ := json.Marshal(map[string]any{"kind": args.Kind, "id": args.ID, "path": args.Path})
-		return h.toolCwclockAPI(r, http.MethodPost, "/v1/admin/seo/analyze", body)
+		return h.toolCwclockAPI(r, toolKey, http.MethodPost, "/v1/admin/seo/analyze", body)
 	default:
 		return aiToolErrorJSON("unknown tool")
 	}
 }
 
-// toolCwclockAPI performs one GET or POST against cwmerch's own API as the signed-in
-// user and returns the response as a JSON string the model reads. The whole point is
-// that it carries the CALLER's own credential — the X-Api-Key or Bearer token that
-// authenticated the incoming chat — so the API's own authorization decides what
-// comes back: an admin reaches invoice generation, a member is refused (403),
-// surfaced here as data so the model says "you don't have permission". GET and POST
-// only (no delete/update), so the model can read and generate but never destroy. The
-// path is pinned to this API (relative, under /v1/), so the user's token can never
-// be pointed somewhere else. Every failure is returned as JSON, not an error, so a
-// bad tool call never breaks the chat.
-func (h *AIHandler) toolCwclockAPI(r *http.Request, method, path string, body json.RawMessage) string {
+// toolCwclockAPI performs one call against cwmerch's own API as the signed-in user
+// and returns the response as a JSON string the model reads. It authenticates with
+// toolKey, the short-lived ai-agent-* API key minted for this prompt (ai_tool_key.go)
+// and sent as X-Api-Key — NEVER the caller's own credential (their session JWT or
+// API key is not forwarded). The key belongs to the caller, so the API's own
+// authorization decides what comes back: a manager reaches the admin endpoints, a
+// customer is refused (403), surfaced here as data so the model says "you don't have
+// permission". With no key (minting failed) the call is unauthenticated and refused
+// (401) — fail closed. The path is pinned to this API (relative, under /v1/), so the
+// key can never be pointed somewhere else. Every failure is returned as JSON, not an
+// error, so a bad tool call never breaks the chat.
+func (h *AIHandler) toolCwclockAPI(r *http.Request, toolKey, method, path string, body json.RawMessage) string {
 	if h.apiBaseURL == "" {
 		return aiToolJSON(map[string]any{"error": "cwmerch api access unavailable"})
 	}
@@ -203,13 +205,10 @@ func (h *AIHandler) toolCwclockAPI(r *http.Request, method, path string, body js
 	if err != nil {
 		return aiToolJSON(map[string]any{"error": "could not build the request"})
 	}
-	// Forward whatever credential authenticated the chat (X-Api-Key for mobile,
-	// Bearer for web); the self-call then acts as exactly this user.
-	if apiKey := r.Header.Get("X-Api-Key"); apiKey != "" {
-		req.Header.Set("X-Api-Key", apiKey)
-	}
-	if auth := r.Header.Get("Authorization"); auth != "" {
-		req.Header.Set("Authorization", auth)
+	// The prompt's own short-lived key, never the caller's credential (no
+	// Authorization, no caller X-Api-Key is copied). No key: no credential (401).
+	if toolKey != "" {
+		req.Header.Set("X-Api-Key", toolKey)
 	}
 	if cid := r.Header.Get("X-Cid"); cid != "" {
 		req.Header.Set("X-Cid", cid)
@@ -226,7 +225,14 @@ func (h *AIHandler) toolCwclockAPI(r *http.Request, method, path string, body js
 	defer resp.Body.Close()
 	contentType := resp.Header.Get("Content-Type")
 
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+	if resp.StatusCode == http.StatusUnauthorized {
+		return aiToolJSON(map[string]any{
+			"status": resp.StatusCode, "forbidden": true,
+			"note": "the assistant could not authenticate this call; tell the user the request could not " +
+				"be made right now and do not retry",
+		})
+	}
+	if resp.StatusCode == http.StatusForbidden {
 		return aiToolJSON(map[string]any{
 			"status": resp.StatusCode, "forbidden": true,
 			"note": "the signed-in user is not allowed to do this; tell them they do not have " +

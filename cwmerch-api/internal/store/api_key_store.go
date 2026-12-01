@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"math/big"
+	"strings"
 	"time"
 
 	"cwmerch-api/internal/db"
@@ -71,6 +73,10 @@ func (s *ApiKeyStore) ListByUser(ctx context.Context, userID string) ([]models.A
 			return nil, err
 		}
 		k.UserID = idString(uid)
+		// the assistant's per-prompt keys are internal: never listed
+		if IsToolKeyName(k.Description) {
+			continue
+		}
 		keys = append(keys, k)
 	}
 	return keys, rows.Err()
@@ -96,4 +102,69 @@ func (s *ApiKeyStore) VerifyHash(ctx context.Context, hash string) (string, erro
 		return utils.EMPTY, notFound(err)
 	}
 	return idString(uid), nil
+}
+
+// ToolKeyPrefix names the short-lived API keys minted for the AI assistant's
+// tool calls: one per chat prompt, deleted as soon as the model has answered
+// (it expires by itself otherwise). They are never listed, and a user can't
+// create a key whose description starts with it.
+const ToolKeyPrefix = "ai-agent-"
+
+const toolKeyAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+// toolKeySuffixLen is the number of random characters after ToolKeyPrefix.
+const toolKeySuffixLen = 6
+
+// NewToolKeyName is ToolKeyPrefix + 6 crypto-random [a-z0-9] characters.
+func NewToolKeyName() (string, error) {
+	var b strings.Builder
+	b.WriteString(ToolKeyPrefix)
+	max := big.NewInt(int64(len(toolKeyAlphabet)))
+	for range toolKeySuffixLen {
+		n, err := rand.Int(rand.Reader, max)
+		if err != nil {
+			return utils.EMPTY, err
+		}
+		b.WriteByte(toolKeyAlphabet[n.Int64()])
+	}
+	return b.String(), nil
+}
+
+// IsToolKeyName tells the assistant's per-prompt keys apart (case-insensitive,
+// like the PostgreSQL citext column).
+func IsToolKeyName(description string) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(description)), ToolKeyPrefix)
+}
+
+// CreateToolKey mints a key for the assistant's tool calls of one prompt,
+// named ai-agent-xxxxxx and expiring ttl from now (second precision, UTC, the
+// same clock VerifyHash compares with). The plaintext token is only returned here.
+func (s *ApiKeyStore) CreateToolKey(ctx context.Context, userID string, ttl time.Duration) (string, string, error) {
+	name, err := NewToolKeyName()
+	if err != nil {
+		return utils.EMPTY, utils.EMPTY, err
+	}
+	expiresAt := time.Now().UTC().Add(ttl).Truncate(time.Second)
+	key, token, err := s.Create(ctx, userID, name, &expiresAt)
+	if err != nil {
+		return utils.EMPTY, utils.EMPTY, err
+	}
+	return key.ID, token, nil
+}
+
+// DeleteToolKey removes one of the assistant's per-prompt keys (and only one
+// of those).
+func (s *ApiKeyStore) DeleteToolKey(ctx context.Context, userID, id string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM `+s.db.T("cwmerch_api_keys")+
+		` WHERE id = ? AND user_id = ? AND description LIKE ?`, id, userIDArg(userID), ToolKeyPrefix+"%")
+	return err
+}
+
+// PurgeExpiredToolKeys deletes the user's expired ai-agent-* leftovers (a key
+// whose deletion failed); the keys the user created are never touched.
+func (s *ApiKeyStore) PurgeExpiredToolKeys(ctx context.Context, userID string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM `+s.db.T("cwmerch_api_keys")+
+		` WHERE user_id = ? AND description LIKE ? AND expires_at IS NOT NULL AND expires_at <= UTC_TIMESTAMP()`,
+		userIDArg(userID), ToolKeyPrefix+"%")
+	return err
 }
