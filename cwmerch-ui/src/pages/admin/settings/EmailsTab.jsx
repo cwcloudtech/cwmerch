@@ -56,7 +56,7 @@ const EmailRow = ({ email, onSaved }) => {
           {!email.customerEmail && <TextField label={t("emails.recipient")} hint={t("emails.recipientHint")} value={e.recipient} onChange={set("recipient")} />}
           <TextField label={t("emails.subject")} hint={t("emails.placeholdersHint")} value={e.subject} onChange={set("subject")} />
           <TextField label={t("emails.heading")} value={e.heading} onChange={set("heading")} />
-          <TextArea label={t("emails.additional")} value={e.additionalContent} onChange={set("additionalContent")} rows={3} />
+          <TextArea label={t("emails.additional")} hint={t("emails.imagesHint")} value={e.additionalContent} onChange={set("additionalContent")} rows={3} />
           <SelectField label={t("emails.type")} value={e.emailType || "html"} onChange={set("emailType")} options={["html", "plain", "multipart"].map((x) => ({ value: x, label: t(`emails.types.${x}`) }))} />
           <div>
             <button type="submit" className="btn btn-primary" disabled={busy}>

@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
+import OrderStatusSelect from "../../components/OrderStatusSelect";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import DateRange, { defaultRange } from "../../components/DateRange";
 import { BarChart } from "../../components/Charts";
 import { PageHead, SummaryCards } from "../../components/admin";
-import { ErrorBox, Spinner, StatusBadge } from "../../components/ui";
+import { ErrorBox, Spinner } from "../../components/ui";
 
 export const summaryCards = (s, money, t) => [
   { label: t("reports.grossSales"), value: money(s?.grossSales) },
@@ -99,7 +100,8 @@ const Dashboard = () => {
   );
 };
 
-export const OrdersTable = ({ orders }) => {
+// OrdersTable: the status is changed in place.
+export const OrdersTable = ({ orders, onChanged }) => {
   const { t, formatDate } = useI18n();
   const { money } = useShop();
   if (!orders.length) return <p className="muted">{t("admin.orders.none")}</p>;
@@ -110,6 +112,7 @@ export const OrdersTable = ({ orders }) => {
           <tr>
             <th scope="col">{t("order.number")}</th>
             <th scope="col">{t("order.date")}</th>
+            <th scope="col">{t("order.deliveryDate")}</th>
             <th scope="col">{t("order.status")}</th>
             <th scope="col" className="num">
               {t("cart.total")}
@@ -125,8 +128,9 @@ export const OrdersTable = ({ orders }) => {
                 </Link>
               </td>
               <td>{formatDate(o.createdAt)}</td>
+              <td>{o.deliveryDate ? formatDate(`${o.deliveryDate}T00:00:00`) : <span className="muted">—</span>}</td>
               <td>
-                <StatusBadge status={o.status} label={t(`status.${o.status}`)} />
+                <OrderStatusSelect order={o} onChanged={onChanged} />
               </td>
               <td className="num">{money(o.total)}</td>
             </tr>

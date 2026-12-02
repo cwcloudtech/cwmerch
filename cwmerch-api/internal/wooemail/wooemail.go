@@ -133,7 +133,7 @@ func (m *Mailer) SendNewAccount(ctx context.Context, to, firstName, login, accou
 		fmt.Sprintf(greeting, template.HTMLEscapeString(orDefault(firstName, login))), template.HTMLEscapeString(fill(def.Intro[lang], values)),
 		fmt.Sprintf(userLine, template.HTMLEscapeString(login)), template.HTMLEscapeString(accountURL), m.color(ctx, "base"), button)
 	if es.AdditionalContent != "" {
-		content += "<p>" + nl2br(fill(es.AdditionalContent, values)) + "</p>"
+		content += "<p>" + m.withImages(ctx, nl2br(fill(es.AdditionalContent, values)), woo.Order{}) + "</p>"
 	}
 	return m.sender.Send(ctx, m.from(ctx), to, "", "", subject, m.wrap(ctx, heading, template.HTML(content)), nil)
 }
@@ -158,6 +158,33 @@ func fill(text string, values map[string]string) string {
 		text = strings.ReplaceAll(text, "{"+k+"}", v)
 	}
 	return text
+}
+
+// withImages fills {site_logo} (the shop's logo) and {product_images} (the
+// photos of the order's products) in an already escaped text.
+func (m *Mailer) withImages(ctx context.Context, html string, o woo.Order) string {
+	img := func(src, alt string, height int) string {
+		if !strings.HasPrefix(src, "http://") && !strings.HasPrefix(src, "https://") {
+			return ""
+		}
+		return fmt.Sprintf(`<img src="%s" alt="%s" height="%d" style="height:%dpx;width:auto;margin:0 8px 8px 0;vertical-align:middle">`,
+			template.HTMLEscapeString(src), template.HTMLEscapeString(alt), height, height)
+	}
+	if strings.Contains(html, "{site_logo}") {
+		logo := ""
+		if app, err := m.woo.Appearance(ctx, false); err == nil && app.Logo != nil {
+			logo = img(app.Logo.Src, m.woo.Option(ctx, "blogname"), 60)
+		}
+		html = strings.ReplaceAll(html, "{site_logo}", logo)
+	}
+	if strings.Contains(html, "{product_images}") {
+		photos := ""
+		for _, li := range o.LineItems {
+			photos += img(li.Image, li.Name, 90)
+		}
+		html = strings.ReplaceAll(html, "{product_images}", photos)
+	}
+	return html
 }
 
 func nl2br(s string) string {
@@ -341,7 +368,7 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 	}
 	b.WriteString(`</tr></table>`)
 	if es.AdditionalContent != "" {
-		b.WriteString("<p>" + nl2br(fill(es.AdditionalContent, values)) + "</p>")
+		b.WriteString("<p>" + m.withImages(ctx, nl2br(fill(es.AdditionalContent, values)), o) + "</p>")
 	} else if def.Customer {
 		b.WriteString("<p>" + esc(t("Thanks for using "+values["site_title"]+"!", "Merci d'avoir choisi "+values["site_title"]+" !", "شكرًا لاختيارك "+values["site_title"]+"!")) + "</p>")
 	}

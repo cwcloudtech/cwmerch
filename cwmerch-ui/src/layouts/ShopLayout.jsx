@@ -16,6 +16,7 @@ import { useAsync } from "../lib/useAsync";
 import Announcements from "../components/AnnouncementBanner";
 import SeoPageAudit from "../components/seo/SeoPageAudit";
 import VisitorChat from "../components/VisitorChat";
+import WhatsAppButton from "../components/WhatsAppButton";
 import CookieBanner from "../components/CookieBanner";
 import ShopLogo from "../components/ShopLogo";
 
@@ -283,6 +284,7 @@ const ShopLayout = () => {
       </main>
       {isAdmin && !closedHere && <SeoPageAudit />}
       {chatConfig?.enabled && !closedHere && <VisitorChat config={chatConfig} raised={isAdmin} />}
+      {settings.whatsapp && <WhatsAppButton number={settings.whatsapp} level={(isAdmin && !closedHere ? 56 : 0) + (chatConfig?.enabled && !closedHere ? 66 : 0)} />}
       <CookieBanner hasTerms={(settings.pages || []).some((p) => p.slug === "terms")} />
       <footer className="site-footer">
         <div className="container footer-grid">

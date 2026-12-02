@@ -119,7 +119,10 @@
     "contentReserved": "The shop itself uses this page (cart, account, home…): it can't be edited here.",
     "titleRequired": "A title is required",
     "invalidParent": "Invalid parent",
-    "invalidStatus": "Unknown status"
+    "invalidStatus": "Unknown status",
+    "shippingAddressRequired": "The delivery address is required.",
+    "invalidWhatsapp": "The WhatsApp number must be in the international format (+216 12 345 678).",
+    "invalidDate": "Invalid date."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -291,7 +294,9 @@
     "thankYou": "Thank you. Your order has been received.",
     "title": "Checkout",
     "yourOrder": "Your order",
-    "onlinePayment": "Online"
+    "onlinePayment": "Online",
+    "shippingDetails": "Delivery address",
+    "copyBilling": "Copy the billing address"
   },
   "order": {
     "date": "Date",
@@ -299,7 +304,8 @@
     "fee": "Fee",
     "number": "Order",
     "refund": "Refund",
-    "status": "Status"
+    "status": "Status",
+    "deliveryDate": "Delivery date"
   },
   "status": {
     "pending": "Pending payment",
@@ -588,7 +594,17 @@
         "new_order": "New order notification (admin)",
         "customer_processing_order": "Processing order",
         "customer_completed_order": "Completed order"
-      }
+      },
+      "statusChanged": "Order #{{number}}: {{status}}",
+      "statusOf": "Status of order #{{number}}",
+      "advanced": "Advanced search",
+      "orderDates": "Order date",
+      "deliveryDates": "Delivery date",
+      "between": "Between",
+      "and": "and",
+      "found": "{{count}} order(s)",
+      "clearFilters": "Clear the dates",
+      "deliveryHint": "Saved as soon as you choose it, and shown to the customer in their order."
     },
     "products": {
       "addFile": "Add file",
@@ -1081,7 +1097,8 @@
       "html": "HTML",
       "plain": "Plain text",
       "multipart": "Multipart"
-    }
+    },
+    "imagesHint": "Variables: {site_title}, {order_number}, {order_date}, {site_logo} (the shop's logo), {product_images} (photos of the ordered products)."
   },
   "users": {
     "created": "Registered",
@@ -1377,7 +1394,12 @@
     "languagesIntro": "Languages offered to visitors and staff. The language switcher only lists the enabled ones (hidden when only one is on); browser detection picks among them.",
     "languagesAtLeastOne": "At least one language must stay enabled.",
     "defaultLanguage": "Default language",
-    "defaultLanguageHint": "Used when the visitor's browser language is not enabled."
+    "defaultLanguageHint": "Used when the visitor's browser language is not enabled.",
+    "ordersAndContact": "Orders and contact",
+    "requireShipping": "Always ask for the delivery address",
+    "requireShippingHint": "The customer fills in the billing address then the delivery address, both required (unless nothing is to be shipped).",
+    "whatsapp": "WhatsApp number",
+    "whatsappHint": "In the international format. When set, a WhatsApp button shows at the bottom right of every page; empty, it is hidden."
   },
   "onlinePayments": {
     "title": "Online payments",
@@ -1458,10 +1480,10 @@
     "seller": "Seller",
     "texts": "Texts",
     "template": "Template",
-    "templateIntro": "The invoice is a Markdown document with Go template placeholders, rendered to PDF. Leave empty to use the default template.",
+    "templateIntro": "The document is Markdown with Go template variables, rendered to PDF.",
     "templateLabel": "Markdown / Go template",
     "templateEmpty": "(default template)",
-    "loadDefault": "Load default template",
+    "loadDefault": "Back to the default template",
     "replaceTemplate": "Replace the current template with the default one?",
     "previewOrder": "Preview order #",
     "previewOrderPlaceholder": "last order",
@@ -1495,7 +1517,8 @@
       "legalMentions": "Legal mentions",
       "paymentTerms": "Payment terms",
       "footer": "Footer",
-      "purchaseOrders": "Replace invoices with purchase orders"
+      "purchaseOrders": "Replace invoices with purchase orders",
+      "customMessage": "Custom message"
     },
     "sellerFields": {
       "name": "Company name",
@@ -1513,7 +1536,10 @@
       "iban": "IBAN",
       "bic": "BIC"
     },
-    "purchaseOrdersHint": "The documents become purchase orders (title, emails, file names, menus), with the same numbering (you may want another prefix). WooCommerce has no such option. Documents already issued stay as they are."
+    "purchaseOrdersHint": "The documents become purchase orders (title, emails, file names, menus), with the same numbering (you may want another prefix). WooCommerce has no such option. Documents already issued stay as they are.",
+    "templateCustom": "Custom template.",
+    "templateIsDefault": "Default template: edit it to make it yours.",
+    "customMessageHint": "Shown in the body of the document, before the details. In a custom template: {{ .Settings.CustomMessage }}."
   },
   "countryDefaults": {
     "title": "Country decision table",
@@ -2196,5 +2222,11 @@
       "post": "Post"
     },
     "insertLink": "Insert the link"
+  },
+  "whatsapp": {
+    "title": "Contact us on WhatsApp",
+    "intro": "Write to us on WhatsApp at this number:",
+    "open": "Open the WhatsApp app",
+    "web": "Use WhatsApp Web"
   }
 }

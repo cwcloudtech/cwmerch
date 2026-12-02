@@ -209,10 +209,12 @@ type visitorChatPayload struct {
 }
 
 // VisitorChat is POST /v1/shop/chat {messages:[{role, message}]}: the visitor's
-// conversation (kept by the browser), answered by the assistant.
+// conversation (kept by the browser), answered by the assistant. 403 for
+// everyone, administrators included, while the option is off or has no AI
+// subscription: the assistant of the signed-in users is /v1/ai/chat.
 func (h *AIHandler) VisitorChat(w http.ResponseWriter, r *http.Request) {
 	if !h.visitorSettings(r.Context()).Enabled {
-		writeError(w, http.StatusNotFound, "The chatbot is not enabled", codeVisitorChatOff)
+		writeError(w, http.StatusForbidden, "The chatbot is not enabled", codeVisitorChatOff)
 		return
 	}
 	var p visitorChatPayload
@@ -262,7 +264,7 @@ func (h *AIHandler) VisitorChat(w http.ResponseWriter, r *http.Request) {
 
 	connection, ok := h.visitorConnection(r.Context())
 	if !ok {
-		writeError(w, http.StatusNotFound, "The chatbot is not enabled", codeVisitorChatOff)
+		writeError(w, http.StatusForbidden, "The chatbot is not enabled", codeVisitorChatOff)
 		return
 	}
 	maxTokens := connection.MaxTokens

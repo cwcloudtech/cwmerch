@@ -93,6 +93,10 @@ type ShopSettings struct {
 	Version             string     `json:"version"`
 	// PoweredBy: show "Powered by cwmerch <version>" in the storefront footer.
 	PoweredBy bool `json:"poweredBy"`
+	// RequireShippingAddress: the checkout always asks for a delivery address.
+	RequireShippingAddress bool `json:"requireShippingAddress"`
+	// WhatsApp is the number behind the storefront's WhatsApp button ("" = none).
+	WhatsApp string `json:"whatsapp"`
 }
 
 // Decimals is the shop's price precision.
@@ -212,6 +216,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	sc := s.ShopConfig(ctx)
 	set.ShopEnabled, set.ClosedMessage, set.RegistrationEnabled = sc.ShopEnabled, sc.ClosedMessage, sc.RegistrationEnabled
 	set.Languages, set.DefaultLanguage = sc.Languages, sc.DefaultLanguage
+	set.RequireShippingAddress, set.WhatsApp = *sc.RequireShipping, *sc.WhatsApp
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
 	set.Permalinks = s.Permalinks(ctx)
 	if !calc {

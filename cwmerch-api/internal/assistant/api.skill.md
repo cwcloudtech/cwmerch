@@ -45,9 +45,10 @@ Resolve today's date from the account context for relative periods ("this month"
 
 | Need | Call |
 |---|---|
-| List / search | `GET /v1/admin/orders/?status=processing&search=dupont&from=&to=&customer={userId}` |
+| List / search | `GET /v1/admin/orders/?status=processing&search=dupont&from=&to=&deliveryFrom=&deliveryTo=&customer={userId}` (dates `2026-12-24`, both included; `deliveryDate` is the delivery day) |
 | Detail | `GET /v1/admin/orders/{id}` · notes `GET /v1/admin/orders/{id}/notes/` |
-| Change status (sends the WooCommerce emails, moves stock) | `PUT /v1/admin/orders/{id}` `{"status":"completed"}` — confirm first |
+| Change status (sends the WooCommerce emails, moves stock) | `PATCH /v1/admin/orders/{id}` `{"status":"completed"}` — confirm first |
+| Set the delivery date | `PATCH /v1/admin/orders/{id}` `{"deliveryDate":"2026-12-24"}` (empty: none) — confirm first |
 | Edit addresses / transaction id | `PUT /v1/admin/orders/{id}` `{"billing":{...},"shipping":{...},"transactionId":"..."}` — confirm first |
 | Add a note (private, or to the customer with an email) | `POST /v1/admin/orders/{id}/notes/` `{"note":"...","customerNote":true}` — confirm first |
 | Refund | `POST /v1/admin/orders/{id}/refunds` `{"amount":10,"reason":"...","restock":true,"lineItems":[{"id":lineItemId,"quantity":1,"refundTotal":8.33,"refundTax":1.67}]}` — confirm first |

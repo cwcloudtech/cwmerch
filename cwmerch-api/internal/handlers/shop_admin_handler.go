@@ -368,6 +368,7 @@ func (h *ShopAdminHandler) Orders(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	res, err := h.woo.Orders(r.Context(), woo.OrderQuery{Status: q.Get("status"), Search: strings.TrimSpace(q.Get("search")),
 		CustomerID: woo.ParseID(q.Get("customer")), From: queryDate(r, "from"), To: queryDate(r, "to"),
+		DeliveryFrom: queryDay(r, "deliveryFrom"), DeliveryTo: queryDay(r, "deliveryTo"),
 		Page: queryInt(r, "page", 1), PerPage: queryInt(r, "perPage", 20)})
 	if err != nil {
 		writeWooError(w, err)
@@ -437,6 +438,7 @@ func (h *ShopAdminHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, o)
 }
 
+// UpdateOrder is PATCH (or PUT) /v1/admin/orders/{id}: the fields sent only.
 func (h *ShopAdminHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 	var u woo.OrderUpdate
 	if !decodeJSON(w, r, &u) {

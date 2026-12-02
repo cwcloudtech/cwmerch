@@ -288,6 +288,7 @@ func New(h Handlers, c Config) http.Handler {
 					r.Post("/", h.ShopAdmin.CreateOrder)
 					r.Get("/{id}", h.ShopAdmin.Order)
 					r.Put("/{id}", h.ShopAdmin.UpdateOrder)
+					r.Patch("/{id}", h.ShopAdmin.UpdateOrder)
 					r.Delete("/{id}", h.ShopAdmin.DeleteOrder)
 					r.Get("/{id}/notes/", h.ShopAdmin.Notes)
 					r.Get("/{id}/notes", h.ShopAdmin.Notes)

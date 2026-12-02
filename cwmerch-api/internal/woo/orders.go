@@ -148,7 +148,9 @@ type Order struct {
 	Total              float64        `json:"total"`
 	TotalRefunded      float64        `json:"totalRefunded"`
 	CreatedVia         string         `json:"createdVia"`
-	CustomerIPAddress  string         `json:"customerIpAddress"`
+	// DeliveryDate is the day the order is (to be) delivered ("2026-12-24").
+	DeliveryDate      string `json:"deliveryDate"`
+	CustomerIPAddress string `json:"customerIpAddress"`
 	// CustomerIPGeo: where that address is (back office only, when located).
 	CustomerIPGeo       map[string]string `json:"customerIpGeo,omitempty"`
 	CustomerUserAgent   string            `json:"customerUserAgent"`
@@ -322,6 +324,9 @@ func (s *Store) loadOrders(ctx context.Context, q db.Querier, ids []uint64) (map
 	}
 	if err != nil {
 		return nil, err
+	}
+	for _, o := range orders {
+		o.DeliveryDate = deliveryDay(o.Meta[metaDeliveryDate])
 	}
 	if err := s.loadItems(ctx, q, orders); err != nil {
 		return nil, err
@@ -588,8 +593,25 @@ type OrderQuery struct {
 	CustomerID uint64
 	Email      string
 	From, To   *time.Time
-	Page       int
-	PerPage    int
+	// Delivery dates between two days, included ("2026-12-01", "" = open).
+	DeliveryFrom, DeliveryTo string
+	Page                     int
+	PerPage                  int
+}
+
+// metaDeliveryDate: WooCommerce has no delivery date of its own; this is the
+// order meta the delivery date plugins use ("Y-m-d").
+const metaDeliveryDate = "delivery_date"
+
+// deliveryDay is a stored delivery date as "2006-01-02" ("" when it isn't one).
+func deliveryDay(v string) string {
+	if v = strings.TrimSpace(v); len(v) > 10 {
+		v = v[:10]
+	}
+	if _, err := time.Parse("2006-01-02", v); err != nil {
+		return ""
+	}
+	return v
 }
 
 // Orders lists orders, newest first.
@@ -637,6 +659,23 @@ func (s *Store) Orders(ctx context.Context, q OrderQuery) (Paged[Order], error) 
 	if q.To != nil {
 		where = append(where, dateCol+" < ?")
 		args = append(args, q.To.Add(24*time.Hour))
+	}
+	if q.DeliveryFrom != "" || q.DeliveryTo != "" {
+		table, ref := s.T("postmeta"), "m.post_id"
+		if hpos {
+			table, ref = s.T("wc_orders_meta"), "m.order_id"
+		}
+		cond := ` AND m.meta_value <> ''`
+		args = append(args, metaDeliveryDate)
+		if q.DeliveryFrom != "" {
+			cond += ` AND m.meta_value >= ?`
+			args = append(args, q.DeliveryFrom)
+		}
+		if q.DeliveryTo != "" {
+			cond += ` AND m.meta_value <= ?`
+			args = append(args, q.DeliveryTo)
+		}
+		where = append(where, `EXISTS (SELECT 1 FROM `+table+` m WHERE `+ref+` = `+idCol+` AND m.meta_key = ?`+cond+`)`)
 	}
 	if q.Search != "" {
 		like := "%" + q.Search + "%"

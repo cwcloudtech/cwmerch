@@ -42,6 +42,9 @@ const DefaultTemplate = `# {{.T.Invoice}} {{.Invoice.Number}}
 {{.}}{{end}}
 {{- with .Buyer.Phone}}
 {{.}}{{end}}
+{{- with .Settings.CustomMessage}}
+
+{{.}}{{end}}
 
 ## {{.T.Details}}
 
@@ -88,16 +91,20 @@ var Variables = []Variable{
 	{".Invoice.IssuedAt", "Issue date"},
 	{".Invoice.OrderNumber / .Invoice.OrderDate", "Order number and date"},
 	{".Invoice.PaymentMethod", "Payment method title"},
+	{".Invoice.DeliveryDate", "Delivery date of the order (empty when none)"},
+	{".Logo", "Address of the shop's logo, as an image: ![]({{.Logo}})"},
 	{".Invoice.Currency", "Currency code"},
 	{".Seller.Name, .Address, .Postcode, .City, .CountryName, .Email, .Phone, .Website", "Issuer"},
 	{".Seller.RegistrationLabel / .RegistrationNumber", "e.g. SIRET / Matricule fiscal"},
 	{".Seller.VatNumberLabel / .VatNumber, .IBAN, .BIC", "VAT number and bank details"},
 	{".Buyer.Name, .Company, .AddressLines (list), .Email, .Phone", "Customer (billing address)"},
 	{".Lines (list): .Name, .SKU, .Quantity, .UnitHT, .VatRate, .TotalHT, .TotalTTC", "Products, shipping and fees, excl. tax"},
+	{".Lines (list): .Image", "Address of the product's photo, e.g. a table cell: | ![]({{.Image}}) | {{.Name}} |"},
 	{".Taxes (list): .Label, .Rate, .Base, .Amount", "Taxes per rate"},
 	{".Totals.HT, .Tax, .Stamp, .TTC, .Discount, .Shipping, .Refunded, .HasRefund", "Totals (formatted with the shop currency)"},
 	{".HasVAT / .HasStamp", "Whether VAT / the fiscal stamp apply (tax mode)"},
 	{".Settings.VatLabel, .StampLabel, .VatExemptionMention, .LegalMentions, .PaymentTerms, .Footer", "Invoicing settings"},
+	{".Settings.CustomMessage", "The custom message of the settings (already in the default template)"},
 	{".T.Invoice, .T.BilledTo, .T.TotalHT ...", "Labels in the invoice locale (en/fr): \"Purchase order\" / \"Bon de commande\" when the shop issues purchase orders"},
 	{".Document", "invoice or purchase_order"},
 }

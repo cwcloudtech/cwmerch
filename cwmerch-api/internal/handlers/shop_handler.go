@@ -97,6 +97,14 @@ func queryDate(r *http.Request, name string) *time.Time {
 	return &t
 }
 
+// queryDay is a "2006-01-02" query parameter ("" when it isn't one).
+func queryDay(r *http.Request, name string) string {
+	if t := queryDate(r, name); t != nil {
+		return t.Format("2006-01-02")
+	}
+	return ""
+}
+
 func callerID(r *http.Request) uint64 {
 	id, _ := middleware.UserIDFromContext(r.Context())
 	return woo.ParseID(id)
@@ -355,6 +363,19 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := callerID(r)
+	if set.RequireShippingAddress && (!p.ShipToDifferentAddress || validateAddress(p.Shipping, false) != "") {
+		// a cart with nothing to ship (downloads...) has no delivery address
+		loc := woo.Location{Country: p.Billing.Country, State: p.Billing.State, Postcode: p.Billing.Postcode, City: p.Billing.City}
+		cart, err := h.woo.ComputeCart(ctx, woo.CartRequest{Items: p.Items, Customer: loc, UserID: uid, Billing: &loc})
+		if err != nil {
+			writeWooError(w, err)
+			return
+		}
+		if cart.NeedsShipping {
+			writeError(w, http.StatusBadRequest, "A delivery address is required", "errors.shippingAddressRequired")
+			return
+		}
+	}
 	if !p.ShipToDifferentAddress {
 		email := p.Shipping.Email
 		p.Shipping = p.Billing

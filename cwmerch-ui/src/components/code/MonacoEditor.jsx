@@ -16,6 +16,51 @@ self.MonacoEnvironment = {
 };
 loader.config({ monaco });
 
+// "gomarkdown": the documents' template, Markdown with Go template actions.
+const GO_WORDS = ["if", "else", "end", "range", "with", "define", "template", "block", "break", "continue", "nil", "true", "false"];
+const GO_FUNCS = ["and", "or", "not", "eq", "ne", "lt", "le", "gt", "ge", "len", "index", "slice", "printf", "print", "println", "html", "urlquery", "upper", "lower", "join"];
+monaco.languages.register({ id: "gomarkdown" });
+monaco.languages.setLanguageConfiguration("gomarkdown", {
+  comments: { blockComment: ["{{/*", "*/}}"] },
+  brackets: [["{{", "}}"], ["[", "]"], ["(", ")"]],
+  autoClosingPairs: [
+    { open: "{{", close: "}}" },
+    { open: "[", close: "]" },
+    { open: "(", close: ")" },
+    { open: '"', close: '"' },
+  ],
+});
+monaco.languages.setMonarchTokensProvider("gomarkdown", {
+  words: GO_WORDS,
+  funcs: GO_FUNCS,
+  tokenizer: {
+    root: [
+      [/\{\{-?\s*\/\*/, "comment", "@comment"],
+      [/\{\{-?/, { token: "delimiter.bracket", next: "@action" }],
+      [/^\s*\|?(?:\s*:?-{3,}:?\s*\|?)+\s*$/, "comment"],
+      [/^#{1,6}\s/, "keyword"],
+      [/^\s*[-*]\s/, "keyword"],
+      [/\*\*/, "strong"],
+      [/\|/, "comment"],
+      [/!\[/, "string.link"],
+      [/\]\(|\)/, "string.link"],
+    ],
+    comment: [
+      [/\*\/\s*-?\}\}/, "comment", "@pop"],
+      [/./, "comment"],
+    ],
+    action: [
+      [/-?\}\}/, { token: "delimiter.bracket", next: "@pop" }],
+      [/"(?:[^"\\]|\\.)*"|`[^`]*`/, "string"],
+      [/\$?(?:\.[A-Za-z_]\w*)+/, "variable"],
+      [/\$\w*/, "variable"],
+      [/-?\d+(?:\.\d+)?/, "number"],
+      [/[A-Za-z_]\w*/, { cases: { "@words": "keyword", "@funcs": "type", "@default": "identifier" } }],
+      [/:=|=|\|/, "operator"],
+    ],
+  },
+});
+
 const MonacoEditor = ({ value, onChange, language = "css", height = "320px", readOnly = false, label }) => (
   <Editor
     height={height}

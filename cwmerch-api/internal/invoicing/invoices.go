@@ -22,6 +22,7 @@ import (
 // Line is an invoice line (excl. tax).
 type Line struct {
 	Name     string  `json:"name"`
+	Image    string  `json:"image,omitempty"` // the product's photo (address)
 	SKU      string  `json:"sku"`
 	Quantity string  `json:"quantity"`
 	UnitHT   string  `json:"unitHT"`
@@ -81,12 +82,14 @@ type Header struct {
 	OrderNumber   string `json:"orderNumber"`
 	OrderDate     string `json:"orderDate"`
 	PaymentMethod string `json:"paymentMethod"`
+	DeliveryDate  string `json:"deliveryDate,omitempty"`
 	Currency      string `json:"currency"`
 }
 
 // Model is everything a template sees (and the frozen snapshot).
 type Model struct {
 	Invoice  Header            `json:"invoice"`
+	Logo     string            `json:"logo,omitempty"` // the shop's logo (address)
 	Seller   SellerView        `json:"seller"`
 	Buyer    Buyer             `json:"buyer"`
 	Lines    []Line            `json:"lines"`
@@ -198,6 +201,12 @@ func (s *Service) BuildModel(ctx context.Context, o woo.Order, set Settings, num
 	model.Settings.Template = ""
 	model.Invoice = Header{Number: number, IssuedAt: issued.Format(dateFmt), OrderNumber: o.Number, OrderDate: o.CreatedAt.Format(dateFmt),
 		PaymentMethod: o.PaymentMethodTitle, Currency: cur}
+	if app, err := s.woo.Appearance(ctx, false); err == nil && app.Logo != nil {
+		model.Logo = imageAddress(app.Logo.Src)
+	}
+	if day, err := time.Parse("2006-01-02", o.DeliveryDate); err == nil {
+		model.Invoice.DeliveryDate = day.Format(dateFmt)
+	}
 	sellerCountry := set.Seller.Country
 	if c, ok := woo.CountryByCode(sellerCountry); ok {
 		sellerCountry = c.Name
@@ -233,7 +242,7 @@ func (s *Service) BuildModel(ctx context.Context, o woo.Order, set Settings, num
 			unit = li.Total / float64(li.Quantity)
 		}
 		rate := rateOf(li.Taxes)
-		model.Lines = append(model.Lines, Line{Name: li.Name, SKU: li.SKU, Quantity: strconv.FormatInt(li.Quantity, 10), UnitHT: m(unit),
+		model.Lines = append(model.Lines, Line{Name: li.Name, Image: imageAddress(li.Image), SKU: li.SKU, Quantity: strconv.FormatInt(li.Quantity, 10), UnitHT: m(unit),
 			VatRate: pct(rate), TotalHT: m(li.Total), TotalTTC: m(li.Total + li.TotalTax), RawHT: li.Total, RawTax: li.TotalTax})
 		ht += li.Total
 		tax += li.TotalTax
@@ -311,7 +320,16 @@ func (s *Service) RenderPDF(ctx context.Context, markdown, footer, title string)
 			}
 		}
 	}
-	return mdpdf.Render(markdown, mdpdf.Options{LogoPNG: logo, Footer: footer, Title: title})
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second) // all the images
+	defer cancel()
+	return mdpdf.Render(markdown, mdpdf.Options{LogoPNG: logo, Footer: footer, Title: title,
+		Image: func(src string) []byte { return s.woo.PrintImage(ctx, src) }})
+}
+
+// imageAddress is an image's address as a template writes it between
+// parentheses: ![]({{.Logo}}).
+func imageAddress(src string) string {
+	return strings.NewReplacer(" ", "%20", "(", "%28", ")", "%29").Replace(strings.TrimSpace(src))
 }
 
 func footerOf(set Settings) string {

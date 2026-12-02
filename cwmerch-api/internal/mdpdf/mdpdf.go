@@ -1,6 +1,7 @@
 // Package mdpdf renders the Markdown subset invoice templates use into a PDF:
 // headings (#, ##, ###), lines and paragraphs with **bold**, bullet lists,
-// horizontal rules (---), and pipe tables whose cells wrap (a `---:`
+// horizontal rules (---), images (![alt](address), alone or in a table cell)
+// and pipe tables whose cells wrap (a `---:`
 // separator right-aligns a column, for amounts). Every line of a paragraph is
 // kept as written, so templates lay out addresses line by line without
 // Markdown's trailing-double-space convention.
@@ -8,6 +9,10 @@ package mdpdf
 
 import (
 	"bytes"
+	"image"
+	_ "image/jpeg" // decoders of the document's images
+	_ "image/png"
+	"regexp"
 	"strings"
 
 	"github.com/go-pdf/fpdf"
@@ -20,14 +25,22 @@ type Options struct {
 	Footer     string
 	Title      string
 	Accent     [3]int // headings and table header colour
+	// Image loads an image (PNG or JPEG bytes) of the document, ![](address);
+	// nil or no bytes: the image is left out.
+	Image func(src string) []byte
 }
 
 const margin = 15.0
+
+// cellImage is the height (and at least the width) of a table cell's image, in mm.
+const cellImage = 14.0
 
 type doc struct {
 	pdf *fpdf.Fpdf
 	tr  func(string) string
 	opt Options
+	// the images already registered: name, and width / height ratio
+	images map[string]float64
 }
 
 // Render converts Markdown to PDF bytes (A4 portrait).
@@ -43,7 +56,7 @@ func Render(markdown string, opt Options) ([]byte, error) {
 	pdf.SetAutoPageBreak(true, 18)
 	pdf.SetTitle(opt.Title, true)
 	pdf.SetCreator("cwmerch", true)
-	d := &doc{pdf: pdf, tr: pdf.UnicodeTranslatorFromDescriptor(""), opt: opt}
+	d := &doc{pdf: pdf, tr: pdf.UnicodeTranslatorFromDescriptor(""), opt: opt, images: map[string]float64{}}
 	pdf.SetFooterFunc(func() {
 		pdf.SetY(-13)
 		pdf.SetFont("Helvetica", "I", 7.5)
@@ -123,7 +136,14 @@ func (d *doc) blocks(lines []string) {
 		case strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* "):
 			d.richLine("•  "+strings.TrimSpace(trimmed[2:]), 9.5, 5)
 		default:
-			d.richLine(trimmed, 9.5, 0)
+			text, pics := d.pictures(trimmed)
+			if d.drawRow(pics) && text == "" {
+				continue
+			}
+			if text == "" && len(imageRe.FindString(trimmed)) > 0 {
+				continue // an image that could not be loaded
+			}
+			d.richLine(text, 9.5, 0)
 		}
 	}
 }
@@ -135,6 +155,84 @@ func (d *doc) heading(text string, size float64) {
 	d.pdf.MultiCell(d.width()*0.7, size*0.45, d.tr(stripBold(text)), "", "L", false)
 	d.pdf.SetTextColor(30, 30, 30)
 	d.pdf.Ln(1)
+}
+
+var imageRe = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]*)\)`)
+
+const maxImages = 100
+
+// pictures takes the images out of a text and loads them.
+func (d *doc) pictures(text string) (string, []string) {
+	found := imageRe.FindAllStringSubmatch(text, -1)
+	if found == nil {
+		return text, nil
+	}
+	names := []string{}
+	for _, m := range found {
+		src := m[1]
+		if src == "" || d.opt.Image == nil {
+			continue
+		}
+		ratio, known := d.images[src]
+		if !known {
+			if len(d.images) >= maxImages {
+				continue
+			}
+			ratio = d.register(src)
+			d.images[src] = ratio
+		}
+		if ratio > 0 {
+			names = append(names, src)
+		}
+	}
+	return strings.TrimSpace(imageRe.ReplaceAllString(text, "")), names
+}
+
+// register adds an image to the PDF; 0 when it isn't a readable one (an
+// unreadable picture never fails the document).
+func (d *doc) register(src string) float64 {
+	raw := d.opt.Image(src)
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
+	if err != nil || cfg.Height == 0 || (format != "png" && format != "jpeg") {
+		return 0
+	}
+	d.pdf.RegisterImageOptionsReader("img:"+src, fpdf.ImageOptions{ImageType: format}, bytes.NewReader(raw))
+	if d.pdf.Err() {
+		d.pdf.ClearError()
+		return 0
+	}
+	return float64(cfg.Width) / float64(cfg.Height)
+}
+
+// draw puts an image in a box (its proportions kept) and answers its width.
+func (d *doc) draw(src string, x, y, maxW, maxH float64) float64 {
+	ratio := d.images[src]
+	w, h := maxH*ratio, maxH
+	if w > maxW {
+		w, h = maxW, maxW/ratio
+	}
+	d.pdf.ImageOptions("img:"+src, x, y+(maxH-h)/2, w, h, false, fpdf.ImageOptions{}, 0, "")
+	return w
+}
+
+// drawRow puts a paragraph's images side by side.
+func (d *doc) drawRow(pics []string) bool {
+	if len(pics) == 0 {
+		return false
+	}
+	const h = 18.0
+	if _, pageH := d.pdf.GetPageSize(); d.pdf.GetY()+h > pageH-20 {
+		d.pdf.AddPage()
+	}
+	x, y := margin, d.pdf.GetY()
+	for _, p := range pics {
+		if x > margin+d.width()-5 {
+			break
+		}
+		x += d.draw(p, x, y, margin+d.width()-x, h) + 2
+	}
+	d.pdf.SetXY(margin, y+h+1)
+	return true
 }
 
 func stripBold(s string) string { return strings.ReplaceAll(s, "**", "") }
@@ -204,6 +302,14 @@ func (d *doc) table(lines []string) {
 	if len(rows) == 0 {
 		return
 	}
+	// the cells' images, shown above their text
+	pics := make([][][]string, len(rows))
+	for ri, r := range rows {
+		pics[ri] = make([][]string, len(r))
+		for i := range r {
+			rows[ri][i], pics[ri][i] = d.pictures(r[i])
+		}
+	}
 	cols := 0
 	for _, r := range rows {
 		if len(r) > cols {
@@ -216,8 +322,11 @@ func (d *doc) table(lines []string) {
 	// natural widths, capped, then scaled to the page
 	d.pdf.SetFont("Helvetica", "", 9)
 	natural := make([]float64, cols)
-	for _, r := range rows {
+	for ri, r := range rows {
 		for i := 0; i < cols && i < len(r); i++ {
+			if len(pics[ri][i]) > 0 && natural[i] < cellImage+4 {
+				natural[i] = cellImage + 4
+			}
 			w := d.pdf.GetStringWidth(d.tr(stripBold(r[i]))) + 4
 			if w > 90 {
 				w = 90
@@ -269,7 +378,16 @@ func (d *doc) table(lines []string) {
 			}
 			d.pdf.SetFont("Helvetica", style, 9)
 		}
-		h := float64(maxLines)*lineH + 2
+		imgH := 0.0
+		for _, p := range pics[ri] {
+			if len(p) > 0 {
+				imgH = cellImage + 1
+			}
+		}
+		h := float64(maxLines)*lineH + 2 + imgH
+		if imgH > 0 && strings.TrimSpace(strings.Join(r, "")) == "" {
+			h = imgH + 2
+		}
 		_, pageH := d.pdf.GetPageSize()
 		if d.pdf.GetY()+h > pageH-20 {
 			d.pdf.AddPage()
@@ -296,8 +414,21 @@ func (d *doc) table(lines []string) {
 			if strings.HasPrefix(text, "**") && strings.HasSuffix(text, "**") && len(text) > 4 && !isHeader {
 				d.pdf.SetFont("Helvetica", "B", 9)
 			}
+			top := y + 1
+			if i < len(pics[ri]) && len(pics[ri][i]) > 0 {
+				ix := x + 1.5
+				for _, p := range pics[ri][i] {
+					if ix > x+widths[i]-4 {
+						break
+					}
+					ix += d.draw(p, ix, top, x+widths[i]-1.5-ix, cellImage) + 1
+				}
+				top += cellImage + 1
+			} else if imgH > 0 {
+				top = y + (h-float64(len(cellLines[i]))*lineH)/2 // beside a photo: centred
+			}
 			for li, l := range cellLines[i] {
-				d.pdf.SetXY(x+1.5, y+1+float64(li)*lineH)
+				d.pdf.SetXY(x+1.5, top+float64(li)*lineH)
 				d.pdf.CellFormat(widths[i]-3, lineH, d.tr(l), "", 0, align[i], false, 0, "")
 			}
 			d.pdf.SetFont("Helvetica", style, 9)

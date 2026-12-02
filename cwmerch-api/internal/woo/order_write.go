@@ -665,6 +665,8 @@ type OrderUpdate struct {
 	TransactionID *string  `json:"transactionId"`
 	CustomerID    *uint64  `json:"customerId"`
 	PaymentMethod *string  `json:"paymentMethod"`
+	// DeliveryDate: "2026-12-24", "" = none.
+	DeliveryDate *string `json:"deliveryDate"`
 }
 
 // UpdateOrder applies an admin edit.
@@ -672,6 +674,21 @@ func (s *Store) UpdateOrder(ctx context.Context, id uint64, u OrderUpdate) (Orde
 	o, err := s.Order(ctx, id)
 	if err != nil {
 		return Order{}, err
+	}
+	if u.Status != nil && !IsValidStatus(*u.Status) {
+		return Order{}, refuse(400, "errors.invalidStatus", "Unknown order status")
+	}
+	if u.DeliveryDate != nil {
+		v := strings.TrimSpace(*u.DeliveryDate)
+		if v != "" && deliveryDay(v) != v {
+			return Order{}, refuse(400, "errors.invalidDate", "The delivery date must be a day (2026-12-24)")
+		}
+		if v != deliveryDay(o.Meta[metaDeliveryDate]) {
+			if err := s.SetOrderMeta(ctx, id, metaDeliveryDate, v); err != nil {
+				return Order{}, err
+			}
+			o.Meta[metaDeliveryDate] = v
+		}
 	}
 	if u.Billing != nil {
 		o.Billing = *u.Billing

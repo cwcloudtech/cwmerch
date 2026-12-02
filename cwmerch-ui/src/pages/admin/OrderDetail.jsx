@@ -8,6 +8,7 @@ import { ORDER_STATUSES } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { useDocT } from "../../lib/documents";
+import DatePicker from "../../components/DatePicker";
 import AddressForm, { AddressView } from "../../components/AddressForm";
 import { OrderTotals } from "../../components/OrderDetails";
 import { PageHead } from "../../components/admin";
@@ -345,6 +346,9 @@ const OrderDetail = () => {
                   </span>
                 )}
               </div>
+            </div>
+            <div className="mt">
+              <DatePicker label={t("order.deliveryDate")} hint={t("admin.orders.deliveryHint")} value={order.deliveryDate || ""} onChange={(deliveryDate) => save({ deliveryDate })} presets={false} />
             </div>
             <div className="two-col mt">
               {["billing", "shipping"].map((kind) => (

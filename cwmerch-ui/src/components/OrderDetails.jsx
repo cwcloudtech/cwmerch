@@ -85,6 +85,11 @@ const OrderDetails = ({ order }) => {
         <li>
           {t("order.date")} <strong>{formatDate(order.createdAt)}</strong>
         </li>
+        {order.deliveryDate && (
+          <li>
+            {t("order.deliveryDate")} <strong>{formatDate(`${order.deliveryDate}T00:00:00`)}</strong>
+          </li>
+        )}
         <li>
           {t("order.status")} <StatusBadge status={order.status} label={t(`status.${order.status}`)} />
         </li>

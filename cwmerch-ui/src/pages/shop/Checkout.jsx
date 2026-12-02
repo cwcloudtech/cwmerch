@@ -30,7 +30,10 @@ const Checkout = () => {
   const navigate = useNavigate();
   const [billing, setBilling] = useState({ ...EMPTY_ADDRESS, country: (settings.defaultCountry || "").split(":")[0] });
   const [shipping, setShipping] = useState({ ...EMPTY_ADDRESS, country: (settings.defaultCountry || "").split(":")[0] });
-  const [shipToDifferent, setShipToDifferent] = useState(false);
+  const [shipChoice, setShipToDifferent] = useState(false);
+  // the shop may always ask for the delivery address (when something is shipped)
+  const askShipping = !!settings.requireShippingAddress && cart?.needsShipping !== false;
+  const shipToDifferent = askShipping || shipChoice;
   const [paymentMethod, setPaymentMethod] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [createAccount, setCreateAccount] = useState(false);
@@ -187,7 +190,16 @@ const Checkout = () => {
           </section>
           {cart?.needsShipping !== false && (
             <section className="card">
-              <Toggle checked={shipToDifferent} onChange={setShipToDifferent} label={t("checkout.shipToDifferent")} />
+              {askShipping ? (
+                <div className="section-head">
+                  <h2>{t("checkout.shippingDetails")}</h2>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShipping((s) => ({ ...s, ...billing, email: undefined }))}>
+                    {t("checkout.copyBilling")}
+                  </button>
+                </div>
+              ) : (
+                <Toggle checked={shipToDifferent} onChange={setShipToDifferent} label={t("checkout.shipToDifferent")} />
+              )}
               {shipToDifferent && (
                 <div className="mt">
                   <AddressForm value={shipping} onChange={setShipping} idPrefix="shipping" />

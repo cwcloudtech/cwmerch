@@ -6,10 +6,12 @@ import { FiCode } from "react-icons/fi";
 // While it loads, the value stays editable in a plain text area.
 const MonacoEditor = lazy(() => import("./MonacoEditor"));
 
+const LABELS = { gomarkdown: "MARKDOWN + GO TEMPLATE" };
+
 const CodeEditor = ({ value, onChange, language = "css", height = "320px", label, hint }) => (
   <div className="code-editor">
     <div className="code-editor-bar">
-      <FiCode aria-hidden="true" /> <span>{label}</span> <span className="code-editor-lang">{language.toUpperCase()}</span>
+      <FiCode aria-hidden="true" /> <span>{label}</span> <span className="code-editor-lang">{LABELS[language] || language.toUpperCase()}</span>
     </div>
     <Suspense
       fallback={

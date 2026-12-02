@@ -2,6 +2,7 @@ package woo
 
 import (
 	"context"
+	"regexp"
 	"strings"
 )
 
@@ -21,6 +22,25 @@ type ShopConfig struct {
 	// HidePoweredBy hides the storefront footer's "Powered by cwmerch <version>"
 	// (shown by default). Omitted in an update: unchanged.
 	HidePoweredBy *bool `json:"hidePoweredBy"`
+	// RequireShipping: the checkout always asks for a delivery address, after
+	// the billing one. Omitted in an update: unchanged.
+	RequireShipping *bool `json:"requireShippingAddress"`
+	// WhatsApp is the shop's WhatsApp number (international format); set, the
+	// storefront shows a WhatsApp button. Omitted in an update: unchanged.
+	WhatsApp *string `json:"whatsapp"`
+}
+
+var whatsAppRe = regexp.MustCompile(`^(?:\+|00)[\d .()-]+$`)
+
+// validWhatsApp: wa.me links need the country code.
+func validWhatsApp(v string) bool {
+	n := len(strings.TrimPrefix(strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, v), "00"))
+	return whatsAppRe.MatchString(v) && n >= 8 && n <= 15
 }
 
 func supportedLanguage(l string) bool {
@@ -42,6 +62,12 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.HidePoweredBy == nil {
 		hide := false
 		c.HidePoweredBy = &hide
+	}
+	if c.RequireShipping == nil {
+		c.RequireShipping = new(bool)
+	}
+	if c.WhatsApp == nil {
+		c.WhatsApp = new(string)
 	}
 	if c.DefaultLanguage == "" || !contains(strings.Join(c.Languages, ","), c.DefaultLanguage) {
 		c.DefaultLanguage = c.Languages[0]
@@ -68,6 +94,18 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 	}
 	if c.HidePoweredBy == nil {
 		c.HidePoweredBy = cur.HidePoweredBy
+	}
+	if c.RequireShipping == nil {
+		c.RequireShipping = cur.RequireShipping
+	}
+	if c.WhatsApp == nil {
+		c.WhatsApp = cur.WhatsApp
+	} else {
+		v := strings.TrimSpace(*c.WhatsApp)
+		if v != "" && !validWhatsApp(v) {
+			return ShopConfig{}, refuse(400, "errors.invalidWhatsapp", "The WhatsApp number must be in the international format (+216 12 345 678)")
+		}
+		c.WhatsApp = &v
 	}
 	seen := map[string]bool{}
 	langs := []string{}

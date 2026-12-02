@@ -79,7 +79,9 @@ type Settings struct {
 	LegalMentions       string  `json:"legalMentions"`
 	PaymentTerms        string  `json:"paymentTerms"`
 	Footer              string  `json:"footer"`
-	Template            string  `json:"template"`
+	// CustomMessage is the shop's own message in the body of the documents.
+	CustomMessage string `json:"customMessage"`
+	Template      string `json:"template"`
 	// DocumentType: invoice (default) or purchase_order (the documents are
 	// then named purchase orders: new ones only, issued ones stay as they are)
 	DocumentType string `json:"documentType"`

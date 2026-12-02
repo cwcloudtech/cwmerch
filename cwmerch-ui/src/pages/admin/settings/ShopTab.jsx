@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import { api } from "../../../api/client";
 import { useShop } from "../../../context/ShopContext";
 import { LANGUAGES, normalizeConfig, useI18n } from "../../../i18n/I18nContext";
-import { ErrorBox, SelectField, Spinner, TextArea, Toggle } from "../../../components/ui";
+import { ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../../components/ui";
 
 // ShopTab: the shop switch (GET/PUT /v1/admin/shop-config). With the public
 // shop off, cwmerch runs as an internal information system (back office only).
@@ -17,7 +17,7 @@ const ShopTab = () => {
   useEffect(() => {
     api
       .get("/v1/admin/shop-config")
-      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, ...data, ...normalizeConfig(data) }))
+      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, whatsapp: "", ...data, ...normalizeConfig(data) }))
       .catch(setError);
   }, []);
 
@@ -42,6 +42,8 @@ const ShopTab = () => {
         languages: config.languages,
         defaultLanguage: config.defaultLanguage,
         hidePoweredBy: !!config.hidePoweredBy,
+        requireShippingAddress: !!config.requireShippingAddress,
+        whatsapp: (config.whatsapp || "").trim(),
       });
       if (data && typeof data === "object") setConfig((c) => ({ ...c, ...data, ...normalizeConfig({ ...c, ...data }) }));
       toast.success(t("admin.saved"));
@@ -63,6 +65,11 @@ const ShopTab = () => {
         <TextArea label={t("shopConfig.closedMessage")} hint={t("shopConfig.closedMessageHint")} value={config.closedMessage} onChange={set("closedMessage")} rows={4} />
         <Toggle checked={config.registrationEnabled} onChange={set("registrationEnabled")} label={t("shopConfig.registrationEnabled")} hint={t("shopConfig.registrationEnabledHint")} />
         <Toggle checked={!config.hidePoweredBy} onChange={(on) => set("hidePoweredBy")(!on)} label={t("shopConfig.poweredBy")} hint={t("shopConfig.poweredByHint")} />
+      </section>
+      <section className="card stack settings-section">
+        <h2>{t("shopConfig.ordersAndContact")}</h2>
+        <Toggle checked={config.requireShippingAddress} onChange={set("requireShippingAddress")} label={t("shopConfig.requireShipping")} hint={t("shopConfig.requireShippingHint")} />
+        <TextField label={t("shopConfig.whatsapp")} hint={t("shopConfig.whatsappHint")} type="tel" value={config.whatsapp} onChange={set("whatsapp")} placeholder="+216 12 345 678" dir="ltr" maxLength={30} />
       </section>
       <section className="card stack settings-section">
         <h2>{t("shopConfig.languages")}</h2>

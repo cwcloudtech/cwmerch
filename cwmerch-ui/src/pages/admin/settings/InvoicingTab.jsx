@@ -6,6 +6,7 @@ import { api, asArray, openBlobInTab } from "../../../api/client";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useShop } from "../../../context/ShopContext";
 import { ErrorBox, SelectField, Spinner, Tabs, TextArea, TextField, Toggle } from "../../../components/ui";
+import CodeEditor from "../../../components/code/CodeEditor";
 import { useAllCountries } from "../useAllCountries";
 import CountryDefaults, { TAX_MODES } from "./CountryDefaults";
 
@@ -49,6 +50,7 @@ const EMPTY = {
   legalMentions: "",
   paymentTerms: "",
   footer: "",
+  customMessage: "",
   template: "",
 };
 
@@ -89,29 +91,36 @@ const DefaultsPreview = ({ row }) => {
   );
 };
 
-// TemplateEditor: the Markdown / Go-template of the invoice (empty = default).
+// TemplateEditor: the Markdown / Go-template of the invoice. It opens on the
+// default one; as long as it isn't changed nothing is saved (value "" = the
+// default, which keeps following the new versions).
 const TemplateEditor = ({ value, onChange }) => {
   const { t, errMsg } = useI18n();
   const [meta, setMeta] = useState(null);
   const [orderId, setOrderId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [text, setText] = useState(value || null); // null: the default isn't loaded yet
 
   useEffect(() => {
     api
       .get("/v1/admin/invoicing/template")
-      .then(({ data }) => setMeta(data || {}))
-      .catch(() => setMeta({}));
+      .then(({ data }) => {
+        setMeta(data || {});
+        setText((x) => x ?? (data?.default || ""));
+      })
+      .catch(() => {
+        setMeta({});
+        setText((x) => x ?? "");
+      });
   }, []);
 
-  const loadDefault = async () => {
-    try {
-      const data = meta?.default ? meta : (await api.get("/v1/admin/invoicing/template")).data;
-      setMeta(data);
-      if (value && !window.confirm(t("invoicing.replaceTemplate"))) return;
-      onChange(data?.default || "");
-    } catch (err) {
-      toast.error(errMsg(err));
-    }
+  const edit = (v) => {
+    setText(v);
+    onChange(!v.trim() || v.trim() === (meta?.default || "").trim() ? "" : v);
+  };
+  const loadDefault = () => {
+    if (value && !window.confirm(t("invoicing.replaceTemplate"))) return;
+    edit(meta?.default || "");
   };
 
   const preview = async () => {
@@ -132,9 +141,13 @@ const TemplateEditor = ({ value, onChange }) => {
     <section className="card stack settings-section">
       <h2>{t("invoicing.template")}</h2>
       <p className="muted small">{t("invoicing.templateIntro")}</p>
-      <TextArea label={t("invoicing.templateLabel")} value={value} onChange={onChange} rows={18} className="mono-area" placeholder={t("invoicing.templateEmpty")} spellCheck={false} dir="ltr" />
+      {text === null ? (
+        <Spinner />
+      ) : (
+        <CodeEditor label={t("invoicing.templateLabel")} language="gomarkdown" value={text} onChange={(v) => v !== text && edit(v)} height="520px" hint={t(value ? "invoicing.templateCustom" : "invoicing.templateIsDefault")} />
+      )}
       <div className="row wrap align-end">
-        <button type="button" className="btn btn-secondary" onClick={loadDefault}>
+        <button type="button" className="btn btn-secondary" onClick={loadDefault} disabled={!value || !meta?.default}>
           <FiFileText aria-hidden="true" /> {t("invoicing.loadDefault")}
         </button>
         <TextField label={t("invoicing.previewOrder")} type="number" min="1" value={orderId} onChange={setOrderId} className="w-md" placeholder={t("invoicing.previewOrderPlaceholder")} />
@@ -329,6 +342,7 @@ const InvoiceSettingsForm = () => {
 
       <section className="card stack settings-section">
         <h2>{t("invoicing.texts")}</h2>
+        <TextArea label={t("invoicing.fields.customMessage")} hint={t("invoicing.customMessageHint")} value={s.customMessage} onChange={set("customMessage")} rows={3} />
         <TextArea label={t("invoicing.fields.legalMentions")} value={s.legalMentions} onChange={set("legalMentions")} rows={3} />
         <TextArea label={t("invoicing.fields.paymentTerms")} value={s.paymentTerms} onChange={set("paymentTerms")} rows={2} />
         <TextArea label={t("invoicing.fields.footer")} value={s.footer} onChange={set("footer")} rows={2} />

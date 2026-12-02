@@ -57,9 +57,10 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"GET /v1/admin/media/":                                 with(),
 
 		// --- orders ---
-		"GET /v1/admin/orders/":              with(p("status"), p("search"), n("customer"), p("from"), p("to")),
+		"GET /v1/admin/orders/":              with(p("status"), p("search"), n("customer"), p("from"), p("to"), p("deliveryFrom"), p("deliveryTo")),
 		"POST /v1/admin/orders/":             body(adminOrderPayload{}),
 		"PUT /v1/admin/orders/{id}":          body(woo.OrderUpdate{}),
+		"PATCH /v1/admin/orders/{id}":        body(woo.OrderUpdate{}),
 		"DELETE /v1/admin/orders/{id}":       q(b("force")),
 		"POST /v1/admin/orders/{id}/notes/":  body(notePayload{}),
 		"POST /v1/admin/orders/{id}/refunds": body(woo.RefundInput{}),
