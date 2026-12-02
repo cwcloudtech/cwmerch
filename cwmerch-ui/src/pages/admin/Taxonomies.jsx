@@ -13,7 +13,7 @@ import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField, Togg
 
 // TermManager is the WooCommerce "add on the left, table on the right" screen
 // shared by categories, tags and attribute terms.
-const TermManager = ({ title, endpoint, withParent, withImage, extraColumns = [], back, onChanged, seoKind }) => {
+export const TermManager = ({ title, endpoint, withParent, withImage, extraColumns = [], back, onChanged, seoKind }) => {
   const { t, errMsg } = useI18n();
   const { data: items, loading, error, reload } = useAsync(async () => asArray((await api.get(endpoint, { params: { perPage: 100 } })).data), [endpoint], []);
   const empty = { id: 0, name: "", slug: "", description: "", parent: 0, image: null, menuOrder: 0 };

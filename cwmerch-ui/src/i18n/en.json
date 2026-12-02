@@ -115,7 +115,11 @@
     "cwcloudNoKey": "No CWCloud API key: add one first.",
     "cwcloudInvalidURL": "Invalid CWCloud API URL.",
     "cwcloudUnreachable": "CWCloud could not be reached.",
-    "cwcloudRefused": "CWCloud refused the API key."
+    "cwcloudRefused": "CWCloud refused the API key.",
+    "contentReserved": "The shop itself uses this page (cart, account, home…): it can't be edited here.",
+    "titleRequired": "A title is required",
+    "invalidParent": "Invalid parent",
+    "invalidStatus": "Unknown status"
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -130,7 +134,8 @@
     "main": "Main",
     "myAccount": "My account",
     "shop": "Shop",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "pages": "Pages"
   },
   "footer": {
     "contact": "Contact",
@@ -546,7 +551,8 @@
       "categoryVisibility": "Category visibility",
       "shopifyImport": "Import from Shopify",
       "purchaseOrders": "Purchase orders",
-      "pages": "Pages"
+      "pages": "Pages",
+      "blog": "Blog"
     },
     "orders": {
       "actions": "Order actions",
@@ -1738,7 +1744,9 @@
       "product": "Products",
       "product_cat": "Product categories",
       "product_tag": "Product tags",
-      "pages": "Home & shop pages"
+      "pages": "Home & shop pages",
+      "content": "Pages",
+      "posts": "Blog posts"
     },
     "seoScore": "SEO score",
     "allScores": "All scores",
@@ -2084,5 +2092,105 @@
     "text": "This shop uses cookies to give you the best experience (your basket, your session, your preferences).",
     "terms": "Terms of service",
     "ok": "OK"
+  },
+  "content": {
+    "pagesSubtitle": "WordPress' pages, at the same address, with their content and SEO data.",
+    "blogSubtitle": "WordPress' posts: content, categories, SEO and links to the shop.",
+    "tabs": {
+      "pages": "Pages",
+      "own": "About & terms",
+      "settings": "Settings",
+      "posts": "Posts",
+      "categories": "Categories",
+      "tags": "Tags"
+    },
+    "title": "Title",
+    "status": "Status",
+    "categories": "Categories",
+    "tags": "Tags",
+    "tagsHint": "Separated by commas",
+    "published": "Published",
+    "updated": "Updated",
+    "inMenu": "Pages menu",
+    "inFooter": "Footer",
+    "scheduled": "Scheduled",
+    "add": {
+      "page": "Add a page",
+      "post": "Write a post"
+    },
+    "none": {
+      "page": "No pages.",
+      "post": "No posts."
+    },
+    "reserved": "Shop page",
+    "reservedHint": "Cart, account, shop, home…: cwmerch has its own page at this address.",
+    "empty": "Empty",
+    "emptyHint": "This page has no content: visitors don't see it.",
+    "deleteBody": "“{{title}}” goes to WordPress' trash.",
+    "pagesEnabled": "Show the WordPress pages",
+    "pagesEnabledHint": "Published pages with content are served at their address and listed under the header’s “Pages” icon.",
+    "pagesTitle": "Menu name in the header",
+    "blogEnabled": "Show the blog",
+    "blogEnabledHint": "Published posts are listed at {{path}}, and the header shows the blog icon as soon as there is one.",
+    "blogTitle": "Blog name",
+    "blogTitleHint": "For example “Guides & Tips”. Empty: the title of WordPress' posts page.",
+    "blogIntro": "Introduction",
+    "slugHint": "The end of the address. If you change it, the old address redirects to the new one.",
+    "builder": "This content comes from WordPress ({{builder}}) and is shown converted to HTML. If you edit it, cwmerch keeps its own version: WordPress' layout isn't touched and you can go back to it.",
+    "overridden": "cwmerch shows its own version of this content. WordPress' ({{builder}}) is intact.",
+    "builders": {
+      "divi": "Divi",
+      "elementor": "Elementor",
+      "wpbakery": "WPBakery",
+      "shortcodes": "shortcodes"
+    },
+    "reset": "Go back to WordPress' version",
+    "resetBody": "The version edited in cwmerch will be deleted and WordPress' shown again.",
+    "excerpt": "Excerpt",
+    "excerptHint": "Shown in the list of posts. Empty: the beginning of the text.",
+    "image": "Featured image",
+    "parent": "Parent page",
+    "order": "Order",
+    "manageCategories": "Manage categories",
+    "shopLinks": "Links with the shop",
+    "shopLinksHint": "These products and the products of these categories are shown under the content.",
+    "relatedProducts": "Related products",
+    "backToBlog": "All posts",
+    "readMore": "Read more",
+    "locked": "Password protected"
+  },
+  "contentEditor": {
+    "format": "Style",
+    "blocks": {
+      "p": "Paragraph",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "h4": "Heading 4"
+    },
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "quote": "Quote",
+    "link": "Link",
+    "unlink": "Remove the link",
+    "image": "Image",
+    "separator": "Separator",
+    "clear": "Clear formatting",
+    "undo": "Undo",
+    "redo": "Redo",
+    "alt": "Alternative text of the image (SEO, accessibility)",
+    "removeImage": "Remove the image",
+    "linkUrl": "Address",
+    "linkText": "Text",
+    "linkTo": "Or choose from the shop",
+    "sources": {
+      "product": "Product",
+      "category": "Category",
+      "page": "Page",
+      "post": "Post"
+    },
+    "insertLink": "Insert the link"
   }
 }

@@ -117,16 +117,21 @@ func (s *Store) setTermMeta(ctx context.Context, q db.Querier, termID uint64, ke
 // Terms lists a taxonomy's terms (ordered by the "order" term meta, then name).
 func (s *Store) Terms(ctx context.Context, taxonomy string) ([]Term, error) {
 	terms, err := s.termsWhere(ctx, "tt.taxonomy = ?", taxonomy)
-	if err != nil || (taxonomy != TaxCategory && taxonomy != TaxTag) {
+	if err != nil || (taxonomy != TaxCategory && taxonomy != TaxTag && taxonomy != TaxPostCategory && taxonomy != TaxPostTag) {
 		return terms, err
 	}
 	pl := s.Permalinks(ctx)
+	if taxonomy == TaxPostCategory || taxonomy == TaxPostTag {
+		// the blog's: same rules, other bases
+		bp := s.BlogPermalinks(ctx)
+		pl.CategoryBase, pl.TagBase = bp.CategoryBase, bp.TagBase
+	}
 	byID := map[uint64]Term{}
 	for _, t := range terms {
 		byID[t.ID] = t
 	}
 	for i := range terms {
-		if taxonomy == TaxTag {
+		if taxonomy == TaxTag || taxonomy == TaxPostTag {
 			terms[i].Path = pl.TagPath(terms[i].Slug)
 			continue
 		}
@@ -291,10 +296,22 @@ func (s *Store) CreateTerm(ctx context.Context, taxonomy string, in TermInput) (
 	return s.Term(ctx, taxonomy, id)
 }
 
+// termSlug is the slug asked for; one WordPress percent-encoded (Arabic
+// names) is kept.
+func termSlug(v string) string {
+	if strings.Contains(v, "%d") {
+		return wpSlug(strings.TrimSpace(v))
+	}
+	return Slugify(v)
+}
+
 func (s *Store) insertTerm(ctx context.Context, q db.Querier, taxonomy string, in TermInput) (uint64, error) {
-	slug := Slugify(in.Slug)
+	slug := termSlug(in.Slug)
 	if slug == "" {
 		slug = Slugify(in.Name)
+	}
+	if slug == "" { // no Latin letter (Arabic): WordPress keeps the name's own
+		slug = contentSlug(in.Name)
 	}
 	slug, err := s.uniqueTermSlug(ctx, q, taxonomy, slug, 0)
 	if err != nil {
@@ -356,7 +373,7 @@ func (s *Store) UpdateTerm(ctx context.Context, taxonomy string, id uint64, in T
 		}
 		slug := current.Slug
 		if in.Slug != "" {
-			if slug, err = s.uniqueTermSlug(ctx, tx, taxonomy, Slugify(in.Slug), id); err != nil {
+			if slug, err = s.uniqueTermSlug(ctx, tx, taxonomy, termSlug(in.Slug), id); err != nil {
 				return err
 			}
 		}
@@ -393,6 +410,9 @@ func (s *Store) DeleteTerm(ctx context.Context, taxonomy string, id uint64) erro
 	}
 	if taxonomy == TaxCategory && ParseID(s.Option(ctx, "default_product_cat")) == id {
 		return refuse(400, "errors.defaultCategory", "The default product category cannot be deleted")
+	}
+	if taxonomy == TaxPostCategory && ParseID(s.Option(ctx, "default_category")) == id {
+		return refuse(400, "errors.defaultCategory", "The default category cannot be deleted")
 	}
 	return s.DB.InTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE `+s.T("term_taxonomy")+` SET parent = ? WHERE parent = ? AND taxonomy = ?`, current.Parent, id, taxonomy); err != nil {
@@ -517,14 +537,14 @@ func (s *Store) setObjectTerms(ctx context.Context, q db.Querier, objectID uint6
 }
 
 // updateTermCounts recounts published products (WooCommerce counts published
-// products for product taxonomies).
+// products for product taxonomies, WordPress posts for the blog's).
 func (s *Store) updateTermCounts(ctx context.Context, q db.Querier, ttIDs []uint64) error {
 	if len(ttIDs) == 0 {
 		return nil
 	}
 	_, err := q.ExecContext(ctx, `UPDATE `+s.T("term_taxonomy")+` tt SET count = (SELECT COUNT(*) FROM `+s.T("term_relationships")+
 		` tr JOIN `+s.T("posts")+` p ON p.ID = tr.object_id WHERE tr.term_taxonomy_id = tt.term_taxonomy_id
-		AND p.post_status = 'publish' AND p.post_type IN ('product', 'product_variation'))
+		AND p.post_status = 'publish' AND p.post_type IN ('product', 'product_variation', 'post'))
 		WHERE tt.term_taxonomy_id IN (`+inList(ttIDs)+`)`)
 	return err
 }

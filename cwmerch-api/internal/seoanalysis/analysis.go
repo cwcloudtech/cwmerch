@@ -32,6 +32,11 @@ const (
 	KindTag      = "tag"
 	KindHome     = "home"
 	KindShop     = "shop"
+	// WordPress pages, blog posts, the blog's categories and tags.
+	KindPage         = "page"
+	KindPost         = "post"
+	KindPostCategory = "post_category"
+	KindPostTag      = "post_tag"
 )
 
 // Input is what is analysed.
@@ -374,6 +379,10 @@ func (a *assessor) seo() []Assessment {
 		good, ok = 900, 400
 	case in.Kind == KindProduct:
 		good, ok = 200, 100
+	case in.Kind == KindPage || in.Kind == KindPost:
+		if good, ok = 300, 200; in.Cornerstone {
+			good, ok = 900, 400
+		}
 	case in.Cornerstone:
 		good, ok = 400, 250
 	default: // categories and tags

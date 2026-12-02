@@ -24,6 +24,8 @@ import SearchReplace from "./SearchReplace";
 import ImageReimport from "./ImageReimport";
 import ShopifyImport from "./ShopifyImport";
 import Pages from "./Pages";
+import Blog from "./Blog";
+import ContentEdit from "./ContentEdit";
 import NotFound from "../shop/NotFound";
 import CategoryVisibility from "./CategoryVisibility";
 
@@ -56,6 +58,8 @@ const AdminRoutes = () => (
       <Route path="image-reimport" element={<ImageReimport />} />
       <Route path="shopify-import" element={<ShopifyImport />} />
       <Route path="pages" element={<Pages />} />
+      <Route path="blog" element={<Blog />} />
+      <Route path="content/:id" element={<ContentEdit />} />
       <Route path="settings" element={<Settings />} />
       <Route path="settings/:tab" element={<Settings />} />
       <Route path="assistant" element={<Assistant />} />

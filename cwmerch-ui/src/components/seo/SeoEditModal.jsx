@@ -5,10 +5,14 @@ import { useI18n } from "../../i18n/I18nContext";
 import { ErrorBox, Modal, Spinner } from "../ui";
 import SeoPanel, { EMPTY_SEO } from "./SeoPanel";
 
-const endpointOf = (kind, id) =>
-  kind === "product" ? `/v1/admin/seo/products/${id}` : `/v1/admin/seo/terms/${kind === "tag" ? "product_tag" : "product_cat"}/${id}`;
+const TAXONOMY = { category: "product_cat", tag: "product_tag", post_category: "post_category", post_tag: "post_tag" };
+const endpointOf = (kind, id) => {
+  if (kind === "product") return `/v1/admin/seo/products/${id}`;
+  if (kind === "page" || kind === "post") return `/v1/admin/seo/content/${id}`;
+  return `/v1/admin/seo/terms/${TAXONOMY[kind]}/${id}`;
+};
 
-// SeoEditModal edits a product's or term's SEO data on its own (the SEO
+// SeoEditModal edits a product's, page's, article's or term's SEO data on its own (the SEO
 // overview, the categories and tags screens).
 const SeoEditModal = ({ kind, id, name, onClose, onSaved }) => {
   const { t, locale, errMsg } = useI18n();

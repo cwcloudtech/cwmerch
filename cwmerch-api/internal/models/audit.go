@@ -63,6 +63,8 @@ const (
 
 	AuditAnnouncementSaved   = "announcement.saved"
 	AuditPagesSaved          = "pages.saved"
+	AuditContentSaved        = "content.saved"
+	AuditContentDeleted      = "content.deleted"
 	AuditAnnouncementDeleted = "announcement.deleted"
 
 	AuditSettingsUpdated   = "settings.updated"
@@ -100,6 +102,7 @@ const (
 	AuditSubjectCoupon       = "coupon"
 	AuditSubjectAnnouncement = "announcement"
 	AuditSubjectSetting      = "setting"
+	AuditSubjectContent      = "content"
 	AuditSubjectReview       = "review"
 	AuditSubjectCustomer     = "customer"
 )
@@ -113,7 +116,7 @@ var AuditActions = []string{
 	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded,
 	AuditOrderPlaced, AuditOrderCreated, AuditOrderUpdated, AuditOrderStatusChanged, AuditOrderDeleted, AuditOrderNoteAdded,
 	AuditOrderNoteDeleted, AuditOrderRefunded, AuditOrderEmailSent, AuditCouponSaved, AuditCouponDeleted,
-	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditPagesSaved, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditRootUserCreated,
+	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditRootUserCreated,
 	AuditSettingsUpdated, AuditTaxSaved, AuditTaxDeleted, AuditShippingSaved, AuditShippingDeleted, AuditGatewayUpdated,
 	AuditEmailUpdated, AuditAppearanceUpdated, AuditReviewCreated, AuditReviewUpdated, AuditReviewDeleted, AuditReviewReplied,
 	AuditCustomerUpdate, AuditContactSent, AuditAICall,
@@ -121,7 +124,7 @@ var AuditActions = []string{
 
 var AuditSubjectTypes = []string{
 	AuditSubjectUser, AuditSubjectApiKey, AuditSubjectCredential, AuditSubjectAIConnection, AuditSubjectProduct, AuditSubjectTerm,
-	AuditSubjectAttribute, AuditSubjectMedia, AuditSubjectOrder, AuditSubjectCoupon, AuditSubjectAnnouncement, AuditSubjectSetting, AuditSubjectReview, AuditSubjectCustomer,
+	AuditSubjectAttribute, AuditSubjectMedia, AuditSubjectOrder, AuditSubjectCoupon, AuditSubjectAnnouncement, AuditSubjectSetting, AuditSubjectContent, AuditSubjectReview, AuditSubjectCustomer,
 }
 
 // AuditEntry is one recorded act, as the superadmin screen reads it.

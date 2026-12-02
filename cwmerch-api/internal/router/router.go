@@ -36,6 +36,7 @@ type Handlers struct {
 	Commerce   *handlers.CommerceHandler
 	Clone      *handlers.CloneHandler
 	SEO        *handlers.SEOHandler
+	Content    *handlers.ContentHandler
 	// SearchReplace: the database search and replace (superusers).
 	SearchReplace *handlers.SearchReplaceHandler
 	// MediaImport copies the images served from elsewhere into the database.
@@ -174,6 +175,9 @@ func New(h Handlers, c Config) http.Handler {
 			r.Get("/appearance", h.Shop.Appearance)
 			r.Get("/announcements", h.Shop.Announcements)
 			r.Get("/pages/{slug}", h.Shop.Page)
+			// the WordPress pages and the blog
+			r.Get("/content", h.Content.Resolve)
+			r.Get("/blog", h.Content.Blog)
 			r.Get("/themes", h.Shop.Themes)
 			r.Get("/custom.css", h.Shop.CustomCSS)
 			// paying an order already placed keeps working when the shop closes
@@ -341,11 +345,26 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/overview", h.SEO.Overview)
 					r.Get("/products/{id}", h.SEO.Product)
 					r.Put("/products/{id}", h.SEO.SaveProduct)
+					r.Get("/content/{id}", h.SEO.Content)
+					r.Put("/content/{id}", h.SEO.SaveContent)
 					r.Get("/terms/{taxonomy}/{id}", h.SEO.Term)
 					r.Put("/terms/{taxonomy}/{id}", h.SEO.SaveTerm)
 				})
 				r.Get("/pages", h.ShopAdmin.Pages)
 				r.Put("/pages", h.ShopAdmin.SavePages)
+				// WordPress pages and blog posts
+				r.Route("/content", func(r chi.Router) {
+					r.Get("/", h.Content.List)
+					r.Post("/", h.Content.Create)
+					r.Get("/{id}", h.Content.Get)
+					r.Put("/{id}", h.Content.Update)
+					r.Post("/{id}/reset", h.Content.Reset)
+					r.Delete("/{id}", h.Content.Delete)
+				})
+				r.Get("/content-settings", h.Content.Settings)
+				r.Put("/content-settings", h.Content.SaveSettings)
+				mountTerms("/blog-categories", woo.TaxPostCategory)
+				mountTerms("/blog-tags", woo.TaxPostTag)
 				r.Route("/announcements", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.Announcements)
 					r.Post("/", h.ShopAdmin.CreateAnnouncement)

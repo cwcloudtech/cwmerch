@@ -252,7 +252,9 @@ const Related = ({ ids }) => {
   );
 };
 
-const Product = ({ slug }) => {
+// fallback: what to show when no product is at this address (%product_cat%
+// permalinks: any path may be one).
+const Product = ({ slug, fallback = null }) => {
   const links = usePermalinks();
   const { t } = useI18n();
   const { settings, shopName, categories } = useShop();
@@ -326,6 +328,7 @@ const Product = ({ slug }) => {
 
   if (loading) return <Spinner />;
   if (error || !product) {
+    if (fallback && error?.response?.status === 404) return fallback;
     return (
       <div className="container">
         {error?.response?.status === 404 ? (

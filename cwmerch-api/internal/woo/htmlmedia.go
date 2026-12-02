@@ -274,6 +274,13 @@ func (s *Store) ContentImages(ctx context.Context) ([]ContentImage, error) {
 			break
 		}
 	}
+	// WordPress pages and blog posts (as cwmerch shows them: a page builder's
+	// images included).
+	if err := s.eachContent(ctx, func(c Content) {
+		add(c.Type+" "+idStr(c.ID), HTMLImageURLs(c.Content, s.APIBase)...)
+	}); err != nil {
+		return nil, err
+	}
 	// Post meta: variation descriptions, social images of products/terms.
 	rows, err := s.DB.QueryContext(ctx, `SELECT post_id, meta_key, meta_value FROM `+s.T("postmeta")+`
 		WHERE meta_key IN ('_variation_description', '`+wpseoPrefix+`opengraph-image', '`+wpseoPrefix+`twitter-image')
@@ -301,7 +308,7 @@ func (s *Store) ContentImages(ctx context.Context) ([]ContentImage, error) {
 	}
 	// Category / tag descriptions.
 	rows, err = s.DB.QueryContext(ctx, `SELECT term_id, taxonomy, description FROM `+s.T("term_taxonomy")+`
-		WHERE taxonomy IN ('product_cat', 'product_tag') AND description LIKE '%http%'`)
+		WHERE taxonomy IN ('product_cat', 'product_tag', 'category', 'post_tag') AND description LIKE '%http%'`)
 	if err != nil {
 		return nil, err
 	}
@@ -329,7 +336,7 @@ func (s *Store) ContentImages(ctx context.Context) ([]ContentImage, error) {
 	set := s.SEOSettings(ctx)
 	add("seo settings", set.OGDefaultImage, set.OGHomeImage)
 	taxMeta := s.OptionArray(ctx, WPSEOTaxonomyMeta)
-	for _, tax := range []string{TaxCategory, TaxTag} {
+	for _, tax := range []string{TaxCategory, TaxTag, TaxPostCategory, TaxPostTag} {
 		terms := taxMeta.Arr(tax)
 		if terms == nil {
 			continue

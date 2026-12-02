@@ -11,7 +11,7 @@ import { ImageField, ScoreDot, TemplateField, VARIABLES } from "../../components
 import { useShop } from "../../context/ShopContext";
 import SeoEditModal from "../../components/seo/SeoEditModal";
 
-const TYPES = ["product", "product_cat", "product_tag", "pages"];
+const TYPES = ["product", "product_cat", "product_tag", "content", "posts", "pages"];
 const KIND_OF = { product: "product", product_cat: "category", product_tag: "tag" };
 const RATINGS = ["", "bad", "ok", "good", "na"];
 // The default templates (used when a field is left empty).
@@ -119,6 +119,11 @@ const Overview = () => {
                     )}
                     {r.kind === "product" && (
                       <Link className="icon-btn" to={`/admin/products/${r.id}`} aria-label={t("admin.products.edit")} title={t("admin.products.edit")}>
+                        <FiEdit2 />
+                      </Link>
+                    )}
+                    {(r.kind === "page" || r.kind === "post") && (
+                      <Link className="icon-btn" to={`/admin/content/${r.id}`} aria-label={t("common.edit")} title={t("common.edit")}>
                         <FiEdit2 />
                       </Link>
                     )}

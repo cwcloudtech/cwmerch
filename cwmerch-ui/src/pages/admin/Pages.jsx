@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiExternalLink } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
-import { ErrorBox, Spinner, TextField, Toggle } from "../../components/ui";
+import { ErrorBox, Spinner, Tabs, TextField, Toggle } from "../../components/ui";
+import { ContentList, ContentSettings } from "./ContentList";
 import RichTextEditor from "../../components/RichTextEditor";
 
-// Pages: the shop's own pages (about us, terms of service), each turned on or
+// OwnPages: the shop's own pages (about us, terms of service), each turned on or
 // off and written with the rich text / HTML editor; an enabled page is
 // served at /<slug> and linked from the storefront's footer.
-const Pages = () => {
+const OwnPages = () => {
   const { t, errMsg } = useI18n();
   const { reload: reloadShop } = useShop();
   const [pages, setPages] = useState(null);
@@ -42,7 +43,7 @@ const Pages = () => {
   };
   return (
     <form className="stack-lg" onSubmit={save}>
-      <PageHead title={t("admin.nav.pages")} subtitle={t("pages.subtitle")} />
+      <p className="muted">{t("pages.subtitle")}</p>
       {pages.map((p) => (
         <section key={p.slug} className="card stack">
           <div className="row-between">
@@ -64,6 +65,24 @@ const Pages = () => {
         </button>
       </div>
     </form>
+  );
+};
+
+// Pages: WordPress' pages, cwmerch's own (about, terms) and their settings.
+const TABS = ["pages", "own", "settings"];
+
+const Pages = () => {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.includes(params.get("tab")) ? params.get("tab") : "pages";
+  return (
+    <div className="stack-lg">
+      <PageHead title={t("admin.nav.pages")} subtitle={t("content.pagesSubtitle")} />
+      <Tabs tabs={TABS.map((id) => ({ id, label: t(`content.tabs.${id}`) }))} active={tab} onChange={(id) => setParams({ tab: id })} />
+      {tab === "pages" && <ContentList type="page" />}
+      {tab === "own" && <OwnPages />}
+      {tab === "settings" && <ContentSettings type="page" />}
+    </div>
   );
 };
 

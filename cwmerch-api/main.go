@@ -265,6 +265,7 @@ func main() {
 	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL, sealer)
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)
+	h.Content = handlers.NewContentHandler(shop, audit)
 	h.AI.WithSEO(seoSvc)
 	h.Shop.WithPayments(pay)
 	userHandler.RegistrationAllowed = h.Commerce.RegistrationAllowed

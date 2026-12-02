@@ -51,6 +51,9 @@ type Head struct {
 	JSONLD      []any
 	Lang        string
 	Extra       map[string]string // og:price:amount...
+	// Redirect is where the page moved (a former address of a WordPress page
+	// or post).
+	Redirect string
 	// SEO is the page's resolved SEO head (robots, social...), when it has one.
 	SEO *woo.SEOHead
 }
@@ -129,6 +132,30 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	}
 	pl := r.woo.Permalinks(ctx)
 	kind, ref := pl.RouteKind(path)
+	// The WordPress pages and the blog: what no shop page is at (with
+	// %product_cat% permalinks, any path may be a product's).
+	if slug := strings.Trim(path, "/"); kind == "" || kind == "product" {
+		shopPage := false
+		if kind == "product" {
+			_, err := r.woo.PublicProduct(ctx, ref)
+			shopPage = err == nil
+		} else if slug == "about" || slug == "terms" {
+			_, err := r.woo.PublicPage(ctx, slug)
+			shopPage = err == nil
+		}
+		if !shopPage {
+			if c, err := r.woo.ResolveContent(ctx, path); err == nil {
+				r.contentPage(ctx, &h, set, c, shop, crumbs)
+				if !samePath(c.Path, path) {
+					h.Redirect = r.publicUI + c.Path
+					if u.RawQuery != "" {
+						h.Redirect += "?" + u.RawQuery
+					}
+				}
+				return h
+			}
+		}
+	}
 	switch {
 	case kind == "home":
 		h.apply(r.woo.HomeHead(ctx, set))
@@ -197,6 +224,62 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 		h.Description = h.Title
 	}
 	return h
+}
+
+// samePath compares two paths whatever their trailing slash and encoding.
+func samePath(a, b string) bool {
+	clean := func(p string) string {
+		if d, err := url.PathUnescape(p); err == nil {
+			p = d
+		}
+		return strings.ToLower(strings.Trim(p, "/"))
+	}
+	return clean(a) == clean(b)
+}
+
+// contentPage is the head of a WordPress page, a post, the blog or one of its
+// categories.
+func (r *Renderer) contentPage(ctx context.Context, h *Head, set woo.SEOSettings, c woo.ContentRoute, shop string, crumbs func(...[2]string) map[string]any) {
+	trail := [][2]string{{shop, "/"}}
+	if c.Kind != woo.TypePage {
+		if nav := r.woo.ContentNav(ctx); nav.Blog != nil {
+			trail = append(trail, [2]string{nav.Blog.Title, nav.Blog.Path})
+		}
+	}
+	switch {
+	case c.Content != nil:
+		meta := c.Content.SEO()
+		h.apply(r.woo.ContentHead(ctx, set, *c.Content, meta))
+		trail = append(trail, [2]string{firstOf(meta.BreadcrumbTitle, c.Content.Title), c.Path})
+		if c.Kind == woo.TypePost {
+			h.Type = "article"
+			ld := map[string]any{"@context": "https://schema.org", "@type": "BlogPosting", "headline": c.Content.Title, "description": h.Description,
+				"datePublished": c.Content.PublishedAt.Format(time.RFC3339), "dateModified": c.Content.UpdatedAt.Format(time.RFC3339),
+				"mainEntityOfPage": h.Canonical, "publisher": map[string]any{"@type": "Organization", "name": firstOf(set.CompanyName, shop)}}
+			if h.Image != "" {
+				ld["image"] = h.Image
+			}
+			if c.Content.Author != "" {
+				ld["author"] = map[string]any{"@type": "Person", "name": c.Content.Author}
+			}
+			h.JSONLD = append(h.JSONLD, ld)
+			h.Extra = map[string]string{"article:published_time": c.Content.PublishedAt.Format(time.RFC3339), "article:modified_time": c.Content.UpdatedAt.Format(time.RFC3339)}
+		}
+	case c.Term != nil:
+		tax := woo.TaxPostCategory
+		if c.Kind == woo.KindOfPostTax(woo.TaxPostTag) {
+			tax = woo.TaxPostTag
+		}
+		meta, _ := r.woo.TermSEO(ctx, tax, c.Term.ID)
+		h.apply(r.woo.TermHead(ctx, set, tax, *c.Term, meta))
+		trail = append(trail, [2]string{firstOf(meta.BreadcrumbTitle, c.Term.Name), c.Path})
+	default:
+		h.apply(r.woo.BlogHead(ctx, set))
+	}
+	if h.Description == "" {
+		h.Description = h.Title
+	}
+	h.JSONLD = append(h.JSONLD, crumbs(trail...))
 }
 
 func titleOf(page, shop string) string {
@@ -415,7 +498,8 @@ type sURL struct {
 	LastMod string `xml:"lastmod,omitempty"`
 }
 
-// Sitemap lists the home, shop, categories, tags and every visible product.
+// Sitemap lists the home, shop, categories, tags, every visible product, the
+// WordPress pages and the blog.
 func (r *Renderer) Sitemap(ctx context.Context) ([]byte, error) {
 	set := urlset{NS: "http://www.sitemaps.org/schemas/sitemap/0.9"}
 	seo := r.woo.SEOSettings(ctx)
@@ -460,6 +544,30 @@ func (r *Renderer) Sitemap(ctx context.Context) ([]byte, error) {
 		}
 		if page >= res.TotalPages {
 			break
+		}
+	}
+	contents, err := r.woo.PublicContents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if nav := r.woo.ContentNav(ctx); nav.Blog != nil {
+		set.URLs = append(set.URLs, sURL{Loc: r.publicUI + nav.Blog.Path})
+		for _, tax := range []string{woo.TaxPostCategory, woo.TaxPostTag} {
+			terms, err := r.woo.Terms(ctx, tax)
+			if err != nil {
+				return nil, err
+			}
+			for _, t := range terms {
+				meta, _ := r.woo.TermSEO(ctx, tax, t.ID)
+				if t.Count > 0 && r.woo.ContentIndexable(ctx, "tax-"+tax, meta) {
+					set.URLs = append(set.URLs, sURL{Loc: r.publicUI + t.Path})
+				}
+			}
+		}
+	}
+	for _, c := range contents {
+		if r.woo.ContentIndexable(ctx, c.Type, c.SEO()) {
+			set.URLs = append(set.URLs, sURL{Loc: r.publicUI + c.Path, LastMod: c.UpdatedAt.Format("2006-01-02")})
 		}
 	}
 	out, err := xml.MarshalIndent(set, "", "  ")

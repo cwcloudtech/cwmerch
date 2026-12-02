@@ -105,6 +105,7 @@ func callerID(r *http.Request) uint64 {
 // Settings is GET /v1/shop/settings.
 func (h *ShopHandler) Settings(w http.ResponseWriter, r *http.Request) {
 	set := h.woo.ShopSettings(r.Context())
+	set.Content = h.woo.ContentNav(r.Context())
 	set.ContactEnabled = h.contactEnabled || h.woo.CWCloudSettings(r.Context()).ContactMode != "disabled"
 	if h.oidcProviders != nil {
 		set.OIDCProviders = h.oidcProviders()
@@ -638,6 +639,11 @@ func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	head := h.seo.Page(r.Context(), path)
+	if head.Redirect != "" {
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		http.Redirect(w, r, head.Redirect, http.StatusMovedPermanently)
+		return
+	}
 	status := http.StatusOK
 	if kind, _ := h.woo.Permalinks(r.Context()).RouteKind(path); kind == "product" && head.NoIndex && strings.Contains(head.Title, "Not found") {
 		status = http.StatusNotFound

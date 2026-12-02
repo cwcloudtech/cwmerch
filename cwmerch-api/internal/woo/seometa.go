@@ -152,10 +152,10 @@ func seoFromPostMeta(m Meta) SEOMeta {
 	return s
 }
 
-// ProductSEO is a product's SEO data.
+// ProductSEO is a product's (or a page's, a blog post's) SEO data.
 func (s *Store) ProductSEO(ctx context.Context, id uint64) (SEOMeta, error) {
 	var n int
-	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+s.T("posts")+` WHERE ID = ? AND post_type = 'product'`, id).Scan(&n); err != nil {
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+s.T("posts")+` WHERE ID = ? AND post_type IN ('product', 'page', 'post')`, id).Scan(&n); err != nil {
 		return SEOMeta{}, err
 	}
 	if n == 0 {
@@ -242,7 +242,7 @@ func (s *Store) FocusKeyphraseUses(ctx context.Context, kw string, exceptProduct
 		return nil, err
 	}
 	all := s.OptionArray(ctx, WPSEOTaxonomyMeta)
-	for _, tax := range []string{TaxCategory, TaxTag} {
+	for _, tax := range []string{TaxCategory, TaxTag, TaxPostCategory, TaxPostTag} {
 		byTerm := all.Arr(tax)
 		if byTerm == nil {
 			continue
@@ -562,6 +562,11 @@ var SEOVarNames = []string{"title", "sitename", "sitedesc", "sep", "excerpt", "p
 func plain(s string, max int) string {
 	t := strings.TrimSpace(multiSpace.ReplaceAllString(html.UnescapeString(tagRe.ReplaceAllString(s, " ")), " "))
 	t = strings.Join(strings.Fields(t), " ")
+	// a tag before the punctuation isn't a space ("a <b>link</b>.")
+	t = strings.NewReplacer(" . ", ". ", " , ", ", ").Replace(t)
+	if strings.HasSuffix(t, " .") {
+		t = strings.TrimSuffix(t, " .") + "."
+	}
 	r := []rune(t)
 	if max <= 0 || len(r) <= max {
 		return t
@@ -731,6 +736,10 @@ func (s *Store) TermHead(ctx context.Context, set SEOSettings, taxonomy string, 
 	tpl, desc, noindex, kind := set.CategoryTitle, set.CategoryDescription, set.CategoryNoIndex, "category"
 	if taxonomy == TaxTag {
 		tpl, desc, noindex, kind = set.TagTitle, set.TagDescription, set.TagNoIndex, "tag"
+	}
+	if taxonomy == TaxPostCategory || taxonomy == TaxPostTag {
+		tpl, desc, noindex = s.seoTemplates(ctx, "tax-"+taxonomy)
+		kind = KindOfPostTax(taxonomy)
 	}
 	h := SEOHead{Kind: kind, ID: t.ID, Canonical: s.SiteURL + t.Path}
 	h.Title = ReplaceSEOVars(firstNonBlank(meta.Title, tpl, defTermTitle), vars)

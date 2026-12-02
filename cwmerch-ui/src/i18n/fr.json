@@ -115,7 +115,11 @@
     "cwcloudNoKey": "Aucune clé d'API CWCloud : ajoutez-en une d'abord.",
     "cwcloudInvalidURL": "URL de l'API CWCloud invalide.",
     "cwcloudUnreachable": "CWCloud est injoignable.",
-    "cwcloudRefused": "CWCloud a refusé la clé d'API."
+    "cwcloudRefused": "CWCloud a refusé la clé d'API.",
+    "contentReserved": "Cette page est utilisée par la boutique elle-même (panier, compte, accueil…) : elle ne se modifie pas ici.",
+    "titleRequired": "Un titre est obligatoire",
+    "invalidParent": "Parent invalide",
+    "invalidStatus": "Statut inconnu"
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -130,7 +134,8 @@
     "main": "Principal",
     "myAccount": "Mon compte",
     "shop": "Boutique",
-    "signIn": "Se connecter"
+    "signIn": "Se connecter",
+    "pages": "Pages"
   },
   "footer": {
     "contact": "Contact",
@@ -546,7 +551,8 @@
       "categoryVisibility": "Visibilité des catégories",
       "shopifyImport": "Importer depuis Shopify",
       "purchaseOrders": "Bons de commande",
-      "pages": "Pages"
+      "pages": "Pages",
+      "blog": "Blog"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -1738,7 +1744,9 @@
       "product": "Produits",
       "product_cat": "Catégories de produits",
       "product_tag": "Étiquettes de produits",
-      "pages": "Pages d'accueil et boutique"
+      "pages": "Pages d'accueil et boutique",
+      "content": "Pages",
+      "posts": "Articles du blog"
     },
     "seoScore": "Score SEO",
     "allScores": "Tous les scores",
@@ -2084,5 +2092,105 @@
     "text": "Cette boutique utilise des cookies pour vous offrir la meilleure expérience (votre panier, votre session, vos préférences).",
     "terms": "Conditions d'utilisation",
     "ok": "OK"
+  },
+  "content": {
+    "pagesSubtitle": "Les pages de WordPress, à la même adresse, avec leur contenu et leur SEO.",
+    "blogSubtitle": "Les articles de WordPress : contenu, catégories, SEO et liens vers la boutique.",
+    "tabs": {
+      "pages": "Pages",
+      "own": "À propos & conditions",
+      "settings": "Réglages",
+      "posts": "Articles",
+      "categories": "Catégories",
+      "tags": "Étiquettes"
+    },
+    "title": "Titre",
+    "status": "Statut",
+    "categories": "Catégories",
+    "tags": "Étiquettes",
+    "tagsHint": "Séparées par des virgules",
+    "published": "Publié le",
+    "updated": "Modifiée le",
+    "inMenu": "Menu Pages",
+    "inFooter": "Pied de page",
+    "scheduled": "Programmé",
+    "add": {
+      "page": "Ajouter une page",
+      "post": "Écrire un article"
+    },
+    "none": {
+      "page": "Aucune page.",
+      "post": "Aucun article."
+    },
+    "reserved": "Page de la boutique",
+    "reservedHint": "Panier, compte, boutique, accueil… : cwmerch a sa propre page à cette adresse.",
+    "empty": "Vide",
+    "emptyHint": "Cette page n'a pas de contenu : elle n'est pas affichée aux visiteurs.",
+    "deleteBody": "« {{title}} » part à la corbeille de WordPress.",
+    "pagesEnabled": "Afficher les pages WordPress",
+    "pagesEnabledHint": "Les pages publiées qui ont du contenu sont servies à leur adresse et proposées dans l'icône « Pages » de l'en-tête.",
+    "pagesTitle": "Nom du menu dans l'en-tête",
+    "blogEnabled": "Afficher le blog",
+    "blogEnabledHint": "Les articles publiés sont listés à {{path}} et l'icône du blog apparaît dans l'en-tête dès qu'il y en a un.",
+    "blogTitle": "Nom du blog",
+    "blogTitleHint": "Par exemple « Guides & Conseils ». Vide : le titre de la page des articles de WordPress.",
+    "blogIntro": "Introduction",
+    "slugHint": "La fin de l'adresse. Si vous la changez, l'ancienne adresse redirige vers la nouvelle.",
+    "builder": "Ce contenu vient de WordPress ({{builder}}) et est affiché converti en HTML. Si vous le modifiez, cwmerch garde sa propre version : la mise en page de WordPress n'est pas touchée et vous pourrez y revenir.",
+    "overridden": "cwmerch affiche sa propre version de ce contenu. Celle de WordPress ({{builder}}) est intacte.",
+    "builders": {
+      "divi": "Divi",
+      "elementor": "Elementor",
+      "wpbakery": "WPBakery",
+      "shortcodes": "shortcodes"
+    },
+    "reset": "Revenir à la version de WordPress",
+    "resetBody": "La version modifiée dans cwmerch sera supprimée et celle de WordPress de nouveau affichée.",
+    "excerpt": "Extrait",
+    "excerptHint": "Affiché dans la liste des articles. Vide : le début du texte.",
+    "image": "Image à la une",
+    "parent": "Page parente",
+    "order": "Ordre",
+    "manageCategories": "Gérer les catégories",
+    "shopLinks": "Liens avec la boutique",
+    "shopLinksHint": "Ces produits et les produits de ces catégories sont présentés sous le contenu.",
+    "relatedProducts": "Les produits associés",
+    "backToBlog": "Tous les articles",
+    "readMore": "Lire la suite",
+    "locked": "Protégé par mot de passe"
+  },
+  "contentEditor": {
+    "format": "Style",
+    "blocks": {
+      "p": "Paragraphe",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "h4": "Titre 4"
+    },
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "bullets": "Liste à puces",
+    "numbers": "Liste numérotée",
+    "quote": "Citation",
+    "link": "Lien",
+    "unlink": "Retirer le lien",
+    "image": "Image",
+    "separator": "Séparateur",
+    "clear": "Effacer la mise en forme",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "alt": "Texte alternatif de l'image (SEO, accessibilité)",
+    "removeImage": "Retirer l'image",
+    "linkUrl": "Adresse",
+    "linkText": "Texte",
+    "linkTo": "Ou choisir dans la boutique",
+    "sources": {
+      "product": "Produit",
+      "category": "Catégorie",
+      "page": "Page",
+      "post": "Article"
+    },
+    "insertLink": "Insérer le lien"
   }
 }

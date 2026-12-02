@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -69,11 +70,18 @@ func taxonomyOf(kind string) string {
 		return woo.TaxCategory
 	case seoanalysis.KindTag, woo.TaxTag:
 		return woo.TaxTag
+	case seoanalysis.KindPostCategory:
+		return woo.TaxPostCategory
+	case seoanalysis.KindPostTag:
+		return woo.TaxPostTag
 	}
 	return ""
 }
 
 func kindOf(taxonomy string) string {
+	if taxonomy == woo.TaxPostCategory || taxonomy == woo.TaxPostTag {
+		return woo.KindOfPostTax(taxonomy)
+	}
 	if taxonomy == woo.TaxTag {
 		return seoanalysis.KindTag
 	}
@@ -91,6 +99,12 @@ func (s *SEOService) resolve(ctx context.Context, t seoTarget, lng string) (seoP
 			path = path[:i]
 		}
 		kind, ref := pl.RouteKind(path)
+		if kind == "product" {
+			// %product_cat% permalinks: any path may be a product's
+			if _, err := s.woo.PublicProduct(ctx, ref); errors.Is(err, woo.ErrNotFound) {
+				kind = ""
+			}
+		}
 		switch kind {
 		case "home", "shop":
 			t.Kind = kind
@@ -107,7 +121,17 @@ func (s *SEOService) resolve(ctx context.Context, t seoTarget, lng string) (seoP
 			}
 			t.Kind, t.ID = kind, term.ID
 		default:
-			return seoPage{}, notFound()
+			c, err := s.woo.ResolveContent(ctx, path)
+			if err != nil {
+				return seoPage{}, err
+			}
+			t.Kind = c.Kind
+			switch {
+			case c.Content != nil:
+				t.ID = c.Content.ID
+			case c.Term != nil:
+				t.ID = c.Term.ID
+			}
 		}
 	}
 	if t.Kind == woo.TaxCategory {
@@ -180,7 +204,68 @@ func (s *SEOService) resolve(ctx context.Context, t seoTarget, lng string) (seoP
 		used, _ := s.woo.FocusKeyphraseUses(ctx, meta.FocusKeyphrase, t.ID, "", 0)
 		in.Keyphrase, in.Slug, in.Name, in.Text = meta.FocusKeyphrase, p.Slug, p.Name, p.Description
 		in.ShortDescription, in.SKU, in.Images, in.KeyphraseUsedBy, in.Cornerstone = p.ShortDescription, p.SKU, images, used, meta.Cornerstone
-	case seoanalysis.KindCategory, seoanalysis.KindTag:
+	case seoanalysis.KindPage, seoanalysis.KindPost:
+		c := woo.Content{Type: t.Kind, Status: "publish"}
+		meta := woo.SEOMeta{}
+		if t.ID != 0 {
+			var err error
+			if c, err = s.woo.Content(ctx, t.ID); err != nil {
+				return seoPage{}, err
+			}
+			meta = c.SEO()
+		}
+		if t.Meta != nil {
+			scores := meta
+			meta = *t.Meta
+			meta.SEOScore, meta.ReadabilityScore = scores.SEOScore, scores.ReadabilityScore
+		}
+		images := []seoanalysis.Image{}
+		if c.Image != nil {
+			images = append(images, seoanalysis.Image{Src: c.Image.Src, Alt: c.Image.Alt})
+		}
+		if d := t.Draft; d != nil {
+			if d.Name != nil {
+				c.Title = *d.Name
+			}
+			if d.Slug != nil && *d.Slug != c.Slug {
+				if c.Slug != "" && strings.HasSuffix(c.Path, "/"+c.Slug) {
+					c.Path = strings.TrimSuffix(c.Path, c.Slug) + *d.Slug
+				} else if c.Path == "" {
+					c.Path = "/" + *d.Slug
+				}
+				c.Slug = *d.Slug
+			}
+			if d.Description != nil {
+				c.Content = *d.Description
+			}
+			if d.ShortDescription != nil {
+				c.Excerpt = *d.ShortDescription
+			}
+			if d.Images != nil {
+				images, c.Image = d.Images, nil
+				if len(images) > 0 {
+					c.Image = &woo.Image{Src: images[0].Src, Alt: images[0].Alt}
+				}
+			}
+			if d.Categories != nil {
+				c.Categories = d.Categories
+			}
+			if d.Status != nil {
+				c.Status = *d.Status
+			}
+		}
+		page.Name, page.Path, page.Slug, page.Meta = c.Title, c.Path, c.Slug, meta
+		page.EditPath = "/admin/content/" + itoa(t.ID)
+		page.Head = s.woo.ContentHead(ctx, set, c, meta)
+		page.Vars = s.woo.ContentSEOVars(ctx, set, c, meta)
+		used, _ := s.woo.FocusKeyphraseUses(ctx, meta.FocusKeyphrase, t.ID, "", 0)
+		in.Keyphrase, in.Slug, in.Name, in.Text, in.Images, in.KeyphraseUsedBy, in.Cornerstone =
+			meta.FocusKeyphrase, c.Slug, c.Title, c.Content, images, used, meta.Cornerstone
+	case "blog":
+		page.Head = s.woo.BlogHead(ctx, set)
+		page.Name, page.Path, page.EditPath = page.Head.Title, s.woo.BlogPermalinks(ctx).BlogPath, "/admin/blog?tab=settings"
+		in.Kind = seoanalysis.KindShop // a listing: no text of its own
+	case seoanalysis.KindCategory, seoanalysis.KindTag, seoanalysis.KindPostCategory, seoanalysis.KindPostTag:
 		tax := taxonomyOf(t.Kind)
 		term, err := s.woo.Term(ctx, tax, t.ID)
 		if err != nil {
@@ -213,7 +298,8 @@ func (s *SEOService) resolve(ctx context.Context, t seoTarget, lng string) (seoP
 		page.term = &term
 		page.Taxonomy = tax
 		page.Name, page.Path, page.Slug, page.Meta = term.Name, term.Path, term.Slug, meta
-		page.EditPath = map[string]string{woo.TaxCategory: "/admin/categories", woo.TaxTag: "/admin/tags"}[tax]
+		page.EditPath = map[string]string{woo.TaxCategory: "/admin/categories", woo.TaxTag: "/admin/tags",
+			woo.TaxPostCategory: "/admin/blog?tab=categories", woo.TaxPostTag: "/admin/blog?tab=tags"}[tax]
 		page.Head = s.woo.TermHead(ctx, set, tax, term, meta)
 		page.Vars = s.woo.TermSEOVars(ctx, set, term, meta)
 		used, _ := s.woo.FocusKeyphraseUses(ctx, meta.FocusKeyphrase, 0, tax, t.ID)
@@ -336,6 +422,26 @@ func (h *SEOHandler) SaveProduct(w http.ResponseWriter, r *http.Request) {
 	h.save(w, r, seoanalysis.KindProduct, idParam(r, "id"))
 }
 
+// Content is GET /v1/admin/seo/content/{id}: a page's or post's.
+func (h *SEOHandler) Content(w http.ResponseWriter, r *http.Request) {
+	c, err := h.svc.woo.Content(r.Context(), idParam(r, "id"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.get(w, r, seoTarget{Kind: c.Type, ID: c.ID})
+}
+
+// SaveContent is PUT /v1/admin/seo/content/{id}.
+func (h *SEOHandler) SaveContent(w http.ResponseWriter, r *http.Request) {
+	c, err := h.svc.woo.Content(r.Context(), idParam(r, "id"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.save(w, r, c.Type, c.ID)
+}
+
 // SaveTerm is PUT /v1/admin/seo/terms/{taxonomy}/{id}.
 func (h *SEOHandler) SaveTerm(w http.ResponseWriter, r *http.Request) {
 	tax := taxonomyOf(chi.URLParam(r, "taxonomy"))
@@ -366,7 +472,14 @@ func (h *SEOHandler) save(w http.ResponseWriter, r *http.Request, kind string, i
 	if readScore >= 0 {
 		rp = &readScore
 	}
-	if kind == seoanalysis.KindProduct {
+	subject := models.AuditSubjectTerm
+	switch kind {
+	case seoanalysis.KindProduct:
+		subject = models.AuditSubjectProduct
+	case seoanalysis.KindPage, seoanalysis.KindPost:
+		subject = models.AuditSubjectContent
+	}
+	if subject != models.AuditSubjectTerm {
 		_, err = h.svc.woo.SaveProductSEO(ctx, id, meta, sp, rp)
 	} else {
 		_, err = h.svc.woo.SaveTermSEO(ctx, taxonomyOf(kind), id, meta, sp, rp)
@@ -375,7 +488,7 @@ func (h *SEOHandler) save(w http.ResponseWriter, r *http.Request, kind string, i
 		writeWooError(w, err)
 		return
 	}
-	h.record(r, models.AuditSEOUpdated, map[bool]string{true: models.AuditSubjectProduct, false: models.AuditSubjectTerm}[kind == seoanalysis.KindProduct],
+	h.record(r, models.AuditSEOUpdated, subject,
 		sid(id), map[string]any{"focusKeyphrase": meta.FocusKeyphrase, "seoScore": seoScore, "readabilityScore": readScore})
 	h.get(w, r, seoTarget{Kind: kind, ID: id})
 }
@@ -438,6 +551,23 @@ func (h *SEOHandler) Overview(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		writeJSON(w, http.StatusOK, woo.NewPaged(rows, int64(len(filtered)), page, perPage))
+	case "content", "posts":
+		typ = map[string]string{"content": woo.TypePage, "posts": woo.TypePost}[typ]
+		res, err := h.svc.woo.Contents(ctx, woo.ContentQuery{Type: typ, Search: search, Status: "publish", Page: page, PerPage: perPage})
+		if err != nil {
+			writeWooError(w, err)
+			return
+		}
+		rows := []seoRow{}
+		for _, c := range res.Items {
+			if !c.Public() {
+				continue
+			}
+			if p, err := h.svc.resolve(ctx, seoTarget{Kind: typ, ID: c.ID}, lng); err == nil {
+				rows = append(rows, rowOf(p))
+			}
+		}
+		writeJSON(w, http.StatusOK, woo.NewPaged(rows, res.Total, res.Page, res.PerPage))
 	case "pages":
 		rows := []seoRow{}
 		for _, k := range []string{seoanalysis.KindHome, seoanalysis.KindShop} {

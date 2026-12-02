@@ -77,6 +77,18 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"PUT /v1/admin/seo/products/{id}":         body(woo.SEOMeta{}),
 		"PUT /v1/admin/seo/terms/{taxonomy}/{id}": body(woo.SEOMeta{}),
 		"GET /v1/seo/head":                        with(p("path")),
+		// --- WordPress pages and blog posts ---
+		"GET /v1/shop/content":               with(p("path")),
+		"GET /v1/shop/blog":                  with(p("search"), p("category"), p("tag")),
+		"GET /v1/admin/content/":             with(p("type"), p("search"), p("status"), p("category"), p("tag")),
+		"POST /v1/admin/content/":            body(woo.ContentInput{}),
+		"PUT /v1/admin/content/{id}":         body(woo.ContentInput{}),
+		"PUT /v1/admin/content-settings":     body(woo.ContentSettings{}),
+		"POST /v1/admin/blog-categories/":    body(woo.TermInput{}),
+		"PUT /v1/admin/blog-categories/{id}": body(woo.TermInput{}),
+		"POST /v1/admin/blog-tags/":          body(woo.TermInput{}),
+		"PUT /v1/admin/blog-tags/{id}":       body(woo.TermInput{}),
+		"PUT /v1/admin/seo/content/{id}":     body(woo.SEOMeta{}),
 		// --- announcements ---
 		"GET /v1/admin/announcements/":     with(p("search"), p("status")),
 		"POST /v1/admin/announcements/":    body(woo.AnnouncementInput{}),

@@ -65,6 +65,9 @@ type Store struct {
 	events  OrderEvents
 	fees    FeeProvider
 	cwcloud CWCloudDefaults
+
+	menuMu sync.Mutex
+	menu   *contentMenu
 }
 
 type optionEntry struct {

@@ -4,7 +4,7 @@ import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import { Spinner } from "../../components/ui";
-import NotFound from "./NotFound";
+import ContentPage from "./ContentPage";
 
 // ShopPage is one of the shop's own pages (about us, terms of service),
 // written in the back office (Pages) and shown when it is enabled.
@@ -15,7 +15,8 @@ const ShopPage = ({ slug }) => {
   const title = page?.title || t(`pages.defaults.${slug}`);
   useSeo({ title: page ? `${title} – ${shopName}` : shopName, description: page?.content, server: true });
   if (loading) return <Spinner />;
-  if (error || !page) return <NotFound />;
+  // not enabled: WordPress may have a page at this address
+  if (error || !page) return <ContentPage />;
   return (
     <article className="container shop-page">
       <h1>{title}</h1>

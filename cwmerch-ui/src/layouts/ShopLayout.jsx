@@ -7,6 +7,7 @@ import { useShop } from "../context/ShopContext";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
+import ContentMenu from "./ContentMenu";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ShopClosed from "../pages/shop/ShopClosed";
 import { useVersion } from "../lib/manifest";
@@ -240,6 +241,7 @@ const ShopLayout = () => {
           </form>
           )}
           <div className="header-actions">
+            <ContentMenu />
             <LanguageSwitcher />
             {isAdmin && (
               <Link to="/admin" className="icon-btn has-tooltip" aria-label={t("nav.admin")} data-tooltip={t("nav.admin")}>
@@ -300,6 +302,12 @@ const ShopLayout = () => {
                 {p.title || t(`pages.defaults.${p.slug}`)}
               </Link>
             ))}
+            {(settings.content?.footer || []).map((p) => (
+              <Link key={p.path} to={p.path}>
+                {p.title}
+              </Link>
+            ))}
+            {settings.content?.blog && <Link to={settings.content.blog.path}>{settings.content.blog.title}</Link>}
           </nav>
           {(contact.phone || contact.email || contact.address) && (
             <div className="footer-contact">

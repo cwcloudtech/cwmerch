@@ -84,6 +84,9 @@ Plus:
 * **SEO**: server-rendered `<head>` (title, description, canonical, Open Graph, Twitter cards, JSON-LD
   Product/Breadcrumb/Organization) for the home, shop, category and product pages, `sitemap.xml`,
   `robots.txt`.
+* **Pages and blog**: WordPress' pages and posts read and edited in place (same addresses, SEO data, images,
+  categories), Divi / Elementor / WPBakery contents converted to HTML, an editor that keeps the layout, links to
+  products and categories, "Pages" and "Blog" icons in the header.
 * **Category visibility** (Products menu): every category as a tree with an on/off switch for the storefront
   (a hidden category hides its subcategories); empty categories are hidden automatically, like WooCommerce.
   Out-of-stock products always come last in the storefront's listings and search results.

@@ -4,7 +4,7 @@ import { useShop } from "../../context/ShopContext";
 import { routeKind, withDefaults } from "../../lib/permalinks";
 import Catalogue from "./Catalogue";
 import Product from "./Product";
-import NotFound from "./NotFound";
+import ContentPage from "./ContentPage";
 
 // StorefrontRoute resolves the shop, product, category and tag pages from
 // WooCommerce's permalink bases (they change with WordPress' settings and
@@ -23,9 +23,9 @@ const StorefrontRoute = () => {
     case "tag":
       return <Catalogue key={`t-${ref}`} mode="tag" slug={ref.split("/").pop()} />;
     case "product":
-      return <Product key={ref} slug={ref} />;
+      return <Product key={ref} slug={ref} fallback={withDefaults(settings?.permalinks).productCategoryInPath ? <ContentPage /> : null} />;
     default:
-      return <NotFound />;
+      return <ContentPage />;
   }
 };
 

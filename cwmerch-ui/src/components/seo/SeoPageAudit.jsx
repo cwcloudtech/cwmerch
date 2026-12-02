@@ -10,7 +10,11 @@ import { AiSuggestions, AnalysisList, ScoreBadges, ScoreDot, SnippetPreview } fr
 const META_FIELDS = ["focusKeyphrase", "title", "description", "ogTitle", "ogDescription", "breadcrumbTitle"];
 
 const endpointOf = (page) =>
-  page.kind === "product" ? `/v1/admin/seo/products/${page.id}` : `/v1/admin/seo/terms/${page.taxonomy}/${page.id}`;
+  page.kind === "product"
+    ? `/v1/admin/seo/products/${page.id}`
+    : page.kind === "page" || page.kind === "post"
+      ? `/v1/admin/seo/content/${page.id}`
+      : `/v1/admin/seo/terms/${page.kind.startsWith("post_") ? page.kind : page.taxonomy}/${page.id}`;
 
 // SeoPageAudit is the storefront's "Analyse this page" button, for the shop's
 // managers: the page's SEO and readability analysis, its Google preview and
@@ -45,7 +49,7 @@ const SeoPageAudit = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, open, locale]);
 
-  const editable = page && (page.kind === "product" || page.kind === "category" || page.kind === "tag");
+  const editable = page && ["product", "category", "tag", "page", "post", "post_category", "post_tag"].includes(page.kind);
   const apply = async (field, value) => {
     try {
       await api.put(endpointOf(page), { ...page.meta, [field]: value }, { params: { lng: locale } });

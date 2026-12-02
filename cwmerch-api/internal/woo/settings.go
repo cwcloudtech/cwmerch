@@ -45,7 +45,9 @@ type ShopSettings struct {
 	// purchase_order (the invoicing setting), for the wording of the UIs.
 	InvoiceDocument string `json:"invoiceDocument"`
 	// Pages are the shop's enabled pages (about, terms), for the footer.
-	Pages                []PageLink       `json:"pages"`
+	Pages []PageLink `json:"pages"`
+	// Content is the WordPress pages and the blog the storefront links to.
+	Content              ContentNav       `json:"content"`
 	Name                 string           `json:"name"`
 	Description          string           `json:"description"`
 	Currency             string           `json:"currency"`
