@@ -226,6 +226,11 @@ Same contract as cwclock:
 * `GET /v1/ai/conversations/`, `GET /v1/ai/conversations/{id}`, `DELETE /v1/ai/conversations/` (`{ids?, all?}`)
 * `POST /v1/ai/cwcloud/adapter` — CWCloud external adapter: `{message}` or `{messages:[{role, message}]}`, optional `adapter` (subscription name) → `{status:"ok", message, usage:{prompt_tokens, completion_tokens, total_tokens}}`.
 
+* `POST /v1/tools/mcp`: MCP server (streamable HTTP, JSON-RPC 2.0, no session; GET/DELETE answer 405) with the assistant's
+  tools (`cwmerch_api`, `cwmerch_seo_analyze`, `cwmerch_skill`), skills as resources and the `cwmerch_assistant` prompt.
+  Same auth as everywhere (`X-Api-Key`, or `Authorization: Bearer` with a JWT or an API key); each tool call uses a temporary
+  `ai-agent-*` key of the caller. `/v1/ai/*`, `/v1/tools/*` and the changes to API keys, MFA and passwords are refused.
+
 ## Added since the first draft
 
 | Method & path | Notes |

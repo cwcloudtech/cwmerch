@@ -84,6 +84,7 @@ Plus:
 * **SEO**: server-rendered `<head>` (title, description, canonical, Open Graph, Twitter cards, JSON-LD
   Product/Breadcrumb/Organization) for the home, shop, category and product pages, `sitemap.xml`,
   `robots.txt`.
+* **MCP server** (`POST /v1/tools/mcp`): the assistant's tools and skills for an external LLM, with the same API keys and JWT.
 * **Pages and blog**: WordPress' pages and posts read and edited in place (same addresses, SEO data, images,
   categories), Divi / Elementor / WPBakery contents converted to HTML, an editor that keeps the layout, links to
   products and categories, "Pages" and "Blog" icons in the header.

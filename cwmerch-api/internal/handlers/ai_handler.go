@@ -73,6 +73,8 @@ type AIHandler struct {
 	// with (never the caller's own credential), toolKeyTTL its lifetime.
 	toolKeys   toolKeyStore
 	toolKeyTTL time.Duration
+	// Version is the API's, announced to the MCP clients.
+	Version string
 }
 
 // NewAIHandler builds the /v1/ai handler. users resolves a share target and its

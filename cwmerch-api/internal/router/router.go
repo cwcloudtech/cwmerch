@@ -76,7 +76,7 @@ func New(h Handlers, c Config) http.Handler {
 		r.Use(cors.Handler(cors.Options{
 			AllowedOrigins: c.CorsAllowedOrigins,
 			AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-			AllowedHeaders: []string{"Authorization", "Content-Type", "X-Api-Key", "X-Cid"},
+			AllowedHeaders: []string{"Authorization", "Content-Type", "X-Api-Key", "X-Cid", "Mcp-Protocol-Version", "Mcp-Session-Id"},
 			ExposedHeaders: []string{"Content-Disposition", "X-Cid"},
 		}))
 	}
@@ -462,6 +462,14 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/search-replace", h.SearchReplace.Start)
 				r.Get("/search-replace/job", h.SearchReplace.Job)
 			})
+		})
+
+		// --- MCP server: the assistant's tools and skills for an external LLM ---
+		r.Route("/tools/mcp", func(r chi.Router) {
+			r.Use(handlers.MCPBearerKey, auth, active)
+			r.Post("/", h.AI.MCP)
+			r.Get("/", h.AI.MCPNoStream)
+			r.Delete("/", h.AI.MCPNoStream)
 		})
 
 		// --- AI assistant + CWCloud adapter ---

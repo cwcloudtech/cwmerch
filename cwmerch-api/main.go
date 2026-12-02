@@ -270,6 +270,7 @@ func main() {
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)
 	h.Content = handlers.NewContentHandler(shop, audit)
 	h.AI.WithSEO(seoSvc)
+	h.AI.Version = cfg.Version
 	h.Shop.WithPayments(pay)
 	userHandler.RegistrationAllowed = h.Commerce.RegistrationAllowed
 	h.OIDC.RegistrationAllowed = h.Commerce.RegistrationAllowed

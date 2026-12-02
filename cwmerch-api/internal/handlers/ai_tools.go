@@ -58,7 +58,7 @@ func (h *AIHandler) aiTools() []ai.Tool {
 				"reports, accounting exports, settings) AS THE SIGNED-IN USER, to ground every answer in real data. " +
 				"It runs with the user's OWN permissions: a customer only reaches /v1/shop/* and their own " +
 				"/v1/users/me/*; shop managers reach /v1/admin/*. A forbidden result means the user is not allowed: " +
-				"say so and do not retry. Use GET to read. POST/PUT/DELETE change the shop (create a product, " +
+				"say so and do not retry. Use GET to read. POST/PUT/PATCH/DELETE change the shop (create a product, " +
 				"change an order status, refund, add a note, edit a coupon...): ONLY after you described the exact " +
 				"change and the user explicitly agreed, and then pass confirmed=true — a write without it is refused. " +
 				"Read-only POSTs (pricing a cart, testing a payment provider, testing a database connection for the " +
@@ -72,8 +72,8 @@ func (h *AIHandler) aiTools() []ai.Tool {
 				"properties": map[string]any{
 					"method": map[string]any{
 						"type":        "string",
-						"enum":        []string{"GET", "POST", "PUT", "DELETE"},
-						"description": "GET to read (default). POST/PUT/DELETE to change data, only once the user confirmed.",
+						"enum":        []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
+						"description": "GET to read (default). POST/PUT/PATCH/DELETE to change data, only once the user confirmed.",
 					},
 					"path": map[string]any{
 						"type": "string",
@@ -83,7 +83,7 @@ func (h *AIHandler) aiTools() []ai.Tool {
 					},
 					"body": map[string]any{
 						"type":        "object",
-						"description": "JSON body for POST/PUT. Omit for GET/DELETE.",
+						"description": "JSON body for POST/PUT/PATCH. Omit for GET/DELETE.",
 					},
 					"confirmed": map[string]any{
 						"type":        "boolean",
@@ -173,9 +173,9 @@ func (h *AIHandler) toolCwclockAPI(r *http.Request, toolKey, method, path string
 		method = http.MethodGet
 	}
 	switch method {
-	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete:
+	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 	default:
-		return aiToolJSON(map[string]any{"error": "method must be GET, POST, PUT or DELETE"})
+		return aiToolJSON(map[string]any{"error": "method must be GET, POST, PUT, PATCH or DELETE"})
 	}
 
 	// The model supplies a server-relative path under /v1/ only. Reject anything that
@@ -200,7 +200,7 @@ func (h *AIHandler) toolCwclockAPI(r *http.Request, toolKey, method, path string
 	endpoint := strings.TrimRight(h.apiBaseURL, "/") + requestURI
 
 	var reqBody io.Reader
-	if method == http.MethodPost || method == http.MethodPut {
+	if method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch {
 		if len(bytes.TrimSpace(body)) == 0 || !json.Valid(body) {
 			body = json.RawMessage("{}")
 		}
