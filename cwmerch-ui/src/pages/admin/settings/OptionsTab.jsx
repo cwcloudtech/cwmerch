@@ -4,6 +4,7 @@ import { api } from "../../../api/client";
 import { useShop } from "../../../context/ShopContext";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ErrorBox, Field, Spinner, Toggle } from "../../../components/ui";
+import TimezoneSelect from "../../../components/TimezoneSelect";
 import { useAllCountries } from "../useAllCountries";
 import { MultiSelect, Select } from "../../../components/Select";
 
@@ -21,7 +22,10 @@ const isOn = (v) => v === true || v === "yes" || v === "1" || v === 1;
 const toWire = (original, on) => (typeof original === "boolean" ? on : on ? "yes" : "no");
 
 // Options explained in the UI's languages (the others keep WooCommerce's labels).
-const TRANSLATED = { blogdescription: { label: "seo.vars.sitedesc", hint: "settings.fieldHints.blogdescription" } };
+const TRANSLATED = {
+  timezone_string: { label: "settings.timezone", hint: "settings.fieldHints.timezone" },
+  blogdescription: { label: "seo.vars.sitedesc", hint: "settings.fieldHints.blogdescription" },
+};
 
 const OptionField = ({ field: raw, value, onChange, countries }) => {
   const { t } = useI18n();
@@ -45,6 +49,12 @@ const OptionField = ({ field: raw, value, onChange, countries }) => {
       return (
         <Field label={field.label} hint={field.description}>
           {(id) => <textarea id={id} className="input" rows={4} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />}
+        </Field>
+      );
+    case "timezone":
+      return (
+        <Field label={field.label} hint={field.description}>
+          {(id) => <TimezoneSelect id={id} value={value} onChange={onChange} />}
         </Field>
       );
     case "number":

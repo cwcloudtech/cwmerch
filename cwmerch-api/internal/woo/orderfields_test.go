@@ -34,3 +34,12 @@ func TestPrintable(t *testing.T) {
 		t.Error("an unreadable image")
 	}
 }
+
+func TestWhatsAppNumber(t *testing.T) {
+	for in, want := range map[string]string{"+216 12 345 678": "+216 12 345 678", "https://wa.me/21612345678": "+21612345678", "wa.me/21612345678?text=x": "+21612345678",
+		"https://api.whatsapp.com/send?phone=21612345678&text=a": "+21612345678", "12345678": "", "https://evil.test/wa.me/21612345678": "", "": ""} {
+		if got := WhatsAppNumber(in); got != want {
+			t.Errorf("%q: %q", in, got)
+		}
+	}
+}

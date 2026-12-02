@@ -122,7 +122,8 @@
     "invalidStatus": "Statut inconnu",
     "shippingAddressRequired": "L'adresse de livraison est obligatoire.",
     "invalidWhatsapp": "Le numéro WhatsApp doit être au format international (+216 12 345 678).",
-    "invalidDate": "Date invalide."
+    "invalidDate": "Date invalide.",
+    "invalidTimezone": "Fuseau horaire inconnu."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -985,8 +986,10 @@
       "permalinks": "Permaliens"
     },
     "fieldHints": {
-      "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages)."
-    }
+      "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
+      "timezone": "Utilisé pour les dates des commandes, des rapports et de la comptabilité. Tapez une ville pour chercher."
+    },
+    "timezone": "Fuseau horaire"
   },
   "tax": {
     "addRate": "Insérer une ligne",
@@ -1318,7 +1321,8 @@
     },
     "logoBackdropHeader": "Fond clair derrière le logo de l'en-tête",
     "logoBackdropFooter": "Fond clair derrière le logo du pied de page",
-    "logoBackdropHint": "Un badge plus clair et translucide derrière le logo, pour faire ressortir un logo foncé sur un fond foncé."
+    "logoBackdropHint": "Un badge plus clair et translucide derrière le logo, pour faire ressortir un logo foncé sur un fond foncé.",
+    "whatsappHint": "Le même que dans Réglages → Boutique. Au format international, il affiche aussi le bouton WhatsApp."
   },
   "shopClosed": {
     "title": "Boutique fermée",
@@ -1399,7 +1403,7 @@
     "requireShipping": "Toujours demander l'adresse de livraison",
     "requireShippingHint": "Le client remplit l'adresse de facturation puis l'adresse de livraison, toutes deux obligatoires (sauf si rien n'est à expédier).",
     "whatsapp": "Numéro WhatsApp",
-    "whatsappHint": "Au format international. Renseigné, un bouton WhatsApp apparaît en bas à droite de toutes les pages ; vide, il est masqué."
+    "whatsappHint": "Au format international. Renseigné, un bouton WhatsApp apparaît en bas à droite de toutes les pages ; vide, il est masqué. C'est le même numéro que dans Apparence → réseaux sociaux."
   },
   "onlinePayments": {
     "title": "Paiements en ligne",

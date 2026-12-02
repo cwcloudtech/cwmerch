@@ -122,7 +122,8 @@
     "invalidStatus": "Unknown status",
     "shippingAddressRequired": "The delivery address is required.",
     "invalidWhatsapp": "The WhatsApp number must be in the international format (+216 12 345 678).",
-    "invalidDate": "Invalid date."
+    "invalidDate": "Invalid date.",
+    "invalidTimezone": "Unknown timezone."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -985,8 +986,10 @@
       "permalinks": "Permalinks"
     },
     "fieldHints": {
-      "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings)."
-    }
+      "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings).",
+      "timezone": "Used for the dates of the orders, reports and accounting. Type a city to search."
+    },
+    "timezone": "Timezone"
   },
   "tax": {
     "addRate": "Insert row",
@@ -1318,7 +1321,8 @@
     },
     "logoBackdropHeader": "Light backdrop behind the header logo",
     "logoBackdropFooter": "Light backdrop behind the footer logo",
-    "logoBackdropHint": "A lighter, translucent badge behind the logo, so that a dark logo stands out on a dark background."
+    "logoBackdropHint": "A lighter, translucent badge behind the logo, so that a dark logo stands out on a dark background.",
+    "whatsappHint": "The same as in Settings → Shop. In the international format, it also shows the WhatsApp button."
   },
   "shopClosed": {
     "title": "Shop closed",
@@ -1399,7 +1403,7 @@
     "requireShipping": "Always ask for the delivery address",
     "requireShippingHint": "The customer fills in the billing address then the delivery address, both required (unless nothing is to be shipped).",
     "whatsapp": "WhatsApp number",
-    "whatsappHint": "In the international format. When set, a WhatsApp button shows at the bottom right of every page; empty, it is hidden."
+    "whatsappHint": "In the international format. When set, a WhatsApp button shows at the bottom right of every page; empty, it is hidden. It is the same number as in Appearance → social networks."
   },
   "onlinePayments": {
     "title": "Online payments",

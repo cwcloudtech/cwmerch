@@ -702,7 +702,7 @@ const Appearance = () => {
               <TextField label={t("auth.email")} type="email" value={a.contact.email} onChange={setIn("contact", "email")} />
               <TextField className="span-2" label={t("appearance.address")} value={a.contact.address} onChange={setIn("contact", "address")} />
               {SOCIALS.map((k) => (
-                <TextField key={k} label={t(`appearance.social.${k}`)} value={a.social?.[k] || ""} onChange={setIn("social", k)} placeholder={k === "whatsapp" ? "+33600000000" : "https://"} />
+                <TextField key={k} label={t(`appearance.social.${k}`)} value={a.social?.[k] || ""} onChange={setIn("social", k)} placeholder={k === "whatsapp" ? "+216 12 345 678" : "https://"} hint={k === "whatsapp" ? t("appearance.whatsappHint") : undefined} />
               ))}
             </div>
             <TextArea label={t("appearance.footerText")} value={a.footerText} onChange={set("footerText")} rows={2} />

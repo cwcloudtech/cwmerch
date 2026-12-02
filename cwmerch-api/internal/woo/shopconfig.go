@@ -26,7 +26,8 @@ type ShopConfig struct {
 	// the billing one. Omitted in an update: unchanged.
 	RequireShipping *bool `json:"requireShippingAddress"`
 	// WhatsApp is the shop's WhatsApp number (international format); set, the
-	// storefront shows a WhatsApp button. Omitted in an update: unchanged.
+	// storefront shows a WhatsApp button. Omitted in an update: unchanged. It is
+	// the one of the appearance's social networks (kept there).
 	WhatsApp *string `json:"whatsapp"`
 }
 
@@ -41,6 +42,70 @@ func validWhatsApp(v string) bool {
 		return -1
 	}, v), "00"))
 	return whatsAppRe.MatchString(v) && n >= 8 && n <= 15
+}
+
+var whatsAppLink = regexp.MustCompile(`(?i)^(?:https?://)?(?:wa\.me/|(?:api|web)\.whatsapp\.com/send/?\?(?:.*&)?phone=)\+?(\d{8,15})\b`)
+
+// WhatsAppNumber is the number of the shop's WhatsApp field, which may also
+// hold a wa.me link ("" when it isn't an international number).
+func WhatsAppNumber(v string) string {
+	v = strings.TrimSpace(v)
+	if m := whatsAppLink.FindStringSubmatch(v); m != nil {
+		return "+" + m[1]
+	}
+	if validWhatsApp(v) {
+		return v
+	}
+	return ""
+}
+
+// socialWhatsApp is the WhatsApp field of the appearance's social networks.
+func (s *Store) socialWhatsApp(ctx context.Context) string {
+	var a struct {
+		Social map[string]string `json:"social"`
+	}
+	_, _, _ = s.Setting(ctx, "appearance", &a)
+	return strings.TrimSpace(a.Social["whatsapp"])
+}
+
+// legacyWhatsApp is a number saved by 1.4.67 with the shop's own settings.
+func (s *Store) legacyWhatsApp(ctx context.Context) string {
+	var c struct {
+		WhatsApp string `json:"whatsapp"`
+	}
+	_, _, _ = s.Setting(ctx, "shop", &c)
+	return strings.TrimSpace(c.WhatsApp)
+}
+
+// dropLegacyWhatsApp forgets it, once the appearance holds the number.
+func (s *Store) dropLegacyWhatsApp(ctx context.Context, by uint64) error {
+	if s.legacyWhatsApp(ctx) == "" {
+		return nil
+	}
+	doc := map[string]any{}
+	if _, _, err := s.Setting(ctx, "shop", &doc); err != nil {
+		return err
+	}
+	delete(doc, "whatsapp")
+	return s.SaveSetting(ctx, "shop", doc, by)
+}
+
+// saveSocialWhatsApp changes only that field of the stored appearance.
+func (s *Store) saveSocialWhatsApp(ctx context.Context, v string, by uint64) error {
+	if v == s.socialWhatsApp(ctx) {
+		return nil
+	}
+	doc := map[string]any{}
+	if _, _, err := s.Setting(ctx, "appearance", &doc); err != nil {
+		return err
+	}
+	social, _ := doc["social"].(map[string]any)
+	if social == nil {
+		social = map[string]any{}
+	}
+	social["whatsapp"] = v
+	doc["social"] = social
+	return s.SaveSetting(ctx, "appearance", doc, by)
 }
 
 func supportedLanguage(l string) bool {
@@ -66,8 +131,8 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.RequireShipping == nil {
 		c.RequireShipping = new(bool)
 	}
-	if c.WhatsApp == nil {
-		c.WhatsApp = new(string)
+	if v := s.socialWhatsApp(ctx); v != "" || c.WhatsApp == nil {
+		c.WhatsApp = &v // else one saved by 1.4.67, before it was shared
 	}
 	if c.DefaultLanguage == "" || !contains(strings.Join(c.Languages, ","), c.DefaultLanguage) {
 		c.DefaultLanguage = c.Languages[0]
@@ -102,7 +167,7 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 		c.WhatsApp = cur.WhatsApp
 	} else {
 		v := strings.TrimSpace(*c.WhatsApp)
-		if v != "" && !validWhatsApp(v) {
+		if v != "" && v != *cur.WhatsApp && WhatsAppNumber(v) == "" {
 			return ShopConfig{}, refuse(400, "errors.invalidWhatsapp", "The WhatsApp number must be in the international format (+216 12 345 678)")
 		}
 		c.WhatsApp = &v
@@ -129,6 +194,10 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 	if !seen[c.DefaultLanguage] {
 		return ShopConfig{}, refuse(400, "errors.invalidDefaultLanguage", "The default language must be one of the enabled languages")
 	}
+	if err := s.saveSocialWhatsApp(ctx, *c.WhatsApp, by); err != nil {
+		return ShopConfig{}, err
+	}
+	c.WhatsApp = nil
 	if err := s.SaveSetting(ctx, "shop", c, by); err != nil {
 		return ShopConfig{}, err
 	}

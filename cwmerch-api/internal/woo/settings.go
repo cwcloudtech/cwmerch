@@ -3,6 +3,7 @@ package woo
 import (
 	"context"
 	"strings"
+	"time"
 )
 
 // Address is a billing or shipping address (email only on billing).
@@ -216,7 +217,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	sc := s.ShopConfig(ctx)
 	set.ShopEnabled, set.ClosedMessage, set.RegistrationEnabled = sc.ShopEnabled, sc.ClosedMessage, sc.RegistrationEnabled
 	set.Languages, set.DefaultLanguage = sc.Languages, sc.DefaultLanguage
-	set.RequireShippingAddress, set.WhatsApp = *sc.RequireShipping, *sc.WhatsApp
+	set.RequireShippingAddress, set.WhatsApp = *sc.RequireShipping, WhatsAppNumber(*sc.WhatsApp)
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
 	set.Permalinks = s.Permalinks(ctx)
 	if !calc {
@@ -259,6 +260,7 @@ func SettingFields() []SettingField {
 		{Name: "woocommerce_store_city", Group: "general", Type: "text", Label: "City"},
 		{Name: "woocommerce_default_country", Group: "general", Type: "country", Label: "Country / State"},
 		{Name: "woocommerce_store_postcode", Group: "general", Type: "text", Label: "Postcode / ZIP"},
+		{Name: "timezone_string", Group: "general", Type: "timezone", Label: "Timezone"},
 		{Name: "woocommerce_allowed_countries", Group: "general", Type: "select", Label: "Selling location(s)", Default: "all",
 			Choices: map[string]string{"all": "Sell to all countries", "all_except": "Sell to all countries, except for…", "specific": "Sell to specific countries"}},
 		{Name: "woocommerce_all_except_countries", Group: "general", Type: "multiselect", Label: "Sell to all countries, except for…"},
@@ -340,7 +342,6 @@ func SettingFields() []SettingField {
 		{Name: "woocommerce_checkout_terms_and_conditions_checkbox_text", Group: "advanced", Type: "text", Label: "Terms and conditions checkbox text"},
 		{Name: "woocommerce_custom_orders_table_enabled", Group: "advanced", Type: yesNoField, Label: "Order storage: high-performance order storage (HPOS)"},
 		{Name: "woocommerce_custom_orders_table_data_sync_enabled", Group: "advanced", Type: yesNoField, Label: "Enable compatibility mode (synchronize orders between HPOS and posts)"},
-		{Name: "timezone_string", Group: "advanced", Type: "text", Label: "Timezone (e.g. Europe/Paris)"},
 	}
 }
 
@@ -388,6 +389,12 @@ func (s *Store) SaveAdminSettings(ctx context.Context, values map[string]any) ([
 				value = "yes"
 			} else if f.Type == yesNoField && (value == "false" || value == "0" || value == "") {
 				value = "no"
+			}
+		}
+		if f.Type == "timezone" {
+			value = strings.TrimSpace(value)
+			if _, err := time.LoadLocation(value); err != nil || strings.EqualFold(value, "local") {
+				return nil, refuse(400, "errors.invalidTimezone", "Unknown timezone: "+value)
 			}
 		}
 		if err := s.SetOption(ctx, name, value); err != nil {

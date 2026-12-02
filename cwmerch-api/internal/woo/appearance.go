@@ -194,6 +194,9 @@ func (s *Store) storedAppearance(ctx context.Context) (Appearance, bool, error) 
 		return Appearance{}, false, err
 	}
 	a.UpdatedAt = at
+	if a.Social != nil && strings.TrimSpace(a.Social["whatsapp"]) == "" {
+		a.Social["whatsapp"] = s.legacyWhatsApp(ctx)
+	}
 	if a.Banner.Slides == nil {
 		a.Banner.Slides = []Slide{}
 	}
@@ -360,6 +363,9 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 	a.Fonts.Heading, a.Fonts.Body = strings.TrimSpace(a.Fonts.Heading), strings.TrimSpace(a.Fonts.Body)
 	a.UpdatedAt = time.Time{}
 	if err := s.SaveSetting(ctx, "appearance", a, by); err != nil {
+		return AdminAppearance{}, err
+	}
+	if err := s.dropLegacyWhatsApp(ctx, by); err != nil {
 		return AdminAppearance{}, err
 	}
 	if strings.TrimSpace(a.Name) != "" {
