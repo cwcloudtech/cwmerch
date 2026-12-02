@@ -493,6 +493,7 @@ func New(h Handlers, c Config) http.Handler {
 		r.Get("/v1/metrics", c.MetricsHandler.ServeHTTP)
 	}
 	r.With(h.Commerce.RequireShopOpen).Get("/sitemap.xml", h.Shop.Sitemap)
+	r.With(h.Commerce.RequireShopOpen).Get("/v1/sitemap", h.Shop.Sitemap)
 	r.Get("/robots.txt", h.Shop.Robots)
 
 	spec := openapi.Generate(r, "cwmerch API", c.Version, handlers.EndpointDocs())
