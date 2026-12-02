@@ -31,6 +31,7 @@ import (
 	"cwmerch-api/internal/metrics"
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/netdial"
 	"cwmerch-api/internal/notify"
 	"cwmerch-api/internal/oidc"
 	"cwmerch-api/internal/payments"
@@ -64,6 +65,8 @@ func main() {
 		tel.Logger.Error("JWT_SECRET is required")
 		os.Exit(1)
 	}
+
+	netdial.Install() // outgoing calls fall back to IPv4
 
 	database, err := db.Connect(ctx, db.Config{Type: cfg.DBType, SSLMode: cfg.DBSSLMode, Host: cfg.DBHost, Port: cfg.DBPort, User: cfg.DBUser, Password: cfg.DBPassword,
 		Name: cfg.DBName, Prefix: cfg.DBPrefix, PoolSize: cfg.DBPoolSize})
