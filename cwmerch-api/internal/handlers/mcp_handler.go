@@ -14,7 +14,7 @@ import (
 )
 
 // The MCP server (Model Context Protocol, streamable HTTP without sessions):
-// POST /v1/tools/mcp gives an external LLM the assistant's own harness: its
+// POST /v1/ai/mcp gives an external LLM the assistant's own harness: its
 // tools (cwmerch_api, cwmerch_seo_analyze) and its skills. The caller signs in
 // like everywhere else (API key or JWT); each tool call then runs like in the
 // chat, with a short-lived ai-agent-* key of that same user deleted right
@@ -78,7 +78,7 @@ func mcpFail(id json.RawMessage, code int, message string) *mcpResponse {
 	return &mcpResponse{JSONRPC: "2.0", ID: id, Error: &mcpError{Code: code, Message: message}}
 }
 
-// MCP is POST /v1/tools/mcp.
+// MCP is POST /v1/ai/mcp.
 func (h *AIHandler) MCP(w http.ResponseWriter, r *http.Request) {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, mcpMaxBody))
 	if err != nil {
@@ -222,10 +222,8 @@ func mcpAllowed(method, target string) bool {
 		return false
 	}
 	p := strings.ToLower(path.Clean(u.Path)) + "/" // decoded
-	for _, prefix := range []string{"/v1/tools/", "/v1/ai/"} {
-		if strings.HasPrefix(p, prefix) {
-			return false
-		}
+	if strings.HasPrefix(p, "/v1/ai/") {
+		return false
 	}
 	if method == http.MethodGet || method == "" {
 		return true

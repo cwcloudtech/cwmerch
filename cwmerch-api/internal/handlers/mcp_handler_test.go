@@ -17,7 +17,7 @@ import (
 func mcpPost(t *testing.T, body string) (int, map[string]any) {
 	t.Helper()
 	w := httptest.NewRecorder()
-	(&AIHandler{Version: "1.2.3"}).MCP(w, httptest.NewRequest(http.MethodPost, "/v1/tools/mcp", strings.NewReader(body)))
+	(&AIHandler{Version: "1.2.3"}).MCP(w, httptest.NewRequest(http.MethodPost, "/v1/ai/mcp", strings.NewReader(body)))
 	out := map[string]any{}
 	_ = json.Unmarshal(w.Body.Bytes(), &out)
 	return w.Code, out
@@ -56,7 +56,7 @@ func TestMCPAllowed(t *testing.T) {
 	for in, want := range map[string]bool{
 		"GET /v1/admin/orders/?x=1": true, "POST /v1/admin/products/": true, "GET /v1/users/me/api-keys": true,
 		"POST /v1/users/me/api-keys": false, "DELETE /v1/users/me/api-keys/3": false, "POST /v1/users/me/api%2Dkeys": false,
-		"POST /v1/shop/../users/me/api-keys": false, "POST /v1/ai/chat": false, "GET /v1/ai/connections/": false, "POST /v1/tools/mcp": false,
+		"POST /v1/shop/../users/me/api-keys": false, "POST /v1/ai/chat": false, "GET /v1/ai/connections/": false, "POST /v1/ai/mcp": false,
 	} {
 		method, path, _ := strings.Cut(in, " ")
 		if got := mcpAllowed(method, path); got != want {
@@ -98,7 +98,7 @@ func TestMCPAuthAndHarness(t *testing.T) {
 	h.WithToolKeys(keys, 0)
 	srv := MCPBearerKey(middleware.Auth("test-secret", oneKey{})(http.HandlerFunc(h.MCP)))
 	call := func(headers map[string]string, args string) (int, string, bool) {
-		r := httptest.NewRequest(http.MethodPost, "/v1/tools/mcp", strings.NewReader(
+		r := httptest.NewRequest(http.MethodPost, "/v1/ai/mcp", strings.NewReader(
 			`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cwmerch_api","arguments":`+args+`}}`))
 		for k, v := range headers {
 			r.Header.Set(k, v)

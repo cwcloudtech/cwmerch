@@ -465,7 +465,7 @@ func New(h Handlers, c Config) http.Handler {
 		})
 
 		// --- MCP server: the assistant's tools and skills for an external LLM ---
-		r.Route("/tools/mcp", func(r chi.Router) {
+		r.Route("/ai/mcp", func(r chi.Router) {
 			r.Use(handlers.MCPBearerKey, auth, active)
 			r.Post("/", h.AI.MCP)
 			r.Get("/", h.AI.MCPNoStream)

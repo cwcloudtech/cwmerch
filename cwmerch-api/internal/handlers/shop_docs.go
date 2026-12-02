@@ -73,7 +73,7 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		// --- SEO ---
 		"PUT /v1/admin/seo/settings":              body(woo.SEOSettings{}),
 		"POST /v1/admin/seo/analyze":              body(seoTarget{}),
-		"POST /v1/tools/mcp/":                     body(mcpRequest{}),
+		"POST /v1/ai/mcp/":                        body(mcpRequest{}),
 		"POST /v1/admin/seo/suggest":              body(seoSuggestPayload{}),
 		"GET /v1/admin/seo/overview":              with(p("type"), p("search")),
 		"PUT /v1/admin/seo/products/{id}":         body(woo.SEOMeta{}),
