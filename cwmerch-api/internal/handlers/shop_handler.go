@@ -114,6 +114,7 @@ func callerID(r *http.Request) uint64 {
 func (h *ShopHandler) Settings(w http.ResponseWriter, r *http.Request) {
 	set := h.woo.ShopSettings(r.Context())
 	set.Content = h.woo.ContentNav(r.Context())
+	set.Analytics = h.woo.PublicAnalytics(r.Context())
 	set.ContactEnabled = h.contactEnabled || h.woo.CWCloudSettings(r.Context()).ContactMode != "disabled"
 	if h.oidcProviders != nil {
 		set.OIDCProviders = h.oidcProviders()

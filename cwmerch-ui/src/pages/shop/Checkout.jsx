@@ -6,6 +6,7 @@ import { useCart } from "../../context/CartContext";
 import { useShop } from "../../context/ShopContext";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
+import { trackCheckout } from "../../lib/analytics";
 import { useSeo } from "../../lib/seo";
 import AddressForm, { EMPTY_ADDRESS } from "../../components/AddressForm";
 import { ErrorBox, TextArea, TextField, Toggle } from "../../components/ui";
@@ -69,6 +70,13 @@ const Checkout = () => {
     const gws = settings.paymentGateways || [];
     if (!settings.phoneConfirmation && !paymentMethod && gws.length) setPaymentMethod(gws[0].id);
   }, [settings.paymentGateways, settings.phoneConfirmation, paymentMethod]);
+
+  // once, when the cart is priced
+  const priced = !!cart?.items?.length;
+  useEffect(() => {
+    if (priced) trackCheckout(cart, settings.currency);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priced]);
 
   // Re-price with the destination so shipping rates and taxes follow the address.
   const dest = shipToDifferent ? shipping : billing;

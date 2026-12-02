@@ -118,6 +118,7 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"POST /v1/admin/clone/test":                      body(clonePayload{}),
 		"PUT /v1/admin/cwcloud-settings":                 body(woo.CWCloudSettingsInput{}),
 		"POST /v1/admin/cwcloud-settings/test-email":     body(testEmailPayload{}),
+		"PUT /v1/admin/analytics":                        body(woo.AnalyticsInput{}),
 		"PUT /v1/admin/permalinks":                       body(woo.PermalinksInput{}),
 		"PUT /v1/admin/shop-config":                      body(woo.ShopConfig{}),
 		"PUT /v1/admin/payment-providers/{id}":           body(payments.ProviderUpdate{}),

@@ -621,3 +621,24 @@ func (h *CommerceHandler) TestEmail(w http.ResponseWriter, r *http.Request) {
 	sent := h.sender.Send(r.Context(), h.woo.Option(r.Context(), "woocommerce_email_from_address"), p.To, "", "", "cwmerch test email", html, nil)
 	writeJSON(w, http.StatusOK, map[string]any{"sent": sent})
 }
+
+// Analytics is GET /v1/admin/analytics: Google Analytics, Matomo, CWCloud.
+func (h *CommerceHandler) Analytics(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, h.woo.Analytics(r.Context()))
+}
+
+// UpdateAnalytics is PUT /v1/admin/analytics (the parts sent only).
+func (h *CommerceHandler) UpdateAnalytics(w http.ResponseWriter, r *http.Request) {
+	var in woo.AnalyticsInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	out, err := h.woo.SaveAnalytics(r.Context(), in, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "analytics",
+		map[string]any{"google": out.Google.Enabled, "matomo": out.Matomo.Enabled, "cwcloud": out.CWCloud.Enabled})
+	writeJSON(w, http.StatusOK, out)
+}

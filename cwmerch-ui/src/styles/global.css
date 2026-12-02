@@ -4979,3 +4979,12 @@ pre {
 .status-select-refunded .select-trigger {
   border-inline-start-color: #d64545;
 }
+
+.footer-cookies {
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+}
+.break-all {
+  overflow-wrap: anywhere;
+}

@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { toast } from "react-toastify";
 import { FiCopy, FiPhone } from "react-icons/fi";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
+import { trackPurchase } from "../../lib/analytics";
 import { useSeo } from "../../lib/seo";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -111,6 +113,11 @@ const OrderReceived = () => {
   useSeo({ title: `${t("checkout.orderReceived")} – ${shopName}`, noindex: true });
   const { data, loading, error } = useAsync(async () => (await api.get(`/v1/shop/orders/${id}`, { params: { key } })).data, [id, key]);
   const order = data?.order || (data?.id ? data : null) || location.state?.order;
+  // only when coming from the checkout (not a link opened again later)
+  const placed = location.state?.order;
+  useEffect(() => {
+    if (placed) trackPurchase(placed);
+  }, [placed]);
   const instructions = data?.paymentInstructions ?? location.state?.paymentInstructions;
   const confirmation =
     location.state?.confirmation ||

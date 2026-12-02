@@ -123,7 +123,10 @@
     "shippingAddressRequired": "L'adresse de livraison est obligatoire.",
     "invalidWhatsapp": "Le numéro WhatsApp doit être au format international (+216 12 345 678).",
     "invalidDate": "Date invalide.",
-    "invalidTimezone": "Fuseau horaire inconnu."
+    "invalidTimezone": "Fuseau horaire inconnu.",
+    "invalidGaId": "L'identifiant Google Analytics doit ressembler à G-XXXXXXXXXX.",
+    "invalidMatomo": "Matomo a besoin de l'adresse de l'instance (https://…) et de l'identifiant du site (un nombre).",
+    "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -376,10 +379,10 @@
     "savePassword": "Enregistrer le mot de passe",
     "securityKeyFailed": "La clé de sécurité n'a pas pu être utilisée.",
     "signIn": "Se connecter",
-    "signInWithGoogle": "Se connecter avec Google",
     "welcome": "Bienvenue {{name}} !",
-    "signUpWithGoogle": "S'inscrire avec Google",
-    "passwordRules": "8 caractères minimum, avec une majuscule, une minuscule et un caractère spécial (par ex. ! ? @ # -)."
+    "passwordRules": "8 caractères minimum, avec une majuscule, une minuscule et un caractère spécial (par ex. ! ? @ # -).",
+    "signInWith": "Se connecter avec {{name}}",
+    "signUpWith": "S'inscrire avec {{name}}"
   },
   "account": {
     "addressSaved": "Adresse enregistrée.",
@@ -983,7 +986,8 @@
       "shop": "Boutique",
       "invoicing": "Facturation",
       "cwcloud": "E-mails & contact (CWCloud)",
-      "permalinks": "Permaliens"
+      "permalinks": "Permaliens",
+      "analytics": "Analytics"
     },
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
@@ -2121,7 +2125,11 @@
     "label": "Cookies",
     "text": "Cette boutique utilise des cookies pour vous offrir la meilleure expérience (votre panier, votre session, vos préférences).",
     "terms": "Conditions d'utilisation",
-    "ok": "OK"
+    "ok": "OK",
+    "textAnalytics": "Cette boutique utilise des cookies pour votre panier, votre session et vos préférences. Acceptez-vous aussi la mesure d'audience de Google Analytics ?",
+    "accept": "Accepter",
+    "refuse": "Refuser",
+    "manage": "Gérer les cookies"
   },
   "content": {
     "pagesSubtitle": "Les pages de WordPress, à la même adresse, avec leur contenu et leur SEO.",
@@ -2232,5 +2240,24 @@
     "intro": "Écrivez-nous sur WhatsApp à ce numéro :",
     "open": "Ouvrir l'application WhatsApp",
     "web": "Utiliser WhatsApp Web"
+  },
+  "analytics": {
+    "intro": "Mesurez l'audience de la boutique. Les visites de l'équipe (gestionnaires et administrateurs) ne sont pas comptées.",
+    "cwcloud": "Analytics CWCloud",
+    "cwcloudEnabled": "Activer Analytics CWCloud",
+    "cwcloudHint": "Une image invisible de l'API CWCloud configurée est appelée à chaque page vue, sans cookie.",
+    "cwcloudSite": "Nom du site, généré automatiquement :",
+    "enabled": "Activé",
+    "googleHint": "Chargé seulement quand le visiteur l'accepte dans le bandeau cookies. Réglages partagés avec l'extension Google Analytics for WooCommerce.",
+    "googleId": "Identifiant de mesure",
+    "googleIdHint": "Dans Google Analytics : Administration → Flux de données. Les anciens identifiants UA- ne fonctionnent plus.",
+    "fromSiteKit": "Repris de Site Kit. Saisissez-en un autre pour le remplacer dans cwmerch.",
+    "ecommerce": "Suivre les achats",
+    "events": "Suivre les produits vus, les ajouts au panier et les débuts de commande",
+    "advertising": "Fonctionnalités publicitaires de Google (remarketing)",
+    "matomoHint": "Une image de 1 pixel est appelée à chaque page vue et à chaque commande, sans cookie ni script. Réglages partagés avec l'extension Connect Matomo (WP-Matomo).",
+    "matomoUrl": "Adresse de l'instance Matomo",
+    "matomoSite": "Identifiant du site",
+    "deleteBody": "La configuration de {{name}} sera supprimée, y compris celle que lit son extension WordPress."
   }
 }

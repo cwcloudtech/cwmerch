@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { FiShoppingBag, FiExternalLink } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
+import { trackAddToCart, trackProduct } from "../../lib/analytics";
 import { useSeo, truncate } from "../../lib/seo";
 import { sameOption } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
@@ -275,6 +276,10 @@ const Product = ({ slug, fallback = null }) => {
     setTab(product.description ? "description" : "additional");
   }, [product]);
 
+  useEffect(() => {
+    if (product) trackProduct(product, settings.currency);
+  }, [product, settings.currency]);
+
   const variation = useMemo(
     () => (product?.type === "variable" ? matchVariation(product.variations || [], product.attributes || [], selected) : null),
     [product, selected]
@@ -352,6 +357,7 @@ const Product = ({ slug, fallback = null }) => {
       .map((va) => ({ slug: va.slug || va.name, option: selected[va.slug || va.name] || "" }))
       .filter((a) => a.option);
     addItem(product.id, variation?.id || 0, product.soldIndividually ? 1 : quantity, product.soldIndividually, anyAttrs);
+    trackAddToCart(product, variation, product.soldIndividually ? 1 : quantity, settings.currency);
     toast.success(t("cart.added", { name: product.name }));
   };
 

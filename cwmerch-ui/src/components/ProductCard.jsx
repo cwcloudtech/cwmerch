@@ -4,6 +4,8 @@ import { toast } from "react-toastify";
 import { FiShoppingBag } from "react-icons/fi";
 import Price from "./Price";
 import { Stars } from "./ui";
+import { trackAddToCart } from "../lib/analytics";
+import { useShop } from "../context/ShopContext";
 import { useCart } from "../context/CartContext";
 import Img from "./Img";
 import { useI18n } from "../i18n/I18nContext";
@@ -11,12 +13,14 @@ import { useI18n } from "../i18n/I18nContext";
 const ProductCard = ({ product }) => {
   const links = usePermalinks();
   const { addItem } = useCart();
+  const { settings } = useShop();
   const { t } = useI18n();
   const image = product.images?.[0];
   const simple = product.type === "simple" && product.stockStatus !== "outofstock";
 
   const quickAdd = () => {
     addItem(product.id, 0, 1, product.soldIndividually);
+    trackAddToCart(product, null, 1, settings.currency);
     toast.success(t("cart.added", { name: product.name }));
   };
 

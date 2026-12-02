@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { readConsent, saveConsent } from "../lib/analytics";
 import { useI18n } from "../i18n/I18nContext";
 
 // CookieBanner: the cookie notice of cwcloud-website (a discreet card at the
 // bottom, an icon, the text): a "Terms of service" button when that page is
-// enabled, and "OK", which hides it for good on this browser.
+// enabled, and "OK", which hides it for good on this browser. With Google
+// Analytics (consent), it asks: "Accept" or "Refuse", and can be opened again
+// from the footer (COOKIES_EVENT).
 const KEY = "cwmerch.cookiesAccepted";
+export const COOKIES_EVENT = "cwmerch:cookies";
 
 const accepted = () => {
   try {
@@ -15,10 +19,24 @@ const accepted = () => {
   }
 };
 
-const CookieBanner = ({ hasTerms }) => {
+const CookieBanner = ({ hasTerms, consent }) => {
   const { t } = useI18n();
-  const [shown, setShown] = useState(() => !accepted());
-  if (!shown) return null;
+  const [open, setShown] = useState(() => !accepted());
+  const [choice, setChoice] = useState(readConsent);
+  useEffect(() => {
+    const reopen = () => {
+      setChoice("");
+      setShown(true);
+    };
+    window.addEventListener(COOKIES_EVENT, reopen);
+    return () => window.removeEventListener(COOKIES_EVENT, reopen);
+  }, []);
+  if (consent ? choice : !open) return null;
+  const decide = (value) => {
+    saveConsent(value);
+    setChoice(value);
+    accept();
+  };
   const accept = () => {
     try {
       localStorage.setItem(KEY, "1");
@@ -35,16 +53,27 @@ const CookieBanner = ({ hasTerms }) => {
           <path d="M8.5 8.5v.01M16 15.5v.01M12 12v.01M11 17v.01M7 14v.01" />
         </svg>
       </span>
-      <p className="cookie-banner-text">{t("cookies.text")}</p>
+      <p className="cookie-banner-text">{t(consent ? "cookies.textAnalytics" : "cookies.text")}</p>
       <div className="cookie-banner-actions">
         {hasTerms && (
           <Link to="/terms" className="btn btn-secondary btn-sm">
             {t("cookies.terms")}
           </Link>
         )}
-        <button type="button" className="btn btn-primary btn-sm" onClick={accept}>
-          {t("cookies.ok")}
-        </button>
+        {consent ? (
+          <>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => decide("denied")}>
+              {t("cookies.refuse")}
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => decide("granted")}>
+              {t("cookies.accept")}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn btn-primary btn-sm" onClick={accept}>
+            {t("cookies.ok")}
+          </button>
+        )}
       </div>
     </div>
   );

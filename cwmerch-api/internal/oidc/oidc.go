@@ -15,6 +15,7 @@ package oidc
 
 import (
 	"net/url"
+	"strings"
 
 	"cwmerch-api/internal/config"
 	"cwmerch-api/internal/utils"
@@ -38,6 +39,9 @@ type Provider struct {
 	Scope        string
 }
 
+// isSet: a blank variable or the "changeit" placeholder is no configuration.
+func isSet(v string) bool { return utils.IsNotBlank(v) && strings.TrimSpace(v) != "changeit" }
+
 // BuildProviders returns the providers enabled by cfg, in a fixed order.
 // A provider is only included once all the environment variables it needs
 // are set, so an operator can enable any subset of google/github/keycloak
@@ -45,7 +49,7 @@ type Provider struct {
 func BuildProviders(cfg config.Config) []Provider {
 	var providers []Provider
 
-	if utils.IsNotBlank(cfg.OIDCGoogleClientID) && utils.IsNotBlank(cfg.OIDCGoogleClientSecret) {
+	if isSet(cfg.OIDCGoogleClientID) && isSet(cfg.OIDCGoogleClientSecret) {
 		providers = append(providers, Provider{
 			Name:         Google,
 			ClientID:     cfg.OIDCGoogleClientID,
@@ -57,7 +61,7 @@ func BuildProviders(cfg config.Config) []Provider {
 		})
 	}
 
-	if utils.IsNotBlank(cfg.OIDCGithubClientID) && utils.IsNotBlank(cfg.OIDCGithubClientSecret) {
+	if isSet(cfg.OIDCGithubClientID) && isSet(cfg.OIDCGithubClientSecret) {
 		providers = append(providers, Provider{
 			Name:         Github,
 			ClientID:     cfg.OIDCGithubClientID,
@@ -69,7 +73,7 @@ func BuildProviders(cfg config.Config) []Provider {
 		})
 	}
 
-	if utils.IsNotBlank(cfg.OIDCKeycloakBaseURL) && utils.IsNotBlank(cfg.OIDCKeycloakClientID) && utils.IsNotBlank(cfg.OIDCKeycloakClientSecret) {
+	if isSet(cfg.OIDCKeycloakBaseURL) && isSet(cfg.OIDCKeycloakClientID) && isSet(cfg.OIDCKeycloakClientSecret) {
 		providers = append(providers, Provider{
 			Name:         Keycloak,
 			ClientID:     cfg.OIDCKeycloakClientID,

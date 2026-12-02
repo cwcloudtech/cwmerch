@@ -96,6 +96,8 @@ type ShopSettings struct {
 	PoweredBy bool `json:"poweredBy"`
 	// RequireShippingAddress: the checkout always asks for a delivery address.
 	RequireShippingAddress bool `json:"requireShippingAddress"`
+	// Analytics are the enabled trackers.
+	Analytics PublicAnalytics `json:"analytics"`
 	// WhatsApp is the number behind the storefront's WhatsApp button ("" = none).
 	WhatsApp string `json:"whatsapp"`
 }

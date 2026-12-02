@@ -17,7 +17,8 @@ import Announcements from "../components/AnnouncementBanner";
 import SeoPageAudit from "../components/seo/SeoPageAudit";
 import VisitorChat from "../components/VisitorChat";
 import WhatsAppButton from "../components/WhatsAppButton";
-import CookieBanner from "../components/CookieBanner";
+import CookieBanner, { COOKIES_EVENT } from "../components/CookieBanner";
+import Analytics from "../components/Analytics";
 import ShopLogo from "../components/ShopLogo";
 
 // Public storefront routes replaced by the "closed" page when the shop is off
@@ -285,7 +286,8 @@ const ShopLayout = () => {
       {isAdmin && !closedHere && <SeoPageAudit />}
       {chatConfig?.enabled && !closedHere && <VisitorChat config={chatConfig} raised={isAdmin} />}
       {settings.whatsapp && <WhatsAppButton number={settings.whatsapp} level={(isAdmin && !closedHere ? 56 : 0) + (chatConfig?.enabled && !closedHere ? 66 : 0)} />}
-      <CookieBanner hasTerms={(settings.pages || []).some((p) => p.slug === "terms")} />
+      <Analytics off={isAdmin} />
+      <CookieBanner consent={!!settings.analytics?.google && !isAdmin} hasTerms={(settings.pages || []).some((p) => p.slug === "terms")} />
       <footer className="site-footer">
         <div className="container footer-grid">
           <div>
@@ -310,6 +312,11 @@ const ShopLayout = () => {
               </Link>
             ))}
             {settings.content?.blog && <Link to={settings.content.blog.path}>{settings.content.blog.title}</Link>}
+            {settings.analytics?.google && !isAdmin && (
+              <button type="button" className="link-btn footer-cookies" onClick={() => window.dispatchEvent(new Event(COOKIES_EVENT))}>
+                {t("cookies.manage")}
+              </button>
+            )}
           </nav>
           {(contact.phone || contact.email || contact.address) && (
             <div className="footer-contact">

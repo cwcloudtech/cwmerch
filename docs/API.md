@@ -231,6 +231,9 @@ Same contract as cwclock:
   Same auth as everywhere (`X-Api-Key`, or `Authorization: Bearer` with a JWT or an API key); each tool call uses a temporary
   `ai-agent-*` key of the caller. The other `/v1/ai/*` endpoints and the changes to API keys, MFA and passwords are refused.
 
+* `GET/PUT /v1/admin/analytics` `{google?:{enabled,id,ecommerce,events,advertising}, matomo?:{enabled,url,siteId}, cwcloud?:{enabled}}` (the parts
+  sent only); the enabled ones are in `GET /v1/shop/settings` → `analytics`. `GET /v1/oidc` lists the configured OIDC providers.
+
 ## Added since the first draft
 
 | Method & path | Notes |

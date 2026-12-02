@@ -1,45 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FcGoogle } from "react-icons/fc";
-import { api, apiUrl } from "../../api/client";
+import { api } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
+import OidcButtons from "../../components/OidcButtons";
 import { ErrorBox, TextField } from "../../components/ui";
 import MfaChallenge from "./MfaChallenge";
 import { NEW_PASSWORD } from "../../lib/password";
-
-// OidcButtons: "Sign in with Google" (or "Sign up with Google" under the
-// register form) when the shop has Google OIDC configured (the settings'
-// oidcProviders: ["google", ...]). An unknown account is created on the way
-// back when registration is open.
-export const OidcButtons = ({ redirectAfter, signUp = false }) => {
-  const { t } = useI18n();
-  const { settings } = useShop();
-  const providers = Array.isArray(settings.oidcProviders) ? settings.oidcProviders : [];
-  if (!providers.some((p) => (typeof p === "string" ? p : p?.name) === "google")) return null;
-  const start = () => {
-    try {
-      if (redirectAfter) sessionStorage.setItem("cwmerch.oidcRedirect", redirectAfter);
-    } catch {
-      /* ignore */
-    }
-    const redirect = `${window.location.origin}/oidc/callback`;
-    window.location.assign(`${apiUrl()}/v1/oidc/google/login?redirect=${encodeURIComponent(redirect)}`);
-  };
-  return (
-    <>
-      <div className="divider">
-        <span>{t("auth.or")}</span>
-      </div>
-      <button type="button" className="btn btn-secondary btn-block oidc-btn" onClick={start}>
-        <FcGoogle aria-hidden="true" /> {signUp ? t("auth.signUpWithGoogle") : t("auth.signInWithGoogle")}
-      </button>
-    </>
-  );
-};
 
 const Login = () => {
   const { login, setSession, isAdmin } = useAuth();
