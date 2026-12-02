@@ -75,7 +75,8 @@ const Article = ({ route }) => {
     <div className="container content-page">
       <Breadcrumbs items={[...(post && blog ? [{ label: blog.title, to: blog.path }] : []), { label: c.title }]} />
       <article>
-        <h1>{c.title}</h1>
+        {/* a page builder content often has its own */}
+        {(post || !/<h1[\s>]/i.test(c.content)) && <h1>{c.title}</h1>}
         {post && (
           <p className="muted small content-meta">
             <time dateTime={c.publishedAt}>{formatDate(c.publishedAt)}</time>
