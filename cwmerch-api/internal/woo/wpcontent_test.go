@@ -56,6 +56,17 @@ func TestConvertWPContent(t *testing.T) {
 	}
 }
 
+func TestNoContent(t *testing.T) {
+	for h, want := range map[string]bool{
+		"": true, "<p>&nbsp;</p>": true, "<h1 class=\"a\">Titre</h1>": true, "<div><h1>Titre</h1>\n<h2>Sous-titre</h2><p></p></div>": true,
+		"<h1>Titre</h1><p>Texte</p>": false, "<h1>Titre</h1><img src=\"a.jpg\">": false, "<iframe src=\"x\"></iframe>": false, "Texte": false,
+	} {
+		if got := noContent(h); got != want {
+			t.Errorf("%q: got %v", h, got)
+		}
+	}
+}
+
 func TestLocalLinks(t *testing.T) {
 	hosts := map[string]bool{"shop.test": true}
 	got := localLinks(`<a class="b" href="https://www.shop.test/produit/eau/?a=1&amp;b=2#x">a</a><a href='https://other.test/'>b</a><a href="https://shop.test/wp-content/uploads/a.pdf">c</a><a href="https://shop.test">d</a>`, hosts)

@@ -55,6 +55,7 @@ const OwnPages = () => {
             )}
           </div>
           <Toggle checked={!!p.enabled} onChange={set(p.slug, "enabled")} label={t("pages.enabled")} hint={t("pages.enabledHint", { path: `/${p.slug}` })} />
+          <Toggle checked={!p.hideFooter} onChange={(on) => set(p.slug, "hideFooter")(!on)} label={t("content.showInFooter")} />
           <TextField label={t("pages.title")} value={p.title || ""} onChange={set(p.slug, "title")} placeholder={t(`pages.defaults.${p.slug}`)} maxLength={200} />
           <RichTextEditor label={t("pages.content")} value={p.content || ""} onChange={set(p.slug, "content")} minHeight={260} />
         </section>

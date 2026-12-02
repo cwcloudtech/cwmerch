@@ -241,8 +241,8 @@ const ShopLayout = () => {
           </form>
           )}
           <div className="header-actions">
-            <ContentMenu />
             <LanguageSwitcher />
+            <ContentMenu />
             {isAdmin && (
               <Link to="/admin" className="icon-btn has-tooltip" aria-label={t("nav.admin")} data-tooltip={t("nav.admin")}>
                 <FiSettings />
@@ -297,7 +297,7 @@ const ShopLayout = () => {
             <Link to="/my-account">{t("nav.myAccount")}</Link>
             {!shopClosed && <Link to="/cart">{t("nav.cart")}</Link>}
             {settings.contactEnabled !== false && <Link to="/contact">{t("nav.contact")}</Link>}
-            {(settings.pages || []).map((p) => (
+            {(settings.pages || []).filter((p) => p.footer !== false).map((p) => (
               <Link key={p.slug} to={`/${p.slug}`}>
                 {p.title || t(`pages.defaults.${p.slug}`)}
               </Link>

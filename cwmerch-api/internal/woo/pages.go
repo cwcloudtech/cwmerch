@@ -18,6 +18,8 @@ var PageSlugs = []string{"about", "terms"}
 type ShopPage struct {
 	Slug    string `json:"slug"`
 	Enabled bool   `json:"enabled"`
+	// HideFooter: not linked from the footer (it is by default).
+	HideFooter bool `json:"hideFooter"`
 	// Title is the page's title (empty: the UI's default, "About us"...)
 	Title string `json:"title"`
 	// Content is the HTML written with the editor.
@@ -29,6 +31,8 @@ type ShopPage struct {
 type PageLink struct {
 	Slug  string `json:"slug"`
 	Title string `json:"title"`
+	// Footer: linked from the footer.
+	Footer bool `json:"footer"`
 }
 
 func validPage(slug string) bool {
@@ -72,10 +76,10 @@ func (s *Store) SavePages(ctx context.Context, in []ShopPage, by uint64) ([]Shop
 		if len(p.Title) > 200 {
 			return nil, refuse(400, "errors.pageTitleTooLong", "The title is too long (200 characters at most)")
 		}
-		if p.Enabled && isBlankHTML(p.Content) {
+		if p.Enabled && noContent(p.Content) {
 			return nil, refuse(400, "errors.pageContentRequired", "An enabled page needs some content")
 		}
-		if old, ok := stored[p.Slug]; !ok || old.Title != p.Title || old.Content != p.Content || old.Enabled != p.Enabled {
+		if old, ok := stored[p.Slug]; !ok || old.Title != p.Title || old.Content != p.Content || old.Enabled != p.Enabled || old.HideFooter != p.HideFooter {
 			p.UpdatedAt = now
 		} else {
 			p.UpdatedAt = old.UpdatedAt
@@ -95,7 +99,7 @@ func (s *Store) PublicPage(ctx context.Context, slug string) (ShopPage, error) {
 		return ShopPage{}, ErrNotFound
 	}
 	p, ok := s.loadPages(ctx)[slug]
-	if !ok || !p.Enabled || isBlankHTML(p.Content) {
+	if !ok || !p.Enabled || noContent(p.Content) {
 		return ShopPage{}, ErrNotFound
 	}
 	p.Slug = slug
@@ -103,13 +107,13 @@ func (s *Store) PublicPage(ctx context.Context, slug string) (ShopPage, error) {
 	return p, nil
 }
 
-// PageLinks are the enabled pages, for the footer.
+// PageLinks are the enabled pages, for the header's menu and the footer.
 func (s *Store) PageLinks(ctx context.Context) []PageLink {
 	stored := s.loadPages(ctx)
 	out := []PageLink{}
 	for _, slug := range PageSlugs {
-		if p, ok := stored[slug]; ok && p.Enabled && !isBlankHTML(p.Content) {
-			out = append(out, PageLink{Slug: slug, Title: p.Title})
+		if p, ok := stored[slug]; ok && p.Enabled && !noContent(p.Content) {
+			out = append(out, PageLink{Slug: slug, Title: p.Title, Footer: !p.HideFooter})
 		}
 	}
 	return out

@@ -2073,7 +2073,7 @@
     },
     "view": "View the page",
     "enabled": "Published",
-    "enabledHint": "Served at {{path}} and linked from the footer.",
+    "enabledHint": "Available at {{path}} and in the Pages menu.",
     "title": "Title",
     "content": "Content"
   },
@@ -2125,7 +2125,7 @@
     "reserved": "Shop page",
     "reservedHint": "Cart, account, shop, home…: cwmerch has its own page at this address.",
     "empty": "Empty",
-    "emptyHint": "This page has no content: visitors don't see it.",
+    "emptyHint": "No content: visitors don't see it until there is some.",
     "deleteBody": "“{{title}}” goes to WordPress' trash.",
     "pagesEnabled": "Show the WordPress pages",
     "pagesEnabledHint": "Published pages with content are served at their address and listed under the header’s “Pages” icon.",
@@ -2157,7 +2157,11 @@
     "relatedProducts": "Related products",
     "backToBlog": "All posts",
     "readMore": "Read more",
-    "locked": "Password protected"
+    "locked": "Password protected",
+    "showInMenu": "Show in the Pages menu",
+    "showInFooter": "Show in the footer",
+    "public": "Public",
+    "publicHint": "Off: hidden from cwmerch visitors, its WordPress status is kept. On: published."
   },
   "contentEditor": {
     "format": "Style",

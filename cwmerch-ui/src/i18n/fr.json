@@ -2073,7 +2073,7 @@
     },
     "view": "Voir la page",
     "enabled": "Publiée",
-    "enabledHint": "Disponible à {{path}} et liée depuis le pied de page.",
+    "enabledHint": "Disponible à {{path}} et dans le menu Pages.",
     "title": "Titre",
     "content": "Contenu"
   },
@@ -2125,7 +2125,7 @@
     "reserved": "Page de la boutique",
     "reservedHint": "Panier, compte, boutique, accueil… : cwmerch a sa propre page à cette adresse.",
     "empty": "Vide",
-    "emptyHint": "Cette page n'a pas de contenu : elle n'est pas affichée aux visiteurs.",
+    "emptyHint": "Sans contenu : n'est pas affiché aux visiteurs tant qu'il n'y en a pas.",
     "deleteBody": "« {{title}} » part à la corbeille de WordPress.",
     "pagesEnabled": "Afficher les pages WordPress",
     "pagesEnabledHint": "Les pages publiées qui ont du contenu sont servies à leur adresse et proposées dans l'icône « Pages » de l'en-tête.",
@@ -2157,7 +2157,11 @@
     "relatedProducts": "Les produits associés",
     "backToBlog": "Tous les articles",
     "readMore": "Lire la suite",
-    "locked": "Protégé par mot de passe"
+    "locked": "Protégé par mot de passe",
+    "showInMenu": "Afficher dans le menu Pages",
+    "showInFooter": "Afficher dans le pied de page",
+    "public": "Public",
+    "publicHint": "Coupé : masqué aux visiteurs de cwmerch, sans changer son statut dans WordPress. Activé : publié."
   },
   "contentEditor": {
     "format": "Style",

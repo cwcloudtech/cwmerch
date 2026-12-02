@@ -553,13 +553,13 @@ func (r *Renderer) Sitemap(ctx context.Context) ([]byte, error) {
 	if nav := r.woo.ContentNav(ctx); nav.Blog != nil {
 		set.URLs = append(set.URLs, sURL{Loc: r.publicUI + nav.Blog.Path})
 		for _, tax := range []string{woo.TaxPostCategory, woo.TaxPostTag} {
-			terms, err := r.woo.Terms(ctx, tax)
+			terms, err := r.woo.BlogTerms(ctx, tax)
 			if err != nil {
 				return nil, err
 			}
 			for _, t := range terms {
 				meta, _ := r.woo.TermSEO(ctx, tax, t.ID)
-				if t.Count > 0 && r.woo.ContentIndexable(ctx, "tax-"+tax, meta) {
+				if r.woo.ContentIndexable(ctx, "tax-"+tax, meta) {
 					set.URLs = append(set.URLs, sURL{Loc: r.publicUI + t.Path})
 				}
 			}

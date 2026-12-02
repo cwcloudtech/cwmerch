@@ -7,7 +7,7 @@ import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, UploadButton, uploadMedia } from "../../components/admin";
-import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField } from "../../components/ui";
+import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 import ContentEditor from "../../components/ContentEditor";
 import { RefList } from "../../components/RefPicker";
 import SeoPanel, { EMPTY_SEO } from "../../components/seo/SeoPanel";
@@ -60,6 +60,31 @@ const ContentEdit = () => {
     []
   );
 
+  const { data: nav, setData: setNav } = useAsync(async () => (await api.get("/v1/admin/content-settings")).data, []);
+  // saved at once, like the switches of the list
+  const toggleNav = async (key, on) => {
+    const others = nav[key].filter((x) => x !== c.id);
+    try {
+      setNav((await api.put("/v1/admin/content-settings", { [key]: on ? [...others, c.id] : others })).data);
+      reloadShop();
+      toast.success(t("admin.saved"));
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
+  // saved at once too; what is being written stays unsaved
+  const togglePublic = async (on) => {
+    try {
+      const { data } = await api.put(`/v1/admin/content/${c.id}`, { public: on });
+      setC((x) => ({ ...x, status: data.status, hidden: data.hidden, empty: data.empty }));
+      reloadShop();
+      toast.success(t("admin.saved"));
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
   if (!c) return error ? <ErrorBox error={error} /> : <Spinner />;
   const set = (k) => (v) => {
     setC((x) => ({ ...x, [k]: v }));
@@ -106,7 +131,7 @@ const ContentEdit = () => {
       toast.error(errMsg(err));
     }
   };
-  const live = c.id && c.status === "publish" && !c.empty && !c.locked;
+  const live = c.id && c.status === "publish" && !c.empty && !c.locked && !c.hidden;
 
   return (
     <form className="stack-lg" onSubmit={save}>
@@ -176,6 +201,15 @@ const ContentEdit = () => {
               onChange={set("status")}
               options={["publish", "draft", "pending", "private", ...(c.status === "future" ? ["future"] : [])].map((s) => ({ value: s, label: s === "future" ? t("content.scheduled") : t(`productStatus.${s}`) }))}
             />
+            {c.id > 0 && !c.reserved && (
+              <Toggle checked={c.status === "publish" && !c.hidden} onChange={togglePublic} label={t("content.public")} hint={t(c.empty ? "content.emptyHint" : "content.publicHint")} />
+            )}
+            {!post && c.id > 0 && nav && (
+              <>
+                <Toggle checked={!nav.hiddenPages.includes(c.id)} onChange={(on) => toggleNav("hiddenPages", !on)} label={t("content.showInMenu")} />
+                <Toggle checked={nav.footerPages.includes(c.id)} onChange={(on) => toggleNav("footerPages", on)} label={t("content.showInFooter")} />
+              </>
+            )}
             <div className="field">
               <span className="field-label">{t("content.image")}</span>
               <div className="row wrap">

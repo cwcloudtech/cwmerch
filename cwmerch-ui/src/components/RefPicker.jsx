@@ -14,7 +14,7 @@ const search = async (kind, q) => {
   }
   const { data } = await api.get("/v1/admin/content", { params: { type: kind, search: q || undefined, status: "publish", perPage: 12 } });
   return normalizePaged(data, 1)
-    .items.filter((c) => !c.reserved && !c.empty && !c.locked)
+    .items.filter((c) => !c.reserved && !c.empty && !c.locked && !c.hidden)
     .map((c) => ({ id: c.id, name: c.title, path: c.path, images: c.image ? [c.image] : [] }));
 };
 

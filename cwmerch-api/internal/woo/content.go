@@ -33,6 +33,7 @@ const (
 	TypePost = "post"
 
 	metaContent           = "_cwmerch_content"
+	metaContentHidden     = "_cwmerch_hidden"
 	metaContentProducts   = "_cwmerch_products"
 	metaContentCategories = "_cwmerch_product_categories"
 )
@@ -69,6 +70,8 @@ type Content struct {
 	Image      *Image    `json:"image"`
 	Categories []TermRef `json:"categories"`
 	Tags       []TermRef `json:"tags"`
+	// Hidden: turned off in cwmerch (its WordPress status is kept).
+	Hidden bool `json:"hidden"`
 	// Products and ProductCategories are shown under the content.
 	Products          []uint64  `json:"products"`
 	ProductCategories []uint64  `json:"productCategories"`
@@ -84,7 +87,7 @@ type Content struct {
 
 // Public tells whether visitors may read it.
 func (c Content) Public() bool {
-	return c.Status == "publish" && !c.Reserved && !c.Empty && !c.Locked
+	return c.Status == "publish" && !c.Reserved && !c.Empty && !c.Locked && !c.Hidden
 }
 
 // ------------------------------------------------------------------ permalinks
@@ -329,6 +332,7 @@ func (s *Store) contentsWhere(ctx context.Context, where, tail string, args ...a
 		if img, ok := images[c.imageID]; ok && img.Src != "" {
 			c.Image = &img
 		}
+		c.Hidden = c.meta[metaContentHidden] == "1"
 		c.Products, c.ProductCategories = parseIDList(c.meta[metaContentProducts]), parseIDList(c.meta[metaContentCategories])
 		c.Content, c.Builder = ConvertWPContent(c.Content, src)
 		if c.meta["_elementor_edit_mode"] == "builder" {
@@ -337,7 +341,7 @@ func (s *Store) contentsWhere(ctx context.Context, where, tail string, args ...a
 		if v := c.meta[metaContent]; v != "" && c.Builder != "" {
 			c.Content, c.Overridden = v, true
 		}
-		c.Empty = isBlankHTML(c.Content) && !strings.Contains(c.Content, "<iframe") && !strings.Contains(c.Content, "<video")
+		c.Empty = noContent(c.Content)
 		if c.Type == TypePage {
 			if c.Path, err = s.pagePath(ctx, c.ID); err != nil {
 				return nil, err
@@ -358,6 +362,15 @@ func (s *Store) contentsWhere(ctx context.Context, where, tail string, args ...a
 		}
 	}
 	return out, nil
+}
+
+var headings = regexp.MustCompile(`(?is)<h[1-6]\b[^>]*>.*?</h[1-6]\s*>`)
+var embeds = regexp.MustCompile(`(?i)<(?:img|iframe|video|audio|picture|embed|object)\b`)
+
+// noContent tells a content with nothing to read or see: titles alone aren't
+// content.
+func noContent(h string) bool {
+	return !embeds.MatchString(h) && strings.Trim(stripTags(headings.ReplaceAllString(h, " ")), " \u00a0\u200b") == ""
 }
 
 func parseIDList(v string) []uint64 {
@@ -445,10 +458,12 @@ func (s *Store) Contents(ctx context.Context, q ContentQuery) (Paged[Content], e
 	where := []string{"p.post_type = ?"}
 	args := []any{q.Type}
 	if q.Public {
-		where = append(where, "p.post_status = 'publish'", "p.post_password = ''", "p.post_name NOT IN ("+placeholders(len(samplePosts))+")")
-		for slug := range samplePosts {
-			args = append(args, slug)
+		// neither hidden, nor empty, nor protected: the header's own list
+		ids := s.contentMenu(ctx).postIDs
+		if q.Type == TypePage || len(ids) == 0 {
+			return NewPaged([]Content{}, 0, page, perPage), nil
 		}
+		where = append(where, "p.post_status = 'publish'", "p.ID IN ("+inList(ids)+")")
 	} else if q.Status != "" {
 		where = append(where, "p.post_status = ?")
 		args = append(args, q.Status)
@@ -544,7 +559,7 @@ func (s *Store) ResolveContent(ctx context.Context, rawPath string) (ContentRout
 	bp := s.BlogPermalinks(ctx)
 	if set.BlogEnabled {
 		if p == trimSlashes(bp.BlogPath) {
-			if s.contentMenu(ctx).posts == 0 {
+			if len(s.contentMenu(ctx).postIDs) == 0 {
 				return ContentRoute{}, ErrNotFound
 			}
 			return ContentRoute{Kind: "blog", Path: bp.BlogPath}, nil
@@ -713,9 +728,10 @@ type ContentNav struct {
 }
 
 type contentMenu struct {
-	nav   ContentNav
-	posts int
-	at    time.Time
+	nav     ContentNav
+	postIDs []uint64        // the posts visitors may read
+	terms   map[uint64]bool // their categories and tags
+	at      time.Time
 }
 
 func (s *Store) forgetContentMenu() {
@@ -733,7 +749,7 @@ func (s *Store) contentMenu(ctx context.Context) contentMenu {
 	}
 	s.menuMu.Unlock()
 	set := s.ContentSettings(ctx)
-	m := contentMenu{at: time.Now(), nav: ContentNav{PagesTitle: set.PagesTitle, Pages: []ContentLink{}, Footer: []ContentLink{}}}
+	m := contentMenu{at: time.Now(), terms: map[uint64]bool{}, nav: ContentNav{PagesTitle: set.PagesTitle, Pages: []ContentLink{}, Footer: []ContentLink{}}}
 	hidden, footer := map[uint64]bool{}, map[uint64]bool{}
 	for _, id := range set.HiddenPages {
 		hidden[id] = true
@@ -745,7 +761,12 @@ func (s *Store) contentMenu(ctx context.Context) contentMenu {
 	all, err := s.PublicContents(ctx)
 	for _, c := range all {
 		if c.Type == TypePost {
-			m.posts++
+			m.postIDs = append(m.postIDs, c.ID)
+			for _, l := range [][]TermRef{c.Categories, c.Tags} {
+				for _, t := range l {
+					m.terms[t.ID] = true
+				}
+			}
 		} else {
 			list = append(list, c)
 		}
@@ -765,7 +786,7 @@ func (s *Store) contentMenu(ctx context.Context) contentMenu {
 			m.nav.Footer = append(m.nav.Footer, l)
 		}
 	}
-	if m.posts > 0 {
+	if len(m.postIDs) > 0 {
 		m.nav.Blog = &ContentLink{Title: s.blogTitle(ctx, set), Path: s.BlogPermalinks(ctx).BlogPath}
 	}
 	if err == nil {
@@ -807,13 +828,22 @@ func (s *Store) Blog(ctx context.Context) (Blog, error) {
 		return Blog{}, ErrNotFound
 	}
 	out := Blog{Title: s.blogTitle(ctx, set), Intro: set.BlogIntro, Path: s.BlogPermalinks(ctx).BlogPath, Categories: []Term{}}
-	terms, err := s.Terms(ctx, TaxPostCategory)
+	var err error
+	out.Categories, err = s.BlogTerms(ctx, TaxPostCategory)
+	return out, err
+}
+
+// BlogTerms are the blog's categories or tags with posts visitors may read.
+func (s *Store) BlogTerms(ctx context.Context, taxonomy string) ([]Term, error) {
+	terms, err := s.Terms(ctx, taxonomy)
 	if err != nil {
-		return Blog{}, err
+		return nil, err
 	}
+	used := s.contentMenu(ctx).terms
+	out := []Term{}
 	for _, t := range terms {
-		if t.Count > 0 {
-			out.Categories = append(out.Categories, t)
+		if used[t.ID] {
+			out = append(out, t)
 		}
 	}
 	return out, nil
@@ -827,6 +857,7 @@ type ContentInput struct {
 	Title             *string    `json:"title"`
 	Slug              *string    `json:"slug"`
 	Status            *string    `json:"status"`
+	Public            *bool      `json:"public"` // false: hidden in cwmerch only; true: shown (and published)
 	Excerpt           *string    `json:"excerpt"`
 	Content           *string    `json:"content"`
 	Parent            *uint64    `json:"parent"`
@@ -890,6 +921,9 @@ func (s *Store) SaveContent(ctx context.Context, id uint64, in ContentInput, by 
 			return Content{}, refuse(400, "errors.invalidStatus", "Unknown status")
 		}
 		status = *in.Status
+	}
+	if in.Public != nil && *in.Public && in.Status == nil {
+		status = "publish"
 	}
 	parent := cur.Parent
 	if in.Parent != nil && cur.Type == TypePage {
@@ -993,6 +1027,11 @@ func (s *Store) SaveContent(ctx context.Context, id uint64, in ContentInput, by 
 				return s.deletePostMeta(ctx, tx, id, key)
 			}
 			return s.setPostMeta(ctx, tx, id, key, v)
+		}
+		if in.Public != nil {
+			if err = metaOr(metaContentHidden, map[bool]string{false: "1"}[*in.Public]); err != nil {
+				return err
+			}
 		}
 		if in.ImageID != nil {
 			v := ""

@@ -28,6 +28,16 @@ export const ContentList = ({ type }) => {
   );
   const { data: set, setData: setSet } = useAsync(async () => (await api.get("/v1/admin/content-settings")).data, []);
   const pages = type === "page";
+  const setPublic = async (c, on) => {
+    try {
+      await api.put(`/v1/admin/content/${c.id}`, { public: on });
+      toast.success(t("admin.saved"));
+      reload();
+      reloadShop();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
   const saveSet = async (patch) => {
     try {
       const { data: s } = await api.put("/v1/admin/content-settings", patch);
@@ -73,6 +83,7 @@ export const ContentList = ({ type }) => {
               <tr>
                 <th scope="col">{t("content.title")}</th>
                 <th scope="col">{t("content.status")}</th>
+                <th scope="col">{t("content.public")}</th>
                 {pages ? (
                   <>
                     <th scope="col">{t("content.inMenu")}</th>
@@ -89,7 +100,7 @@ export const ContentList = ({ type }) => {
             </thead>
             <tbody>
               {data.items.map((c) => {
-                const live = c.status === "publish" && !c.reserved && !c.empty && !c.locked;
+                const live = c.status === "publish" && !c.reserved && !c.empty && !c.locked && !c.hidden;
                 return (
                   <tr key={c.id}>
                     <td>
@@ -111,6 +122,11 @@ export const ContentList = ({ type }) => {
                         </span>
                       )}
                       {c.locked && <span className="badge badge-cancelled">{t("content.locked")}</span>}
+                    </td>
+                    <td>
+                      {!c.reserved && !c.locked && (
+                        <Toggle checked={c.status === "publish" && !c.hidden} onChange={(on) => setPublic(c, on)} label={<span className="sr-only">{`${t("content.public")} – ${c.title}`}</span>} />
+                      )}
                     </td>
                     {pages ? (
                       <>
