@@ -884,15 +884,21 @@ func writeBatch(ctx context.Context, dst *side, conn *sql.Conn, table string, co
 				}
 				return "(" + strings.Join(q, ", ") + ")"
 			}
-			var ut, pt []string
+			// A destination row is removed when it holds a key value of the batch
+			// under another primary key than the source row's, even if its own
+			// primary key is in the batch: a fresh install's default options use
+			// other ids than the source's, and the upsert below would otherwise
+			// give a name to one id while another id still holds it.
+			both := append(append([]string{}, u...), pk...)
+			var ut, bt []string
 			for _, r := range rows {
 				ut = append(ut, tuple(u, r))
 			}
 			for _, r := range rows {
-				pt = append(pt, tuple(pk, r))
+				bt = append(bt, tuple(both, r))
 			}
 			res, err := tx.ExecContext(ctx, `DELETE FROM `+dst.quote(table)+` WHERE `+quoteList(u)+` IN (`+strings.Join(ut, ", ")+`) AND `+
-				quoteList(pk)+` NOT IN (`+strings.Join(pt, ", ")+`)`, args...)
+				quoteList(both)+` NOT IN (`+strings.Join(bt, ", ")+`)`, args...)
 			if err != nil {
 				return 0, fmt.Errorf("unique key %v: %w", u, err)
 			}
