@@ -41,6 +41,8 @@ type Handlers struct {
 	SearchReplace *handlers.SearchReplaceHandler
 	// MediaImport copies the images served from elsewhere into the database.
 	MediaImport *handlers.MediaImportHandler
+	// MediaStorage moves the media files between the database and S3.
+	MediaStorage *handlers.MediaStorageHandler
 	// Shopify imports a Shopify shop (CSV exports or Admin API).
 	Shopify *handlers.ShopifyHandler
 }
@@ -429,6 +431,8 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/media/db-import", h.MediaImport.Start)
 				r.Get("/media/db-import/items", h.MediaImport.Items)
 				r.Post("/media/db-import/one", h.MediaImport.ImportOne)
+				r.Get("/media/storage", h.MediaStorage.Status)
+				r.Post("/media/storage", h.MediaStorage.Move)
 				r.Post("/appearance/import-images", h.ShopAdmin.ImportImages)
 				// import a Shopify shop: its CSV exports or its Admin API
 				r.Post("/shopify/analyze", h.Shopify.Analyze)

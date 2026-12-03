@@ -207,15 +207,20 @@ The MySQL user needs `SELECT, INSERT, UPDATE, DELETE` on the WordPress tables, p
 INDEX, REFERENCES` for the migrations. MariaDB works with the same JDBC URL
 (`jdbc:mysql://host:3306/db?allowPublicKeyRetrieval=true&useSSL=false`).
 
-**Images**: cwmerch writes nothing to a filesystem. The images uploaded from the back office are stored in
-the database (`cwmerch_media`) and served by the API at `/v1/files/{id}/{name}`; they still get their
-attachment post, so WordPress' media library lists them. The images still served by the former WordPress
-(`CWMERCH_UPLOADS_URL`, its `wp-content/uploads`) are copied into the database from Appearance ("Copy
-everything into the database", or "Re-import" per image): a copy always wins over the address it came from,
-so the WordPress site can then be switched off, only its database is needed. The images written in the
-content (descriptions, announcements, social images) are copied too and served from their copy (the stored
-HTML is left as is). The admin menu's "Re-import WordPress images" lists every image left, with a
-"Re-import" button per image and "Re-import everything".
+**Images**: cwmerch is stateless and writes nothing to a filesystem. The images uploaded from the back office
+are stored in the database (`cwmerch_media`), or in an S3-compatible bucket with `CWMERCH_MEDIA_STORAGE=s3`
+(`cwmerch_media_objects` then maps each file to its object), and served by the API at `/v1/files/{id}/{name}`
+either way; they still get their attachment post, so WordPress' media library lists them. The images not
+copied yet are served by the former WordPress (`CWMERCH_WORDPRESS_URL`, else WordPress' `siteurl` option
+when it isn't cwmerch's address) and copied into the database from Appearance ("Copy everything into the
+database", or "Re-import" per image): a copy always wins over the address it came from, so the WordPress
+site can then be switched off, only its database is needed. The images written in the content
+(descriptions, announcements, social images) are copied too and served from their copy (the stored HTML is
+left as is). The admin menu's "Re-import WordPress images" lists every image left, with a "Re-import" button
+per image and "Re-import everything", lets you download from another WordPress address, and "Download the
+imported images again" re-downloads every image already copied from its source (WordPress, Shopify, any
+address) as many times as needed while that source is online: each file keeps its id, so the shop shows the
+new image. Its "Storage" panel moves every file to S3 or back into the database.
 
 **Passwords**: customers keep one password for both. cwmerch reads every WordPress hash format and
 writes WordPress 6.8+'s (`CWMERCH_PASSWORD_HASH=bcrypt`); set `phpass` if an older WordPress shares
@@ -354,7 +359,10 @@ The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PA
 | `CWMERCH_CORS_ENABLED`, `CWMERCH_CORS_ALLOWED_ORIGINS` | off, `*` | CORS |
 | `CWMERCH_ACTIVATION_MODE` | `auto` | New customer accounts: `auto`, `email` (confirmation link), `admin` (approval) |
 | `CWMERCH_PASSWORD_HASH` | `bcrypt` | `bcrypt` (WordPress ≥ 6.8) or `phpass` |
-| `CWMERCH_UPLOADS_DIR`, `CWMERCH_UPLOADS_URL` | —, API `/v1/media` | Former WordPress' `wp-content/uploads` (read only: folder, else its public URL) for the images not yet copied into the database |
+| `CWMERCH_MEDIA_STORAGE` | `db` | Where new images' bytes go: `db` or `s3` (never a filesystem) |
+| `CWMERCH_S3_ENDPOINT`, `CWMERCH_S3_REGION`, `CWMERCH_S3_BUCKET`, `CWMERCH_S3_ACCESS_KEY`, `CWMERCH_S3_SECRET_KEY`, `CWMERCH_S3_PREFIX`, `CWMERCH_S3_PATH_STYLE` | AWS, `us-east-1`, —, —, —, `cwmerch/media/`, `false` | S3-compatible bucket of `CWMERCH_MEDIA_STORAGE=s3` |
+| `CWMERCH_WORDPRESS_URL` | WordPress' `siteurl` | Former WordPress, while online: serves the images not copied yet, and the re-import downloads from it |
+| `CWMERCH_UPLOADS_DIR`, `CWMERCH_UPLOADS_URL` | — | Legacy: a `wp-content/uploads` folder shared with a WordPress on the same host (served at `/v1/media`, only the files it has), or its public URL |
 | `CWMERCH_MAX_UPLOAD_SIZE` | `10485760` | Max image upload (bytes) |
 | `CWMERCH_SHOPIFY_API_VERSION` | `2026-10` | Shopify Admin GraphQL API version of the Shopify import |
 | `CWMERCH_API_ONLY` | `false` | API-only mode (no storefront/back-office routes) |

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiCheck, FiCheckSquare, FiDownloadCloud, FiRefreshCw } from "react-icons/fi";
+import { FiCheck, FiCheckSquare, FiDatabase, FiDownloadCloud, FiRefreshCw, FiRepeat, FiUploadCloud } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, SearchBox } from "../../components/admin";
-import { ErrorBox, Pagination, SelectField, Spinner } from "../../components/ui";
+import { ErrorBox, Pagination, SelectField, Spinner, TextField } from "../../components/ui";
 
 const SOURCES = ["", "appearance", "attachment", "content"];
 const SOURCE_BADGE = { appearance: "processing", attachment: "pending", content: "on-hold" };
@@ -31,9 +31,89 @@ const editLink = (where) => {
   }
 };
 
-// ImageReimport lists every image still served by the former WordPress (the
-// appearance's, the media library's, the ones written in the content) and
-// copies them into the database, one by one or all at once.
+// MediaStorage shows where the images' bytes are kept (database or S3: never
+// on disk, cwmerch is stateless) and moves them all to one or the other.
+const MediaStorage = () => {
+  const { t, errMsg } = useI18n();
+  const [st, setSt] = useState(null);
+  const timer = useRef(null);
+  const load = useCallback(() => {
+    clearTimeout(timer.current);
+    api
+      .get("/v1/admin/media/storage")
+      .then(({ data: d }) => {
+        setSt(d);
+        if (d.job?.status === "running") timer.current = setTimeout(load, 1000);
+      })
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    load();
+    return () => clearTimeout(timer.current);
+  }, [load]);
+  if (!st) return null;
+  const job = st.job;
+  const running = job?.status === "running";
+  const move = async (to) => {
+    const n = to === "s3" ? st.counts.db : st.counts.s3;
+    if (!window.confirm(t(to === "s3" ? "imageReimport.storage.confirmS3" : "imageReimport.storage.confirmDB", { n }))) return;
+    try {
+      await api.post("/v1/admin/media/storage", { to });
+      load();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+  return (
+    <section className="card stack">
+      <h2>
+        <FiDatabase aria-hidden="true" /> {t("imageReimport.storage.title")}
+      </h2>
+      <p className="muted small">{t("imageReimport.storage.hint")}</p>
+      <p>
+        {t("imageReimport.storage.current", { storage: t(`imageReimport.storage.names.${st.storage}`) })}{" "}
+        {t("imageReimport.storage.counts", { db: st.counts.db || 0, s3: st.counts.s3 || 0 })}
+      </p>
+      <p className="small muted">
+        {st.s3?.configured ? t("imageReimport.storage.bucket", { bucket: st.s3.bucket, endpoint: st.s3.endpoint || "AWS" }) : t("imageReimport.storage.notConfigured")}
+      </p>
+      <div className="row wrap">
+        {st.s3?.configured && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => move("s3")} disabled={running || !st.counts.db}>
+            <FiUploadCloud aria-hidden="true" /> {t("imageReimport.storage.moveToS3")}
+          </button>
+        )}
+        {(st.counts.s3 > 0 || running) && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => move("db")} disabled={running || !st.counts.s3}>
+            <FiDatabase aria-hidden="true" /> {t("imageReimport.storage.moveToDB")}
+          </button>
+        )}
+      </div>
+      {job && (
+        <p className="small">
+          {t("imageReimport.storage.progress", { done: job.done || 0, total: job.total || 0, failed: job.failed || 0 })}{" "}
+          {job.status === "done" && <span className="badge badge-completed">{t("appearance.importDone")}</span>}
+          {job.status === "failed" && <span className="badge badge-failed">{job.error}</span>}
+        </p>
+      )}
+      {job?.errors?.length > 0 && (
+        <ul className="small">
+          {job.errors.map((e, i) => (
+            <li key={i}>
+              <span className="muted">{e.field}</span> — {e.error}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+// ImageReimport lists every image still served from elsewhere (the former
+// WordPress, Shopify, any address: the appearance's, the media library's, the
+// ones written in the content) and copies them into the database, one by one
+// or all at once; it can also download the imported ones again from their
+// source as long as it is online.
 const ImageReimport = () => {
   const { t, errMsg } = useI18n();
   const [page, setPage] = useState(1);
@@ -45,6 +125,10 @@ const ImageReimport = () => {
   // filter lists ("all matching", across pages).
   const [selected, setSelected] = useState({});
   const [allMatching, setAllMatching] = useState(false);
+  // The WordPress the uploads are downloaded from ("" = the detected one) and
+  // the import status (detected WordPress, number of imported images).
+  const [wordpressUrl, setWordpressUrl] = useState("");
+  const [status, setStatus] = useState(null);
   const timer = useRef(null);
   const { data, loading, error, reload } = useAsync(
     async () => {
@@ -63,6 +147,7 @@ const ImageReimport = () => {
     api
       .get("/v1/admin/media/db-import")
       .then(({ data: d }) => {
+        setStatus(d);
         setJob(d.job);
         if (d.job?.status === "running") timer.current = setTimeout(poll, 1000);
         else {
@@ -77,6 +162,13 @@ const ImageReimport = () => {
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
+    api
+      .get("/v1/admin/media/db-import")
+      .then(({ data: d }) => setStatus(d))
+      .catch(() => {});
+  }, []);
+  const wp = wordpressUrl.trim() ? { wordpressUrl: wordpressUrl.trim() } : {};
+  useEffect(() => {
     if (job?.status === "running" && !timer.current) poll();
   }, [job?.status, poll]);
 
@@ -84,7 +176,18 @@ const ImageReimport = () => {
 
   const importAll = async () => {
     try {
-      const { data: d } = await api.post("/v1/admin/media/db-import", {});
+      const { data: d } = await api.post("/v1/admin/media/db-import", { ...wp });
+      setJob(d);
+      poll();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
+  const refreshAll = async () => {
+    if (!window.confirm(t("imageReimport.refreshConfirm", { n: status?.imported || 0 }))) return;
+    try {
+      const { data: d } = await api.post("/v1/admin/media/db-import", { ...wp, force: true });
       setJob(d);
       poll();
     } catch (err) {
@@ -134,8 +237,8 @@ const ImageReimport = () => {
   const importSelection = async () => {
     try {
       const body = allMatching
-        ? { filter: { source, search } }
-        : { items: Object.values(selected).map((it) => ({ source: it.source, where: it.where, url: it.url })) };
+        ? { filter: { source, search }, ...wp }
+        : { items: Object.values(selected).map((it) => ({ source: it.source, where: it.where, url: it.url })), ...wp };
       const { data: d } = await api.post("/v1/admin/media/db-import", body);
       setJob(d);
       poll();
@@ -147,7 +250,7 @@ const ImageReimport = () => {
   const importOne = async (it) => {
     setRows((r) => ({ ...r, [it.url]: { busy: true } }));
     try {
-      const { data: res } = await api.post("/v1/admin/media/db-import/one", { source: it.source, where: it.where, url: it.url });
+      const { data: res } = await api.post("/v1/admin/media/db-import/one", { source: it.source, where: it.where, url: it.url, ...wp });
       setRows((r) => ({ ...r, [it.url]: { to: res.to, error: res.error } }));
       if (res.error) toast.error(t("imageReimport.failed", { error: res.error }));
       else toast.success(t("imageReimport.done"));
@@ -165,11 +268,24 @@ const ImageReimport = () => {
         <button type="button" className="btn btn-secondary btn-sm" onClick={importSelection} disabled={running || selectedCount === 0}>
           <FiCheckSquare aria-hidden="true" /> {t("imageReimport.importSelection", { n: selectedCount })}
         </button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={refreshAll} disabled={running || !status?.imported} title={t("imageReimport.refreshHint")}>
+          <FiRepeat aria-hidden="true" /> {t("imageReimport.refreshAll", { n: status?.imported || 0 })}
+        </button>
         <button type="button" className="btn btn-primary btn-sm" onClick={importAll} disabled={running || data.total === 0}>
           <FiDownloadCloud aria-hidden="true" /> {running ? t("appearance.importing") : t("imageReimport.importAll")}
         </button>
       </PageHead>
       <p className="muted small">{t("imageReimport.hint")}</p>
+      <p className="muted small">{t("imageReimport.refreshHint")}</p>
+      <TextField
+        label={t("imageReimport.wordpressUrl")}
+        type="url"
+        value={wordpressUrl}
+        onChange={setWordpressUrl}
+        placeholder={status?.wordpressUrl || "https://"}
+        hint={t("imageReimport.wordpressUrlHint", { detected: status?.wordpressUrl || t("imageReimport.noWordpress") })}
+        disabled={running}
+      />
       <p>
         {t("imageReimport.counts", {
           total: data.total,
@@ -186,7 +302,8 @@ const ImageReimport = () => {
             </div>
           )}
           <p className="small">
-            {t("appearance.importProgress", { done: job.done || 0, total: job.total || 0, imported: job.imported || 0, failed: job.failed || 0 })}{" "}
+            {t("appearance.importProgress", { done: job.done || 0, total: job.total || 0, imported: job.imported || 0, failed: job.failed || 0 })}
+            {job.force && <> · {t("imageReimport.forceProgress", { refreshed: job.refreshed || 0, unchanged: job.unchanged || 0 })}</>}{" "}
             {job.status === "done" && <span className="badge badge-completed">{t("appearance.importDone")}</span>}
             {job.status === "failed" && <span className="badge badge-failed">{job.error}</span>}
           </p>
@@ -315,6 +432,7 @@ const ImageReimport = () => {
         </div>
       )}
       <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />
+      <MediaStorage />
     </div>
   );
 };

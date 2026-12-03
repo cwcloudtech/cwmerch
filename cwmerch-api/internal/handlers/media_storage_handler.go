@@ -1,0 +1,139 @@
+package handlers
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+
+	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/store"
+	"cwmerch-api/internal/woo"
+)
+
+// MediaStorageHandler shows where the media files' bytes are (database or S3)
+// and moves them to the configured storage.
+type MediaStorageHandler struct {
+	audit auditor
+	woo   *woo.Store
+
+	mu  sync.Mutex
+	job *MediaMoveJob
+}
+
+// MediaMoveJob is a move (one at a time).
+type MediaMoveJob struct {
+	ID         string             `json:"id"`
+	To         string             `json:"to"`
+	Status     string             `json:"status"` // running | done | failed
+	Total      int64              `json:"total"`
+	Done       int64              `json:"done"`
+	Failed     int64              `json:"failed"`
+	Errors     []woo.ImportResult `json:"errors"`
+	StartedAt  time.Time          `json:"startedAt"`
+	FinishedAt *time.Time         `json:"finishedAt,omitempty"`
+	Error      string             `json:"error,omitempty"`
+}
+
+func NewMediaStorageHandler(w *woo.Store, audit *store.AuditStore) *MediaStorageHandler {
+	return &MediaStorageHandler{audit: newAuditor(audit), woo: w}
+}
+
+func (h *MediaStorageHandler) current() *MediaMoveJob {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.job == nil {
+		return nil
+	}
+	j := *h.job
+	j.Errors = append([]woo.ImportResult(nil), h.job.Errors...)
+	return &j
+}
+
+// Status is GET /v1/admin/media/storage: the storage new files go to, whether
+// S3 is configured, how many files are in each, and the running/last move.
+func (h *MediaStorageHandler) Status(w http.ResponseWriter, r *http.Request) {
+	inDB, onS3, err := h.woo.MediaStorageCounts(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	s3 := map[string]any{"configured": h.woo.Objects.Configured()}
+	if h.woo.Objects.Configured() {
+		s3["bucket"], s3["endpoint"], s3["prefix"] = h.woo.Objects.Bucket, h.woo.Objects.Endpoint, h.woo.Objects.Prefix
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"storage": h.woo.MediaStorage(), "s3": s3,
+		"counts": map[string]int64{woo.StorageDB: inDB, woo.StorageS3: onS3}, "job": h.current()})
+}
+
+type moveMediaPayload struct {
+	To string `json:"to"` // db | s3
+}
+
+// Move is POST /v1/admin/media/storage {to}: moves every file to the
+// database or to S3 (202, then poll Status).
+func (h *MediaStorageHandler) Move(w http.ResponseWriter, r *http.Request) {
+	var p moveMediaPayload
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	if p.To != woo.StorageDB && p.To != woo.StorageS3 {
+		writeError(w, http.StatusBadRequest, `"to" must be "db" or "s3"`, "errors.invalidStorage")
+		return
+	}
+	if p.To == woo.StorageS3 && !h.woo.Objects.Configured() {
+		writeError(w, http.StatusBadRequest, "S3 storage is not configured", "errors.s3NotConfigured")
+		return
+	}
+	h.mu.Lock()
+	if h.job != nil && h.job.Status == "running" {
+		h.mu.Unlock()
+		writeError(w, http.StatusConflict, "A move is already running", "errors.mediaMoveRunning")
+		return
+	}
+	job := &MediaMoveJob{ID: uuid.NewString(), To: p.To, Status: "running", StartedAt: time.Now().UTC(), Errors: []woo.ImportResult{}}
+	h.job = job
+	h.mu.Unlock()
+	h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, p.To, map[string]any{"job": job.ID, "move": p.To})
+	go h.run(p.To)
+	writeJSON(w, http.StatusAccepted, h.current())
+}
+
+func (h *MediaStorageHandler) run(to string) {
+	update := func(fn func(j *MediaMoveJob)) {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		fn(h.job)
+	}
+	var err error
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("move aborted: %v", p)
+		}
+		now := time.Now().UTC()
+		update(func(j *MediaMoveJob) {
+			j.FinishedAt, j.Status = &now, "done"
+			if err != nil {
+				j.Status, j.Error = "failed", err.Error()
+			}
+		})
+		if err != nil {
+			slog.Error("media move failed", "to", to, "error", err)
+		}
+	}()
+	err = h.woo.MoveMedia(context.Background(), to, func(total int64, id uint64, e error) {
+		update(func(j *MediaMoveJob) {
+			j.Total, j.Done = total, j.Done+1
+			if e != nil {
+				j.Failed++
+				if len(j.Errors) < maxImportErrors {
+					j.Errors = append(j.Errors, woo.ImportResult{Field: fmt.Sprintf("media %d", id), Error: e.Error()})
+				}
+			}
+		})
+	})
+}

@@ -61,6 +61,13 @@ type Store struct {
 	UploadsURL string
 	// SiteURL is the public shop URL (permalinks, emails, SEO).
 	SiteURL string
+	// WordPressURL: the former WordPress (CWMERCH_WORDPRESS_URL), where the
+	// images not copied into cwmerch yet are still served from.
+	WordPressURL string
+	// MediaStorageMode (db | s3, CWMERCH_MEDIA_STORAGE) and Objects (the S3
+	// bucket): where new media files' bytes go.
+	MediaStorageMode string
+	Objects          *S3
 
 	events  OrderEvents
 	fees    FeeProvider

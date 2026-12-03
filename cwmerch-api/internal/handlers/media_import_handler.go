@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,12 +34,17 @@ type MediaImportHandler struct {
 
 // MediaImportJob is a run (one at a time).
 type MediaImportJob struct {
-	ID         string             `json:"id"`
-	Status     string             `json:"status"` // running | done | failed
-	Total      int64              `json:"total"`
-	Done       int64              `json:"done"`
-	Imported   int64              `json:"imported"`
-	Failed     int64              `json:"failed"`
+	ID       string `json:"id"`
+	Status   string `json:"status"` // running | done | failed
+	Total    int64  `json:"total"`
+	Done     int64  `json:"done"`
+	Imported int64  `json:"imported"`
+	Failed   int64  `json:"failed"`
+	// A forced run downloads again the images already imported: refreshed
+	// (the source serves another image now) or unchanged.
+	Force      bool               `json:"force,omitempty"`
+	Refreshed  int64              `json:"refreshed"`
+	Unchanged  int64              `json:"unchanged"`
 	Errors     []woo.ImportResult `json:"errors"`
 	Appearance []woo.ImportResult `json:"appearance"`
 	StartedAt  time.Time          `json:"startedAt"`
@@ -84,8 +90,14 @@ func (h *MediaImportHandler) Status(w http.ResponseWriter, r *http.Request) {
 		writeWooError(w, err)
 		return
 	}
+	sources, err := h.woo.CountMediaSources(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"total": total, "pending": pending, "appearance": appearance,
-		"content": len(content), "contentSamples": content[:min(len(content), 20)], "job": h.current()})
+		"content": len(content), "contentSamples": content[:min(len(content), 20)], "job": h.current(),
+		"imported": sources, "wordpressUrl": h.woo.WordPressBase(r.Context())})
 }
 
 // Start is POST /v1/admin/media/db-import (202, then poll Status).
@@ -99,26 +111,31 @@ func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	im, ok := h.importer(w, r, p.WordPressURL)
+	if !ok {
+		return
+	}
 	h.mu.Lock()
 	if h.job != nil && h.job.Status == "running" {
 		h.mu.Unlock()
 		writeError(w, http.StatusConflict, "An import is already running", "errors.mediaImportRunning")
 		return
 	}
-	job := &MediaImportJob{ID: uuid.NewString(), Status: "running", StartedAt: time.Now().UTC(), Errors: []woo.ImportResult{}, Appearance: []woo.ImportResult{}}
+	job := &MediaImportJob{ID: uuid.NewString(), Status: "running", StartedAt: time.Now().UTC(), Errors: []woo.ImportResult{}, Appearance: []woo.ImportResult{},
+		Force: p.Force}
 	h.job = job
 	h.mu.Unlock()
 	by := callerID(r)
 	switch {
 	case len(p.Items) > 0:
 		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID, "selected": len(p.Items)})
-		go h.runSelection(by, p.Items, nil)
+		go h.runSelection(by, im, p.Items, nil, p.Force)
 	case p.Filter != nil:
 		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID, "filter": p.Filter})
-		go h.runSelection(by, nil, p.Filter)
+		go h.runSelection(by, im, nil, p.Filter, p.Force)
 	default:
-		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID})
-		go h.run(by)
+		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"job": job.ID, "force": p.Force})
+		go h.run(by, im, p.Force)
 	}
 	writeJSON(w, http.StatusAccepted, h.current())
 }
@@ -129,9 +146,61 @@ func (h *MediaImportHandler) update(fn func(j *MediaImportJob)) {
 	fn(h.job)
 }
 
-func (h *MediaImportHandler) run(by uint64) {
-	ctx := context.Background()
+// importer downloads within the size limit, WordPress uploads from the given
+// WordPress (else the configured or detected one).
+func (h *MediaImportHandler) importer(w http.ResponseWriter, r *http.Request, wordpressURL string) (woo.Importer, bool) {
 	im := woo.Importer{APIBase: h.woo.APIBase, MaxBytes: h.maxBytes}
+	wordpressURL = strings.TrimRight(strings.TrimSpace(wordpressURL), "/")
+	if wordpressURL == "" {
+		im.WordPress = h.woo.WordPressBase(r.Context())
+		return im, true
+	}
+	if u, err := url.Parse(wordpressURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		writeError(w, http.StatusBadRequest, "The WordPress address must be an http(s) URL", "errors.invalidUrl")
+		return im, false
+	}
+	im.WordPress = wordpressURL
+	return im, true
+}
+
+// refreshAll downloads again every image imported so far, from its source.
+func (h *MediaImportHandler) refreshAll(ctx context.Context, im woo.Importer, jobs chan<- func()) error {
+	after := ""
+	for {
+		batch, err := h.woo.MediaSources(ctx, after, 200)
+		if err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		for _, src := range batch {
+			jobs <- func() { h.refreshOne(ctx, im, src, "") }
+		}
+		after = batch[len(batch)-1].Key
+	}
+}
+
+func (h *MediaImportHandler) refreshOne(ctx context.Context, im woo.Importer, src woo.MediaSource, where string) {
+	_, changed, err := h.woo.RefreshSource(ctx, im, src)
+	h.update(func(j *MediaImportJob) {
+		j.Done++
+		switch {
+		case err != nil:
+			j.Failed++
+			if len(j.Errors) < maxImportErrors {
+				j.Errors = append(j.Errors, woo.ImportResult{Field: where, From: woo.WordPressSource(src.URL, im.WordPress), Error: err.Error()})
+			}
+		case changed:
+			j.Refreshed++
+		default:
+			j.Unchanged++
+		}
+	})
+}
+
+func (h *MediaImportHandler) run(by uint64, im woo.Importer, force bool) {
+	ctx := context.Background()
 	var finish func(err error)
 	defer func() {
 		if p := recover(); p != nil {
@@ -226,7 +295,35 @@ func (h *MediaImportHandler) run(by uint64) {
 	}
 	close(jobs)
 	wg.Wait()
+	if force {
+		finish(h.refreshPhase(ctx, im))
+		return
+	}
 	finish(nil)
+}
+
+// refreshPhase downloads again, 4 at a time, every image imported so far.
+func (h *MediaImportHandler) refreshPhase(ctx context.Context, im woo.Importer) error {
+	n, err := h.woo.CountMediaSources(ctx)
+	if err != nil {
+		return err
+	}
+	h.update(func(j *MediaImportJob) { j.Total += n })
+	work := make(chan func())
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for f := range work {
+				f()
+			}
+		}()
+	}
+	err = h.refreshAll(ctx, im, work)
+	close(work)
+	wg.Wait()
+	return err
 }
 
 // PendingImage is one image still served from elsewhere.
@@ -314,6 +411,11 @@ type importOnePayload struct {
 	Source string `json:"source"`
 	Where  string `json:"where"`
 	URL    string `json:"url"`
+	// WordPressURL: where WordPress uploads are downloaded from (default: the
+	// configured or detected WordPress). Force: download again an image
+	// already imported, from its source.
+	WordPressURL string `json:"wordpressUrl,omitempty"`
+	Force        bool   `json:"force,omitempty"`
 }
 
 // ImportOne is POST /v1/admin/media/db-import/one: copies one image into the
@@ -328,8 +430,26 @@ func (h *MediaImportHandler) ImportOne(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "An external image address is required", "errors.invalidUrl")
 		return
 	}
-	im := woo.Importer{APIBase: h.woo.APIBase, MaxBytes: h.maxBytes}
+	im, ok := h.importer(w, r, p.WordPressURL)
+	if !ok {
+		return
+	}
 	res := woo.ImportResult{Field: p.Where, From: p.URL}
+	src, imported, err := h.woo.MediaSourceFor(r.Context(), p.URL)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	if p.Force && imported {
+		to, _, err := h.woo.RefreshSource(r.Context(), im, src)
+		res.To = to
+		if err != nil {
+			res.Error = err.Error()
+		}
+		h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "database", map[string]any{"result": res, "force": true})
+		writeJSON(w, http.StatusOK, res)
+		return
+	}
 	if p.Source == "appearance" {
 		results, err := h.woo.ImportAppearanceImages(r.Context(), im, []string{p.Where}, callerID(r))
 		if err != nil {
@@ -362,6 +482,11 @@ type importFilter struct {
 type startImportPayload struct {
 	Items  []importOnePayload `json:"items"`
 	Filter *importFilter      `json:"filter"`
+	// WordPressURL and Force: see importOnePayload. A forced run without a
+	// selection downloads again every image imported so far, whatever its
+	// source (WordPress, Shopify, any address), after importing the others.
+	WordPressURL string `json:"wordpressUrl,omitempty"`
+	Force        bool   `json:"force,omitempty"`
 }
 
 func filterPending(all []PendingImage, f importFilter) []PendingImage {
@@ -379,9 +504,8 @@ func filterPending(all []PendingImage, f importFilter) []PendingImage {
 // runSelection re-imports the selected images (or all those a filter lists):
 // the appearance's through its own import (it points the appearance at the
 // copies), the others by address, 4 at a time.
-func (h *MediaImportHandler) runSelection(by uint64, items []importOnePayload, filter *importFilter) {
+func (h *MediaImportHandler) runSelection(by uint64, im woo.Importer, items []importOnePayload, filter *importFilter, force bool) {
 	ctx := context.Background()
-	im := woo.Importer{APIBase: h.woo.APIBase, MaxBytes: h.maxBytes}
 	var finish func(err error)
 	finish = func(err error) {
 		now := time.Now().UTC()
@@ -466,6 +590,13 @@ func (h *MediaImportHandler) runSelection(by uint64, items []importOnePayload, f
 		go func() {
 			defer wg.Done()
 			for it := range jobs {
+				if force {
+					if src, ok, err := h.woo.MediaSourceFor(ctx, it.URL); err == nil && ok {
+						_, _, err := h.woo.RefreshSource(ctx, im, src)
+						record(it.Where, it.URL, err)
+						continue
+					}
+				}
 				_, err := h.woo.ImportURL(ctx, im, it.URL, by)
 				record(it.Where, it.URL, err)
 			}

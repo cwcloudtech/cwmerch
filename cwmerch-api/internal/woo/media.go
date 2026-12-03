@@ -67,11 +67,19 @@ func (s *Store) uploadURL(rel string) string {
 	if strings.HasPrefix(rel, "http://") || strings.HasPrefix(rel, "https://") {
 		return rel
 	}
-	base := s.UploadsURL
-	if base == "" {
-		base = s.SiteURL + "/wp-content/uploads"
+	rel = strings.TrimLeft(rel, "/")
+	// A shared uploads folder serves only what it has: cwmerch keeps nothing
+	// on disk, the rest is still online on the former WordPress.
+	if s.UploadsURL != "" && (s.UploadsDir == "" || s.localUpload(rel)) {
+		return s.UploadsURL + "/" + rel
 	}
-	return base + "/" + strings.TrimLeft(rel, "/")
+	if wp := s.WordPressBase(context.Background()); wp != "" {
+		return wp + "/wp-content/uploads/" + rel
+	}
+	if s.UploadsURL != "" {
+		return s.UploadsURL + "/" + rel
+	}
+	return s.SiteURL + "/wp-content/uploads/" + rel
 }
 
 // MediaList pages through image attachments, newest first.

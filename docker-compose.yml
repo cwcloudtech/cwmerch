@@ -91,8 +91,6 @@ services:
       DB_HOST: ${DB_HOST:-${MYSQL_HOST:-db}}
     ports:
       - "8080:8080"
-    volumes:
-      - uploads:/uploads
     tmpfs:
       - /storage:size=128m,uid=10001
 
@@ -113,4 +111,3 @@ services:
 volumes:
   db-data:
   pg-data:
-  uploads:

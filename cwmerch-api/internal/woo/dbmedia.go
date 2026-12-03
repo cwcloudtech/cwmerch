@@ -30,24 +30,21 @@ type DBMedia struct {
 	CreatedAt   time.Time
 }
 
-// SaveDBMedia stores a file (the same bytes are stored once) and answers its id.
+// SaveDBMedia stores a file (the same bytes are stored once, in the database
+// or on S3 per the media storage) and answers its id.
 func (s *Store) SaveDBMedia(ctx context.Context, filename, contentType, sourceURL string, data []byte, by uint64) (uint64, error) {
-	sum := sha256.Sum256(data)
-	hash := hex.EncodeToString(sum[:])
+	hash := hashOf(data)
 	var id uint64
 	err := s.DB.QueryRowContext(ctx, `SELECT id FROM `+s.T("cwmerch_media")+` WHERE sha256 = ?`, hash).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		res, ierr := s.DB.ExecContext(ctx, `INSERT INTO `+s.T("cwmerch_media")+
-			` (filename, content_type, size, sha256, data, created_by) VALUES (?, ?, ?, ?, ?, ?)`,
-			filename, contentType, len(data), hash, data, nullIfZero(by))
+		nid, ierr := s.storeBytes(ctx, filename, contentType, hash, data, by)
 		if ierr != nil {
 			// Stored meanwhile by another request: use that one.
 			if s.DB.QueryRowContext(ctx, `SELECT id FROM `+s.T("cwmerch_media")+` WHERE sha256 = ?`, hash).Scan(&id) != nil {
 				return 0, ierr
 			}
 		} else {
-			n, _ := res.LastInsertId()
-			id = uint64(n)
+			id = nid
 		}
 	} else if err != nil {
 		return 0, err
@@ -63,15 +60,12 @@ func (s *Store) SaveDBMedia(ctx context.Context, filename, contentType, sourceUR
 }
 
 // sourceKey identifies an address: a WordPress upload by its path under
-// wp-content/uploads (whatever the host, so the copy is still found once the
-// WordPress site is gone or moved), anything else by its full address.
+// wp-content/uploads (whatever the host, and whether it is served by WordPress
+// or by cwmerch's /v1/media/, so the copy is still found once the WordPress
+// site is gone or moved), anything else by its full address.
 func sourceKey(u string) string {
 	u = strings.TrimSpace(u)
-	if i := strings.Index(u, "/wp-content/uploads/"); i >= 0 {
-		rel := u[i+len("/wp-content/uploads/"):]
-		if j := strings.IndexAny(rel, "?#"); j >= 0 {
-			rel = rel[:j]
-		}
+	if rel, ok := UploadRel(u); ok {
 		u = "wp-upload:" + rel
 	}
 	sum := sha256.Sum256([]byte(u))
@@ -164,7 +158,10 @@ func (s *Store) DBMedia(ctx context.Context, id uint64) (DBMedia, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return DBMedia{}, ErrNotFound
 	}
-	return m, err
+	if err != nil {
+		return m, err
+	}
+	return m, s.loadBytes(ctx, &m)
 }
 
 // DBMediaURL is a stored file's public URL.
@@ -268,10 +265,14 @@ type Importer struct {
 	APIBase  string
 	MaxBytes int64
 	Client   *http.Client
+	// WordPress, when set, is where WordPress uploads are downloaded from
+	// (whatever host their address names): the former WordPress, still online.
+	WordPress string
 }
 
 // fetch downloads src in memory (nothing is written to a filesystem).
 func (im Importer) fetch(ctx context.Context, src string) (string, string, []byte, error) {
+	src = WordPressSource(src, im.WordPress)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
 		return "", "", nil, err
@@ -519,4 +520,103 @@ func (s *Store) ImportURL(ctx context.Context, im Importer, src string, by uint6
 		return "", err
 	}
 	return DBMediaURL(im.APIBase, id, name), nil
+}
+
+// ------------------------------------------------------------------ refresh
+
+// MediaSource is an address a stored file was imported from (WordPress,
+// Shopify, any address).
+type MediaSource struct {
+	Key     string
+	URL     string
+	MediaID uint64
+}
+
+// CountMediaSources counts the addresses files were imported from.
+func (s *Store) CountMediaSources(ctx context.Context) (int64, error) {
+	var n int64
+	err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+s.T("cwmerch_media_sources")).Scan(&n)
+	return n, err
+}
+
+// MediaSources pages through the sources (by key, after afterKey).
+func (s *Store) MediaSources(ctx context.Context, afterKey string, limit int) ([]MediaSource, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT source_key, source_url, media_id FROM `+s.T("cwmerch_media_sources")+
+		` WHERE source_key > ? ORDER BY source_key LIMIT ?`, afterKey, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []MediaSource
+	for rows.Next() {
+		var m MediaSource
+		if err := rows.Scan(&m.Key, &m.URL, &m.MediaID); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// RefreshSource downloads a source again, while it is still online, and puts
+// what it serves now in its file: the same id, so every product, category,
+// page or setting showing it gets the new image. changed is false when the
+// bytes are the same.
+func (s *Store) RefreshSource(ctx context.Context, im Importer, src MediaSource) (to string, changed bool, err error) {
+	name, ctype, data, err := im.fetch(ctx, src.URL)
+	if err != nil {
+		return "", false, err
+	}
+	var filename, current string
+	if err := s.DB.QueryRowContext(ctx, `SELECT filename, sha256 FROM `+s.T("cwmerch_media")+` WHERE id = ?`, src.MediaID).
+		Scan(&filename, &current); err != nil {
+		return "", false, err
+	}
+	hash := hashOf(data)
+	if hash == current {
+		return DBMediaURL(im.APIBase, src.MediaID, filename), false, nil
+	}
+	var other uint64
+	err = s.DB.QueryRowContext(ctx, `SELECT id FROM `+s.T("cwmerch_media")+` WHERE sha256 = ?`, hash).Scan(&other)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", false, err
+	}
+	var shared int
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+s.T("cwmerch_media_sources")+` WHERE media_id = ?`, src.MediaID).Scan(&shared); err != nil {
+		return "", false, err
+	}
+	target := src.MediaID
+	switch {
+	case other != 0:
+		// Those bytes are already stored: this address now shows that file.
+		target = other
+	case shared > 1:
+		// The file is also another address' copy: this one gets its own.
+		if target, err = s.storeBytes(ctx, name, ctype, hash, data, 0); err != nil {
+			return "", false, err
+		}
+	default:
+		if err := s.replaceBytes(ctx, src.MediaID, filename, ctype, hash, data); err != nil {
+			return "", false, err
+		}
+	}
+	if target != src.MediaID {
+		if _, err := s.DB.ExecContext(ctx, `UPDATE `+s.T("cwmerch_media_sources")+` SET media_id = ? WHERE source_key = ?`, target, src.Key); err != nil {
+			return "", false, err
+		}
+		_ = s.DB.QueryRowContext(ctx, `SELECT filename FROM `+s.T("cwmerch_media")+` WHERE id = ?`, target).Scan(&filename)
+	}
+	return DBMediaURL(im.APIBase, target, filename), true, nil
+}
+
+// MediaSourceFor is the recorded source of an address (found false when it
+// was never imported).
+func (s *Store) MediaSourceFor(ctx context.Context, u string) (MediaSource, bool, error) {
+	m := MediaSource{Key: sourceKey(u)}
+	err := s.DB.QueryRowContext(ctx, `SELECT source_url, media_id FROM `+s.T("cwmerch_media_sources")+` WHERE source_key = ?`, m.Key).
+		Scan(&m.URL, &m.MediaID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return MediaSource{}, false, nil
+	}
+	return m, err == nil, err
 }

@@ -1916,7 +1916,31 @@
     "selectedCount": "{{n}} image(s) selected.",
     "selectAllMatching": "Select all {{n}} images of the list",
     "allMatchingSelected": "All {{n}} images of the list are selected.",
-    "clearSelection": "Clear the selection"
+    "clearSelection": "Clear the selection",
+    "wordpressUrl": "WordPress address",
+    "wordpressUrlHint": "The media library's images are downloaded from this WordPress while it is still online. Empty: the WordPress detected in the database ({{detected}}).",
+    "noWordpress": "none",
+    "refreshAll": "Download the imported images again ({{n}})",
+    "refreshHint": "Downloads again, from their source (WordPress, Shopify, any address) and as long as it is online, the images already copied: each keeps its address in the shop, the ones that changed there are replaced.",
+    "refreshConfirm": "Download the {{n}} imported image(s) again from their source? The ones that changed there replace their copy.",
+    "forceProgress": "{{refreshed}} updated · {{unchanged}} unchanged",
+    "storage": {
+      "title": "Storage",
+      "hint": "Images are kept in the database, or in an S3 bucket with CWMERCH_MEDIA_STORAGE=s3. cwmerch never stores them on disk.",
+      "current": "New images go to: {{storage}}.",
+      "counts": "{{db}} in the database · {{s3}} on S3",
+      "bucket": "Bucket {{bucket}} ({{endpoint}})",
+      "notConfigured": "S3 is not configured (CWMERCH_S3_BUCKET, CWMERCH_S3_ACCESS_KEY, CWMERCH_S3_SECRET_KEY).",
+      "moveToS3": "Move everything to S3",
+      "moveToDB": "Move everything to the database",
+      "confirmS3": "Move the {{n}} image(s) kept in the database to the S3 bucket?",
+      "confirmDB": "Move the {{n}} image(s) kept on S3 back into the database?",
+      "progress": "{{done}} / {{total}} moved · {{failed}} failed",
+      "names": {
+        "db": "the database",
+        "s3": "S3"
+      }
+    }
   },
   "visitorChat": {
     "title": "Shop assistant",

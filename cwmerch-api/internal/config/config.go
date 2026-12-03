@@ -45,6 +45,20 @@ type Config struct {
 	// WordPress when it runs alongside), served at /v1/media when no URL is given.
 	UploadsDir string
 	UploadsURL string
+	// WordPressURL is the former WordPress (CWMERCH_WORDPRESS_URL), where the
+	// images not copied into cwmerch yet are served from and re-imported from.
+	// Empty: WordPress' siteurl option, when it isn't cwmerch's own address.
+	WordPressURL string
+	// MediaStorage (CWMERCH_MEDIA_STORAGE): db (default) or s3, where new
+	// media files' bytes go; never a filesystem (cwmerch is stateless).
+	MediaStorage string
+	S3Endpoint   string
+	S3Region     string
+	S3Bucket     string
+	S3AccessKey  string
+	S3SecretKey  string
+	S3Prefix     string
+	S3PathStyle  bool
 	// PasswordHash is "bcrypt" (WordPress >= 6.8) or "phpass" (older WordPress).
 	PasswordHash string
 	// APIOnly: no storefront/back-office routes, cwmerch only as an AI
@@ -157,6 +171,15 @@ func Load() Config {
 		ShopURL:                  utils.GetBaseUrlFromEnvWithFallback("CWMERCH_SHOP_URL", ui),
 		UploadsDir:               uploadsDir,
 		UploadsURL:               uploadsURL,
+		WordPressURL:             strings.TrimRight(utils.GetEnv("CWMERCH_WORDPRESS_URL", ""), "/"),
+		MediaStorage:             strings.ToLower(strings.TrimSpace(utils.GetEnv("CWMERCH_MEDIA_STORAGE", "db"))),
+		S3Endpoint:               utils.GetEnv("CWMERCH_S3_ENDPOINT", ""),
+		S3Region:                 utils.GetEnv("CWMERCH_S3_REGION", "us-east-1"),
+		S3Bucket:                 utils.GetEnv("CWMERCH_S3_BUCKET", ""),
+		S3AccessKey:              utils.GetEnv("CWMERCH_S3_ACCESS_KEY", ""),
+		S3SecretKey:              utils.GetEnv("CWMERCH_S3_SECRET_KEY", ""),
+		S3Prefix:                 utils.GetEnv("CWMERCH_S3_PREFIX", "cwmerch/media/"),
+		S3PathStyle:              utils.IsTrue(utils.GetEnv("CWMERCH_S3_PATH_STYLE", "false")),
 		PasswordHash:             utils.GetEnv("CWMERCH_PASSWORD_HASH", "bcrypt"),
 		APIOnly:                  utils.IsTrue(os.Getenv("CWMERCH_API_ONLY")),
 		OIDCGoogleClientID:       os.Getenv("CWMERCH_OIDC_GOOGLE_CLIENT_ID"),

@@ -86,6 +86,13 @@ func main() {
 	aiStore := store.NewAIStore(database)
 	shop := woo.New(database, cfg.UploadsDir, cfg.UploadsURL, cfg.ShopURL)
 	shop.APIBase = cfg.APIBaseURL
+	shop.WordPressURL = cfg.WordPressURL
+	shop.MediaStorageMode = cfg.MediaStorage
+	shop.Objects = &woo.S3{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, Bucket: cfg.S3Bucket,
+		AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey, Prefix: cfg.S3Prefix, PathStyle: cfg.S3PathStyle}
+	if cfg.MediaStorage == woo.StorageS3 && !shop.Objects.Configured() {
+		slog.Warn("CWMERCH_MEDIA_STORAGE=s3 but S3 is not configured (CWMERCH_S3_BUCKET, CWMERCH_S3_ACCESS_KEY, CWMERCH_S3_SECRET_KEY): media stay in the database")
+	}
 
 	discord := notify.NewDiscord(cfg.DiscordToken)
 	discordText := func(text string) {
@@ -266,6 +273,7 @@ func main() {
 	}
 	h.SearchReplace = handlers.NewSearchReplaceHandler(searcher, audit)
 	h.MediaImport = handlers.NewMediaImportHandler(shop, audit, cfg.MaxUploadSize*2)
+	h.MediaStorage = handlers.NewMediaStorageHandler(shop, audit)
 	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL, sealer)
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)
