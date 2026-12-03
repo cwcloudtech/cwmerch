@@ -6,6 +6,7 @@ import { FiShoppingBag, FiExternalLink } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { trackAddToCart, trackProduct } from "../../lib/analytics";
+import { usePublishProduct } from "../../lib/currentProduct";
 import { useSeo, truncate } from "../../lib/seo";
 import { sameOption } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
@@ -275,6 +276,9 @@ const Product = ({ slug, fallback = null }) => {
     setQuantity(1);
     setTab(product.description ? "description" : "additional");
   }, [product]);
+
+  const shown = !loading && !error && product;
+  usePublishProduct(shown ? product.name : "", shown ? window.location.origin + links.product(product) : "");
 
   useEffect(() => {
     if (product) trackProduct(product, settings.currency);

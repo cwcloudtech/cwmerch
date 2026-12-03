@@ -3,16 +3,23 @@ import { toast } from "react-toastify";
 import { FiCopy } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa6";
 import { useI18n } from "../i18n/I18nContext";
+import { useCurrentProduct } from "../lib/currentProduct";
 import { Modal } from "./ui";
 
 // WhatsAppButton: a floating button (above the visitor chat's when there is
 // one) opening the shop's WhatsApp number, with a link to the mobile or
-// desktop app (wa.me) and one to WhatsApp Web.
+// desktop app (wa.me) and one to WhatsApp Web. The message is already
+// written in the visitor's language; on a product's page, with its name and link.
 const WhatsAppButton = ({ number, level = 0 }) => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const product = useCurrentProduct();
   const digits = String(number).replace(/\D/g, "").replace(/^00/, "");
   if (!digits) return null;
+  // not through t()'s variables: in Arabic they are wrapped in invisible
+  // direction marks, which would end up in the link
+  const message = product ? `${t("whatsapp.productMessage")} ${product.name} ${product.url}\n` : `${t("whatsapp.message")} `;
+  const text = encodeURIComponent(message + t("whatsapp.thanks"));
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(number);
@@ -36,10 +43,10 @@ const WhatsAppButton = ({ number, level = 0 }) => {
               <FiCopy aria-hidden="true" />
             </button>
           </p>
-          <a className="btn btn-whatsapp btn-block" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer">
+          <a className="btn btn-whatsapp btn-block" href={`https://wa.me/${digits}?text=${text}`} target="_blank" rel="noopener noreferrer">
             <FaWhatsapp aria-hidden="true" /> {t("whatsapp.open")}
           </a>
-          <a className="small" href={`https://web.whatsapp.com/send?phone=${digits}`} target="_blank" rel="noopener noreferrer">
+          <a className="small" href={`https://web.whatsapp.com/send?phone=${digits}&text=${text}`} target="_blank" rel="noopener noreferrer">
             {t("whatsapp.web")}
           </a>
         </div>

@@ -2239,7 +2239,10 @@
     "title": "Contact us on WhatsApp",
     "intro": "Write to us on WhatsApp at this number:",
     "open": "Open the WhatsApp app",
-    "web": "Use WhatsApp Web"
+    "web": "Use WhatsApp Web",
+    "productMessage": "Hello, I would like some information about this product:",
+    "message": "Hello, I would like some information.",
+    "thanks": "Thank you in advance"
   },
   "analytics": {
     "intro": "Measure the shop's audience. The team's visits (managers and administrators) aren't counted.",
