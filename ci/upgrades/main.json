@@ -14,5 +14,13 @@
         "yaml_path": "roles/cwmerch/defaults/main.yml",
         "sql_path": "roles/cwmerch/templates/migrations",
         "sql_type": "postgresql"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/tn-infra/infra-playbook.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "infra-playbook-tn",
+        "yaml_path": "roles/cwmerch/defaults/main.yml",
+        "sql_path": "roles/cwmerch/templates/migrations",
+        "sql_type": "postgresql"
     }
 ]
