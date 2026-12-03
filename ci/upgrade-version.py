@@ -8,8 +8,10 @@ on, CI_COMMIT_BRANCH), after the build:
     api/ui pair) in its yaml file: cwmerch_api_image_tag and
     cwmerch_ui_image_tag (or the project's "api_key" / "ui_key"), and keeps
     cwmerch_version in step when the file has it (the role's single tag);
-  * adds the Flyway migrations it doesn't have yet, from cwmerch-db/mysql or
-    cwmerch-db/postgresql according to the project's "sql_type" (a released
+  * adds the Flyway migrations it doesn't have yet under the project's
+    "migration_path": cwmerch-db/mysql to <migration_path>/migrations and
+    cwmerch-db/postgresql to <migration_path>/migrations-postgresql, the two
+    folders the cwmerch role picks from by cwmerch_db_type (a released
     migration is never overwritten: Flyway checksums it);
   * commits and pushes.
 
@@ -22,7 +24,7 @@ Environment:
   WORK_DIR        where the repositories are cloned (default: /root/cwmerch)
 
 Project fields: git (with $$CREDS), cred, name (clone directory, unique),
-yaml_path, sql_path, sql_type (mysql | postgresql), and optionally api_key,
+yaml_path, migration_path (the role's templates folder), and optionally api_key,
 ui_key, version_key.
 """
 
@@ -39,9 +41,10 @@ CONFIG = os.getenv("UPGRADE_CONFIG") or os.getenv("CI_COMMIT_BRANCH") or "main"
 DRY_RUN = os.getenv("DRY_RUN", "").lower() not in ("", "0", "false", "no")
 WORK_DIR = os.getenv("WORK_DIR", "/root/cwmerch")
 
+# source folder -> folder under the project's migration_path
 MIGRATIONS = {
-    "mysql": "./cwmerch-db/mysql",
-    "postgresql": "./cwmerch-db/postgresql",
+    "./cwmerch-db/mysql": "migrations",
+    "./cwmerch-db/postgresql": "migrations-postgresql",
 }
 # Versioned / repeatable Flyway migrations only (not init-existing-instance.sql,
 # which is run by hand on an existing WordPress).
@@ -96,18 +99,17 @@ def set_keys(file_path, tags, optional):
         f.write("\n".join(lines) + "\n")
 
 
-def add_missing_migrations(sql_type, sql_path):
-    source = MIGRATIONS.get(sql_type)
-    if not source:
-        fail(f"unknown sql_type {sql_type!r} (expected one of {', '.join(MIGRATIONS)})")
-    os.makedirs(sql_path, exist_ok=True)
+def add_missing_migrations(migration_path):
     added = []
-    for sql in sorted(os.listdir(source)):
-        src = os.path.join(source, sql)
-        dest = os.path.join(sql_path, sql)
-        if os.path.isfile(src) and FLYWAY_FILE.match(sql) and not os.path.exists(dest):
-            shutil.copy2(src, dest)
-            added.append(sql)
+    for source, folder in MIGRATIONS.items():
+        dest_dir = os.path.join(migration_path, folder)
+        os.makedirs(dest_dir, exist_ok=True)
+        for sql in sorted(os.listdir(source)):
+            src = os.path.join(source, sql)
+            dest = os.path.join(dest_dir, sql)
+            if os.path.isfile(src) and FLYWAY_FILE.match(sql) and not os.path.exists(dest):
+                shutil.copy2(src, dest)
+                added.append(f"{folder}/{sql}")
     return added
 
 
@@ -120,7 +122,7 @@ def upgrade(project):
     repo_dir = os.path.join(WORK_DIR, name)
     keys = {k: project.get(k, v) for k, v in DEFAULT_KEYS.items()}
 
-    print(f"== {name} ({project['sql_type']}) -> {VERSION}")
+    print(f"== {name} -> {VERSION}")
     shutil.rmtree(repo_dir, ignore_errors=True)
     os.makedirs(os.path.dirname(repo_dir), exist_ok=True)
     run(["git", "clone", "--depth", "1", url, repo_dir], secret=cred)
@@ -130,7 +132,7 @@ def upgrade(project):
         {keys["api_key"]: VERSION, keys["ui_key"]: VERSION},
         {keys["version_key"]: VERSION},
     )
-    added = add_missing_migrations(project["sql_type"], os.path.join(repo_dir, project["sql_path"]))
+    added = add_missing_migrations(os.path.join(repo_dir, project["migration_path"]))
     if added:
         print(f"{name}: new migrations {', '.join(added)}")
 
@@ -156,6 +158,9 @@ def main():
         return
     with open(path, "r") as f:
         projects = json.load(f)
+    for p in projects:
+        if not p.get("migration_path"):
+            fail(f"{p.get('name')}: migration_path is required (sql_path / sql_type are gone)")
     names = [p["name"] for p in projects]
     if len(names) != len(set(names)):
         fail("each project needs a unique name (it is its clone directory)")

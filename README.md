@@ -402,8 +402,9 @@ Registry: `rg.fr-par.scw.cloud/cwmerch-eesgg6` (`cwmerch-api`, `cwmerch-ui`).
 
 `deploy` upgrades each infrastructure repository of `ci/upgrades/<branch>.json` (named after the branch the pipeline runs on, so `main.json` for `main`): it sets `cwmerch_api_image_tag`
 and `cwmerch_ui_image_tag` (and `cwmerch_version` when present) to the delivered version in `yaml_path`,
-copies the Flyway migrations the repository doesn't have yet into `sql_path`, from `cwmerch-db/mysql` or
-`cwmerch-db/postgresql` according to `sql_type` (a released migration is never overwritten), then commits
+copies the Flyway migrations the repository doesn't have yet under `migration_path` (the role's `templates`
+folder): `cwmerch-db/mysql` into `migrations` and `cwmerch-db/postgresql` into `migrations-postgresql`, the
+role picking one by `cwmerch_db_type` (a released migration is never overwritten), then commits
 and pushes. Each project names the CI variable holding its credentials (`cred`, e.g.
 `GIT_CWCLOUD_CREDENTIALS` = `user:token`). Try it without pushing:
 `VERSION=1.2.3 DRY_RUN=1 WORK_DIR=/tmp/cwmerch python3 ci/upgrade-version.py`.
