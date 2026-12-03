@@ -303,7 +303,7 @@ system is one more adapter.
 | Stripe | publishable key, secret key, webhook signing secret | `<API URL>/v1/payments/stripe/webhook` (`payment_intent.succeeded`, `payment_intent.payment_failed`) | any |
 | Konnect | API key, wallet id (sandbox or production) | sent automatically with each payment (`<API URL>/v1/payments/konnect/webhook`) | TND, EUR, USD |
 | Flouci | public key, private key | sent automatically with each payment (`<API URL>/v1/payments/flouci/webhook`, signed) | TND |
-| ClicToPay (SMT, Tunisia) | API login and password (test or production) | none: pending payments are re-read every 5 minutes, see [CLICTOPAY_INTEGRATION.md](CLICTOPAY_INTEGRATION.md) | TND, EUR, USD |
+| ClicToPay (SMT, Tunisia) | API login and password (test or production) | none: pending payments are re-read every 5 minutes, see [the ClicToPay page](https://www.cwcloud.tech/docs/tutorials/cwmerch/click-to-pay) | TND, EUR, USD |
 
 Credentials are sealed with `CWMERCH_SECRET_KEY` (AES-256-GCM) before being stored; they can also come
 from the environment (`STRIPE_SECRET_KEY`, `KONNECT_API_KEY`, `FLOUCI_PRIVATE_KEY`…). An order paid online

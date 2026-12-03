@@ -18,7 +18,7 @@ import (
 // merchant's API login and password; no server notification is documented for
 // merchants, so a payment is only ever trusted from getOrderStatusExtended.do
 // (customer's return, administration, and the service's SyncPending).
-// What is documented, observed or assumed: CLICTOPAY_INTEGRATION.md.
+// What is documented, observed or assumed: https://www.cwcloud.tech/docs/tutorials/cwmerch/click-to-pay
 type ClicToPay struct {
 	BaseURL string // overrides the test/production URL (tests)
 }
