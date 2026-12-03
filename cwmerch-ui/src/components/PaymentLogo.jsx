@@ -5,6 +5,7 @@ const MARKS = {
   stripe: { label: "stripe", bg: "#635bff", weight: 800, spacing: -0.5 },
   konnect: { label: "konnect", bg: "#1e3a8a", weight: 700, spacing: 0 },
   flouci: { label: "flouci", bg: "#0f9d58", weight: 800, spacing: 0 },
+  clictopay: { label: "ClicToPay", bg: "#b3261e", weight: 700, spacing: -0.5 },
 };
 
 const PaymentLogo = ({ id, size = 28, className = "" }) => {

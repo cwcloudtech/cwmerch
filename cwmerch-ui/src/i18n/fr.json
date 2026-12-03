@@ -1430,12 +1430,14 @@
     "webhookHint": {
       "stripe": "Dans le tableau de bord Stripe (Développeurs › Webhooks), ajoutez un endpoint avec cette URL pour les événements payment_intent.succeeded et payment_intent.payment_failed, puis collez sa clé de signature ci-dessus.",
       "konnect": "Konnect appelle cette URL à la fin d'un paiement (transmise avec chaque paiement, rien à enregistrer).",
-      "flouci": "Flouci appelle cette URL à la fin d'un paiement : enregistrez-la dans votre application développeur Flouci si demandé."
+      "flouci": "Flouci appelle cette URL à la fin d'un paiement : enregistrez-la dans votre application développeur Flouci si demandé.",
+      "clictopay": "ClicToPay ne notifie pas la boutique : cwmerch lui demande l'état du paiement au retour du client, puis toutes les 5 minutes tant que la commande est en attente. Rien à enregistrer."
     },
     "help": {
       "stripe": "Les clés sont dans le tableau de bord Stripe, Développeurs › Clés API (clé publiable pk_… et clé secrète sk_… ; utilisez les clés de test en mode test).",
       "konnect": "Dans le tableau de bord Konnect, copiez votre clé API et l'identifiant de votre portefeuille (comptes sandbox et production distincts).",
-      "flouci": "Créez une application développeur dans le tableau de bord Flouci et copiez ses clés publique et privée. Flouci n'accepte que le TND."
+      "flouci": "Créez une application développeur dans le tableau de bord Flouci et copiez ses clés publique et privée. Flouci n'accepte que le TND.",
+      "clictopay": "Identifiant et mot de passe du compte API, fournis par votre banque ou Monétique Tunisie (distincts du portail marchand ; un jeu pour le test, un autre pour la production). EUR et USD dépendent de votre contrat."
     },
     "currencies": "Devises : {{list}}",
     "copy": "Copier",
@@ -1459,7 +1461,10 @@
       "publicKey": "Clé publique (app token)",
       "privateKey": "Clé privée (app secret)",
       "acceptCard": "Accepter les cartes bancaires",
-      "sessionTimeoutSecs": "Expiration de la session (secondes)"
+      "sessionTimeoutSecs": "Expiration de la session (secondes)",
+      "userName": "Identifiant API",
+      "password": "Mot de passe API",
+      "language": "Langue de la page de paiement"
     }
   },
   "invoicing": {

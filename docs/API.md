@@ -272,7 +272,7 @@ is. cwmerch then serves as an AI agent and back-office API next to an unchanged 
   `/v1/shop/appearance`, sign-in and the whole back office keep working. With `registrationEnabled`
   false, `POST /v1/users/` answers 403 `errors.registrationDisabled`.
 
-### Online payments (adapter pattern: Stripe, Konnect, Flouci)
+### Online payments (adapter pattern: Stripe, Konnect, Flouci, ClicToPay)
 
 * `GET /v1/admin/payment-providers` (manager) →
   `[{"id":"stripe","name":"Stripe","enabled":false,"configured":false,"mode":"test|live","title":"Credit card (Stripe)","description":"","settings":{...public settings},"secrets":{"secretKey":true,"webhookSecret":false},"webhookUrl":"https://api.../v1/payments/stripe/webhook","currencies":["*"]}]`
@@ -280,16 +280,17 @@ is. cwmerch then serves as an AI agent and back-office API next to an unchanged 
   * stripe settings: `publishableKey`; secrets: `secretKey`, `webhookSecret`.
   * konnect settings: `walletId`, `acceptedPaymentMethods` (`["wallet","bank_card","e-DINAR"]`), `lifespan` (minutes), `addPaymentFeesToAmount`, `theme`; secrets: `apiKey`. `mode` test = sandbox.
   * flouci settings: `publicKey`, `acceptCard`, `sessionTimeoutSecs`; secrets: `privateKey`. TND only.
+  * clictopay settings: `userName`, `language` (`fr|en|ar`), `sessionTimeoutSecs`; secrets: `password`. TND, EUR, USD. `webhookUrl` is empty: no callback, pending orders are re-read every 5 minutes.
 * `PUT /v1/admin/payment-providers/{id}` `{enabled, mode, title, description, settings:{...}, secrets:{...}}`
   (a blank or absent secret keeps the stored one; secrets are sealed with `CWMERCH_SECRET_KEY`).
 * `POST /v1/admin/payment-providers/{id}/test` → `{"ok": true, "message": "..."}`.
 * `GET /v1/shop/settings` `paymentGateways` entries gain `"type":"offline|online"`, and online ones
   `"publishableKey"` (Stripe).
-* Checkout with an online `paymentMethod` (`stripe`, `konnect`, `flouci`): the order is created
+* Checkout with an online `paymentMethod` (`stripe`, `konnect`, `flouci`, `clictopay`): the order is created
   `pending`, and the 201 answer adds
   `"payment": {"provider":"stripe","status":"requires_payment","reference":"pi_...","clientSecret":"pi_..._secret_...","publishableKey":"pk_...","redirectUrl":""}`
   — Stripe: confirm in the browser with Stripe.js (Payment Element) using `clientSecret`, `return_url`
-  = `<UI>/checkout/payment/{orderId}?key={orderKey}`; Konnect/Flouci: redirect the browser to
+  = `<UI>/checkout/payment/{orderId}?key={orderKey}`; Konnect/Flouci/ClicToPay: redirect the browser to
   `redirectUrl` (they come back to the same UI URL).
 * `GET /v1/shop/orders/{id}/payment?key=` → `{"status":"paid|pending|failed","order":Order}`
   (asks the provider, idempotent: marks the order paid → processing if it is).
@@ -341,7 +342,7 @@ IT, LU, MA, NL, PT, SN and the `*` fallback.
 
 ### Phone confirmation when no payment partner is configured
 
-When no online payment partner (Stripe, Konnect, Flouci) is enabled and configured for the shop currency:
+When no online payment partner (Stripe, Konnect, Flouci, ClicToPay) is enabled and configured for the shop currency:
 
 * `GET /v1/shop/settings` answers `"phoneConfirmation": true`.
 * `POST /v1/shop/checkout` **requires** `billing.phone` (8 to 15 digits; `+ . - ( )` and spaces allowed) —

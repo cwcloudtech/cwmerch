@@ -252,7 +252,7 @@ type NewOrderInput struct {
 	IPAddress     string
 	UserAgent     string
 	Status        string
-	// PaymentTitle names an online gateway (stripe, konnect, flouci) that is
+	// PaymentTitle names an online gateway (stripe, konnect, flouci, clictopay) that is
 	// not one of WooCommerce's offline gateways.
 	PaymentTitle string
 }

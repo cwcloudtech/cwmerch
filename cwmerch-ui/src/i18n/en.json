@@ -1430,12 +1430,14 @@
     "webhookHint": {
       "stripe": "In the Stripe dashboard (Developers › Webhooks), add an endpoint with this URL for the events payment_intent.succeeded and payment_intent.payment_failed, then paste its signing secret above.",
       "konnect": "Konnect calls this URL when a payment completes (sent with each payment, nothing to register).",
-      "flouci": "Flouci calls this URL when a payment completes: register it in your Flouci developer app if asked."
+      "flouci": "Flouci calls this URL when a payment completes: register it in your Flouci developer app if asked.",
+      "clictopay": "ClicToPay does not notify the shop: cwmerch asks it for the payment's status when the customer comes back, then every 5 minutes while the order is pending. Nothing to register."
     },
     "help": {
       "stripe": "Keys are in the Stripe dashboard under Developers › API keys (publishable key pk_… and secret key sk_…; use the test keys in test mode).",
       "konnect": "In the Konnect dashboard, copy your API key and your wallet id (sandbox and production accounts are separate).",
-      "flouci": "Create a developer app in the Flouci dashboard and copy its public and private keys. Flouci accepts TND only."
+      "flouci": "Create a developer app in the Flouci dashboard and copy its public and private keys. Flouci accepts TND only.",
+      "clictopay": "Login and password of the API account, given by your bank or Monétique Tunisie (not the merchant portal's; one set for test, another for production). EUR and USD depend on your contract."
     },
     "currencies": "Currencies: {{list}}",
     "copy": "Copy",
@@ -1459,7 +1461,10 @@
       "publicKey": "Public key (app token)",
       "privateKey": "Private key (app secret)",
       "acceptCard": "Accept bank cards",
-      "sessionTimeoutSecs": "Session timeout (seconds)"
+      "sessionTimeoutSecs": "Session timeout (seconds)",
+      "userName": "API login",
+      "password": "API password",
+      "language": "Payment page language"
     }
   },
   "invoicing": {

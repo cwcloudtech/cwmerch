@@ -1,6 +1,6 @@
 // Package payments takes online payments for orders through pluggable
 // providers (adapter pattern, like comwork-cloud-api's PaymentAdapter): Stripe
-// (PaymentIntent + Stripe.js), Konnect and Flouci (hosted payment pages).
+// (PaymentIntent + Stripe.js), Konnect, Flouci and ClicToPay (hosted payment pages).
 // Adding a provider is one more Adapter registered in New.
 package payments
 

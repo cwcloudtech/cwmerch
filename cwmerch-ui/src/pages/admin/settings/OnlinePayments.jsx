@@ -34,6 +34,15 @@ const PROVIDERS = {
     ],
     secrets: ["privateKey"],
   },
+  clictopay: {
+    modes: ["test", "live"],
+    settings: [
+      { key: "userName", type: "text" },
+      { key: "language", type: "select", options: ["fr", "en", "ar"] },
+      { key: "sessionTimeoutSecs", type: "number" },
+    ],
+    secrets: ["password"],
+  },
 };
 
 const label = (t, key) => {
@@ -216,7 +225,7 @@ const Provider = ({ provider, onSaved }) => {
               );
             })}
           </fieldset>
-          <CopyField label={t("onlinePayments.webhookUrl")} value={provider.webhookUrl} />
+          {provider.webhookUrl && <CopyField label={t("onlinePayments.webhookUrl")} value={provider.webhookUrl} />}
           <p className="hint">{t(`onlinePayments.webhookHint.${provider.id}`) !== `onlinePayments.webhookHint.${provider.id}` ? t(`onlinePayments.webhookHint.${provider.id}`) : t("onlinePayments.webhookHintGeneric")}</p>
           {test && !test.running && (
             <p className={`notice ${test.ok ? "notice-success" : "notice-error"}`} role="status">

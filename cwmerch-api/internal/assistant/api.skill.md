@@ -94,7 +94,7 @@ Resolve today's date from the account context for relative periods ("this month"
 | Need | Call |
 |---|---|
 | Is the public shop open? | `GET /v1/admin/shop-config` (`{shopEnabled, closedMessage, registrationEnabled}`); change with `PUT` — confirm first |
-| Online payment providers (Stripe, Konnect, Flouci) | `GET /v1/admin/payment-providers` (never shows secrets); `POST /v1/admin/payment-providers/{id}/test` to check credentials |
+| Online payment providers (Stripe, Konnect, Flouci, ClicToPay) | `GET /v1/admin/payment-providers` (never shows secrets); `POST /v1/admin/payment-providers/{id}/test` to check credentials |
 | Re-check an online payment of an order | `GET /v1/shop/orders/{id}/payment?key={orderKey}` (marks the order paid when the provider confirms) |
 | Invoices | `GET /v1/admin/invoices/?search=`; one order's: `GET /v1/admin/orders/{id}/invoice`; issue it: `POST /v1/admin/orders/{id}/invoice` — confirm first; PDF: `GET /v1/admin/invoices/{id}/pdf` (download link) |
 | Invoicing settings (VAT / timbre fiscal, numbering, seller) | `GET /v1/admin/invoicing/settings`; per-country defaults: `GET /v1/admin/invoicing/country-defaults` |

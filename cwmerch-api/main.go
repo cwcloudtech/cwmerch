@@ -228,6 +228,7 @@ func main() {
 
 	aiDownloads := aidownload.New(cfg.AIDownloadDir, cfg.AIDownloadTTL, cfg.AIDownloadSweep, cfg.AIDownloadMaxBytes, cfg.APIBaseURL, tel.Logger)
 	go aiDownloads.StartSweeper(ctx)
+	go pay.StartPolling(ctx)
 
 	reports := handlers.NewReportsHandler(shop)
 	renderer := seo.New(shop, cfg.UIBaseURL, cfg.ShopURL)

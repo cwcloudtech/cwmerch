@@ -20,6 +20,7 @@ import (
 const (
 	MetaProvider  = "_cwmerch_payment_provider"
 	MetaReference = "_cwmerch_payment_ref"
+	metaUnderpaid = "_cwmerch_payment_underpaid" // reference already noted as underpaid
 )
 
 // ProviderConfig is one provider as stored (setting "payments", JSON).
@@ -84,11 +85,11 @@ type Service struct {
 	OnPaid func(ctx context.Context, o woo.Order, provider, reference string)
 }
 
-// New builds the service with Stripe, Konnect and Flouci.
+// New builds the service with Stripe, Konnect, Flouci and ClicToPay.
 func New(w *woo.Store, sealer *secrets.Sealer, apiURL, uiURL string, adapters ...Adapter) *Service {
 	if len(adapters) == 0 {
 		adapters = []Adapter{Stripe{BaseURL: os.Getenv("STRIPE_API_BASE")}, Konnect{BaseURL: os.Getenv("KONNECT_API_BASE")},
-			Flouci{BaseURL: os.Getenv("FLOUCI_API_BASE")}}
+			Flouci{BaseURL: os.Getenv("FLOUCI_API_BASE")}, ClicToPay{BaseURL: os.Getenv("CLICTOPAY_API_BASE")}}
 	}
 	s := &Service{woo: w, sealer: sealer, adapters: map[string]Adapter{}, apiURL: strings.TrimRight(apiURL, "/"), uiURL: strings.TrimRight(uiURL, "/")}
 	for _, a := range adapters {
@@ -179,6 +180,9 @@ func (s *Service) provider(ctx context.Context, id string) Provider {
 	p := Provider{ID: id, Name: a.Name(), Enabled: pc.Enabled, Configured: a.Configured(cfg), Mode: cfg.Mode,
 		Title: orDefault(pc.Title, a.DefaultTitle()), Description: pc.Description, Settings: map[string]any{},
 		Secrets: map[string]bool{}, WebhookURL: s.WebhookURL(id), Currencies: a.Currencies(), FromEnv: fromEnv}
+	if pollOnly(a) {
+		p.WebhookURL = "" // nothing to register at the provider
+	}
 	for _, k := range a.PublicSettings() {
 		if v, ok := cfg.Settings[k]; ok {
 			p.Settings[k] = v
@@ -354,8 +358,11 @@ func (s *Service) Sync(ctx context.Context, orderID uint64) (string, woo.Order, 
 	case StatusPaid:
 		paid := FromMinor(res.AmountMinor, orDefault(res.Currency, o.Currency))
 		if res.AmountMinor > 0 && paid+0.01 < o.Total-o.TotalRefunded && strings.EqualFold(res.Currency, o.Currency) {
-			_, _ = s.woo.AddNote(ctx, orderID, fmt.Sprintf("%s reports %.3f %s paid, less than the order total: left pending for review.",
-				a.Name(), paid, res.Currency), false, "", "", 0)
+			if s.woo.OrderMeta(ctx, orderID, metaUnderpaid) != ref { // once per payment: Sync runs again and again
+				_ = s.woo.SetOrderMeta(ctx, orderID, metaUnderpaid, ref)
+				_, _ = s.woo.AddNote(ctx, orderID, fmt.Sprintf("%s reports %.3f %s paid, less than the order total: left pending for review.",
+					a.Name(), paid, res.Currency), false, "", "", 0)
+			}
 			return StatusPending, o, nil
 		}
 		tx := res.TransactionID

@@ -1,7 +1,7 @@
-// Online payments (Stripe, Konnect, Flouci): helpers shared by the checkout,
+// Online payments (Stripe, Konnect, Flouci, ClicToPay): helpers shared by the checkout,
 // the payment-return page and the "Pay now" buttons.
 
-export const ONLINE_PROVIDERS = ["stripe", "konnect", "flouci"];
+export const ONLINE_PROVIDERS = ["stripe", "konnect", "flouci", "clictopay"];
 
 const STRIPE_JS = "https://js.stripe.com/v3/";
 let stripePromise = null;

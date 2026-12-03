@@ -115,7 +115,7 @@ Plus:
 * **Public shop switch**: turn the storefront off and use cwmerch as an internal information system
   (back office, accounting, AI), with sign-up closed if wanted.
 * **Online payments** with pluggable adapters: **Stripe** (PaymentIntent + Stripe.js, signed webhook),
-  **Konnect** and **Flouci** (hosted payment pages, webhooks verified with the provider), configured from
+  **Konnect**, **Flouci** and **ClicToPay** (hosted payment pages, verified with the provider), configured from
   the administration with credentials sealed in the database. Without any payment partner, checkout gives
   the customer an **order number** and requires a **phone number** so the shop calls back to confirm.
 * **Invoices** from an editable **Markdown / Go template** rendered to PDF, numbered without gaps, with
@@ -303,6 +303,7 @@ system is one more adapter.
 | Stripe | publishable key, secret key, webhook signing secret | `<API URL>/v1/payments/stripe/webhook` (`payment_intent.succeeded`, `payment_intent.payment_failed`) | any |
 | Konnect | API key, wallet id (sandbox or production) | sent automatically with each payment (`<API URL>/v1/payments/konnect/webhook`) | TND, EUR, USD |
 | Flouci | public key, private key | sent automatically with each payment (`<API URL>/v1/payments/flouci/webhook`, signed) | TND |
+| ClicToPay (SMT, Tunisia) | API login and password (test or production) | none: pending payments are re-read every 5 minutes, see [CLICTOPAY_INTEGRATION.md](CLICTOPAY_INTEGRATION.md) | TND, EUR, USD |
 
 Credentials are sealed with `CWMERCH_SECRET_KEY` (AES-256-GCM) before being stored; they can also come
 from the environment (`STRIPE_SECRET_KEY`, `KONNECT_API_KEY`, `FLOUCI_PRIVATE_KEY`…). An order paid online
@@ -347,7 +348,7 @@ The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PA
 | `CWMERCH_SECRET_KEY` | — | Seals payment credentials stored from the administration (`openssl rand -base64 32`) |
 | `CWMERCH_ROOT_USERNAME` / `CWMERCH_ROOT_EMAIL` / `CWMERCH_ROOT_PASSWORD` | — | Root administrator: when all three are set, a background job creates this administrator when neither the username nor the email exists (never modifies an existing account) |
 | `CWMERCH_ROOT_USER_CHECK` | `@hourly` | Cron expression of that check (5 fields or `@hourly`, `@every 30m`...) |
-| `STRIPE_*`, `KONNECT_*`, `FLOUCI_*` | — | Payment credentials from the environment (see `.env.example`) |
+| `STRIPE_*`, `KONNECT_*`, `FLOUCI_*`, `CLICTOPAY_*` | — | Payment credentials from the environment (see `.env.example`) |
 | `CWMERCH_API_URL` / `CWMERCH_UI_URL` | `http://localhost:8080` / `http://localhost:3000` | Public URLs |
 | `CWMERCH_SHOP_URL` | UI URL | Storefront URL for permalinks, canonical links and the sitemap |
 | `CWMERCH_CORS_ENABLED`, `CWMERCH_CORS_ALLOWED_ORIGINS` | off, `*` | CORS |
