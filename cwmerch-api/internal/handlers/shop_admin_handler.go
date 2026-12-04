@@ -11,6 +11,7 @@ import (
 
 	"cwmerch-api/internal/geoip"
 	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/notify"
 	"cwmerch-api/internal/store"
 	"cwmerch-api/internal/utils"
 	"cwmerch-api/internal/woo"
@@ -26,6 +27,13 @@ type ShopAdminHandler struct {
 	reports        *ReportsHandler
 	maxUploadBytes int64
 	geo            *geoip.Service
+	disc           *notify.Discord
+}
+
+// WithNotifier posts every order created from the back office to Discord.
+func (h *ShopAdminHandler) WithNotifier(disc *notify.Discord) *ShopAdminHandler {
+	h.disc = disc
+	return h
 }
 
 // WithGeo locates the orders' customer addresses.
@@ -435,6 +443,7 @@ func (h *ShopAdminHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.record(r, models.AuditOrderCreated, models.AuditSubjectOrder, sid(o.ID), map[string]any{"total": o.Total, "status": o.Status})
+	notifyOrder(h.disc, actingEmail(r)+" (back office)", o)
 	writeJSON(w, http.StatusCreated, o)
 }
 

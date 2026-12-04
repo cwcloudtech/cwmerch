@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 
 	"cwmerch-api/internal/email"
 	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/notify"
 	"cwmerch-api/internal/store"
 	"cwmerch-api/internal/woo"
 
@@ -37,6 +39,19 @@ type ContactHandler struct {
 	woo     *woo.Store
 	mailer  *email.Sender
 	audit   auditor
+	disc    *notify.Discord
+}
+
+// WithNotifier posts every contact form submission to Discord.
+func (h *ContactHandler) WithNotifier(disc *notify.Discord) *ContactHandler {
+	h.disc = disc
+	return h
+}
+
+// notifyContact posts one contact form submission to Discord, whatever its
+// outcome: sender, recipient and the raw message (no mail template).
+func notifyContact(disc *notify.Discord, outcome, from, to, message string) {
+	notifyDiscord(disc, fmt.Sprintf("[CONTACT %s] :email: from: %s, to: %s, body:\n%s", outcome, from, to, message))
 }
 
 // WithEmailFallback lets the form email the WordPress recipient (Contact
@@ -95,7 +110,13 @@ func (h *ContactHandler) Create(w http.ResponseWriter, r *http.Request) {
 		body := template.HTML("<p><strong>" + template.HTMLEscapeString(orDash(name)) + "</strong> &lt;" + template.HTMLEscapeString(p.Email) +
 			"&gt;</p><p>" + strings.ReplaceAll(template.HTMLEscapeString(p.Message), "\n", "<br>") + "</p>")
 		html, err := h.mailer.RenderLayout(subject, body)
-		if err != nil || !h.mailer.Send(r.Context(), "", recipient, "", p.Email, subject, html, nil) {
+		sent := err == nil && h.mailer.Send(r.Context(), "", recipient, "", p.Email, subject, html, nil)
+		outcome := "200"
+		if !sent {
+			outcome = "502"
+		}
+		notifyContact(h.disc, outcome, p.Email, recipient, p.Message)
+		if !sent {
 			writeError(w, http.StatusBadGateway, "Failed to send your message, please try again later", CodeContactFormFailed)
 			return
 		}
@@ -108,6 +129,7 @@ func (h *ContactHandler) Create(w http.ResponseWriter, r *http.Request) {
 		Name: p.Name, Firstname: p.Firstname,
 		ClientIP: contact.ResolveClientIP(r),
 	})
+	notifyContact(h.disc, contact.Outcome(err), p.Email, "CWCloud contact form "+h.contact.FormID(r.Context()), p.Message)
 	if err != nil {
 		var apiErr *contact.APIError
 		if errors.As(err, &apiErr) {

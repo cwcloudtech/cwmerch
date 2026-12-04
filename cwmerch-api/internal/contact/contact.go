@@ -6,10 +6,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"cwmerch-api/internal/utils"
@@ -100,6 +102,27 @@ func (c *Client) creds(ctx context.Context) (string, string) {
 		}
 	}
 	return c.apiURL, c.formID
+}
+
+// FormID is the CWCloud contact form id submissions go to (CWCloud resolves
+// the real recipient from it).
+func (c *Client) FormID(ctx context.Context) string {
+	_, formID := c.creds(ctx)
+	return formID
+}
+
+// Outcome names a Send result for the contact notice: "200" when it went
+// through, CWCloud's status when it refused, "unreachable" otherwise.
+func Outcome(err error) string {
+	var apiErr *APIError
+	switch {
+	case err == nil:
+		return "200"
+	case errors.As(err, &apiErr):
+		return strconv.Itoa(apiErr.StatusCode)
+	default:
+		return "unreachable"
+	}
 }
 
 // New builds a Client for the given CWCloud API base URL and contact form

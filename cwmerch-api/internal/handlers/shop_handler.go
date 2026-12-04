@@ -17,6 +17,7 @@ import (
 	"cwmerch-api/internal/authtoken"
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/models"
+	"cwmerch-api/internal/notify"
 	"cwmerch-api/internal/payments"
 	"cwmerch-api/internal/seo"
 	"cwmerch-api/internal/store"
@@ -39,6 +40,13 @@ type ShopHandler struct {
 	oidcProviders  func() []string
 	contactEnabled bool
 	payments       *payments.Service
+	disc           *notify.Discord
+}
+
+// WithNotifier posts every placed order to Discord.
+func (h *ShopHandler) WithNotifier(disc *notify.Discord) *ShopHandler {
+	h.disc = disc
+	return h
 }
 
 // WithPayments wires the online payment providers.
@@ -479,6 +487,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		}
 		h.recordAs(ctx, strconv.FormatUint(uid, 10), models.AuditOrderPlaced, models.AuditSubjectOrder, strconv.FormatUint(order.ID, 10),
 			map[string]any{"total": order.Total, "currency": order.Currency, "email": order.Billing.Email, "payment": order.PaymentMethod})
+		notifyOrder(h.disc, order.Billing.Email+" (checkout)", order)
 		writeJSON(w, http.StatusCreated, checkoutResponse{Order: order, Payment: &sess, Token: token,
 			Redirect: fmt.Sprintf("/checkout/payment/%d?key=%s", order.ID, order.OrderKey)})
 		return
@@ -503,6 +512,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 	}
 	h.recordAs(ctx, strconv.FormatUint(uid, 10), models.AuditOrderPlaced, models.AuditSubjectOrder, strconv.FormatUint(order.ID, 10),
 		map[string]any{"total": order.Total, "currency": order.Currency, "email": order.Billing.Email, "payment": order.PaymentMethod})
+	notifyOrder(h.disc, order.Billing.Email+" (checkout)", order)
 	resp := checkoutResponse{Order: order, PaymentInstructions: h.woo.PaymentInstructions(ctx, order.PaymentMethod),
 		Redirect: fmt.Sprintf("/checkout/order-received/%d?key=%s", order.ID, order.OrderKey), Token: token}
 	if phoneConfirm {
