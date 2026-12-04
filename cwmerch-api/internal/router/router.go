@@ -433,6 +433,7 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/media/db-import/one", h.MediaImport.ImportOne)
 				r.Get("/media/storage", h.MediaStorage.Status)
 				r.Post("/media/storage", h.MediaStorage.Move)
+				r.Post("/media/storage/convert-webp", h.MediaStorage.ConvertWebP)
 				r.Post("/appearance/import-images", h.ShopAdmin.ImportImages)
 				// import a Shopify shop: its CSV exports or its Admin API
 				r.Post("/shopify/analyze", h.Shopify.Analyze)

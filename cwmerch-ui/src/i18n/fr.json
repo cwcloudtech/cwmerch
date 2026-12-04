@@ -1940,7 +1940,10 @@
       "names": {
         "db": "la base de données",
         "s3": "S3"
-      }
+      },
+      "convertWebp": "Convertir les images WebP en PNG ({{n}})",
+      "confirmWebp": "Convertir en PNG les {{n}} image(s) WebP stockée(s) ? Chacune garde son adresse (celle en .webp aussi) ; un WebP animé est gardé tel quel.",
+      "webpProgress": "{{done}} / {{total}} · {{converted}} convertie(s) · {{kept}} gardée(s) (animées) · {{failed}} en échec"
     },
     "onlyPending": "Seulement les images non importées ou en erreur",
     "reimportOne": "Retélécharger",

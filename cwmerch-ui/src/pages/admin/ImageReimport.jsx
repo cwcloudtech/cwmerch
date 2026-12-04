@@ -86,6 +86,15 @@ const MediaStorage = () => {
       toast.error(errMsg(err));
     }
   };
+  const convertWebP = async () => {
+    if (!window.confirm(t("imageReimport.storage.confirmWebp", { n: st.counts.webp || 0 }))) return;
+    try {
+      await api.post("/v1/admin/media/storage/convert-webp");
+      load();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
   return (
     <section className="card stack">
       <h2>
@@ -105,6 +114,11 @@ const MediaStorage = () => {
             <FiUploadCloud aria-hidden="true" /> {t("imageReimport.storage.moveToS3")}
           </button>
         )}
+        {st.counts.webp > 0 && !(job?.to === "png" && job.status === "done" && (job.kept || 0) >= st.counts.webp) && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={convertWebP} disabled={running}>
+            <FiImage aria-hidden="true" /> {t("imageReimport.storage.convertWebp", { n: st.counts.webp })}
+          </button>
+        )}
         {(st.counts.s3 > 0 || running) && (
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => move("db")} disabled={running || !st.counts.s3}>
             <FiDatabase aria-hidden="true" /> {t("imageReimport.storage.moveToDB")}
@@ -113,7 +127,9 @@ const MediaStorage = () => {
       </div>
       {job && (
         <p className="small">
-          {t("imageReimport.storage.progress", { done: job.done || 0, total: job.total || 0, failed: job.failed || 0 })}{" "}
+          {job.to === "png"
+            ? t("imageReimport.storage.webpProgress", { done: job.done || 0, total: job.total || 0, converted: job.converted || 0, kept: job.kept || 0, failed: job.failed || 0 })
+            : t("imageReimport.storage.progress", { done: job.done || 0, total: job.total || 0, failed: job.failed || 0 })}{" "}
           {job.status === "done" && <span className="badge badge-completed">{t("appearance.importDone")}</span>}
           {job.status === "failed" && <span className="badge badge-failed">{job.error}</span>}
         </p>

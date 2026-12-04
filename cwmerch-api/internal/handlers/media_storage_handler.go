@@ -25,11 +25,14 @@ type MediaStorageHandler struct {
 	job *MediaMoveJob
 }
 
-// MediaMoveJob is a move (one at a time).
+// MediaMoveJob is a move, or (To "png") the conversion of the stored WebP
+// files (one at a time).
 type MediaMoveJob struct {
 	ID         string             `json:"id"`
 	To         string             `json:"to"`
-	Status     string             `json:"status"` // running | done | failed
+	Converted  int64              `json:"converted,omitempty"`
+	Kept       int64              `json:"kept,omitempty"` // animated WebP
+	Status     string             `json:"status"`         // running | done | failed
 	Total      int64              `json:"total"`
 	Done       int64              `json:"done"`
 	Failed     int64              `json:"failed"`
@@ -62,12 +65,17 @@ func (h *MediaStorageHandler) Status(w http.ResponseWriter, r *http.Request) {
 		writeWooError(w, err)
 		return
 	}
+	webp, err := h.woo.CountStoredWebP(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
 	s3 := map[string]any{"configured": h.woo.Objects.Configured()}
 	if h.woo.Objects.Configured() {
 		s3["bucket"], s3["endpoint"], s3["prefix"] = h.woo.Objects.Bucket, h.woo.Objects.Endpoint, h.woo.Objects.Prefix
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"storage": h.woo.MediaStorage(), "s3": s3,
-		"counts": map[string]int64{woo.StorageDB: inDB, woo.StorageS3: onS3}, "job": h.current()})
+		"counts": map[string]int64{woo.StorageDB: inDB, woo.StorageS3: onS3, "webp": webp}, "job": h.current()})
 }
 
 type moveMediaPayload struct {
@@ -89,17 +97,37 @@ func (h *MediaStorageHandler) Move(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "S3 storage is not configured", "errors.s3NotConfigured")
 		return
 	}
-	h.mu.Lock()
-	if h.job != nil && h.job.Status == "running" {
-		h.mu.Unlock()
-		writeError(w, http.StatusConflict, "A move is already running", "errors.mediaMoveRunning")
+	job, ok := h.start(w, p.To)
+	if !ok {
 		return
 	}
-	job := &MediaMoveJob{ID: uuid.NewString(), To: p.To, Status: "running", StartedAt: time.Now().UTC(), Errors: []woo.ImportResult{}}
-	h.job = job
-	h.mu.Unlock()
 	h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, p.To, map[string]any{"job": job.ID, "move": p.To})
 	go h.run(p.To)
+	writeJSON(w, http.StatusAccepted, h.current())
+}
+
+// start creates the job, unless a move or a conversion is running (409).
+func (h *MediaStorageHandler) start(w http.ResponseWriter, to string) (*MediaMoveJob, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.job != nil && h.job.Status == "running" {
+		writeError(w, http.StatusConflict, "A move is already running", "errors.mediaMoveRunning")
+		return nil, false
+	}
+	h.job = &MediaMoveJob{ID: uuid.NewString(), To: to, Status: "running", StartedAt: time.Now().UTC(), Errors: []woo.ImportResult{}}
+	return h.job, true
+}
+
+// ConvertWebP is POST /v1/admin/media/storage/convert-webp: converts every
+// stored WebP file to PNG, in place, without its source (202, then poll
+// Status; the job's "to" is "png").
+func (h *MediaStorageHandler) ConvertWebP(w http.ResponseWriter, r *http.Request) {
+	job, ok := h.start(w, "png")
+	if !ok {
+		return
+	}
+	h.audit.record(r, models.AuditMediaImported, models.AuditSubjectMedia, "png", map[string]any{"job": job.ID, "convert": "webp"})
+	go h.run("png")
 	writeJSON(w, http.StatusAccepted, h.current())
 }
 
@@ -125,6 +153,25 @@ func (h *MediaStorageHandler) run(to string) {
 			slog.Error("media move failed", "to", to, "error", err)
 		}
 	}()
+	if to == "png" {
+		err = h.woo.ConvertStoredWebP(context.Background(), func(total int64, id uint64, converted bool, e error) {
+			update(func(j *MediaMoveJob) {
+				j.Total, j.Done = total, j.Done+1
+				switch {
+				case e != nil:
+					j.Failed++
+					if len(j.Errors) < maxImportErrors {
+						j.Errors = append(j.Errors, woo.ImportResult{Field: fmt.Sprintf("media %d", id), Error: e.Error()})
+					}
+				case converted:
+					j.Converted++
+				default:
+					j.Kept++
+				}
+			})
+		})
+		return
+	}
 	err = h.woo.MoveMedia(context.Background(), to, func(total int64, id uint64, e error) {
 		update(func(j *MediaMoveJob) {
 			j.Total, j.Done = total, j.Done+1

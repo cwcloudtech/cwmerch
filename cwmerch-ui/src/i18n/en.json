@@ -1940,7 +1940,10 @@
       "names": {
         "db": "the database",
         "s3": "S3"
-      }
+      },
+      "convertWebp": "Convert the WebP images to PNG ({{n}})",
+      "confirmWebp": "Convert the {{n}} stored WebP image(s) to PNG? Each keeps its address (the .webp one too); an animated WebP is kept as it is.",
+      "webpProgress": "{{done}} / {{total}} · {{converted}} converted · {{kept}} kept (animated) · {{failed}} failed"
     },
     "onlyPending": "Only images not imported yet or failed",
     "reimportOne": "Download again",
