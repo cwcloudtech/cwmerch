@@ -75,6 +75,20 @@ type aiConnectionData struct {
 	Model     string `json:"model,omitempty"`
 	MaxTokens int    `json:"maxTokens,omitempty"`
 	Token     string `json:"token,omitempty"`
+	// litellm-oidc-pkjwt settings; token holds the credentials there.
+	Standard    string `json:"standard,omitempty"`
+	TokenURL    string `json:"tokenUrl,omitempty"`
+	ClientID    string `json:"clientId,omitempty"`
+	KeyID       string `json:"keyId,omitempty"`
+	Scopes      string `json:"scopes,omitempty"`
+	P12Password string `json:"p12Password,omitempty"`
+}
+
+func connectionData(c models.AIConnection) aiConnectionData {
+	return aiConnectionData{Name: c.Name, Provider: c.Provider, BaseURL: c.BaseURL,
+		Model: c.Model, MaxTokens: c.MaxTokens, Token: c.Token, Standard: c.Standard,
+		TokenURL: c.TokenURL, ClientID: c.ClientID, KeyID: c.KeyID, Scopes: c.Scopes,
+		P12Password: c.P12Password}
 }
 
 // connectionRow is a connection row joined with the caller's share (role) and
@@ -95,7 +109,9 @@ func (r connectionRow) model(userID uint64) models.AIConnection {
 		ID: r.ID, OwnerID: idString(r.OwnerID), Name: data.Name, Provider: data.Provider,
 		BaseURL: data.BaseURL, Model: data.Model, MaxTokens: data.MaxTokens, Token: data.Token,
 		HasToken: strings.TrimSpace(data.Token) != "", CreatedAt: r.Created, UpdatedAt: r.Updated,
-		Format: r.Format.String,
+		Format: r.Format.String, Standard: data.Standard, TokenURL: data.TokenURL,
+		ClientID: data.ClientID, KeyID: data.KeyID, Scopes: data.Scopes, P12Password: data.P12Password,
+		HasP12Password: data.P12Password != "",
 	}
 	if userID != 0 {
 		if r.OwnerID == userID {
@@ -152,7 +168,7 @@ func (s *AIStore) ListFor(ctx context.Context, userID string) ([]models.AIConnec
 	out := []models.AIConnection{}
 	for _, r := range rows {
 		c := r.model(uid)
-		c.Token = ""
+		c.Token, c.P12Password = "", ""
 		out = append(out, c)
 	}
 	return out, nil
@@ -212,8 +228,7 @@ func (s *AIStore) UsableByID(ctx context.Context, userID, connectionID string) (
 }
 
 func (s *AIStore) Create(ctx context.Context, ownerID string, c models.AIConnection) (models.AIConnection, error) {
-	data, err := json.Marshal(aiConnectionData{Name: c.Name, Provider: c.Provider, BaseURL: c.BaseURL,
-		Model: c.Model, MaxTokens: c.MaxTokens, Token: c.Token})
+	data, err := json.Marshal(connectionData(c))
 	if err != nil {
 		return models.AIConnection{}, err
 	}
@@ -229,7 +244,7 @@ func (s *AIStore) Create(ctx context.Context, ownerID string, c models.AIConnect
 	return s.FindByID(ctx, id)
 }
 
-// Update replaces the settings; a blank Token keeps the stored key.
+// Update replaces the settings; a blank Token (or P12Password) keeps the stored secret.
 func (s *AIStore) Update(ctx context.Context, id string, c models.AIConnection) (models.AIConnection, error) {
 	current, err := s.FindByID(ctx, id)
 	if err != nil {
@@ -239,8 +254,11 @@ func (s *AIStore) Update(ctx context.Context, id string, c models.AIConnection) 
 	if token == "" {
 		token = current.Token
 	}
-	data, err := json.Marshal(aiConnectionData{Name: c.Name, Provider: c.Provider, BaseURL: c.BaseURL,
-		Model: c.Model, MaxTokens: c.MaxTokens, Token: token})
+	c.Token = token
+	if c.P12Password == "" && c.Provider == current.Provider {
+		c.P12Password = current.P12Password
+	}
+	data, err := json.Marshal(connectionData(c))
 	if err != nil {
 		return models.AIConnection{}, err
 	}

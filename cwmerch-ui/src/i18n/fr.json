@@ -523,7 +523,31 @@
     "title": "Assistant IA",
     "untitled": "Sans titre",
     "welcomeBody": "Posez vos questions sur vos commandes, produits, ventes ou votre comptabilité ; l'assistant utilise l'API cwmerch avec vos droits.",
-    "welcomeTitle": "Comment puis-je vous aider ?"
+    "welcomeTitle": "Comment puis-je vous aider ?",
+    "oidc": {
+      "standard": "Standard d'API",
+      "baseUrlHint": "La racine de la passerelle ; /v1/chat/completions (OpenAI) ou /v1/messages (Anthropic) est ajouté.",
+      "tokenUrl": "URL du token OIDC",
+      "credentials": "Identifiants",
+      "credentialsPlaceholder": "Certificat PKCS#12 (.p12) en base64, ou le JSON d'identifiants",
+      "credentialsLeaveBlank": "Laisser vide pour conserver les identifiants enregistrés",
+      "credentialsHint": "Collez un .p12 encodé en base64 (base64 -w0 cert.p12) ou le JSON d'identifiants (client_id, kid, pkcs12, password, scope) : le format est détecté automatiquement.",
+      "credentialsStored": "Identifiants enregistrés. Collez-en de nouveaux pour les remplacer.",
+      "credentialsRequired": "Les identifiants sont obligatoires.",
+      "detected": {
+        "json": "Détecté : JSON d'identifiants.",
+        "p12": "Détecté : certificat PKCS#12 (.p12).",
+        "pem": "Détecté : clé privée PEM.",
+        "invalid": "Non reconnu : un .p12 en base64 ou un JSON d'identifiants est attendu."
+      },
+      "detectedInvalid": "Les identifiants ne sont pas reconnus : un .p12 en base64 ou un JSON d'identifiants est attendu.",
+      "clientId": "Client ID",
+      "keyId": "Key ID (kid)",
+      "p12Password": "Mot de passe du P12",
+      "optionalWithJson": "Facultatif si le JSON d'identifiants le fournit.",
+      "scopes": "Scopes",
+      "scopesHint": "Facultatif, séparés par des espaces ou des virgules ; remplace le scope du JSON d'identifiants."
+    }
   },
   "admin": {
     "deletePermanently": "Supprimer définitivement",

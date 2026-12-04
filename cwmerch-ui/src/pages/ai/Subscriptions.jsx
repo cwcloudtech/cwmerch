@@ -5,10 +5,63 @@ import { api, cwcloudSignupUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { searchShareable } from "./useAi";
-import { ConfirmModal, ErrorBox, Field, Modal, TextField, Toggle } from "../../components/ui";
+import { ConfirmModal, ErrorBox, Field, Modal, TextArea, TextField, Toggle } from "../../components/ui";
 import { Select } from "../../components/Select";
 
-const emptyForm = { provider: "", name: "", token: "", model: "", baseUrl: "", maxTokens: "" };
+const emptyForm = {
+  provider: "",
+  name: "",
+  token: "",
+  model: "",
+  baseUrl: "",
+  maxTokens: "",
+  standard: "openai",
+  tokenUrl: "",
+  clientId: "",
+  keyId: "",
+  p12Password: "",
+  scopes: "",
+};
+
+// The provider whose key is OIDC credentials (client credentials + private_key_jwt)
+// and whose gateway speaks the OpenAI or the Anthropic standard.
+export const OIDC_PROVIDER = "litellm-oidc-pkjwt";
+
+const decodeBase64 = (value) => {
+  const s = value.replace(/\s+/g, "").replace(/=+$/, "");
+  if (!s || !/^[A-Za-z0-9+/]+$/.test(s)) return null;
+  try {
+    return window.atob(s + "=".repeat((4 - (s.length % 4)) % 4));
+  } catch {
+    return null;
+  }
+};
+
+const isJSONObject = (value) => {
+  const v = (value || "").trim();
+  if (!v.startsWith("{")) return false;
+  try {
+    return typeof JSON.parse(v) === "object";
+  } catch {
+    return false;
+  }
+};
+
+// detectCredentials mirrors the API's detection: a credentials JSON (plain or
+// base64), a PEM private key (plain or base64), a PKCS#12 bundle in base64 (an
+// ASN.1 SEQUENCE, possibly base64 twice); "" when empty, "invalid" otherwise.
+export const detectCredentials = (raw) => {
+  const value = (raw || "").trim();
+  if (!value) return "";
+  if (isJSONObject(value)) return "json";
+  const decoded = decodeBase64(value);
+  if (decoded !== null && isJSONObject(decoded)) return "json";
+  if (value.includes("-----BEGIN ") || (decoded || "").includes("-----BEGIN ")) return "pem";
+  if (decoded && decoded.charCodeAt(0) === 0x30) return "p12";
+  const inner = decoded ? decodeBase64(decoded) : null;
+  if (inner && inner.charCodeAt(0) === 0x30) return "p12";
+  return "invalid";
+};
 
 const randomSuffix = () => {
   const bytes = new Uint8Array(4);
@@ -123,6 +176,8 @@ const Subscriptions = ({ ai }) => {
   const suggestedName = effectiveModel ? `${effectiveModel}-${suffix}` : "";
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const owned = (c) => c.ownerId === user?.id || c.role === "owner";
+  const isOIDC = form.provider === OIDC_PROVIDER;
+  const detected = isOIDC ? detectCredentials(form.token) : "";
 
   const openAdd = () => {
     setEditing(null);
@@ -133,7 +188,19 @@ const Subscriptions = ({ ai }) => {
   };
   const openEdit = (c) => {
     setEditing(c);
-    setForm({ provider: c.provider || "", name: c.name || "", token: "", model: c.model || "", baseUrl: c.baseUrl || "", maxTokens: c.maxTokens ? String(c.maxTokens) : "" });
+    setForm({
+      ...emptyForm,
+      provider: c.provider || "",
+      name: c.name || "",
+      model: c.model || "",
+      baseUrl: c.baseUrl || "",
+      maxTokens: c.maxTokens ? String(c.maxTokens) : "",
+      standard: c.standard || "openai",
+      tokenUrl: c.tokenUrl || "",
+      clientId: c.clientId || "",
+      keyId: c.keyId || "",
+      scopes: c.scopes || "",
+    });
     setError(null);
     setShowForm(true);
   };
@@ -142,7 +209,8 @@ const Subscriptions = ({ ai }) => {
     e.preventDefault();
     setError(null);
     if (!form.provider) return setError(t("ai.pickProviderError"));
-    if (!editing && !form.token.trim()) return setError(t("ai.keyRequired"));
+    if (!editing && !form.token.trim()) return setError(t(isOIDC ? "ai.oidc.credentialsRequired" : "ai.keyRequired"));
+    if (isOIDC && detected === "invalid") return setError(t("ai.oidc.detectedInvalid"));
     const payload = {
       provider: form.provider,
       name: form.name.trim() || suggestedName,
@@ -151,6 +219,16 @@ const Subscriptions = ({ ai }) => {
       baseUrl: form.baseUrl.trim(),
       maxTokens: form.maxTokens ? Number(form.maxTokens) : 0,
     };
+    if (isOIDC) {
+      Object.assign(payload, {
+        standard: form.standard,
+        tokenUrl: form.tokenUrl.trim(),
+        clientId: form.clientId.trim(),
+        keyId: form.keyId.trim(),
+        p12Password: form.p12Password,
+        scopes: form.scopes.trim(),
+      });
+    }
     setBusy(true);
     try {
       if (editing) await ai.updateConnection(editing.id, payload);
@@ -281,15 +359,55 @@ const Subscriptions = ({ ai }) => {
             <CwcloudSignupLink />
           </div>
           <TextField label={t("ai.name")} value={form.name} onChange={set("name")} placeholder={suggestedName || t("ai.namePlaceholder")} />
-          <TextField
-            label={t("ai.apiKey")}
-            type="password"
-            autoComplete="off"
-            value={form.token}
-            onChange={set("token")}
-            placeholder={editing ? t("ai.keyLeaveBlank") : selected?.keyHint || ""}
-            required={!editing}
-          />
+          {isOIDC ? (
+            <>
+              <Field label={t("ai.oidc.standard")} required>
+                {(id) => (
+                  <Select id={id} className="input" value={form.standard} onChange={(v) => set("standard")(v)} required>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic</option>
+                  </Select>
+                )}
+              </Field>
+              <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder="https://litellm.example.com" hint={t("ai.oidc.baseUrlHint")} required />
+              <TextField label={t("ai.oidc.tokenUrl")} type="url" value={form.tokenUrl} onChange={set("tokenUrl")} placeholder="https://idp.example.com/oauth2/token" required />
+              <TextArea
+                label={t("ai.oidc.credentials")}
+                rows={5}
+                autoComplete="off"
+                spellCheck={false}
+                value={form.token}
+                onChange={set("token")}
+                placeholder={editing ? t("ai.oidc.credentialsLeaveBlank") : t("ai.oidc.credentialsPlaceholder")}
+                hint={detected ? t(`ai.oidc.detected.${detected}`) : editing && editing.hasToken ? t("ai.oidc.credentialsStored") : t("ai.oidc.credentialsHint")}
+                required={!editing}
+              />
+              <div className="form-grid">
+                <TextField label={t("ai.oidc.clientId")} value={form.clientId} onChange={set("clientId")} hint={t("ai.oidc.optionalWithJson")} />
+                <TextField label={t("ai.oidc.keyId")} value={form.keyId} onChange={set("keyId")} hint={t("ai.oidc.optionalWithJson")} />
+              </div>
+              <TextField
+                label={t("ai.oidc.p12Password")}
+                type="password"
+                autoComplete="new-password"
+                value={form.p12Password}
+                onChange={set("p12Password")}
+                placeholder={editing && editing.hasP12Password ? t("ai.keyLeaveBlank") : ""}
+                hint={t("ai.oidc.optionalWithJson")}
+              />
+              <TextField label={t("ai.oidc.scopes")} value={form.scopes} onChange={set("scopes")} hint={t("ai.oidc.scopesHint")} />
+            </>
+          ) : (
+            <TextField
+              label={t("ai.apiKey")}
+              type="password"
+              autoComplete="off"
+              value={form.token}
+              onChange={set("token")}
+              placeholder={editing ? t("ai.keyLeaveBlank") : selected?.keyHint || ""}
+              required={!editing}
+            />
+          )}
           <Field label={t("ai.model")}>
             {(id) => (
               <>
@@ -302,7 +420,7 @@ const Subscriptions = ({ ai }) => {
               </>
             )}
           </Field>
-          <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder={selected?.defaultUrl || "https://..."} />
+          {!isOIDC && <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder={selected?.defaultUrl || "https://..."} />}
           <TextField label={t("ai.maxTokens")} type="number" min="1" value={form.maxTokens} onChange={set("maxTokens")} />
           <ErrorBox error={error} />
           <div className="row end">

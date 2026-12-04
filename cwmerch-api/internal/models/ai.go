@@ -22,6 +22,19 @@ const (
 	// takes the client's system prompt and tools like the others and returns
 	// tool calls, so it runs the same agent loop.
 	AIFormatCWCloud = "cwcloud"
+	// AIFormatLiteLLMOIDC is an AI gateway (typically LiteLLM) behind an OIDC
+	// authorization server: the Bearer token is an access token obtained with the
+	// client credentials grant and a private_key_jwt client assertion (RFC 7523).
+	// The connection's Standard picks the wire format the gateway is spoken to in
+	// (openai or anthropic); its Token holds the credentials (a PKCS#12 bundle in
+	// base64, a credentials JSON or a PEM private key, auto-detected).
+	AIFormatLiteLLMOIDC = "litellm-oidc-pkjwt"
+)
+
+// The API standards an OIDC-authenticated gateway may follow.
+const (
+	AIStandardOpenAI    = "openai"
+	AIStandardAnthropic = "anthropic"
 )
 
 // Roles on a connection. Two, not three: there is no reading a connection without
@@ -80,6 +93,15 @@ type AIConnection struct {
 	Token string `json:"-"`
 	// HasToken is what a client renders instead - whether a key is stored.
 	HasToken bool `json:"hasToken"`
+	// The litellm-oidc-pkjwt settings (blank for the other providers). Token
+	// holds the credentials; P12Password is write-only like Token.
+	Standard       string `json:"standard,omitempty"`
+	TokenURL       string `json:"tokenUrl,omitempty"`
+	ClientID       string `json:"clientId,omitempty"`
+	KeyID          string `json:"keyId,omitempty"`
+	Scopes         string `json:"scopes,omitempty"`
+	P12Password    string `json:"-"`
+	HasP12Password bool   `json:"hasP12Password,omitempty"`
 	// Role is the caller's own role on this connection (owner | user).
 	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"createdAt"`

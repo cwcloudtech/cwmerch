@@ -523,7 +523,31 @@
     "title": "مساعد الذكاء الاصطناعي",
     "untitled": "بدون عنوان",
     "welcomeBody": "اسأل عن طلباتك أو منتجاتك أو مبيعاتك أو محاسبتك؛ يستخدم المساعد واجهة cwmerch API بصلاحياتك.",
-    "welcomeTitle": "كيف يمكنني المساعدة؟"
+    "welcomeTitle": "كيف يمكنني المساعدة؟",
+    "oidc": {
+      "standard": "معيار واجهة API",
+      "baseUrlHint": "جذر البوابة؛ تُضاف ‎/v1/chat/completions (OpenAI) أو ‎/v1/messages (Anthropic).",
+      "tokenUrl": "عنوان رمز OIDC",
+      "credentials": "بيانات الاعتماد",
+      "credentialsPlaceholder": "شهادة PKCS#12 ‏(.p12) بترميز base64، أو ملف JSON لبيانات الاعتماد",
+      "credentialsLeaveBlank": "اتركه فارغًا للاحتفاظ ببيانات الاعتماد المحفوظة",
+      "credentialsHint": "الصق ملف ‎.p12 بترميز base64 ‏(base64 -w0 cert.p12) أو ملف JSON لبيانات الاعتماد (client_id، kid، pkcs12، password، scope): يُكتشف التنسيق تلقائيًا.",
+      "credentialsStored": "بيانات الاعتماد محفوظة. الصق بيانات جديدة لاستبدالها.",
+      "credentialsRequired": "بيانات الاعتماد مطلوبة.",
+      "detected": {
+        "json": "تم الاكتشاف: JSON لبيانات الاعتماد.",
+        "p12": "تم الاكتشاف: شهادة PKCS#12 ‏(.p12).",
+        "pem": "تم الاكتشاف: مفتاح خاص PEM.",
+        "invalid": "غير معروف: المتوقع ملف ‎.p12 بترميز base64 أو JSON لبيانات الاعتماد."
+      },
+      "detectedInvalid": "بيانات الاعتماد غير معروفة: المتوقع ملف ‎.p12 بترميز base64 أو JSON لبيانات الاعتماد.",
+      "clientId": "معرّف العميل (Client ID)",
+      "keyId": "معرّف المفتاح (kid)",
+      "p12Password": "كلمة مرور P12",
+      "optionalWithJson": "اختياري إذا كان ملف JSON لبيانات الاعتماد يوفّره.",
+      "scopes": "النطاقات (Scopes)",
+      "scopesHint": "اختياري، مفصولة بمسافات أو فواصل؛ تحل محل scope الموجود في JSON بيانات الاعتماد."
+    }
   },
   "admin": {
     "deletePermanently": "حذف نهائي",

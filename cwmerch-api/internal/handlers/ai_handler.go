@@ -38,6 +38,7 @@ const (
 	codeAIRole          = "errors.aiInvalidRole"
 	codeAIEmptyMessage  = "errors.aiEmptyMessage"
 	codeAIShareTarget   = "errors.aiShareTarget"
+	codeAICredentials   = "errors.aiInvalidCredentials"
 )
 
 // AIHandler serves the AI assistant (ai-instruct-132): a user's connections
@@ -118,7 +119,20 @@ type aiConnectionPayload struct {
 	BaseURL   string `json:"baseUrl"`
 	Model     string `json:"model"`
 	MaxTokens int    `json:"maxTokens"`
-	Token     string `json:"token"`
+	// Token is the API key; for litellm-oidc-pkjwt, the credentials (a PKCS#12
+	// bundle in base64, a credentials JSON or a PEM private key, auto-detected).
+	// Blank on update keeps the stored one.
+	Token string `json:"token"`
+	// litellm-oidc-pkjwt only: the gateway's API standard (openai | anthropic),
+	// the OIDC token endpoint, client ID and key ID (optional when the
+	// credentials JSON has them), the PKCS#12 password (write-only, blank on
+	// update keeps it) and the scopes (space or comma separated, optional).
+	Standard    string `json:"standard,omitempty"`
+	TokenURL    string `json:"tokenUrl,omitempty"`
+	ClientID    string `json:"clientId,omitempty"`
+	KeyID       string `json:"keyId,omitempty"`
+	P12Password string `json:"p12Password,omitempty"`
+	Scopes      string `json:"scopes,omitempty"`
 }
 
 // normalize fills in what the user left blank and refuses what cannot work. The URL
@@ -157,11 +171,47 @@ func (h *AIHandler) normalize(w http.ResponseWriter, r *http.Request, p aiConnec
 		maxTokens = models.MaxMaxTokens
 	}
 
-	return models.AIConnection{
-		Name: strings.TrimSpace(p.Name), Provider: provider.Name,
+	connection := models.AIConnection{
+		Name: strings.TrimSpace(p.Name), Provider: provider.Name, Format: provider.Format,
 		BaseURL: baseURL, Model: model, MaxTokens: maxTokens,
 		Token: strings.TrimSpace(p.Token),
-	}, true
+	}
+	if provider.Format == models.AIFormatLiteLLMOIDC {
+		connection.Standard = strings.ToLower(strings.TrimSpace(p.Standard))
+		if connection.Standard == "" {
+			connection.Standard = models.AIStandardOpenAI
+		}
+		if connection.Standard != models.AIStandardOpenAI && connection.Standard != models.AIStandardAnthropic {
+			writeError(w, http.StatusBadRequest, "The standard must be openai or anthropic", codeAICredentials)
+			return models.AIConnection{}, false
+		}
+		connection.TokenURL = strings.TrimSpace(p.TokenURL)
+		connection.ClientID = strings.TrimSpace(p.ClientID)
+		connection.KeyID = strings.TrimSpace(p.KeyID)
+		connection.Scopes = strings.Join(ai.ParseOIDCScopes(p.Scopes), " ")
+		connection.P12Password = p.P12Password
+	}
+	return connection, true
+}
+
+// validOIDC checks that a litellm-oidc-pkjwt connection's credentials decode and,
+// merged with its settings, are complete; stored holds the secrets a blank field
+// keeps (zero on create). Other providers pass.
+func validOIDC(w http.ResponseWriter, connection, stored models.AIConnection) bool {
+	if connection.Format != models.AIFormatLiteLLMOIDC {
+		return true
+	}
+	if connection.Token == "" {
+		connection.Token = stored.Token
+	}
+	if connection.P12Password == "" && stored.Provider == connection.Provider {
+		connection.P12Password = stored.P12Password
+	}
+	if _, err := ai.ParseOIDCConfig(connection); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error(), codeAICredentials)
+		return false
+	}
+	return true
 }
 
 // List is every connection the caller may spend, their own first, without tokens —
@@ -210,13 +260,16 @@ func (h *AIHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "A key is required", codeAIKeyRequired)
 		return
 	}
+	if !validOIDC(w, connection, models.AIConnection{}) {
+		return
+	}
 
 	created, err := h.connections.Create(r.Context(), userID, connection)
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
-	created.Token = ""
+	created.Token, created.P12Password = "", ""
 	writeJSON(w, http.StatusCreated, created)
 }
 
@@ -234,12 +287,20 @@ func (h *AIHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if owned.Provider != connection.Provider && connection.Token == "" && connection.Format == models.AIFormatLiteLLMOIDC {
+		// Switching to this provider: the stored API key is no credentials.
+		writeError(w, http.StatusBadRequest, "A key is required", codeAIKeyRequired)
+		return
+	}
+	if !validOIDC(w, connection, owned) {
+		return
+	}
 	updated, err := h.connections.Update(r.Context(), owned.ID, connection)
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
-	updated.Token = ""
+	updated.Token, updated.P12Password = "", ""
 	writeJSON(w, http.StatusOK, updated)
 }
 
@@ -687,8 +748,10 @@ var urlQuery = regexp.MustCompile(`\?[^\s"']*`)
 // redactAI masks the connection's key (and any URL query string, where some
 // providers take it) in what is shown.
 func redactAI(s string, connection models.AIConnection) string {
-	if t := strings.TrimSpace(connection.Token); len(t) >= 6 {
-		s = strings.ReplaceAll(s, t, "***")
+	for _, secret := range []string{connection.Token, connection.P12Password} {
+		if t := strings.TrimSpace(secret); len(t) >= 6 {
+			s = strings.ReplaceAll(s, t, "***")
+		}
 	}
 	return s
 }

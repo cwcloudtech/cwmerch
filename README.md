@@ -66,7 +66,10 @@ Plus:
   deleted once it is answered (listed in *API keys* with an "AI agent temporary key" badge: delete it to
   revoke the assistant's access, even mid-answer) — the user's own JWT or API key is never handed to the tools — guided by
   embedded Markdown skills, and only writes after an explicit confirmation. AI subscriptions (OpenAI, Anthropic, Mistral, Gemini, OpenRouter, DeepSeek,
-  CWCloud) are per user and **shareable with other users**.
+  CWCloud, and **LiteLLM + OIDC + PKJWT**: an AI gateway behind an OIDC authorization server, reached with an
+  access token from the client credentials grant and a `private_key_jwt` assertion, from a PKCS#12 certificate
+  in base64 or a credentials JSON (auto-detected), speaking the OpenAI or the Anthropic API) are per user and
+  **shareable with other users**.
 * **Visitor chatbot** (option, off by default, AI subscriptions page): a chat box on the storefront where
   visitors ask about the catalogue (search, prices, stock, promotions). It answers with the first AI
   subscription an administrator owns, under its own skill, with a read-only tool limited to the public

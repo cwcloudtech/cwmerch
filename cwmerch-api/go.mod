@@ -30,6 +30,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.44.0
 	golang.org/x/crypto v0.53.0
 	golang.org/x/image v0.41.0
+	software.sslmate.com/src/go-pkcs12 v0.7.4
 )
 
 require github.com/stretchr/testify v1.12.1 // indirect

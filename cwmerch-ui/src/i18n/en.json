@@ -523,7 +523,31 @@
     "title": "AI assistant",
     "untitled": "Untitled",
     "welcomeBody": "Ask about your orders, products, sales or accounting; the assistant uses the cwmerch API with your permissions.",
-    "welcomeTitle": "How can I help?"
+    "welcomeTitle": "How can I help?",
+    "oidc": {
+      "standard": "API standard",
+      "baseUrlHint": "The gateway root; /v1/chat/completions (OpenAI) or /v1/messages (Anthropic) is added.",
+      "tokenUrl": "OIDC token URL",
+      "credentials": "Credentials",
+      "credentialsPlaceholder": "PKCS#12 certificate (.p12) in base64, or the credentials JSON",
+      "credentialsLeaveBlank": "Leave blank to keep the stored credentials",
+      "credentialsHint": "Paste a .p12 encoded in base64 (base64 -w0 cert.p12) or the credentials JSON (client_id, kid, pkcs12, password, scope): the format is detected automatically.",
+      "credentialsStored": "Credentials stored. Paste new ones to replace them.",
+      "credentialsRequired": "The credentials are required.",
+      "detected": {
+        "json": "Detected: credentials JSON.",
+        "p12": "Detected: PKCS#12 certificate (.p12).",
+        "pem": "Detected: PEM private key.",
+        "invalid": "Not recognized: expected a .p12 in base64 or a credentials JSON."
+      },
+      "detectedInvalid": "The credentials are not recognized: expected a .p12 in base64 or a credentials JSON.",
+      "clientId": "Client ID",
+      "keyId": "Key ID (kid)",
+      "p12Password": "P12 password",
+      "optionalWithJson": "Optional when the credentials JSON provides it.",
+      "scopes": "Scopes",
+      "scopesHint": "Optional, separated by spaces or commas; overrides the scope of the credentials JSON."
+    }
   },
   "admin": {
     "deletePermanently": "Delete permanently",
