@@ -6,7 +6,7 @@ import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, SearchBox } from "../../components/admin";
-import { ErrorBox, Pagination, SelectField, Spinner, TextField } from "../../components/ui";
+import { ErrorBox, Pagination, SelectField, Spinner, TextField, Toggle } from "../../components/ui";
 
 const SOURCES = ["", "appearance", "attachment", "content", "other"];
 const SOURCE_BADGE = { appearance: "processing", attachment: "pending", content: "on-hold", other: "completed" };
@@ -157,8 +157,9 @@ const ImageReimport = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [source, setSource] = useState("");
-  // Only the images not imported yet or whose import failed (unticked: the
-  // imported ones too, to download them again from their source).
+  // Only the images not imported yet or whose import failed (off: the
+  // imported ones too, to download them again from their source). "Import
+  // all" follows it: off, it also downloads the imported ones again.
   const [onlyPending, setOnlyPending] = useState(true);
   const [rows, setRows] = useState({}); // url -> {busy, to, error}
   const [job, setJob] = useState(null);
@@ -217,13 +218,15 @@ const ImageReimport = () => {
 
   const importAll = async () => {
     try {
-      const { data: d } = await api.post("/v1/admin/media/db-import", { ...wp });
+      const body = onlyPending ? { ...wp } : { filter: { withImported: true }, ...wp };
+      const { data: d } = await api.post("/v1/admin/media/db-import", body);
       setJob(d);
       poll();
     } catch (err) {
       toast.error(errMsg(err));
     }
   };
+  const importAllCount = onlyPending ? data.total : data.total + (status?.imported || 0);
 
   const refreshAll = async () => {
     if (!window.confirm(t("imageReimport.refreshConfirm", { n: status?.imported || 0 }))) return;
@@ -312,7 +315,7 @@ const ImageReimport = () => {
         <button type="button" className="btn btn-secondary btn-sm" onClick={refreshAll} disabled={running || !status?.imported} title={t("imageReimport.refreshHint")}>
           <FiRepeat aria-hidden="true" /> {t("imageReimport.refreshAll", { n: status?.imported || 0 })}
         </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={importAll} disabled={running || data.total === 0}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={importAll} disabled={running || importAllCount === 0}>
           <FiDownloadCloud aria-hidden="true" /> {running ? t("appearance.importing") : t("imageReimport.importAll")}
         </button>
       </PageHead>
@@ -381,18 +384,15 @@ const ImageReimport = () => {
             clearSelection();
           }}
         />
-        <label className="row" style={{ gap: "0.4rem", alignItems: "center" }}>
-          <input
-            type="checkbox"
-            checked={onlyPending}
-            onChange={(e) => {
-              setOnlyPending(e.target.checked);
-              setPage(1);
-              clearSelection();
-            }}
-          />
-          {t("imageReimport.onlyPending")}
-        </label>
+        <Toggle
+          checked={onlyPending}
+          onChange={(on) => {
+            setOnlyPending(on);
+            setPage(1);
+            clearSelection();
+          }}
+          label={t("imageReimport.onlyPending")}
+        />
         <button type="button" className="btn btn-secondary btn-sm" onClick={reload} disabled={loading}>
           <FiRefreshCw aria-hidden="true" /> {t("imageReimport.refresh")}
         </button>
