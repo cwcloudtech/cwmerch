@@ -26,8 +26,8 @@ import (
 	"cwmerch-api/internal/email"
 	"cwmerch-api/internal/enrich"
 	"cwmerch-api/internal/geoip"
-	"cwmerch-api/internal/infra"
 	"cwmerch-api/internal/handlers"
+	"cwmerch-api/internal/infra"
 	"cwmerch-api/internal/invoicing"
 	"cwmerch-api/internal/metrics"
 	"cwmerch-api/internal/middleware"
@@ -263,13 +263,13 @@ func main() {
 		MFA:        handlers.NewMFAHandler(users, webauthnCreds, audit, cfg.JWTSecret, cfg.ActivationMode, wa, mfaIssuer).WithConn(sessions, enricher, discord),
 		ApiKey:     handlers.NewApiKeyHandler(apiKeys, audit),
 		OIDC:       handlers.NewOIDCHandler(oidcProviders, users, webauthnCreds, audit, cfg.JWTSecret, cfg.APIBaseURL, cfg.UIBaseURL, cfg.OIDCKeycloakGroups, cfg.ActivationMode).WithConn(sessions, enricher, discord),
-		Contact:    handlers.NewContactHandler(contactClient).WithEmailFallback(shop, mailer, audit),
+		Contact:    handlers.NewContactHandler(contactClient).WithEmailFallback(shop, mailer, audit).WithNotifier(discord),
 		AI:         handlers.NewAIHandler(aiStore, users, shop, fmt.Sprintf("http://127.0.0.1:%s", cfg.Port), aiDownloads, audit).WithNotifier(discord).WithToolKeys(apiKeys, cfg.AIToolKeyTTL).WithVisitorChat(cfg.VisitorChatMaxPrompts, cfg.VisitorChatWindow),
 		AIDownload: handlers.NewAIDownloadHandler(aiDownloads),
 		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo).WithUsers(users),
 		Shop: handlers.NewShopHandler(shop, users, wooMailer, renderer, audit, cfg.JWTSecret, cfg.ActivationMode, cfg.UIBaseURL,
-			providerNames, contactClient.Configured()),
-		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithGeo(geo),
+			providerNames, contactClient.Configured()).WithNotifier(discord),
+		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithGeo(geo).WithNotifier(discord),
 		Reports:   reports,
 		Reviews:   handlers.NewReviewsHandler(shop, audit).WithGeo(geo).WithIPLinks(sessions),
 		Customers: handlers.NewCustomersHandler(shop, audit),
