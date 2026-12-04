@@ -110,8 +110,8 @@ func (s *Store) replaceBytes(ctx context.Context, id uint64, filename, contentTy
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, `UPDATE `+s.T("cwmerch_media")+` SET content_type = ?, size = ?, sha256 = ?, data = ? WHERE id = ?`,
-		contentType, len(data), hash, stored, id); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE `+s.T("cwmerch_media")+` SET filename = ?, content_type = ?, size = ?, sha256 = ?, data = ? WHERE id = ?`,
+		filename, contentType, len(data), hash, stored, id); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM `+s.T("cwmerch_media_objects")+` WHERE media_id = ?`, id); err != nil {

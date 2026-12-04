@@ -312,7 +312,8 @@ func (im Importer) fetch(ctx context.Context, src string) (string, string, []byt
 	if base == "" || base == "." {
 		base = "image"
 	}
-	return base + ext, ctype, data, nil
+	name, ctype, data = webpAsPNG(base+ext, ctype, data)
+	return name, ctype, data, nil
 }
 
 // imageType is the image's type: sniffed (the header can lie), SVG by content.
@@ -600,6 +601,10 @@ func (s *Store) RefreshSource(ctx context.Context, im Importer, src MediaSource)
 			return "", false, err
 		}
 	default:
+		// Same id; the name follows the type (a WebP now stored as PNG).
+		if path.Ext(filename) != path.Ext(name) {
+			filename = withExt(filename, path.Ext(name))
+		}
 		if err := s.replaceBytes(ctx, src.MediaID, filename, ctype, hash, data); err != nil {
 			return "", false, err
 		}

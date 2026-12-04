@@ -147,7 +147,7 @@ func (s *Store) UploadMedia(ctx context.Context, filename, contentType string, r
 	if base == "" {
 		base = "image"
 	}
-	name := base + ext
+	name, ctype, data := webpAsPNG(base+ext, ctype, data)
 	mediaID, err := s.SaveDBMedia(ctx, name, ctype, "", data, authorID)
 	if err != nil {
 		return Image{}, err
