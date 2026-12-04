@@ -25,7 +25,7 @@ import (
 // into the database, so the WordPress site can be switched off: only its
 // database, enriched by cwmerch, is needed then.
 type MediaImportHandler struct {
-	// Infra shares locks and rate limits between instances (Redis), optional.
+	// Infra shares locks and rate limits between instances (in the database).
 	Infra    *infra.Service
 	audit    auditor
 	woo      *woo.Store

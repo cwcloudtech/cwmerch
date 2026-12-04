@@ -8,8 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/redis/go-redis/v9"
-
 	"cwmerch-api/internal/woo"
 )
 
@@ -35,13 +33,10 @@ type EffectiveView struct {
 	S3PathStyle       bool   `json:"s3PathStyle"`
 	S3Configured      bool   `json:"s3Configured"`
 	AIDownloadPrefix  string `json:"aiDownloadPrefix"`
-	RedisURL          string `json:"redisUrl"` // password masked
-	RedisPrefix       string `json:"redisPrefix"`
-	RedisConfigured   bool   `json:"redisConfigured"`
 }
 
 // Update is the administration's edit. A blank secret keeps the stored one;
-// Clear lists the stored secrets to remove (s3.secretKey, redis.url).
+// Clear lists the stored secrets to remove (s3.secretKey).
 type Update struct {
 	Settings
 	Clear []string `json:"clear,omitempty"`
@@ -51,21 +46,20 @@ type Update struct {
 func (s *Service) View(ctx context.Context) View {
 	st := s.load(ctx)
 	e := s.resolve(st)
-	secretsFrom := map[string]string{"s3.secretKey": "", "redis.url": ""}
+	secretsFrom := map[string]string{"s3.secretKey": ""}
 	for k := range secretsFrom {
 		if src := e.Source[k]; src != "default" {
 			secretsFrom[k] = src
 		}
 	}
 	shown := st
-	shown.S3.SecretKey, shown.Redis.URL = "", ""
+	shown.S3.SecretKey = ""
 	return View{
 		Settings: shown, Secrets: secretsFrom, Source: e.Source, CanStoreSecrets: s.sealer.Configured(),
 		Effective: EffectiveView{
 			MediaStorage: e.MediaStorage, AIDownloadStorage: e.AIDownloadStorage,
 			S3Endpoint: e.S3.Endpoint, S3Region: e.S3.Region, S3Bucket: e.S3.Bucket, S3AccessKey: e.S3.AccessKey,
 			S3Prefix: e.S3.Prefix, S3PathStyle: e.S3.PathStyle, S3Configured: e.S3.Configured(), AIDownloadPrefix: e.AIDownloadPrefix,
-			RedisURL: MaskURL(e.RedisURL), RedisPrefix: e.RedisPrefix, RedisConfigured: e.RedisURL != "",
 		},
 	}
 }
@@ -95,7 +89,6 @@ func (s *Service) Save(ctx context.Context, u Update, by uint64) (View, error) {
 	st.S3.Prefix = strings.TrimSpace(in.S3.Prefix)
 	st.S3.AIDownloadPrefix = strings.TrimSpace(in.S3.AIDownloadPrefix)
 	st.S3.PathStyle = in.S3.PathStyle
-	st.Redis.Prefix = strings.TrimSpace(in.Redis.Prefix)
 	seal := func(v string) (string, error) {
 		sealed, err := s.sealer.Seal(v)
 		if err != nil {
@@ -110,22 +103,10 @@ func (s *Service) Save(ctx context.Context, u Update, by uint64) (View, error) {
 		}
 		st.S3.SecretKey = sealed
 	}
-	if v := strings.TrimSpace(in.Redis.URL); v != "" {
-		if _, err := redis.ParseURL(v); err != nil {
-			return View{}, refuse("errors.invalidRedisUrl", "Invalid Redis URL (redis://user:password@host:6379/0 or rediss://...)")
-		}
-		sealed, err := seal(v)
-		if err != nil {
-			return View{}, err
-		}
-		st.Redis.URL = sealed
-	}
 	for _, c := range u.Clear {
 		switch c {
 		case "s3.secretKey":
 			st.S3.SecretKey = ""
-		case "redis.url":
-			st.Redis.URL = ""
 		}
 	}
 	if err := s.woo.SaveSetting(ctx, settingName, st, by); err != nil {
@@ -156,15 +137,4 @@ func (s *Service) TestS3(ctx context.Context) error {
 		return fmt.Errorf("delete: %w", err)
 	}
 	return nil
-}
-
-// TestRedis pings Redis with the effective settings.
-func (s *Service) TestRedis(ctx context.Context) error {
-	c, _ := s.redis(ctx)
-	if c == nil {
-		return refuse("errors.redisNotConfigured", "Redis is not configured")
-	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	return c.Ping(ctx).Err()
 }

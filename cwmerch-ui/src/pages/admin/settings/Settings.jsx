@@ -22,7 +22,7 @@ const Settings = () => {
   const tab = rawTab || "general";
   const { t } = useI18n();
   const { isSuperuser } = useAuth();
-  // the infrastructure (S3, Redis: secrets) is for administrators only
+  // the infrastructure (S3: secrets) is for administrators only
   const tabs = isSuperuser ? [...TABS, "infrastructure"] : TABS;
   return (
     <div className="stack-lg">

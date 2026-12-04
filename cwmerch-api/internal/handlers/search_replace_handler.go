@@ -15,7 +15,7 @@ import (
 // SearchReplaceHandler is the "Search and Replace" tool (administrators):
 // replace a string in the tables cwmerch works on, dry run first.
 type SearchReplaceHandler struct {
-	// Infra shares locks and rate limits between instances (Redis), optional.
+	// Infra shares locks and rate limits between instances (in the database).
 	Infra *infra.Service
 	svc   *searchreplace.Service
 	audit auditor

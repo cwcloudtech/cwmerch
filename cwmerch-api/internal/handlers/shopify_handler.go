@@ -25,7 +25,7 @@ import (
 // ShopifyHandler imports a Shopify shop: its CSV exports (products,
 // customers, inventory), or its Admin API with a custom app's token.
 type ShopifyHandler struct {
-	// Infra shares locks and rate limits between instances (Redis), optional.
+	// Infra shares locks and rate limits between instances (in the database).
 	Infra      *infra.Service
 	svc        *shopify.Service
 	woo        *woo.Store

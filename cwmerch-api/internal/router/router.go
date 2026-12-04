@@ -43,7 +43,7 @@ type Handlers struct {
 	MediaImport *handlers.MediaImportHandler
 	// MediaStorage moves the media files between the database and S3.
 	MediaStorage *handlers.MediaStorageHandler
-	// Infra: the infrastructure settings (S3, AI downloads, Redis).
+	// Infra: the infrastructure settings (S3, AI downloads).
 	Infra *handlers.InfraHandler
 	// Shopify imports a Shopify shop (CSV exports or Admin API).
 	Shopify *handlers.ShopifyHandler
@@ -470,11 +470,10 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/search-replace", h.SearchReplace.Status)
 				r.Post("/search-replace", h.SearchReplace.Start)
 				r.Get("/search-replace/job", h.SearchReplace.Job)
-				// infrastructure: S3, AI downloads storage, Redis (secrets)
+				// infrastructure: S3, AI downloads storage (secrets)
 				r.Get("/infrastructure", h.Infra.Get)
 				r.Put("/infrastructure", h.Infra.Update)
 				r.Post("/infrastructure/test-s3", h.Infra.TestS3)
-				r.Post("/infrastructure/test-redis", h.Infra.TestRedis)
 			})
 		})
 

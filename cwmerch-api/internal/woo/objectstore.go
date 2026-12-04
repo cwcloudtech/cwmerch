@@ -3,10 +3,10 @@ package woo
 import (
 	"bytes"
 	"context"
-	"encoding/xml"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"net/http"

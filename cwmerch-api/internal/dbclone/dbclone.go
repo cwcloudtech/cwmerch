@@ -224,6 +224,10 @@ func closeBoth(a, b *side) {
 }
 
 // tables lists the prefixed tables (suffix → real name).
+// notCloned are the tables of one running deployment, not shop data: the
+// locks and rate limits its instances share (the clone holds a lock itself).
+var notCloned = map[string]bool{"cwmerch_locks": true, "cwmerch_rate_limits": true}
+
 func (s *side) tables(ctx context.Context) (map[string]string, error) {
 	q := `SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'`
 	if s.pg() {
@@ -238,7 +242,11 @@ func (s *side) tables(ctx context.Context) (map[string]string, error) {
 	for rows.Next() {
 		var n string
 		if rows.Scan(&n) == nil && strings.HasPrefix(strings.ToLower(n), strings.ToLower(s.prefix)) {
-			out[strings.ToLower(n[len(s.prefix):])] = n
+			name := strings.ToLower(n[len(s.prefix):])
+			if notCloned[name] {
+				continue
+			}
+			out[name] = n
 		}
 	}
 	return out, rows.Err()

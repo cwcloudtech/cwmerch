@@ -15,8 +15,7 @@ func TestResolveSettingsOverEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(nil, sealer, Env{MediaStorage: "s3", S3: woo.S3{Bucket: "env-bucket", AccessKey: "env-ak", SecretKey: "env-sk", Region: "eu-west-3"},
-		RedisURL: "redis://env:6379/0"})
+	s := New(nil, sealer, Env{MediaStorage: "s3", S3: woo.S3{Bucket: "env-bucket", AccessKey: "env-ak", SecretKey: "env-sk", Region: "eu-west-3"}})
 	sealed, _ := sealer.Seal("db-sk")
 	path := true
 	e := s.resolve(Settings{AIDownloadStorage: "S3", S3: S3Settings{Bucket: "db-bucket", SecretKey: sealed, PathStyle: &path}})
@@ -31,9 +30,6 @@ func TestResolveSettingsOverEnv(t *testing.T) {
 	}
 	if e.MediaStorage != "s3" || e.AIDownloadStorage != AIDownloadS3 || e.AIDownloadPrefix != DefaultAIDownloadPrefix {
 		t.Fatalf("modes %q %q %q", e.MediaStorage, e.AIDownloadStorage, e.AIDownloadPrefix)
-	}
-	if e.RedisURL != "redis://env:6379/0" || e.RedisPrefix != "cwmerch:" || e.Source["redis.prefix"] != "default" {
-		t.Fatalf("redis %q %q", e.RedisURL, e.RedisPrefix)
 	}
 }
 
@@ -58,12 +54,6 @@ func TestLocalLock(t *testing.T) {
 	}
 	release()
 	if ok, handled, _ := s.Allow(ctx, "k", 1, time.Minute); !ok || handled {
-		t.Fatal("without Redis Allow must leave the limit to the caller")
-	}
-}
-
-func TestMaskURL(t *testing.T) {
-	if got := MaskURL("redis://user:secret@host:6379/0"); got != "redis://user:xxxxx@host:6379/0" {
-		t.Fatal(got)
+		t.Fatal("without a database Allow must leave the limit to the caller")
 	}
 }

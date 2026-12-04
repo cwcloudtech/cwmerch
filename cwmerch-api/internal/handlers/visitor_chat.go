@@ -129,8 +129,8 @@ func (h *AIHandler) visitorConnection(ctx context.Context) (models.AIConnection,
 	return models.AIConnection{}, false
 }
 
-// visitorAllow counts a visitor's prompt: in Redis when configured (one limit
-// for every instance), else in this process.
+// visitorAllow counts a visitor's prompt in the database (one limit for every
+// instance), else in this process when the database can't be used.
 func (h *AIHandler) visitorAllow(ctx context.Context, key string) (bool, time.Duration) {
 	l := h.limiter()
 	if h.Infra != nil {

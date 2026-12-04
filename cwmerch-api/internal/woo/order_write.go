@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"errors"
 	"fmt"
 	"math/big"
 	"strconv"
@@ -377,20 +378,46 @@ func truncate(s string, n int) string {
 // stock reduction/restoration, recorded sales, coupon usage, download
 // permissions, paid/completed dates, a system note and the email hooks.
 func (s *Store) SetStatus(ctx context.Context, id uint64, to, note string, manual bool) (Order, error) {
+	o, _, err := s.SetStatusOnce(ctx, id, to, note, manual)
+	return o, err
+}
+
+// SetStatusOnce is SetStatus, telling whether this call made the change.
+// The order's row is locked for the transaction and its status and flags
+// read again under the lock, so two concurrent calls (a payment webhook and
+// the customer's return on two instances, an administrator at the same
+// moment...) apply the side effects once: the second one finds the order
+// already in its new status and changes nothing (no note, no email).
+func (s *Store) SetStatusOnce(ctx context.Context, id uint64, to, note string, manual bool) (Order, bool, error) {
 	if !IsValidStatus(to) {
-		return Order{}, refuse(400, "errors.invalidStatus", "Unknown order status")
+		return Order{}, false, refuse(400, "errors.invalidStatus", "Unknown order status")
 	}
-	o, err := s.Order(ctx, id)
-	if err != nil {
-		return Order{}, err
+	if _, err := s.Order(ctx, id); err != nil {
+		return Order{}, false, err
 	}
-	from := o.Status
-	if from == to {
-		return o, nil
-	}
+	var o Order
+	var from string
+	changed := false
 	t := now()
 	paidStatuses := map[string]bool{"processing": true, "completed": true}
-	err = s.DB.InTx(ctx, func(tx *sql.Tx) error {
+	err := s.DB.InTx(ctx, func(tx *sql.Tx) error {
+		if err := s.lockOrder(ctx, tx, id); err != nil {
+			return err
+		}
+		orders, err := s.loadOrders(ctx, tx, []uint64{id})
+		if err != nil {
+			return err
+		}
+		cur, ok := orders[id]
+		if !ok {
+			return ErrNotFound
+		}
+		o = *cur
+		from = o.Status
+		if from == to {
+			return nil
+		}
+		changed = true
 		o.Status = to
 		if paidStatuses[to] && o.PaidAt == nil {
 			o.PaidAt = &t
@@ -439,7 +466,11 @@ func (s *Store) SetStatus(ctx context.Context, id uint64, to, note string, manua
 		return s.persistHeader(ctx, tx, &o, false)
 	})
 	if err != nil {
-		return Order{}, err
+		return Order{}, false, err
+	}
+	if !changed {
+		o, err := s.Order(ctx, id)
+		return o, false, err
 	}
 	msg := fmt.Sprintf("Order status changed from %s to %s.", StatusLabel(from), StatusLabel(to))
 	if note != "" {
@@ -449,12 +480,28 @@ func (s *Store) SetStatus(ctx context.Context, id uint64, to, note string, manua
 	_ = s.syncAnalytics(ctx, id)
 	updated, err := s.Order(ctx, id)
 	if err != nil {
-		return Order{}, err
+		return Order{}, true, err
 	}
 	if s.events != nil {
 		s.events.OrderStatusChanged(ctx, updated, from, to)
 	}
-	return updated, nil
+	return updated, true, nil
+}
+
+// lockOrder locks an order's row in its authoritative storage (wc_orders
+// with HPOS, else posts) until the transaction ends: MySQL/MariaDB and
+// PostgreSQL alike make a second locker wait for the first to commit.
+func (s *Store) lockOrder(ctx context.Context, tx *sql.Tx, id uint64) error {
+	table, col := s.T("posts"), "ID"
+	if hpos, _ := s.HPOS(ctx); hpos {
+		table, col = s.T("wc_orders"), "id"
+	}
+	var got uint64
+	err := tx.QueryRowContext(ctx, `SELECT `+col+` FROM `+table+` WHERE `+col+` = ? FOR UPDATE`, id).Scan(&got)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
 }
 
 func (s *Store) reduceStock(ctx context.Context, q db.Querier, o *Order) error {

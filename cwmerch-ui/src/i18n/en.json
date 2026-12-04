@@ -126,9 +126,7 @@
     "invalidTimezone": "Unknown timezone.",
     "invalidGaId": "The Google Analytics id must look like G-XXXXXXXXXX.",
     "invalidMatomo": "Matomo needs the instance's address (https://…) and the site's id (a number).",
-    "cwcloudApiRequired": "Set the CWCloud API URL first.",
-    "invalidRedisUrl": "Invalid Redis URL.",
-    "redisNotConfigured": "Redis is not configured."
+    "cwcloudApiRequired": "Set the CWCloud API URL first."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -2305,8 +2303,8 @@
   },
   "infra": {
     "title": "Infrastructure: run several instances",
-    "intro": "cwmerch keeps the shop's data in the database, so you can run several instances of the API behind a load balancer. These settings complete it: the S3 bucket (media files, AI downloads) and an optional Redis shared by the instances. A field left empty uses the API's environment variable; a value saved here wins.",
-    "noSecretKey": "CWMERCH_SECRET_KEY is not set on the API: secrets (S3 secret key, Redis URL) can only come from the environment.",
+    "intro": "cwmerch keeps the shop's data in the database, so you can run several instances of the API behind a load balancer: the locks of the long tasks and of the payment checks, and the visitor chatbot's limit, are shared through the database too. These settings complete it with the S3 bucket (media files, AI downloads). A field left empty uses the API's environment variable; a value saved here wins.",
+    "noSecretKey": "CWMERCH_SECRET_KEY is not set on the API: the S3 secret key can only come from the environment.",
     "fromEnv": "Environment / default ({{value}})",
     "source": {
       "settings": "Saved here.",
@@ -2345,17 +2343,6 @@
       "test": "Test S3",
       "ok": "S3 works: an object was written, read and deleted.",
       "failed": "S3 test failed: {{error}}"
-    },
-    "redis": {
-      "title": "Redis (optional)",
-      "intro": "Shared by the instances: the locks of the long back-office tasks (image re-import, move to S3, clone, Shopify import, search and replace), the locks of the payment checks and the visitor chatbot's per-IP limit. Without Redis, each instance has its own.",
-      "configured": "Redis is configured ({{url}}).",
-      "notConfigured": "Redis is not configured: locks and limits are per instance.",
-      "url": "Redis URL",
-      "prefix": "Keys prefix",
-      "test": "Test Redis",
-      "ok": "Redis answers.",
-      "failed": "Redis test failed: {{error}}"
     }
   }
 }

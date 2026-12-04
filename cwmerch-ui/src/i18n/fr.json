@@ -126,9 +126,7 @@
     "invalidTimezone": "Fuseau horaire inconnu.",
     "invalidGaId": "L'identifiant Google Analytics doit ressembler à G-XXXXXXXXXX.",
     "invalidMatomo": "Matomo a besoin de l'adresse de l'instance (https://…) et de l'identifiant du site (un nombre).",
-    "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud.",
-    "invalidRedisUrl": "URL Redis invalide.",
-    "redisNotConfigured": "Redis n'est pas configuré."
+    "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -2305,8 +2303,8 @@
   },
   "infra": {
     "title": "Infrastructure : plusieurs instances",
-    "intro": "cwmerch garde les données de la boutique en base de données : vous pouvez donc lancer plusieurs instances de l'API derrière un load balancer. Ces réglages le complètent : le bucket S3 (images, fichiers de l'assistant IA) et un Redis optionnel partagé par les instances. Un champ vide reprend la variable d'environnement de l'API ; une valeur enregistrée ici est prioritaire.",
-    "noSecretKey": "CWMERCH_SECRET_KEY n'est pas défini sur l'API : les secrets (clé secrète S3, URL Redis) ne peuvent venir que de l'environnement.",
+    "intro": "cwmerch garde les données de la boutique en base de données : vous pouvez donc lancer plusieurs instances de l'API derrière un load balancer. Les verrous des tâches longues et des vérifications de paiement, ainsi que la limite du chatbot visiteurs, sont partagés par la base aussi. Ces réglages le complètent avec le bucket S3 (images, fichiers de l'assistant IA). Un champ vide reprend la variable d'environnement de l'API ; une valeur enregistrée ici est prioritaire.",
+    "noSecretKey": "CWMERCH_SECRET_KEY n'est pas défini sur l'API : la clé secrète S3 ne peut venir que de l'environnement.",
     "fromEnv": "Environnement / défaut ({{value}})",
     "source": {
       "settings": "Enregistré ici.",
@@ -2345,17 +2343,6 @@
       "test": "Tester S3",
       "ok": "S3 fonctionne : un objet a été écrit, lu et supprimé.",
       "failed": "Échec du test S3 : {{error}}"
-    },
-    "redis": {
-      "title": "Redis (optionnel)",
-      "intro": "Partagé par les instances : les verrous des tâches longues du back-office (ré-import des images, déplacement vers S3, clone, import Shopify, rechercher-remplacer), les verrous de vérification des paiements et la limite par IP du chatbot visiteurs. Sans Redis, chaque instance a les siens.",
-      "configured": "Redis est configuré ({{url}}).",
-      "notConfigured": "Redis n'est pas configuré : verrous et limites sont propres à chaque instance.",
-      "url": "URL Redis",
-      "prefix": "Préfixe des clés",
-      "test": "Tester Redis",
-      "ok": "Redis répond.",
-      "failed": "Échec du test Redis : {{error}}"
     }
   }
 }

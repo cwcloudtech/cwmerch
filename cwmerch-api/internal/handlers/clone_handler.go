@@ -16,7 +16,7 @@ import (
 // the main database to another one (export) or a remote one into the main
 // one (import), MySQL/MariaDB ↔ PostgreSQL.
 type CloneHandler struct {
-	// Infra shares locks and rate limits between instances (Redis), optional.
+	// Infra shares locks and rate limits between instances (in the database).
 	Infra *infra.Service
 	clone *dbclone.Service
 	audit auditor

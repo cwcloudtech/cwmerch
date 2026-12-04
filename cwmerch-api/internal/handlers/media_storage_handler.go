@@ -19,7 +19,7 @@ import (
 // MediaStorageHandler shows where the media files' bytes are (database or S3)
 // and moves them to the configured storage.
 type MediaStorageHandler struct {
-	// Infra shares locks and rate limits between instances (Redis), optional.
+	// Infra shares locks and rate limits between instances (in the database).
 	Infra *infra.Service
 	audit auditor
 	woo   *woo.Store

@@ -12,7 +12,6 @@ require (
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/pquerna/otp v1.5.0
 	github.com/prometheus/client_golang v1.23.2
-	github.com/redis/go-redis/v9 v9.24.1
 	github.com/robfig/cron/v3 v3.0.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	go.opentelemetry.io/otel v1.44.0
@@ -33,7 +32,7 @@ require (
 	golang.org/x/image v0.41.0
 )
 
-require go.uber.org/atomic v1.12.0 // indirect
+require github.com/stretchr/testify v1.12.1 // indirect
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect

@@ -9,8 +9,8 @@ import (
 	"cwmerch-api/internal/store"
 )
 
-// jobLock takes the lock of a background job for every instance (in Redis
-// when configured, else in this process): 409 while another one runs it.
+// jobLock takes the lock of a background job for every instance (a row of
+// cwmerch_locks): 409 while another one runs it.
 func jobLock(w http.ResponseWriter, r *http.Request, svc *infra.Service, name, msg, code string) (*infra.Lease, bool) {
 	if svc == nil {
 		return nil, true
@@ -24,7 +24,7 @@ func jobLock(w http.ResponseWriter, r *http.Request, svc *infra.Service, name, m
 }
 
 // InfraHandler is the administration of the infrastructure settings (S3,
-// AI downloads storage, Redis): what lets several instances run side by side.
+// AI downloads storage): what lets several instances run side by side.
 type InfraHandler struct {
 	svc   *infra.Service
 	audit auditor
@@ -52,22 +52,13 @@ func (h *InfraHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	h.audit.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "infrastructure", map[string]any{
 		"mediaStorage": p.MediaStorage, "aiDownloadStorage": p.AIDownloadStorage, "s3Bucket": p.S3.Bucket,
-		"s3SecretChanged": p.S3.SecretKey != "", "redisChanged": p.Redis.URL != "", "clear": p.Clear})
+		"s3SecretChanged": p.S3.SecretKey != "", "clear": p.Clear})
 	writeJSON(w, http.StatusOK, v)
 }
 
 // TestS3 is POST /v1/admin/infrastructure/test-s3.
 func (h *InfraHandler) TestS3(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.TestS3(r.Context()); err != nil {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": err.Error()})
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
-}
-
-// TestRedis is POST /v1/admin/infrastructure/test-redis.
-func (h *InfraHandler) TestRedis(w http.ResponseWriter, r *http.Request) {
-	if err := h.svc.TestRedis(r.Context()); err != nil {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}

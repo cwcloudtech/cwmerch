@@ -181,6 +181,18 @@ func IsDuplicate(err error) bool {
 	return errors.As(err, &pe) && pe.Code == "23505"
 }
 
+// IsRetryable reports an error that goes away by running the transaction
+// again: a deadlock or a lock wait timeout (MySQL 1213, 1205), a serialization
+// failure or a deadlock (PostgreSQL 40001, 40P01).
+func IsRetryable(err error) bool {
+	var me *mysql.MySQLError
+	if errors.As(err, &me) {
+		return me.Number == 1213 || me.Number == 1205
+	}
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && (pe.Code == "40001" || pe.Code == "40P01")
+}
+
 // OpenRaw opens a pool WITHOUT the PostgreSQL translation (each dialect's own
 // SQL), pinged; the database clone uses it to copy between engines.
 func OpenRaw(ctx context.Context, cfg Config) (*sql.DB, error) {

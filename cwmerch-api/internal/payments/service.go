@@ -83,8 +83,8 @@ type Service struct {
 	uiURL    string
 	mu       sync.Mutex // serialises payment syncs of one process
 	// Locker, when set, serialises the syncs of one order across instances
-	// (Redis): a webhook, the customer's return and the poller may run on
-	// different instances at the same time.
+	// (cwmerch_locks), which spares a second call to the provider; the
+	// correctness doesn't depend on it: SetStatusOnce locks the order's row.
 	Locker Locker
 	// OnPaid / OnEvent notify (Discord), optional.
 	OnPaid func(ctx context.Context, o woo.Order, provider, reference string)
@@ -342,7 +342,8 @@ type Locker interface {
 
 // Sync asks the provider about an order's payment and applies the result:
 // paid → transaction id + "processing" (stock, emails...), failed → "failed".
-// Idempotent: a paid order is left alone.
+// Idempotent: a paid order is left alone, and two concurrent syncs (even on
+// two instances) apply the payment once (SetStatusOnce).
 func (s *Service) Sync(ctx context.Context, orderID uint64) (string, woo.Order, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -394,11 +395,14 @@ func (s *Service) Sync(ctx context.Context, orderID uint64) (string, woo.Order, 
 		if _, err := s.woo.UpdateOrder(ctx, orderID, woo.OrderUpdate{TransactionID: &tx}); err != nil {
 			return "", o, err
 		}
-		o, err = s.woo.SetStatus(ctx, orderID, "processing", fmt.Sprintf("Payment received via %s (%s).", a.Name(), tx), false)
+		// the order's row is locked by SetStatusOnce: when another sync
+		// (another instance) got there first, nothing is applied twice
+		var changed bool
+		o, changed, err = s.woo.SetStatusOnce(ctx, orderID, "processing", fmt.Sprintf("Payment received via %s (%s).", a.Name(), tx), false)
 		if err != nil {
 			return "", o, err
 		}
-		if s.OnPaid != nil {
+		if changed && s.OnPaid != nil {
 			s.OnPaid(ctx, o, provider, ref)
 		}
 		return StatusPaid, o, nil

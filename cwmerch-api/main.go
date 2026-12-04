@@ -171,11 +171,12 @@ func main() {
 	if !sealer.Configured() {
 		tel.Logger.Warn("no CWMERCH_SECRET_KEY: payment credentials can only come from the environment (STRIPE_SECRET_KEY, KONNECT_API_KEY, FLOUCI_PRIVATE_KEY...)")
 	}
-	// S3, AI downloads storage and Redis: the shop's settings over the environment.
+	// S3 and AI downloads storage: the shop's settings over the environment;
+	// locks and rate limits shared by the instances, in the database.
 	infraSvc := infra.New(shop, sealer, infra.Env{MediaStorage: cfg.MediaStorage, AIDownloadStorage: cfg.AIDownloadStorage,
 		S3: woo.S3{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, Bucket: cfg.S3Bucket, AccessKey: cfg.S3AccessKey,
 			SecretKey: cfg.S3SecretKey, Prefix: cfg.S3Prefix, PathStyle: cfg.S3PathStyle},
-		AIDownloadPrefix: cfg.AIDownloadPrefix, RedisURL: cfg.RedisURL, RedisPrefix: cfg.RedisPrefix})
+		AIDownloadPrefix: cfg.AIDownloadPrefix})
 	shop.Resolve = infraSvc.Media
 	pay := payments.New(shop, sealer, cfg.APIBaseURL, cfg.UIBaseURL)
 	pay.Locker = infraSvc

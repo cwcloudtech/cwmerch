@@ -7,9 +7,9 @@ import { ErrorBox, SelectField, Spinner, TextField } from "../../../components/u
 
 // InfrastructureTab: what lets several instances of the API run side by side
 // (GET/PUT /v1/admin/infrastructure, administrators only): the S3 bucket, where
-// the media files and the AI assistant's downloads go, and an optional Redis
-// (locks and rate limits shared by the instances). Each field left empty
-// falls back to the API's environment variable; a stored value wins.
+// the media files and the AI assistant's downloads go. Each field left empty
+// falls back to the API's environment variable; a stored value wins. The
+// locks and limits the instances share are in the database: nothing to set.
 const toForm = (d) => {
   const s = d.settings || {};
   return {
@@ -25,7 +25,6 @@ const toForm = (d) => {
       aiDownloadPrefix: s.s3?.aiDownloadPrefix || "",
       pathStyle: s.s3?.pathStyle === true ? "true" : s.s3?.pathStyle === false ? "false" : "",
     },
-    redis: { url: "", prefix: s.redis?.prefix || "" },
   };
 };
 
@@ -52,7 +51,6 @@ const InfrastructureTab = () => {
   const src = data.source || {};
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const setS3 = (k) => (v) => setForm((f) => ({ ...f, s3: { ...f.s3, [k]: v } }));
-  const setRedis = (k) => (v) => setForm((f) => ({ ...f, redis: { ...f.redis, [k]: v } }));
   // where the effective value comes from, for a field left empty
   const from = (field, shown) => t(`infra.source.${src[field] || "default"}`, { value: shown ?? "" });
 
@@ -74,7 +72,6 @@ const InfrastructureTab = () => {
     mediaStorage: form.mediaStorage,
     aiDownloadStorage: form.aiDownloadStorage,
     s3: { ...form.s3, pathStyle: form.s3.pathStyle === "" ? null : form.s3.pathStyle === "true" },
-    redis: form.redis,
   });
 
   const save = (e) => {
@@ -181,39 +178,12 @@ const InfrastructureTab = () => {
         />
       </section>
 
-      <section className="card stack settings-section">
-        <h2>{t("infra.redis.title")}</h2>
-        <p className="muted small">{t("infra.redis.intro")}</p>
-        <p className="small">{eff.redisConfigured ? t("infra.redis.configured", { url: eff.redisUrl }) : t("infra.redis.notConfigured")}</p>
-        <TextField
-          label={t("infra.redis.url")}
-          dir="ltr"
-          type="password"
-          autoComplete="new-password"
-          value={form.redis.url}
-          onChange={setRedis("url")}
-          placeholder={data.secrets?.["redis.url"] ? "••••••••" : "redis://user:password@host:6379/0"}
-          hint={secretHint("redis.url")}
-        />
-        {data.secrets?.["redis.url"] === "settings" && (
-          <div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => clear("redis.url")} disabled={busy}>
-              {t("infra.clearSecret")}
-            </button>
-          </div>
-        )}
-        <TextField label={t("infra.redis.prefix")} dir="ltr" value={form.redis.prefix} onChange={setRedis("prefix")} placeholder={eff.redisPrefix} hint={from("redis.prefix", eff.redisPrefix)} />
-      </section>
-
       <div className="sticky-save">
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {t("common.saveChanges")}
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => test("s3")} disabled={!!testing}>
           <FiActivity aria-hidden="true" /> {testing === "s3" ? t("common.loading") : t("infra.s3.test")}
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => test("redis")} disabled={!!testing}>
-          <FiActivity aria-hidden="true" /> {testing === "redis" ? t("common.loading") : t("infra.redis.test")}
         </button>
       </div>
     </form>
