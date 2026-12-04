@@ -1902,7 +1902,8 @@
     "sources": {
       "appearance": "Apparence",
       "attachment": "Médiathèque",
-      "content": "Contenu"
+      "content": "Contenu",
+      "other": "Fichier importé"
     },
     "where": "Utilisée dans",
     "address": "Adresse",
@@ -1940,7 +1941,10 @@
         "db": "la base de données",
         "s3": "S3"
       }
-    }
+    },
+    "onlyPending": "Seulement les images non importées ou en erreur",
+    "reimportOne": "Retélécharger",
+    "retryOne": "Réessayer"
   },
   "visitorChat": {
     "title": "Assistant de la boutique",

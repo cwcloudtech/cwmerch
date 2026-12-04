@@ -115,6 +115,11 @@ func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// A selection with imported images downloads them again: shown as forced.
+	forced := p.Force || (p.Filter != nil && p.Filter.WithImported)
+	for _, it := range p.Items {
+		forced = forced || it.Force
+	}
 	h.mu.Lock()
 	if h.job != nil && h.job.Status == "running" {
 		h.mu.Unlock()
@@ -122,7 +127,7 @@ func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	job := &MediaImportJob{ID: uuid.NewString(), Status: "running", StartedAt: time.Now().UTC(), Errors: []woo.ImportResult{}, Appearance: []woo.ImportResult{},
-		Force: p.Force}
+		Force: forced}
 	h.job = job
 	h.mu.Unlock()
 	by := callerID(r)
@@ -326,24 +331,41 @@ func (h *MediaImportHandler) refreshPhase(ctx context.Context, im woo.Importer) 
 	return err
 }
 
-// PendingImage is one image still served from elsewhere.
+// PendingImage is one image still served from elsewhere, or (Imported) one
+// already copied that can be downloaded again from its source.
 type PendingImage struct {
-	Source string `json:"source"` // appearance | attachment | content
+	Source string `json:"source"` // appearance | attachment | content | other
 	Where  string `json:"where"`  // logo, banner.slides.0.image, attachment 12, product 34…
 	URL    string `json:"url"`
 	// Detected: the appearance's logo comes from WordPress (not saved in cwmerch).
 	Detected bool `json:"detected,omitempty"`
+	// Imported: copied already (Copy is the copy's address).
+	Imported bool   `json:"imported,omitempty"`
+	Copy     string `json:"copy,omitempty"`
+	// Error: why the last import of this image failed.
+	Error string `json:"error,omitempty"`
 }
 
-func (h *MediaImportHandler) pending(ctx context.Context) ([]PendingImage, error) {
+// pending lists the images not imported yet (a failed one included) and, with
+// withImported, the imported ones too (re-importable from their source).
+func (h *MediaImportHandler) pending(ctx context.Context, withImported bool) ([]PendingImage, error) {
 	out := []PendingImage{}
-	seen := map[string]bool{}
+	seen := map[string]bool{} // listed addresses
+	keys := map[string]bool{} // their source keys
+	add := func(it PendingImage) {
+		seen[it.URL] = true
+		keys[woo.SourceKey(it.URL)] = true
+		if it.Imported && !withImported {
+			return
+		}
+		out = append(out, it)
+	}
 	appearance, err := h.woo.ExternalAppearanceImages(ctx, h.woo.APIBase)
 	if err != nil {
 		return nil, err
 	}
 	for _, e := range appearance {
-		out = append(out, PendingImage{Source: "appearance", Where: e.Field, URL: e.URL, Detected: e.Detected})
+		add(PendingImage{Source: "appearance", Where: e.Field, URL: e.URL, Detected: e.Detected})
 	}
 	var after uint64
 	for {
@@ -360,11 +382,11 @@ func (h *MediaImportHandler) pending(ctx context.Context) ([]PendingImage, error
 		}
 		copies := h.woo.DBCopies(ctx, urls)
 		for _, a := range batch {
-			if _, ok := copies[a.URL]; ok || !woo.IsExternalURL(a.URL, h.woo.APIBase) || seen[a.URL] {
+			if !woo.IsExternalURL(a.URL, h.woo.APIBase) || seen[a.URL] {
 				continue
 			}
-			seen[a.URL] = true
-			out = append(out, PendingImage{Source: "attachment", Where: "attachment " + sid(a.ID), URL: a.URL})
+			copy, ok := copies[a.URL]
+			add(PendingImage{Source: "attachment", Where: "attachment " + sid(a.ID), URL: a.URL, Imported: ok, Copy: copy})
 		}
 		after = batch[len(batch)-1].ID
 	}
@@ -372,27 +394,80 @@ func (h *MediaImportHandler) pending(ctx context.Context) ([]PendingImage, error
 	if err != nil {
 		return nil, err
 	}
+	urls := make([]string, len(content))
+	for i, c := range content {
+		urls[i] = c.URL
+	}
+	copies := h.woo.DBCopies(ctx, urls)
 	for _, c := range content {
 		if !seen[c.URL] {
-			seen[c.URL] = true
-			out = append(out, PendingImage{Source: "content", Where: c.Where, URL: c.URL})
+			copy, ok := copies[c.URL]
+			add(PendingImage{Source: "content", Where: c.Where, URL: c.URL, Imported: ok, Copy: copy})
+		}
+	}
+	if withImported {
+		// The other imported addresses (an appearance image, a content now
+		// pointing at its copy...): every source can be downloaded again.
+		var afterKey string
+		for {
+			batch, err := h.woo.MediaSources(ctx, afterKey, 500)
+			if err != nil {
+				return nil, err
+			}
+			if len(batch) == 0 {
+				break
+			}
+			urls := make([]string, 0, len(batch))
+			for _, m := range batch {
+				urls = append(urls, m.URL)
+			}
+			copies := h.woo.DBCopies(ctx, urls)
+			for _, m := range batch {
+				if !keys[m.Key] && m.URL != "" {
+					keys[m.Key] = true
+					out = append(out, PendingImage{Source: "other", Where: "file " + sid(m.MediaID), URL: m.URL, Imported: true, Copy: copies[m.URL]})
+				}
+			}
+			afterKey = batch[len(batch)-1].Key
+		}
+	}
+	// The last import's failures.
+	if j := h.current(); j != nil && len(j.Errors) > 0 {
+		failed := map[string]string{} // by source key: the address may have been rewritten to the WordPress
+		for _, e := range j.Errors {
+			if e.From != "" {
+				failed[woo.SourceKey(e.From)] = e.Error
+			}
+		}
+		for i := range out {
+			if !out[i].Imported {
+				out[i].Error = failed[woo.SourceKey(out[i].URL)]
+			}
 		}
 	}
 	return out, nil
 }
 
-// Items is GET /v1/admin/media/db-import/items?source=&search=&page=&perPage=:
-// every image still served from elsewhere (appearance, media library, content).
+// Items is GET /v1/admin/media/db-import/items?source=&search=&withImported=&page=&perPage=:
+// every image still served from elsewhere (appearance, media library, content)
+// or whose import failed; with withImported=1, the imported ones too.
 func (h *MediaImportHandler) Items(w http.ResponseWriter, r *http.Request) {
-	all, err := h.pending(r.Context())
+	q := r.URL.Query()
+	withImported := q.Get("withImported") == "1" || q.Get("withImported") == "true"
+	all, err := h.pending(r.Context(), withImported)
 	if err != nil {
 		writeWooError(w, err)
 		return
 	}
-	q := r.URL.Query()
 	counts := map[string]int{"appearance": 0, "attachment": 0, "content": 0}
+	pendingTotal, imported := 0, 0
 	for _, it := range all {
+		if it.Imported {
+			imported++
+			continue
+		}
 		counts[it.Source]++
+		pendingTotal++
 	}
 	items := filterPending(all, importFilter{Source: q.Get("source"), Search: q.Get("search")})
 	page, _ := strconv.Atoi(q.Get("page"))
@@ -404,7 +479,7 @@ func (h *MediaImportHandler) Items(w http.ResponseWriter, r *http.Request) {
 		pageItems = items[offset:end]
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"page": woo.NewPaged(pageItems, int64(len(items)), page, perPage),
-		"counts": counts, "total": len(all), "job": h.current()})
+		"counts": counts, "total": pendingTotal, "imported": imported, "job": h.current()})
 }
 
 type importOnePayload struct {
@@ -473,10 +548,12 @@ func (h *MediaImportHandler) ImportOne(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
-// importFilter is the list's filter (source, search in the address / place).
+// importFilter is the list's filter (source, search in the address / place;
+// WithImported: the imported images too, downloaded again from their source).
 type importFilter struct {
-	Source string `json:"source"`
-	Search string `json:"search"`
+	Source       string `json:"source"`
+	Search       string `json:"search"`
+	WithImported bool   `json:"withImported,omitempty"`
 }
 
 type startImportPayload struct {
@@ -526,13 +603,13 @@ func (h *MediaImportHandler) runSelection(by uint64, im woo.Importer, items []im
 		}
 	}()
 	if filter != nil {
-		all, err := h.pending(ctx)
+		all, err := h.pending(ctx, filter.WithImported)
 		if err != nil {
 			finish(err)
 			return
 		}
 		for _, it := range filterPending(all, *filter) {
-			items = append(items, importOnePayload{Source: it.Source, Where: it.Where, URL: it.URL})
+			items = append(items, importOnePayload{Source: it.Source, Where: it.Where, URL: it.URL, Force: it.Imported})
 		}
 	}
 	fields := []string{}
@@ -540,7 +617,7 @@ func (h *MediaImportHandler) runSelection(by uint64, im woo.Importer, items []im
 	seen := map[string]bool{}
 	for _, it := range items {
 		it.URL = strings.TrimSpace(it.URL)
-		if it.Source == "appearance" && it.Where != "" {
+		if it.Source == "appearance" && it.Where != "" && !it.Force {
 			fields = append(fields, it.Where)
 			continue
 		}
@@ -590,10 +667,9 @@ func (h *MediaImportHandler) runSelection(by uint64, im woo.Importer, items []im
 		go func() {
 			defer wg.Done()
 			for it := range jobs {
-				if force {
+				if force || it.Force {
 					if src, ok, err := h.woo.MediaSourceFor(ctx, it.URL); err == nil && ok {
-						_, _, err := h.woo.RefreshSource(ctx, im, src)
-						record(it.Where, it.URL, err)
+						h.refreshOne(ctx, im, src, it.Where)
 						continue
 					}
 				}

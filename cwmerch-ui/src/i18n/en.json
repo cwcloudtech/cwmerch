@@ -1902,7 +1902,8 @@
     "sources": {
       "appearance": "Appearance",
       "attachment": "Media library",
-      "content": "Content"
+      "content": "Content",
+      "other": "Imported file"
     },
     "where": "Used in",
     "address": "Address",
@@ -1940,7 +1941,10 @@
         "db": "the database",
         "s3": "S3"
       }
-    }
+    },
+    "onlyPending": "Only images not imported yet or failed",
+    "reimportOne": "Download again",
+    "retryOne": "Retry"
   },
   "visitorChat": {
     "title": "Shop assistant",

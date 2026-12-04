@@ -72,6 +72,10 @@ func sourceKey(u string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// SourceKey is sourceKey for the handlers: two addresses of the same source
+// (a WordPress upload on any host) have the same key.
+func SourceKey(u string) string { return sourceKey(u) }
+
 // DBCopies answers, for the addresses that have a copy in the database, the
 // copy's URL: a copy always wins over the address it was imported from.
 func (s *Store) DBCopies(ctx context.Context, urls []string) map[string]string {

@@ -8,8 +8,8 @@ import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, SearchBox } from "../../components/admin";
 import { ErrorBox, Pagination, SelectField, Spinner, TextField } from "../../components/ui";
 
-const SOURCES = ["", "appearance", "attachment", "content"];
-const SOURCE_BADGE = { appearance: "processing", attachment: "pending", content: "on-hold" };
+const SOURCES = ["", "appearance", "attachment", "content", "other"];
+const SOURCE_BADGE = { appearance: "processing", attachment: "pending", content: "on-hold", other: "completed" };
 
 // editLink: where the image is used, as a back-office link when there is one.
 const editLink = (where) => {
@@ -119,6 +119,9 @@ const ImageReimport = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [source, setSource] = useState("");
+  // Only the images not imported yet or whose import failed (unticked: the
+  // imported ones too, to download them again from their source).
+  const [onlyPending, setOnlyPending] = useState(true);
   const [rows, setRows] = useState({}); // url -> {busy, to, error}
   const [job, setJob] = useState(null);
   // Selection: the checked rows (key -> item), or every image the current
@@ -133,12 +136,12 @@ const ImageReimport = () => {
   const { data, loading, error, reload } = useAsync(
     async () => {
       const { data: d } = await api.get("/v1/admin/media/db-import/items", {
-        params: { page, perPage: 25, search: search || undefined, source: source || undefined },
+        params: { page, perPage: 25, search: search || undefined, source: source || undefined, withImported: onlyPending ? undefined : 1 },
       });
       if (d.job) setJob(d.job);
       return { ...normalizePaged(d.page, page, 25), matching: d.page?.total || 0, counts: d.counts || {}, total: d.total || 0 };
     },
-    [page, search, source],
+    [page, search, source, onlyPending],
     { items: [], totalPages: 1, counts: {}, total: 0 }
   );
 
@@ -237,8 +240,8 @@ const ImageReimport = () => {
   const importSelection = async () => {
     try {
       const body = allMatching
-        ? { filter: { source, search }, ...wp }
-        : { items: Object.values(selected).map((it) => ({ source: it.source, where: it.where, url: it.url })), ...wp };
+        ? { filter: { source, search, withImported: !onlyPending }, ...wp }
+        : { items: Object.values(selected).map((it) => ({ source: it.source, where: it.where, url: it.url, force: !!it.imported })), ...wp };
       const { data: d } = await api.post("/v1/admin/media/db-import", body);
       setJob(d);
       poll();
@@ -250,7 +253,7 @@ const ImageReimport = () => {
   const importOne = async (it) => {
     setRows((r) => ({ ...r, [it.url]: { busy: true } }));
     try {
-      const { data: res } = await api.post("/v1/admin/media/db-import/one", { source: it.source, where: it.where, url: it.url, ...wp });
+      const { data: res } = await api.post("/v1/admin/media/db-import/one", { source: it.source, where: it.where, url: it.url, force: !!it.imported, ...wp });
       setRows((r) => ({ ...r, [it.url]: { to: res.to, error: res.error } }));
       if (res.error) toast.error(t("imageReimport.failed", { error: res.error }));
       else toast.success(t("imageReimport.done"));
@@ -340,6 +343,18 @@ const ImageReimport = () => {
             clearSelection();
           }}
         />
+        <label className="row" style={{ gap: "0.4rem", alignItems: "center" }}>
+          <input
+            type="checkbox"
+            checked={onlyPending}
+            onChange={(e) => {
+              setOnlyPending(e.target.checked);
+              setPage(1);
+              clearSelection();
+            }}
+          />
+          {t("imageReimport.onlyPending")}
+        </label>
         <button type="button" className="btn btn-secondary btn-sm" onClick={reload} disabled={loading}>
           <FiRefreshCw aria-hidden="true" /> {t("imageReimport.refresh")}
         </button>
@@ -379,7 +394,7 @@ const ImageReimport = () => {
               {data.items.map((it) => {
                 const st = rows[it.url] || {};
                 const link = editLink(it.where);
-                const shown = st.to || it.url;
+                const shown = st.to || it.copy || it.url;
                 return (
                   <tr key={`${it.source}|${it.where}|${it.url}`} className={allMatching || selected[keyOf(it)] ? "is-selected" : undefined}>
                     <td className="col-check">
@@ -410,16 +425,30 @@ const ImageReimport = () => {
                           → <code>{st.to}</code>
                         </div>
                       )}
-                      {st.error && <div className="text-danger">{st.error}</div>}
+                      {!st.to && it.copy && (
+                        <div className="muted">
+                          → <code>{it.copy}</code>
+                        </div>
+                      )}
+                      {(st.error || (!st.to && it.error)) && <div className="text-danger">{st.error || it.error}</div>}
                     </td>
                     <td className="row-actions">
                       {st.to ? (
                         <span className="badge badge-completed">
                           <FiCheck aria-hidden="true" /> {t("imageReimport.imported")}
                         </span>
+                      ) : it.imported ? (
+                        <>
+                          <span className="badge badge-completed">
+                            <FiCheck aria-hidden="true" /> {t("imageReimport.imported")}
+                          </span>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => importOne(it)} disabled={st.busy || running}>
+                            <FiRepeat aria-hidden="true" /> {st.busy ? t("appearance.importing") : t("imageReimport.reimportOne")}
+                          </button>
+                        </>
                       ) : (
                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => importOne(it)} disabled={st.busy || running}>
-                          <FiDownloadCloud aria-hidden="true" /> {st.busy ? t("appearance.importing") : t("imageReimport.importOne")}
+                          <FiDownloadCloud aria-hidden="true" /> {st.busy ? t("appearance.importing") : t(it.error ? "imageReimport.retryOne" : "imageReimport.importOne")}
                         </button>
                       )}
                     </td>
