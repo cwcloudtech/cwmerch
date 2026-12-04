@@ -649,9 +649,12 @@ type ProductQuery struct {
 func (s *Store) termAndChildren(ctx context.Context, taxonomy, ref string) ([]uint64, error) {
 	var root Term
 	var err error
+	err = ErrNotFound
 	if id := ParseID(ref); id != 0 {
 		root, err = s.Term(ctx, taxonomy, id)
-	} else {
+	}
+	// Not a number, or no term with that id: a slug (it may be all digits).
+	if errors.Is(err, ErrNotFound) {
 		root, err = s.TermBySlug(ctx, taxonomy, ref)
 	}
 	if err != nil {
@@ -881,7 +884,10 @@ func (s *Store) PublicProduct(ctx context.Context, ref string) (Product, error) 
 	var err error
 	if id := ParseID(ref); id != 0 {
 		rows, err = s.posts(ctx, s.DB, `p.post_type = 'product' AND p.post_status = 'publish' AND p.ID = ?`, id)
-	} else {
+	}
+	// Not a number, or no product with that id: a slug (it may be all digits,
+	// like a product named after its reference).
+	if err == nil && len(rows) == 0 {
 		rows, err = s.posts(ctx, s.DB, `p.post_type = 'product' AND p.post_status = 'publish' AND p.post_name = ?`, ref)
 	}
 	if err != nil {
