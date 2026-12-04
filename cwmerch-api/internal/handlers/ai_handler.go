@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"cwmerch-api/internal/infra"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -49,6 +50,8 @@ const (
 // exists is not a question this answers). The credential is the user's own stored
 // token; there is no global provider key.
 type AIHandler struct {
+	// Infra shares locks and rate limits between instances (Redis), optional.
+	Infra *infra.Service
 	auditor
 	connections *store.AIStore
 	users       *store.UserStore

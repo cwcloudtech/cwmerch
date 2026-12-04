@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"cwmerch-api/internal/secrets"
 	"cwmerch-api/internal/woo"
@@ -81,6 +82,10 @@ type Service struct {
 	apiURL   string
 	uiURL    string
 	mu       sync.Mutex // serialises payment syncs of one process
+	// Locker, when set, serialises the syncs of one order across instances
+	// (Redis): a webhook, the customer's return and the poller may run on
+	// different instances at the same time.
+	Locker Locker
 	// OnPaid / OnEvent notify (Discord), optional.
 	OnPaid func(ctx context.Context, o woo.Order, provider, reference string)
 }
@@ -330,12 +335,32 @@ func (s *Service) start(ctx context.Context, a Adapter, cfg Config, o woo.Order)
 	return sess, nil
 }
 
+// Locker takes a named lock, shared by the instances when possible.
+type Locker interface {
+	LockWait(ctx context.Context, name string, ttl, wait time.Duration) (func(), error)
+}
+
 // Sync asks the provider about an order's payment and applies the result:
 // paid → transaction id + "processing" (stock, emails...), failed → "failed".
 // Idempotent: a paid order is left alone.
 func (s *Service) Sync(ctx context.Context, orderID uint64) (string, woo.Order, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.Locker != nil {
+		release, err := s.Locker.LockWait(ctx, fmt.Sprintf("payment-sync:%d", orderID), 2*time.Minute, 30*time.Second)
+		if err != nil {
+			// another instance is syncing this order: it applies the result
+			o, oerr := s.woo.Order(ctx, orderID)
+			if oerr != nil {
+				return "", woo.Order{}, oerr
+			}
+			if o.PaidAt != nil || o.Status == "processing" || o.Status == "completed" {
+				return StatusPaid, o, nil
+			}
+			return StatusPending, o, nil
+		}
+		defer release()
+	}
 	o, err := s.woo.Order(ctx, orderID)
 	if err != nil {
 		return "", woo.Order{}, err

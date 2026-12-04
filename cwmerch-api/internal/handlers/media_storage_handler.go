@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"cwmerch-api/internal/infra"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -18,6 +19,8 @@ import (
 // MediaStorageHandler shows where the media files' bytes are (database or S3)
 // and moves them to the configured storage.
 type MediaStorageHandler struct {
+	// Infra shares locks and rate limits between instances (Redis), optional.
+	Infra *infra.Service
 	audit auditor
 	woo   *woo.Store
 
@@ -70,11 +73,12 @@ func (h *MediaStorageHandler) Status(w http.ResponseWriter, r *http.Request) {
 		writeWooError(w, err)
 		return
 	}
-	s3 := map[string]any{"configured": h.woo.Objects.Configured()}
-	if h.woo.Objects.Configured() {
-		s3["bucket"], s3["endpoint"], s3["prefix"] = h.woo.Objects.Bucket, h.woo.Objects.Endpoint, h.woo.Objects.Prefix
+	objects := h.woo.ObjectStore(r.Context())
+	s3 := map[string]any{"configured": objects.Configured()}
+	if objects.Configured() {
+		s3["bucket"], s3["endpoint"], s3["prefix"] = objects.Bucket, objects.Endpoint, objects.Prefix
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"storage": h.woo.MediaStorage(), "s3": s3,
+	writeJSON(w, http.StatusOK, map[string]any{"storage": h.woo.MediaStorage(r.Context()), "s3": s3,
 		"counts": map[string]int64{woo.StorageDB: inDB, woo.StorageS3: onS3, "webp": webp}, "job": h.current()})
 }
 
@@ -93,11 +97,11 @@ func (h *MediaStorageHandler) Move(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, `"to" must be "db" or "s3"`, "errors.invalidStorage")
 		return
 	}
-	if p.To == woo.StorageS3 && !h.woo.Objects.Configured() {
+	if p.To == woo.StorageS3 && !h.woo.ObjectStore(r.Context()).Configured() {
 		writeError(w, http.StatusBadRequest, "S3 storage is not configured", "errors.s3NotConfigured")
 		return
 	}
-	job, ok := h.start(w, p.To)
+	job, ok := h.start(w, r, p.To)
 	if !ok {
 		return
 	}
@@ -107,14 +111,20 @@ func (h *MediaStorageHandler) Move(w http.ResponseWriter, r *http.Request) {
 }
 
 // start creates the job, unless a move or a conversion is running (409).
-func (h *MediaStorageHandler) start(w http.ResponseWriter, to string) (*MediaMoveJob, bool) {
+func (h *MediaStorageHandler) start(w http.ResponseWriter, r *http.Request, to string) (*MediaMoveJob, bool) {
+	lease, ok := jobLock(w, r, h.Infra, "media-storage", "A move is already running", "errors.mediaMoveRunning")
+	if !ok {
+		return nil, false
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.job != nil && h.job.Status == "running" {
+		lease.Release()
 		writeError(w, http.StatusConflict, "A move is already running", "errors.mediaMoveRunning")
 		return nil, false
 	}
 	h.job = &MediaMoveJob{ID: uuid.NewString(), To: to, Status: "running", StartedAt: time.Now().UTC(), Errors: []woo.ImportResult{}}
+	lease.ReleaseWhen(func() bool { j := h.current(); return j == nil || j.Status != "running" })
 	return h.job, true
 }
 
@@ -122,7 +132,7 @@ func (h *MediaStorageHandler) start(w http.ResponseWriter, to string) (*MediaMov
 // stored WebP file to PNG, in place, without its source (202, then poll
 // Status; the job's "to" is "png").
 func (h *MediaStorageHandler) ConvertWebP(w http.ResponseWriter, r *http.Request) {
-	job, ok := h.start(w, "png")
+	job, ok := h.start(w, r, "png")
 	if !ok {
 		return
 	}

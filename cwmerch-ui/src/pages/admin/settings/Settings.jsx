@@ -11,6 +11,8 @@ import PaymentsTab from "./PaymentsTab";
 import EmailsTab from "./EmailsTab";
 import ShopTab from "./ShopTab";
 import InvoicingTab from "./InvoicingTab";
+import InfrastructureTab from "./InfrastructureTab";
+import { useAuth } from "../../../context/AuthContext";
 
 export const OPTION_TABS = ["general", "products", "accounts", "advanced"];
 const TABS = [OPTION_TABS[0], "shop", OPTION_TABS[1], "tax", "shipping", "payments", "invoicing", OPTION_TABS[2], "emails", "cwcloud", "analytics", "permalinks", OPTION_TABS[3]];
@@ -19,11 +21,14 @@ const Settings = () => {
   const { tab: rawTab } = useParams();
   const tab = rawTab || "general";
   const { t } = useI18n();
+  const { isSuperuser } = useAuth();
+  // the infrastructure (S3, Redis: secrets) is for administrators only
+  const tabs = isSuperuser ? [...TABS, "infrastructure"] : TABS;
   return (
     <div className="stack-lg">
       <PageHead title={t("admin.nav.settings")} />
       <nav className="tabs tabs-scroll" aria-label={t("admin.nav.settings")}>
-        {TABS.map((x) => (
+        {tabs.map((x) => (
           <NavLink key={x} to={`/admin/settings/${x}`} className={({ isActive }) => `tab ${isActive || (x === "general" && !rawTab) ? "is-active" : ""}`}>
             {t(`settings.tabs.${x}`)}
           </NavLink>
@@ -39,6 +44,7 @@ const Settings = () => {
       {tab === "cwcloud" && <CWCloudTab />}
       {tab === "analytics" && <AnalyticsTab />}
       {tab === "permalinks" && <PermalinksTab />}
+      {tab === "infrastructure" && isSuperuser && <InfrastructureTab />}
     </div>
   );
 };

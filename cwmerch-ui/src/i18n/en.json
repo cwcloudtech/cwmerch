@@ -126,7 +126,9 @@
     "invalidTimezone": "Unknown timezone.",
     "invalidGaId": "The Google Analytics id must look like G-XXXXXXXXXX.",
     "invalidMatomo": "Matomo needs the instance's address (https://…) and the site's id (a number).",
-    "cwcloudApiRequired": "Set the CWCloud API URL first."
+    "cwcloudApiRequired": "Set the CWCloud API URL first.",
+    "invalidRedisUrl": "Invalid Redis URL.",
+    "redisNotConfigured": "Redis is not configured."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -987,7 +989,8 @@
       "invoicing": "Invoicing",
       "cwcloud": "Emails & contact (CWCloud)",
       "permalinks": "Permalinks",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "infrastructure": "Infrastructure"
     },
     "fieldHints": {
       "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings).",
@@ -2299,5 +2302,60 @@
     "matomoUrl": "Address of the Matomo instance",
     "matomoSite": "Site id",
     "deleteBody": "The configuration of {{name}} will be deleted, including the one its WordPress plugin reads."
+  },
+  "infra": {
+    "title": "Infrastructure: run several instances",
+    "intro": "cwmerch keeps the shop's data in the database, so you can run several instances of the API behind a load balancer. These settings complete it: the S3 bucket (media files, AI downloads) and an optional Redis shared by the instances. A field left empty uses the API's environment variable; a value saved here wins.",
+    "noSecretKey": "CWMERCH_SECRET_KEY is not set on the API: secrets (S3 secret key, Redis URL) can only come from the environment.",
+    "fromEnv": "Environment / default ({{value}})",
+    "source": {
+      "settings": "Saved here.",
+      "env": "From the environment: {{value}}",
+      "default": "Default: {{value}}"
+    },
+    "secretStored": "Saved here (encrypted). Leave empty to keep it.",
+    "secretEnv": "From the environment. A value saved here wins.",
+    "secretMissing": "Not set.",
+    "clearSecret": "Remove the saved value",
+    "yes": "Yes",
+    "no": "No",
+    "mediaStorage": "Media files storage",
+    "mediaStorageHint": "Where new images go. To move the existing ones, use Storage on the image re-import screen.",
+    "aiDownloadStorage": "AI downloads storage",
+    "aiDownloadStorageHint": "The files the AI assistant generates (reports, invoices). On the disk, a link only works on the instance that made it (sticky sessions); on S3, any instance serves it.",
+    "storage": {
+      "db": "Database",
+      "s3": "S3 bucket",
+      "disk": "Instance disk"
+    },
+    "s3": {
+      "title": "S3 bucket",
+      "intro": "Any S3-compatible storage: AWS, Scaleway, OVH, MinIO...",
+      "configured": "S3 is configured (bucket {{bucket}}).",
+      "notConfigured": "S3 is not configured.",
+      "endpoint": "Endpoint",
+      "region": "Region",
+      "bucket": "Bucket",
+      "accessKey": "Access key",
+      "secretKey": "Secret key",
+      "prefix": "Media files prefix",
+      "aiDownloadPrefix": "AI downloads prefix",
+      "pathStyle": "Path-style addresses",
+      "pathStyleHint": "endpoint/bucket/key instead of bucket.endpoint/key (MinIO, some providers).",
+      "test": "Test S3",
+      "ok": "S3 works: an object was written, read and deleted.",
+      "failed": "S3 test failed: {{error}}"
+    },
+    "redis": {
+      "title": "Redis (optional)",
+      "intro": "Shared by the instances: the locks of the long back-office tasks (image re-import, move to S3, clone, Shopify import, search and replace), the locks of the payment checks and the visitor chatbot's per-IP limit. Without Redis, each instance has its own.",
+      "configured": "Redis is configured ({{url}}).",
+      "notConfigured": "Redis is not configured: locks and limits are per instance.",
+      "url": "Redis URL",
+      "prefix": "Keys prefix",
+      "test": "Test Redis",
+      "ok": "Redis answers.",
+      "failed": "Redis test failed: {{error}}"
+    }
   }
 }

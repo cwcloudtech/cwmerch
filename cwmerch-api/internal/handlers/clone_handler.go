@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"cwmerch-api/internal/infra"
 	"errors"
 	"net/http"
 	"strconv"
@@ -15,6 +16,8 @@ import (
 // the main database to another one (export) or a remote one into the main
 // one (import), MySQL/MariaDB ↔ PostgreSQL.
 type CloneHandler struct {
+	// Infra shares locks and rate limits between instances (Redis), optional.
+	Infra *infra.Service
 	clone *dbclone.Service
 	audit auditor
 }
@@ -91,11 +94,17 @@ func (h *CloneHandler) Start(w http.ResponseWriter, r *http.Request) {
 	}
 	uid, _ := middleware.UserIDFromContext(r.Context())
 	by, _ := strconv.ParseUint(uid, 10, 64)
+	lease, ok := jobLock(w, r, h.Infra, "clone", "A clone is already running", "errors.cloneRunning")
+	if !ok {
+		return
+	}
 	job, err := h.clone.Start(r.Context(), p.Remote, p.Direction, p.Conflict, by)
 	if err != nil {
+		lease.Release()
 		writeCloneError(w, err)
 		return
 	}
+	lease.ReleaseWhen(func() bool { j := h.clone.Current(); return j == nil || j.Status != "running" })
 	h.audit.record(r, models.AuditDatabaseCloned, models.AuditSubjectSetting, "database", map[string]any{
 		"direction": p.Direction, "conflict": job.Conflict, "remoteType": job.Target.Type, "remoteHost": p.Remote.Host, "remoteName": p.Remote.Name, "job": job.ID})
 	writeJSON(w, http.StatusAccepted, job)

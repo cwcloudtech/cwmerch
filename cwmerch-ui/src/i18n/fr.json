@@ -126,7 +126,9 @@
     "invalidTimezone": "Fuseau horaire inconnu.",
     "invalidGaId": "L'identifiant Google Analytics doit ressembler à G-XXXXXXXXXX.",
     "invalidMatomo": "Matomo a besoin de l'adresse de l'instance (https://…) et de l'identifiant du site (un nombre).",
-    "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud."
+    "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud.",
+    "invalidRedisUrl": "URL Redis invalide.",
+    "redisNotConfigured": "Redis n'est pas configuré."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -987,7 +989,8 @@
       "invoicing": "Facturation",
       "cwcloud": "E-mails & contact (CWCloud)",
       "permalinks": "Permaliens",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "infrastructure": "Infrastructure"
     },
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
@@ -2299,5 +2302,60 @@
     "matomoUrl": "Adresse de l'instance Matomo",
     "matomoSite": "Identifiant du site",
     "deleteBody": "La configuration de {{name}} sera supprimée, y compris celle que lit son extension WordPress."
+  },
+  "infra": {
+    "title": "Infrastructure : plusieurs instances",
+    "intro": "cwmerch garde les données de la boutique en base de données : vous pouvez donc lancer plusieurs instances de l'API derrière un load balancer. Ces réglages le complètent : le bucket S3 (images, fichiers de l'assistant IA) et un Redis optionnel partagé par les instances. Un champ vide reprend la variable d'environnement de l'API ; une valeur enregistrée ici est prioritaire.",
+    "noSecretKey": "CWMERCH_SECRET_KEY n'est pas défini sur l'API : les secrets (clé secrète S3, URL Redis) ne peuvent venir que de l'environnement.",
+    "fromEnv": "Environnement / défaut ({{value}})",
+    "source": {
+      "settings": "Enregistré ici.",
+      "env": "Depuis l'environnement : {{value}}",
+      "default": "Par défaut : {{value}}"
+    },
+    "secretStored": "Enregistré ici (chiffré). Laisser vide pour le garder.",
+    "secretEnv": "Depuis l'environnement. Une valeur enregistrée ici est prioritaire.",
+    "secretMissing": "Non défini.",
+    "clearSecret": "Supprimer la valeur enregistrée",
+    "yes": "Oui",
+    "no": "Non",
+    "mediaStorage": "Stockage des images",
+    "mediaStorageHint": "Où vont les nouvelles images. Pour déplacer les existantes, utilisez Stockage sur l'écran de ré-import des images.",
+    "aiDownloadStorage": "Stockage des fichiers de l'assistant IA",
+    "aiDownloadStorageHint": "Les fichiers générés par l'assistant IA (rapports, factures). Sur le disque, un lien ne marche que sur l'instance qui l'a créé (sessions persistantes) ; sur S3, n'importe quelle instance le sert.",
+    "storage": {
+      "db": "Base de données",
+      "s3": "Bucket S3",
+      "disk": "Disque de l'instance"
+    },
+    "s3": {
+      "title": "Bucket S3",
+      "intro": "Tout stockage compatible S3 : AWS, Scaleway, OVH, MinIO...",
+      "configured": "S3 est configuré (bucket {{bucket}}).",
+      "notConfigured": "S3 n'est pas configuré.",
+      "endpoint": "Endpoint",
+      "region": "Région",
+      "bucket": "Bucket",
+      "accessKey": "Clé d'accès",
+      "secretKey": "Clé secrète",
+      "prefix": "Préfixe des images",
+      "aiDownloadPrefix": "Préfixe des fichiers de l'assistant IA",
+      "pathStyle": "Adresses en path-style",
+      "pathStyleHint": "endpoint/bucket/clé au lieu de bucket.endpoint/clé (MinIO, certains fournisseurs).",
+      "test": "Tester S3",
+      "ok": "S3 fonctionne : un objet a été écrit, lu et supprimé.",
+      "failed": "Échec du test S3 : {{error}}"
+    },
+    "redis": {
+      "title": "Redis (optionnel)",
+      "intro": "Partagé par les instances : les verrous des tâches longues du back-office (ré-import des images, déplacement vers S3, clone, import Shopify, rechercher-remplacer), les verrous de vérification des paiements et la limite par IP du chatbot visiteurs. Sans Redis, chaque instance a les siens.",
+      "configured": "Redis est configuré ({{url}}).",
+      "notConfigured": "Redis n'est pas configuré : verrous et limites sont propres à chaque instance.",
+      "url": "URL Redis",
+      "prefix": "Préfixe des clés",
+      "test": "Tester Redis",
+      "ok": "Redis répond.",
+      "failed": "Échec du test Redis : {{error}}"
+    }
   }
 }

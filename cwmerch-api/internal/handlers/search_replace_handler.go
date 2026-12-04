@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"cwmerch-api/internal/infra"
 	"errors"
 	"net/http"
 	"strconv"
@@ -14,6 +15,8 @@ import (
 // SearchReplaceHandler is the "Search and Replace" tool (administrators):
 // replace a string in the tables cwmerch works on, dry run first.
 type SearchReplaceHandler struct {
+	// Infra shares locks and rate limits between instances (Redis), optional.
+	Infra *infra.Service
 	svc   *searchreplace.Service
 	audit auditor
 }
@@ -60,7 +63,16 @@ func (h *SearchReplaceHandler) Start(w http.ResponseWriter, r *http.Request) {
 	}
 	uid, _ := middleware.UserIDFromContext(r.Context())
 	by, _ := strconv.ParseUint(uid, 10, 64)
+	lease, ok := jobLock(w, r, h.Infra, "search-replace", searchreplace.ErrRunning.Error(), "errors.searchReplaceRunning")
+	if !ok {
+		return
+	}
 	job, err := h.svc.Start(r.Context(), p.Options, by)
+	if err == nil {
+		lease.ReleaseWhen(func() bool { j := h.svc.Current(); return j == nil || j.Status != "running" })
+	} else {
+		lease.Release()
+	}
 	if err != nil {
 		switch {
 		case errors.Is(err, searchreplace.ErrRunning):

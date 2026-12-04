@@ -3,6 +3,7 @@ package woo
 import (
 	"bytes"
 	"context"
+	"encoding/xml"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -101,6 +102,99 @@ func (c *S3) Delete(ctx context.Context, key string) error {
 		return nil
 	}
 	return s3Error(resp)
+}
+
+// S3Object is a listed object: its key (without the client's Prefix) and
+// when it was written.
+type S3Object struct {
+	Key      string
+	Modified time.Time
+	Size     int64
+}
+
+// List lists the objects under prefix (after the client's Prefix), every page.
+func (c *S3) List(ctx context.Context, prefix string) ([]S3Object, error) {
+	if !c.Configured() {
+		return nil, fmt.Errorf("S3 storage is not configured")
+	}
+	out := []S3Object{}
+	token := ""
+	for {
+		u, err := c.bucketURL()
+		if err != nil {
+			return nil, err
+		}
+		q := url.Values{"list-type": {"2"}, "prefix": {c.Prefix + strings.TrimLeft(prefix, "/")}}
+		if token != "" {
+			q.Set("continuation-token", token)
+		}
+		u.RawQuery = canonicalQuery(q)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+		if err != nil {
+			return nil, err
+		}
+		empty := sha256.Sum256(nil)
+		req.Header.Set("X-Amz-Content-Sha256", hex.EncodeToString(empty[:]))
+		signV4(req, c.AccessKey, c.SecretKey, c.region(), time.Now())
+		client := c.Client
+		if client == nil {
+			client = &http.Client{Timeout: 60 * time.Second}
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		if err := s3Error(resp); err != nil {
+			resp.Body.Close()
+			return nil, err
+		}
+		var page struct {
+			Contents []struct {
+				Key          string
+				LastModified time.Time
+				Size         int64
+			}
+			IsTruncated           bool
+			NextContinuationToken string
+		}
+		err = xml.NewDecoder(resp.Body).Decode(&page)
+		resp.Body.Close()
+		if err != nil {
+			return nil, err
+		}
+		for _, o := range page.Contents {
+			out = append(out, S3Object{Key: strings.TrimPrefix(o.Key, c.Prefix), Modified: o.LastModified, Size: o.Size})
+		}
+		if !page.IsTruncated || page.NextContinuationToken == "" {
+			return out, nil
+		}
+		token = page.NextContinuationToken
+	}
+}
+
+// bucketURL is the bucket's address, path-style or virtual-hosted.
+func (c *S3) bucketURL() (*url.URL, error) {
+	u, err := url.Parse(c.endpoint())
+	if err != nil {
+		return nil, err
+	}
+	if c.PathStyle {
+		u.Path = strings.TrimRight(u.Path, "/") + "/" + c.Bucket
+	} else {
+		u.Host = c.Bucket + "." + u.Host
+		u.Path = "/"
+	}
+	return u, nil
+}
+
+// WithPrefix is a copy of the client writing under another prefix.
+func (c *S3) WithPrefix(prefix string) *S3 {
+	if c == nil {
+		return nil
+	}
+	cp := *c
+	cp.Prefix = prefix
+	return &cp
 }
 
 func s3Error(resp *http.Response) error {

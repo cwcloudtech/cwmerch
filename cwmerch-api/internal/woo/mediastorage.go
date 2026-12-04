@@ -26,11 +26,27 @@ const (
 )
 
 // MediaStorage is the storage new files go to.
-func (s *Store) MediaStorage() string {
-	if s.MediaStorageMode == StorageS3 && s.Objects.Configured() {
+func (s *Store) MediaStorage(ctx context.Context) string {
+	mode, objects := s.media(ctx)
+	if mode == StorageS3 && objects.Configured() {
 		return StorageS3
 	}
 	return StorageDB
+}
+
+// media is where new files go and the S3 bucket: the infrastructure settings
+// (database over environment) when Resolve is set, else the static fields.
+func (s *Store) media(ctx context.Context) (string, *S3) {
+	if s.Resolve != nil {
+		return s.Resolve(ctx)
+	}
+	return s.MediaStorageMode, s.Objects
+}
+
+// ObjectStore is the S3 bucket the media files go to (maybe not configured).
+func (s *Store) ObjectStore(ctx context.Context) *S3 {
+	_, objects := s.media(ctx)
+	return objects
 }
 
 // objectKey names a file's object: its content hash (the same bytes are
@@ -43,9 +59,9 @@ func objectKey(hash, filename string) string {
 func (s *Store) storeBytes(ctx context.Context, filename, contentType, hash string, data []byte, by uint64) (uint64, error) {
 	stored := data
 	key := ""
-	if s.MediaStorage() == StorageS3 {
+	if s.MediaStorage(ctx) == StorageS3 {
 		key = objectKey(hash, filename)
-		if err := s.Objects.Put(ctx, key, contentType, data); err != nil {
+		if err := s.ObjectStore(ctx).Put(ctx, key, contentType, data); err != nil {
 			return 0, err
 		}
 		stored = []byte{}
@@ -83,10 +99,10 @@ func (s *Store) loadBytes(ctx context.Context, m *DBMedia) error {
 	if err != nil || key == "" {
 		return err
 	}
-	if !s.Objects.Configured() {
+	if !s.ObjectStore(ctx).Configured() {
 		return fmt.Errorf("media %d is stored on S3 but S3 is not configured", m.ID)
 	}
-	m.Data, err = s.Objects.Get(ctx, key)
+	m.Data, err = s.ObjectStore(ctx).Get(ctx, key)
 	return err
 }
 
@@ -98,9 +114,9 @@ func (s *Store) replaceBytes(ctx context.Context, id uint64, filename, contentTy
 		return err
 	}
 	stored, key := data, ""
-	if s.MediaStorage() == StorageS3 {
+	if s.MediaStorage(ctx) == StorageS3 {
 		key = objectKey(hash, filename)
-		if err := s.Objects.Put(ctx, key, contentType, data); err != nil {
+		if err := s.ObjectStore(ctx).Put(ctx, key, contentType, data); err != nil {
 			return err
 		}
 		stored = []byte{}
@@ -126,8 +142,8 @@ func (s *Store) replaceBytes(ctx context.Context, id uint64, filename, contentTy
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	if oldKey != "" && oldKey != key && s.Objects.Configured() {
-		_ = s.Objects.Delete(ctx, oldKey)
+	if oldKey != "" && oldKey != key && s.ObjectStore(ctx).Configured() {
+		_ = s.ObjectStore(ctx).Delete(ctx, oldKey)
 	}
 	return nil
 }
@@ -149,7 +165,7 @@ func (s *Store) MediaStorageCounts(ctx context.Context) (inDB, onS3 int64, err e
 // the row is updated before the object is removed). progress is called after
 // each file with its error.
 func (s *Store) MoveMedia(ctx context.Context, to string, progress func(total int64, id uint64, err error)) error {
-	if to == StorageS3 && !s.Objects.Configured() {
+	if to == StorageS3 && !s.ObjectStore(ctx).Configured() {
 		return refuse(400, "errors.s3NotConfigured", "S3 storage is not configured")
 	}
 	var q string
@@ -190,7 +206,7 @@ func (s *Store) moveOne(ctx context.Context, id uint64, to string) error {
 	}
 	if to == StorageS3 {
 		key := objectKey(hash, m.Filename)
-		if err := s.Objects.Put(ctx, key, m.ContentType, m.Data); err != nil {
+		if err := s.ObjectStore(ctx).Put(ctx, key, m.ContentType, m.Data); err != nil {
 			return err
 		}
 		tx, err := s.DB.BeginTx(ctx, nil)
@@ -225,7 +241,7 @@ func (s *Store) moveOne(ctx context.Context, id uint64, to string) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	_ = s.Objects.Delete(ctx, key)
+	_ = s.ObjectStore(ctx).Delete(ctx, key)
 	return nil
 }
 

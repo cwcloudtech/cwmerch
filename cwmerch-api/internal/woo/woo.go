@@ -68,6 +68,9 @@ type Store struct {
 	// bucket): where new media files' bytes go.
 	MediaStorageMode string
 	Objects          *S3
+	// Resolve, when set, gives both at call time (the infrastructure
+	// settings: database over environment).
+	Resolve func(ctx context.Context) (mode string, objects *S3)
 
 	events  OrderEvents
 	fees    FeeProvider

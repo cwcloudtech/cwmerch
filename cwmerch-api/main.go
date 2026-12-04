@@ -26,6 +26,7 @@ import (
 	"cwmerch-api/internal/email"
 	"cwmerch-api/internal/enrich"
 	"cwmerch-api/internal/geoip"
+	"cwmerch-api/internal/infra"
 	"cwmerch-api/internal/handlers"
 	"cwmerch-api/internal/invoicing"
 	"cwmerch-api/internal/metrics"
@@ -170,7 +171,14 @@ func main() {
 	if !sealer.Configured() {
 		tel.Logger.Warn("no CWMERCH_SECRET_KEY: payment credentials can only come from the environment (STRIPE_SECRET_KEY, KONNECT_API_KEY, FLOUCI_PRIVATE_KEY...)")
 	}
+	// S3, AI downloads storage and Redis: the shop's settings over the environment.
+	infraSvc := infra.New(shop, sealer, infra.Env{MediaStorage: cfg.MediaStorage, AIDownloadStorage: cfg.AIDownloadStorage,
+		S3: woo.S3{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, Bucket: cfg.S3Bucket, AccessKey: cfg.S3AccessKey,
+			SecretKey: cfg.S3SecretKey, Prefix: cfg.S3Prefix, PathStyle: cfg.S3PathStyle},
+		AIDownloadPrefix: cfg.AIDownloadPrefix, RedisURL: cfg.RedisURL, RedisPrefix: cfg.RedisPrefix})
+	shop.Resolve = infraSvc.Media
 	pay := payments.New(shop, sealer, cfg.APIBaseURL, cfg.UIBaseURL)
+	pay.Locker = infraSvc
 	pay.OnPaid = func(_ context.Context, o woo.Order, provider, reference string) {
 		discordText(fmt.Sprintf("[PAYMENT] :moneybag: order #%d paid %.2f %s via %s (%s)", o.ID, o.Total, o.Currency, provider, reference))
 	}
@@ -234,6 +242,7 @@ func main() {
 		Schedule: cfg.RootUserCheck, PasswordAlgo: cfg.PasswordHash}, users, audit, tel.Logger, discordText).Start(ctx)
 
 	aiDownloads := aidownload.New(cfg.AIDownloadDir, cfg.AIDownloadTTL, cfg.AIDownloadSweep, cfg.AIDownloadMaxBytes, cfg.APIBaseURL, tel.Logger)
+	aiDownloads.Remote = infraSvc.AIDownloads
 	go aiDownloads.StartSweeper(ctx)
 	go pay.StartPolling(ctx)
 
@@ -275,6 +284,9 @@ func main() {
 	h.MediaImport = handlers.NewMediaImportHandler(shop, audit, cfg.MaxUploadSize*2)
 	h.MediaStorage = handlers.NewMediaStorageHandler(shop, audit)
 	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL, sealer)
+	h.Infra = handlers.NewInfraHandler(infraSvc, audit)
+	h.MediaImport.Infra, h.MediaStorage.Infra, h.Shopify.Infra = infraSvc, infraSvc, infraSvc
+	h.Clone.Infra, h.SearchReplace.Infra, h.AI.Infra = infraSvc, infraSvc, infraSvc
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)
 	h.Content = handlers.NewContentHandler(shop, audit)

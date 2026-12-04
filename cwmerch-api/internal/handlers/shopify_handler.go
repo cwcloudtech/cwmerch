@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"cwmerch-api/internal/infra"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -24,6 +25,8 @@ import (
 // ShopifyHandler imports a Shopify shop: its CSV exports (products,
 // customers, inventory), or its Admin API with a custom app's token.
 type ShopifyHandler struct {
+	// Infra shares locks and rate limits between instances (Redis), optional.
+	Infra      *infra.Service
 	svc        *shopify.Service
 	woo        *woo.Store
 	audit      auditor
@@ -139,11 +142,17 @@ func (h *ShopifyHandler) ImportFiles(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "None of the files is a Shopify products, customers or inventory export", "errors.shopifyNothingToImport")
 		return
 	}
+	lease, ok := jobLock(w, r, h.Infra, "shopify-import", shopify.ErrRunning.Error(), "errors.shopifyImportRunning")
+	if !ok {
+		return
+	}
 	job, err := h.svc.StartFiles(data, opts, callerID(r))
 	if err != nil {
+		lease.Release()
 		writeShopifyError(w, err)
 		return
 	}
+	lease.ReleaseWhen(h.importDone)
 	names := []string{}
 	for _, rep := range reports {
 		names = append(names, rep.Name+" ("+rep.Kind+")")
@@ -478,14 +487,25 @@ func (h *ShopifyHandler) ImportAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.remember(r, p)
+	lease, ok := jobLock(w, r, h.Infra, "shopify-import", shopify.ErrRunning.Error(), "errors.shopifyImportRunning")
+	if !ok {
+		return
+	}
 	job, err := h.svc.StartAPI(c, info, p.Options, callerID(r))
 	if err != nil {
+		lease.Release()
 		writeShopifyError(w, err)
 		return
 	}
+	lease.ReleaseWhen(h.importDone)
 	h.audit.record(r, models.AuditShopifyImported, models.AuditSubjectSetting, "shopify", map[string]any{
 		"source": "api", "shop": c.Shop, "options": p.Options, "job": job.ID})
 	writeJSON(w, http.StatusAccepted, job)
+}
+
+func (h *ShopifyHandler) importDone() bool {
+	j := h.svc.Current()
+	return j == nil || j.Status != "running"
 }
 
 // Job is GET /v1/admin/shopify/job: the running or last import.

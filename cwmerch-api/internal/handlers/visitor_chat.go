@@ -129,6 +129,18 @@ func (h *AIHandler) visitorConnection(ctx context.Context) (models.AIConnection,
 	return models.AIConnection{}, false
 }
 
+// visitorAllow counts a visitor's prompt: in Redis when configured (one limit
+// for every instance), else in this process.
+func (h *AIHandler) visitorAllow(ctx context.Context, key string) (bool, time.Duration) {
+	l := h.limiter()
+	if h.Infra != nil {
+		if allowed, handled, wait := h.Infra.Allow(ctx, "visitor-chat:"+key, l.max, l.window); handled {
+			return allowed, wait
+		}
+	}
+	return l.allow(key, time.Now())
+}
+
 func (h *AIHandler) limiter() *visitorLimiter {
 	if h.visitorLimit == nil {
 		h.visitorLimit = newVisitorLimiter(1, 10*time.Minute)
@@ -252,7 +264,7 @@ func (h *AIHandler) VisitorChat(w http.ResponseWriter, r *http.Request) {
 		if key == "" {
 			key = "unknown"
 		}
-		if ok, wait := h.limiter().allow(key, time.Now()); !ok {
+		if ok, wait := h.visitorAllow(r.Context(), key); !ok {
 			secs := int(wait.Seconds()) + 1
 			w.Header().Set("Retry-After", strconv.Itoa(secs))
 			writeJSON(w, http.StatusTooManyRequests, map[string]any{

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"cwmerch-api/internal/infra"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -24,6 +25,8 @@ import (
 // into the database, so the WordPress site can be switched off: only its
 // database, enriched by cwmerch, is needed then.
 type MediaImportHandler struct {
+	// Infra shares locks and rate limits between instances (Redis), optional.
+	Infra    *infra.Service
 	audit    auditor
 	woo      *woo.Store
 	maxBytes int64
@@ -115,6 +118,10 @@ func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	lease, ok := jobLock(w, r, h.Infra, "media-import", "An import is already running", "errors.mediaImportRunning")
+	if !ok {
+		return
+	}
 	// A selection with imported images downloads them again: shown as forced.
 	forced := p.Force || (p.Filter != nil && p.Filter.WithImported)
 	for _, it := range p.Items {
@@ -123,6 +130,7 @@ func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	if h.job != nil && h.job.Status == "running" {
 		h.mu.Unlock()
+		lease.Release()
 		writeError(w, http.StatusConflict, "An import is already running", "errors.mediaImportRunning")
 		return
 	}
@@ -130,6 +138,7 @@ func (h *MediaImportHandler) Start(w http.ResponseWriter, r *http.Request) {
 		Force: forced}
 	h.job = job
 	h.mu.Unlock()
+	lease.ReleaseWhen(func() bool { j := h.current(); return j == nil || j.Status != "running" })
 	by := callerID(r)
 	switch {
 	case len(p.Items) > 0:

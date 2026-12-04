@@ -59,6 +59,15 @@ type Config struct {
 	S3SecretKey  string
 	S3Prefix     string
 	S3PathStyle  bool
+	// AIDownloadStorage (CWMERCH_AI_DOWNLOAD_STORAGE): disk (default) or s3,
+	// where the AI assistant's generated files go (s3: any instance serves
+	// them); AIDownloadPrefix (CWMERCH_S3_AI_DOWNLOAD_PREFIX) in the bucket.
+	AIDownloadStorage string
+	AIDownloadPrefix  string
+	// RedisURL (CWMERCH_REDIS_URL, optional): shared locks and rate limits
+	// between several instances; RedisPrefix (CWMERCH_REDIS_PREFIX) its keys.
+	RedisURL    string
+	RedisPrefix string
 	// PasswordHash is "bcrypt" (WordPress >= 6.8) or "phpass" (older WordPress).
 	PasswordHash string
 	// APIOnly: no storefront/back-office routes, cwmerch only as an AI
@@ -180,6 +189,10 @@ func Load() Config {
 		S3SecretKey:              utils.GetEnv("CWMERCH_S3_SECRET_KEY", ""),
 		S3Prefix:                 utils.GetEnv("CWMERCH_S3_PREFIX", "cwmerch/media/"),
 		S3PathStyle:              utils.IsTrue(utils.GetEnv("CWMERCH_S3_PATH_STYLE", "false")),
+		AIDownloadStorage:        strings.ToLower(strings.TrimSpace(utils.GetEnv("CWMERCH_AI_DOWNLOAD_STORAGE", ""))),
+		AIDownloadPrefix:         utils.GetEnv("CWMERCH_S3_AI_DOWNLOAD_PREFIX", ""),
+		RedisURL:                 utils.GetEnv("CWMERCH_REDIS_URL", ""),
+		RedisPrefix:              utils.GetEnv("CWMERCH_REDIS_PREFIX", ""),
 		PasswordHash:             utils.GetEnv("CWMERCH_PASSWORD_HASH", "bcrypt"),
 		APIOnly:                  utils.IsTrue(os.Getenv("CWMERCH_API_ONLY")),
 		OIDCGoogleClientID:       os.Getenv("CWMERCH_OIDC_GOOGLE_CLIENT_ID"),
