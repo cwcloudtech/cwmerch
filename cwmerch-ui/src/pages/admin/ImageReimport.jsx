@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiCheck, FiCheckSquare, FiDatabase, FiDownloadCloud, FiRefreshCw, FiRepeat, FiUploadCloud } from "react-icons/fi";
+import { FiCheck, FiCheckSquare, FiDatabase, FiDownloadCloud, FiImage, FiRefreshCw, FiRepeat, FiUploadCloud } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
@@ -29,6 +29,28 @@ const editLink = (where) => {
     default:
       return where?.startsWith("logo") || where?.startsWith("favicon") || where?.startsWith("banner") ? "/admin/appearance" : null;
   }
+};
+
+// Thumb is a row's preview: a default icon when the image can't be loaded
+// (404, deleted file, site offline).
+const Thumb = ({ src, title }) => {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
+  const box = { width: 56, height: 56 };
+  if (broken || !src) {
+    return (
+      <span
+        className="muted"
+        title={title}
+        role="img"
+        aria-label={title}
+        style={{ ...box, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px dashed currentColor", borderRadius: 6, opacity: 0.7 }}
+      >
+        <FiImage size={24} aria-hidden="true" />
+      </span>
+    );
+  }
+  return <img src={src} alt="" loading="lazy" style={{ ...box, objectFit: "contain" }} onError={() => setBroken(true)} />;
 };
 
 // MediaStorage shows where the images' bytes are kept (database or S3: never
@@ -408,7 +430,7 @@ const ImageReimport = () => {
                     </td>
                     <td>
                       <a href={shown} target="_blank" rel="noreferrer">
-                        <img src={shown} alt="" loading="lazy" style={{ width: 56, height: 56, objectFit: "contain" }} />
+                        <Thumb src={shown} title={t("imageReimport.broken")} />
                       </a>
                     </td>
                     <td>

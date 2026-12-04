@@ -1944,7 +1944,8 @@
     },
     "onlyPending": "Seulement les images non importées ou en erreur",
     "reimportOne": "Retélécharger",
-    "retryOne": "Réessayer"
+    "retryOne": "Réessayer",
+    "broken": "Image indisponible"
   },
   "visitorChat": {
     "title": "Assistant de la boutique",

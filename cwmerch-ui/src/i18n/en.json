@@ -1944,7 +1944,8 @@
     },
     "onlyPending": "Only images not imported yet or failed",
     "reimportOne": "Download again",
-    "retryOne": "Retry"
+    "retryOne": "Retry",
+    "broken": "Image unavailable"
   },
   "visitorChat": {
     "title": "Shop assistant",
