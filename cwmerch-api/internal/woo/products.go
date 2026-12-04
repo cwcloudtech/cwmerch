@@ -890,6 +890,12 @@ func (s *Store) PublicProduct(ctx context.Context, ref string) (Product, error) 
 	if err == nil && len(rows) == 0 {
 		rows, err = s.posts(ctx, s.DB, `p.post_type = 'product' AND p.post_status = 'publish' AND p.post_name = ?`, ref)
 	}
+	// A former slug (WordPress keeps them in _wp_old_slug): the caller sends
+	// the visitor to the product's current address.
+	if err == nil && len(rows) == 0 && ref != "" {
+		rows, err = s.posts(ctx, s.DB, `p.post_type = 'product' AND p.post_status = 'publish' AND p.ID IN (SELECT post_id FROM `+
+			s.T("postmeta")+` WHERE meta_key = '_wp_old_slug' AND meta_value = ?)`, ref)
+	}
 	if err != nil {
 		return Product{}, err
 	}

@@ -189,6 +189,13 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 			h.NoIndex, h.Title = true, titleOf("Not found", shop)
 			break
 		}
+		if p.Slug != ref && p.Path != "" && !samePath(p.Path, path) {
+			// reached by a former slug or by its id: its current address
+			h.Redirect = r.publicUI + p.Path
+			if u.RawQuery != "" {
+				h.Redirect += "?" + u.RawQuery
+			}
+		}
 		meta, _ := r.woo.ProductSEO(ctx, p.ID)
 		h.apply(r.woo.ProductHead(ctx, set, p, meta))
 		h.Type = "product"

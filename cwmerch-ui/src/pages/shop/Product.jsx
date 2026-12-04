@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiShoppingBag, FiExternalLink } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
@@ -265,6 +265,14 @@ const Product = ({ slug, fallback = null }) => {
   const [selected, setSelected] = useState({});
   const [quantity, setQuantity] = useState(1);
   const [tab, setTab] = useState("description");
+  const navigate = useNavigate();
+
+  // Reached by a former slug or by its id: show its current address.
+  useEffect(() => {
+    if (!product?.slug || product.slug === slug) return;
+    const to = links.product(product);
+    if (to && to !== window.location.pathname) navigate(to + window.location.search, { replace: true });
+  }, [product, slug, links, navigate]);
 
   useEffect(() => {
     if (!product) return;

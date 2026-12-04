@@ -242,6 +242,17 @@ func (s *Store) SaveProduct(ctx context.Context, id uint64, in ProductInput, aut
 				name, slug, content, excerpt, status, menu, comment, s.localTime(ctx, t), t, id); err != nil {
 				return err
 			}
+			if current.Slug != "" && slug != current.Slug && current.Status == "publish" {
+				// the former address keeps leading here (as WordPress does)
+				if _, err := tx.ExecContext(ctx, `DELETE FROM `+s.T("postmeta")+` WHERE post_id = ? AND meta_key = '_wp_old_slug' AND meta_value IN (?, ?)`,
+					id, slug, current.Slug); err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, `INSERT INTO `+s.T("postmeta")+` (post_id, meta_key, meta_value) VALUES (?, '_wp_old_slug', ?)`,
+					id, current.Slug); err != nil {
+					return err
+				}
+			}
 		}
 		meta := map[string]string{}
 		set := func(k string, v *string) {
