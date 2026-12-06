@@ -1324,6 +1324,10 @@
     "sectionTitleCategory": "اسم الفئة",
     "sectionOrder": "الترتيب",
     "inStockOnly": "المتوفر فقط",
+    "addCategory": "إضافة فئة",
+    "columns": "في كل صف (الحاسوب)",
+    "columnsDefault": "افتراضي (4)",
+    "categoriesAuto": "لم يتم اختيار أي فئة: تظهر الفئات الرئيسية. أضف فئات لاختيار ما يظهر منها (من أي مستوى) وترتيبها.",
     "sectionOrders": {
       "default": "ترتيب المتجر",
       "date": "الأحدث أولاً",

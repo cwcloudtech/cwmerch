@@ -119,6 +119,12 @@ type HomeSection struct {
 	InStock bool `json:"inStock,omitempty"`
 	// OrderBy: "" (the shop's order), date, popularity, rating, price, price-desc, title.
 	OrderBy string `json:"orderby,omitempty"`
+	// Categories are the product categories (term ids, any level) a
+	// "categories" section shows, in this order; empty: the top-level ones.
+	Categories []string `json:"categories,omitempty"`
+	// Columns is how many blocks a row of a "categories" section holds on a
+	// computer, 2 to 6 (0: 4); phones show 1 or 2.
+	Columns int `json:"columns,omitempty"`
 }
 
 var homeSectionOrders = map[string]bool{"": true, "date": true, "popularity": true, "rating": true, "price": true, "price-desc": true, "title": true}
@@ -337,6 +343,13 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 		if !homeSectionOrders[sec.OrderBy] {
 			sec.OrderBy = ""
 		}
+		if sec.Type == "categories" {
+			if err := s.cleanSectionCategories(ctx, sec); err != nil {
+				return AdminAppearance{}, err
+			}
+		} else {
+			sec.Categories, sec.Columns = nil, 0
+		}
 		if sec.Type != "category" {
 			sec.Category, sec.InStock, sec.OrderBy = "", false, ""
 			continue
@@ -425,4 +438,33 @@ func (s *Store) AppearanceCSS(ctx context.Context) (string, time.Time, error) {
 func safeImageURL(u string) bool {
 	l := strings.ToLower(u)
 	return (strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://")) && !strings.ContainsAny(u, " \t\n\"'<>()\\")
+}
+
+// cleanSectionCategories keeps a "categories" section's chosen categories
+// (existing ones, once each, in their order) and its columns (2 to 6, else 0).
+func (s *Store) cleanSectionCategories(ctx context.Context, sec *HomeSection) error {
+	if sec.Columns < 2 || sec.Columns > 6 {
+		sec.Columns = 0
+	}
+	seen := map[string]bool{}
+	ids := []string{}
+	for _, c := range sec.Categories {
+		c = strings.TrimSpace(c)
+		if c == "" || seen[c] {
+			continue
+		}
+		if _, err := s.Term(ctx, TaxCategory, ParseID(c)); err != nil {
+			return refuse(400, "errors.sectionCategoryUnknown", "A category section points at a category that doesn't exist")
+		}
+		seen[c] = true
+		ids = append(ids, c)
+	}
+	if len(ids) > 48 {
+		ids = ids[:48]
+	}
+	sec.Categories = ids
+	if len(ids) == 0 {
+		sec.Categories = nil
+	}
+	return nil
 }

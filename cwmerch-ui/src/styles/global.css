@@ -1641,6 +1641,25 @@ textarea.mono {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* a "categories" section with its own number of blocks per row */
+@media (min-width: 760px) {
+  .category-grid.has-cols {
+    grid-template-columns: repeat(var(--category-cols), minmax(0, 1fr));
+  }
+}
+/* two big blocks per row on a computer: one per row on a phone */
+@media (max-width: 559px) {
+  .category-grid.cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.chosen-categories {
+  margin: 0;
+  padding-inline-start: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .category-card {
   position: relative;
   display: block;

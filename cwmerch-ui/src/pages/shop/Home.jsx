@@ -84,10 +84,11 @@ const CategoryProductsSection = ({ section }) => {
   );
 };
 
-export const CategoryGrid = ({ categories }) => {
+export const CategoryGrid = ({ categories, columns }) => {
   const links = usePermalinks();
+  const cols = Number(columns) >= 2 && Number(columns) <= 6 ? Number(columns) : 0;
   return (
-  <div className="category-grid">
+  <div className={cols ? `category-grid has-cols cols-${cols}` : "category-grid"} style={cols ? { "--category-cols": cols } : undefined}>
     {categories.map((c) => (
       <Link key={c.id} to={links.category(c)} className="category-card">
         <Img src={c.image?.src} alt={c.name} loading="lazy" />
@@ -104,14 +105,18 @@ export const CategoryGrid = ({ categories }) => {
 const CategoriesSection = ({ section }) => {
   const { categories } = useShop();
   const { t } = useI18n();
-  const top = categories.filter((c) => !Number(c.parent) && c.slug !== "uncategorized").slice(0, Number(section.limit) || 8);
+  // the chosen categories in their order, else the top-level ones
+  const chosen = (section.categories || []).map((id) => categories.find((c) => String(c.id) === String(id))).filter(Boolean);
+  const top = chosen.length
+    ? chosen
+    : categories.filter((c) => !Number(c.parent) && c.slug !== "uncategorized").slice(0, Number(section.limit) || 8);
   if (top.length === 0) return null;
   return (
     <section className="home-section container">
       <div className="section-head">
         <h2>{section.title || t("home.section.categories")}</h2>
       </div>
-      <CategoryGrid categories={top} />
+      <CategoryGrid categories={top} columns={section.columns} />
     </section>
   );
 };

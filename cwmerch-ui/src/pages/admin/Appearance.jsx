@@ -23,6 +23,59 @@ const categoryOptions = (cats) => {
   };
   return cats.map((c) => ({ value: String(c.id), name: path(c), label: `${path(c)} (${c.count ?? 0})` })).sort((a, b) => a.label.localeCompare(b.label));
 };
+// CategoriesPicker: the categories a "categories" section shows, in their
+// order (none: the top-level ones), and how many per row on a computer.
+const CategoriesPicker = ({ section, catOptions, onChange }) => {
+  const { t } = useI18n();
+  const chosen = (section.categories || []).map(String);
+  const setChosen = (categories) => onChange({ categories });
+  const nameOf = (id) => catOptions.find((o) => o.value === id)?.name || `#${id}`;
+  return (
+    <div className="stack">
+      <div className="row wrap align-end">
+        <SelectField
+          className="grow"
+          label={t("appearance.addCategory")}
+          value=""
+          onChange={(id) => id && !chosen.includes(id) && setChosen([...chosen, id])}
+          placeholder={t("appearance.chooseCategory")}
+          options={catOptions.filter((o) => !chosen.includes(o.value))}
+          searchable
+        />
+        <SelectField
+          label={t("appearance.columns")}
+          value={section.columns ? String(section.columns) : ""}
+          onChange={(columns) => onChange({ columns: Number(columns) || 0 })}
+          placeholder={t("appearance.columnsDefault")}
+          options={[2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))}
+        />
+      </div>
+      {chosen.length === 0 ? (
+        <p className="muted small">{t("appearance.categoriesAuto")}</p>
+      ) : (
+        <ol className="chosen-categories">
+          {chosen.map((id, j) => (
+            <li key={id} className="row align-center">
+              <span className="grow">{nameOf(id)}</span>
+              <span className="row-actions">
+                <button type="button" className="icon-btn" onClick={() => setChosen(move(chosen, j, -1))} disabled={j === 0} aria-label={t("common.moveUp")}>
+                  <FiArrowUp />
+                </button>
+                <button type="button" className="icon-btn" onClick={() => setChosen(move(chosen, j, 1))} disabled={j === chosen.length - 1} aria-label={t("common.moveDown")}>
+                  <FiArrowDown />
+                </button>
+                <button type="button" className="icon-btn danger" onClick={() => setChosen(chosen.filter((x) => x !== id))} aria-label={t("common.remove")}>
+                  <FiTrash2 />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+};
+
 const SOCIALS = ["facebook", "instagram", "x", "tiktok", "youtube", "whatsapp", "pinterest"];
 const FONT_CHOICES = [...GOOGLE_FONTS, ...SYSTEM_FONTS.filter((f) => !["serif", "sans-serif", "monospace"].includes(f))];
 
@@ -641,7 +694,7 @@ const Appearance = () => {
                     placeholder={s.type === "category" ? catOptions.find((o) => o.value === String(s.category))?.name || t("appearance.sectionTitleCategory") : t(`home.section.${s.type}`)}
                     className="grow"
                   />
-                  {s.type !== "text" && <TextField label={t("appearance.limit")} type="number" min="1" max="48" value={s.limit ?? 8} onChange={(limit) => setSection(i, { limit: Number(limit) })} />}
+                  {s.type !== "text" && !(s.type === "categories" && s.categories?.length) && <TextField label={t("appearance.limit")} type="number" min="1" max="48" value={s.limit ?? 8} onChange={(limit) => setSection(i, { limit: Number(limit) })} />}
                   <span className="row-actions">
                     <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, -1))} disabled={i === 0} aria-label={t("common.moveUp")}>
                       <FiArrowUp />
@@ -655,6 +708,9 @@ const Appearance = () => {
                   </span>
                 </div>
                 {s.type === "text" && <TextArea label={t("appearance.content")} hint={t("appearance.markdownHint")} value={s.content} onChange={(content) => setSection(i, { content })} rows={4} />}
+                {s.type === "categories" && (
+                  <CategoriesPicker section={s} catOptions={catOptions} onChange={(patch) => setSection(i, patch)} />
+                )}
                 {s.type === "category" && (
                   <div className="row wrap align-end">
                     <SelectField

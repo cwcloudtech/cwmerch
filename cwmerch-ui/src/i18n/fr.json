@@ -1324,6 +1324,10 @@
     "sectionTitleCategory": "Nom de la catégorie",
     "sectionOrder": "Ordre",
     "inStockOnly": "En stock uniquement",
+    "addCategory": "Ajouter une catégorie",
+    "columns": "Par rangée (ordinateur)",
+    "columnsDefault": "Par défaut (4)",
+    "categoriesAuto": "Aucune catégorie choisie : les catégories principales s'affichent. Ajoutez des catégories pour choisir lesquelles (tous niveaux) et leur ordre.",
     "sectionOrders": {
       "default": "Ordre de la boutique",
       "date": "Nouveautés d'abord",

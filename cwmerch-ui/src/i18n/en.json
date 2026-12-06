@@ -1324,6 +1324,10 @@
     "sectionTitleCategory": "Category name",
     "sectionOrder": "Order",
     "inStockOnly": "In stock only",
+    "addCategory": "Add a category",
+    "columns": "Per row (computer)",
+    "columnsDefault": "Default (4)",
+    "categoriesAuto": "No category chosen: the top-level categories are shown. Add categories to choose which ones (any level) and their order.",
     "sectionOrders": {
       "default": "Shop order",
       "date": "Newest first",
