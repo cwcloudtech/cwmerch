@@ -796,6 +796,18 @@ textarea.mono {
   align-items: center;
   white-space: nowrap;
 }
+/* On a table cell the actions stay a cell (a flex td leaves the table grid:
+   its height and borders no longer line up with the row's). */
+td.row-actions {
+  display: table-cell;
+  text-align: end;
+}
+td.row-actions > * {
+  vertical-align: middle;
+}
+td.row-actions > * + * {
+  margin-inline-start: 2px;
+}
 .plain-list {
   list-style: none;
   margin: 0;
