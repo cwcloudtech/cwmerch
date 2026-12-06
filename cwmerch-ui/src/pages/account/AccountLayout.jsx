@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import Login from "./Login";
 import AuthLogo from "../../components/AuthLogo";
+import { FiLogOut } from "react-icons/fi";
 
 const LINKS = [
   ["", "account.dashboard", true],
@@ -48,7 +49,7 @@ const AccountLayout = () => {
                 navigate("/my-account");
               }}
             >
-              {t("account.logout")}
+              <FiLogOut aria-hidden="true" /> {t("account.logout")}
             </button>
           </nav>
           <div className="account-content">

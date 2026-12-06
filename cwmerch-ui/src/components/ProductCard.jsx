@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { usePermalinks } from "../lib/permalinks";
 import { toast } from "react-toastify";
-import { FiShoppingBag } from "react-icons/fi";
+import { FiExternalLink, FiShoppingBag, FiSliders } from "react-icons/fi";
 import Price from "./Price";
 import { Stars, TagBadges } from "./ui";
 import { trackAddToCart } from "../lib/analytics";
@@ -47,11 +47,11 @@ const ProductCard = ({ product }) => {
           </button>
         ) : product.type === "external" && product.externalUrl ? (
           <a className="btn btn-secondary btn-sm btn-block" href={product.externalUrl} target="_blank" rel="noopener noreferrer">
-            {product.buttonText || t("product.buy")}
+            <FiExternalLink aria-hidden="true" /> {product.buttonText || t("product.buy")}
           </a>
         ) : (
           <Link className="btn btn-secondary btn-sm btn-block" to={links.product(product)}>
-            {product.type === "variable" ? t("product.selectOptions") : t("product.viewProduct")}
+            <FiSliders aria-hidden="true" /> {product.type === "variable" ? t("product.selectOptions") : t("product.viewProduct")}
           </Link>
         )}
       </div>

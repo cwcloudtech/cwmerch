@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiChevronLeft, FiChevronRight, FiMessageSquare, FiPlus, FiSend, FiTrash2 } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiMessageSquare, FiPlus, FiSend, FiSettings, FiTrash2 } from "react-icons/fi";
 import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import Markdown from "../../components/Markdown";
@@ -194,7 +194,7 @@ const Assistant = ({ embedded = false }) => {
             )}
             {!collapsed && conversations.length > 0 && (
               <button type="button" className="link-btn small danger" onClick={() => setConfirm({ type: "all" })}>
-                {t("ai.clearHistory")}
+                <FiTrash2 aria-hidden="true" /> {t("ai.clearHistory")}
               </button>
             )}
           </aside>
@@ -291,7 +291,7 @@ const Assistant = ({ embedded = false }) => {
                 setTab("subscriptions");
               }}
             >
-              {t("ai.goToSubscriptions")}
+              <FiSettings aria-hidden="true" /> {t("ai.goToSubscriptions")}
             </button>
           </>
         }

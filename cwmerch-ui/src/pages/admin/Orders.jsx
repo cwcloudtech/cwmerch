@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FiSliders } from "react-icons/fi";
+import { FiSliders, FiX } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { ORDER_STATUSES } from "../../lib/util";
@@ -69,7 +69,7 @@ const Orders = () => {
             <span className="muted small">{t("admin.orders.found", { count: data.total })}</span>
             {filtered && (
               <button type="button" className="link-btn small" onClick={() => update(Object.fromEntries(DATES.map((k) => [k, ""])))}>
-                {t("admin.orders.clearFilters")}
+                <FiX aria-hidden="true" /> {t("admin.orders.clearFilters")}
               </button>
             )}
           </div>

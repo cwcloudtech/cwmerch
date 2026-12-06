@@ -1,6 +1,6 @@
 import { Children, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiCheck, FiChevronDown, FiSearch, FiX } from "react-icons/fi";
+import { FiCheck, FiCheckSquare, FiChevronDown, FiSearch, FiSquare, FiX } from "react-icons/fi";
 import { useI18n } from "../i18n/I18nContext";
 
 // Themed dropdowns replacing the native <select> (styled by the OS, not by the
@@ -382,10 +382,10 @@ export const MultiSelect = ({ id, value = [], onChange, options, children, place
           {search && <SearchBox query={query} setQuery={setQuery} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} label={t("common.search")} />}
           <div className="select-actions">
             <button type="button" className="link-btn small" onClick={() => setAll(true)}>
-              {t("common.selectAll")}
+              <FiCheckSquare aria-hidden="true" /> {t("common.selectAll")}
             </button>
             <button type="button" className="link-btn small" onClick={() => setAll(false)}>
-              {t("common.selectNone")}
+              <FiSquare aria-hidden="true" /> {t("common.selectNone")}
             </button>
             {value.length > 0 && <span className="muted small">{t("common.nSelected", { n: value.length })}</span>}
           </div>

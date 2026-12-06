@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiPlus, FiSave, FiTrash2 } from "react-icons/fi";
 import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { listToText, textToList } from "../../../lib/util";
@@ -131,7 +131,7 @@ const RatesTable = ({ cls }) => {
           <FiPlus aria-hidden="true" /> {t("tax.addRate")}
         </button>
         <button type="button" className="btn btn-primary btn-sm" onClick={saveAll} disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </div>
@@ -181,7 +181,7 @@ const TaxTab = () => {
           </label>
           <input id="tax-class-name" className="input input-sm" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("tax.newClass")} />
           <button type="submit" className="btn btn-secondary btn-sm" disabled={!name.trim()}>
-            {t("common.add")}
+            <FiPlus aria-hidden="true" /> {t("common.add")}
           </button>
         </form>
       </section>

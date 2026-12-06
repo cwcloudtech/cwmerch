@@ -6,6 +6,7 @@ import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import { ErrorBox, TextArea, TextField } from "../../components/ui";
+import { FiSend } from "react-icons/fi";
 
 const Contact = () => {
   const { user } = useAuth();
@@ -56,7 +57,7 @@ const Contact = () => {
           <TextArea label={t("contact.message")} value={form.message} onChange={set("message")} required rows={6} />
           <ErrorBox error={error} />
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {t("contact.send")}
+            <FiSend aria-hidden="true" /> {t("contact.send")}
           </button>
         </form>
       )}

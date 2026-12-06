@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiTrash2 } from "react-icons/fi";
+import { FiSave, FiTrash2 } from "react-icons/fi";
 import { api } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { useShop } from "../../../context/ShopContext";
@@ -41,7 +41,7 @@ const AnalyticsTab = () => {
   const actions = (part, removable) => (
     <div className="row wrap">
       <button type="submit" className="btn btn-primary" disabled={busy}>
-        {t("common.save")}
+        <FiSave aria-hidden="true" /> {t("common.save")}
       </button>
       {removable && (
         <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setRemoving(part)}>

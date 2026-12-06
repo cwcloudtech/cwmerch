@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiActivity, FiCheckCircle, FiExternalLink } from "react-icons/fi";
+import { FiActivity, FiCheckCircle, FiExternalLink, FiSave, FiSend, FiTrash2 } from "react-icons/fi";
 import { api, cwcloudConsoleFor } from "../../../api/client";
 import { useShop } from "../../../context/ShopContext";
 import { useI18n } from "../../../i18n/I18nContext";
@@ -129,7 +129,7 @@ const CWCloudTab = () => {
         {data.apiKeySet && data.apiKeySource === "wordpress" && (
           <div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={clearKey} disabled={busy}>
-              {t("cwcloud.clearKey")}
+              <FiTrash2 aria-hidden="true" /> {t("cwcloud.clearKey")}
             </button>
           </div>
         )}
@@ -137,7 +137,7 @@ const CWCloudTab = () => {
         <div className="inline-form">
           <TextField label={t("cwcloud.testTo")} dir="ltr" type="email" value={testTo} onChange={setTestTo} />
           <button type="button" className="btn btn-secondary" onClick={test} disabled={!testTo.includes("@")}>
-            {t("cwcloud.sendTest")}
+            <FiSend aria-hidden="true" /> {t("cwcloud.sendTest")}
           </button>
         </div>
       </section>
@@ -172,7 +172,7 @@ const CWCloudTab = () => {
       )}
       <div className="sticky-save">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
         <button type="button" className="btn btn-secondary" onClick={testConnection} disabled={testing}>
           <FiActivity aria-hidden="true" /> {testing ? t("common.loading") : t("cwcloud.testConnection")}

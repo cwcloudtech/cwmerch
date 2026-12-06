@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { ErrorBox, TextField } from "../../components/ui";
 import { NEW_PASSWORD } from "../../lib/password";
+import { FiEdit2, FiSave, FiSend, FiX } from "react-icons/fi";
 
 // EmailChange: a new email only replaces the current one once confirmed
 // through the link sent to it (POST /v1/users/me/email).
@@ -41,7 +42,7 @@ const EmailChange = () => {
         </span>
         {!open && (
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)}>
-            {t("account.emailChange.change")}
+            <FiEdit2 aria-hidden="true" /> {t("account.emailChange.change")}
           </button>
         )}
       </div>
@@ -59,10 +60,10 @@ const EmailChange = () => {
           <ErrorBox error={error} />
           <div className="row">
             <button type="button" className="btn btn-primary btn-sm" onClick={send} disabled={busy || !email.trim()}>
-              {t("account.emailChange.send")}
+              <FiSend aria-hidden="true" /> {t("account.emailChange.send")}
             </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => (setOpen(false), setError(null))}>
-              {t("common.cancel")}
+              <FiX aria-hidden="true" /> {t("common.cancel")}
             </button>
           </div>
         </div>
@@ -120,7 +121,7 @@ const Details = () => {
       <ErrorBox error={error} />
       <div>
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </form>

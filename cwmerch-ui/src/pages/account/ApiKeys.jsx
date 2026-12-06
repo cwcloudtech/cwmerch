@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FiCopy, FiExternalLink, FiTrash2 } from "react-icons/fi";
+import { FiCopy, FiExternalLink, FiPlus, FiTrash2 } from "react-icons/fi";
 import { api, apiUrl, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
@@ -84,7 +84,7 @@ const ApiKeys = () => {
         <ErrorBox error={formError} />
         <div>
           <button type="submit" className="btn btn-primary" disabled={busy || !form.description.trim()}>
-            {t("common.create")}
+            <FiPlus aria-hidden="true" /> {t("common.create")}
           </button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FiLock, FiSettings } from "react-icons/fi";
+import { FiLock, FiLogIn, FiSettings, FiUser } from "react-icons/fi";
 import { useShop } from "../../context/ShopContext";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -26,12 +26,12 @@ const ShopClosed = () => {
         <div className="row center wrap">
           {!user && (
             <Link to="/my-account" className="btn btn-primary">
-              {t("nav.signIn")}
+              <FiLogIn aria-hidden="true" /> {t("nav.signIn")}
             </Link>
           )}
           {user && !isAdmin && (
             <Link to="/my-account" className="btn btn-secondary">
-              {t("nav.myAccount")}
+              <FiUser aria-hidden="true" /> {t("nav.myAccount")}
             </Link>
           )}
           {isAdmin && (

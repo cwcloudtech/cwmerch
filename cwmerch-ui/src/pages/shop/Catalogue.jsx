@@ -11,6 +11,7 @@ import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import { Empty, ErrorBox, Pagination, Spinner, TagBadge, Toggle } from "../../components/ui";
 import { Select } from "../../components/Select";
+import { FiFilter, FiShoppingBag } from "react-icons/fi";
 
 const PER_PAGE = 12;
 const SORTS = ["menu_order", "popularity", "rating", "date", "price", "price-desc"];
@@ -165,7 +166,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
                 <input className="input input-sm" type="number" min="0" step="any" placeholder={t("shop.max")} value={priceDraft.max} onChange={(e) => setPriceDraft({ ...priceDraft, max: e.target.value })} />
               </label>
               <button type="submit" className="btn btn-secondary btn-sm">
-                {t("shop.filter")}
+                <FiFilter aria-hidden="true" /> {t("shop.filter")}
               </button>
             </form>
             {(minPrice || maxPrice) && (
@@ -191,7 +192,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
         <div className="catalogue-main">
           <div className="catalogue-toolbar">
             <button type="button" className="btn btn-secondary btn-sm show-mobile" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
-              {t("shop.filters")}
+              <FiFilter aria-hidden="true" /> {t("shop.filters")}
             </button>
             <p className="muted small" aria-live="polite">
               {t("shop.resultCount", { count: data.total })}
@@ -226,7 +227,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
           ) : data.items.length === 0 && tagged.length > 0 ? null : data.items.length === 0 ? (
             <Empty title={t("shop.noProducts")} body={t("shop.noProductsBody")}>
               <Link to={links.shop} className="btn btn-secondary">
-                {t("shop.allProducts")}
+                <FiShoppingBag aria-hidden="true" /> {t("shop.allProducts")}
               </Link>
             </Empty>
           ) : (

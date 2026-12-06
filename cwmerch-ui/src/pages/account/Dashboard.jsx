@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
+import { FiLogOut } from "react-icons/fi";
 
 const Dashboard = () => {
   const { user, isAdmin, logout } = useAuth();
@@ -12,7 +13,7 @@ const Dashboard = () => {
         <span className="muted">
           ({t("account.notYou")}{" "}
           <button type="button" className="link-btn" onClick={logout}>
-            {t("account.logout")}
+            <FiLogOut aria-hidden="true" /> {t("account.logout")}
           </button>
           )
         </span>

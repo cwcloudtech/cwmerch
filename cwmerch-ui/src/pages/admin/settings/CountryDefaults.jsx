@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
-import { FiEdit2, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiEdit2, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { useI18n } from "../../../i18n/I18nContext";
@@ -111,10 +111,10 @@ const RowEditor = ({ row, isNew, available, onClose, onSaved }) => {
         <ErrorBox error={error} />
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy || !iso}>
-            {t("common.save")}
+            <FiSave aria-hidden="true" /> {t("common.save")}
           </button>
         </div>
       </form>

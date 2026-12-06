@@ -338,6 +338,19 @@ code {
   padding: 0.4em 0.8em;
   font-size: 0.875rem;
 }
+/* a button beside a form field (a select, an input): the field's height */
+.btn-field {
+  min-height: 42px;
+  padding-block: 0.55em;
+  line-height: 1.55;
+}
+/* a small button beside a small field (.input-sm): the field's height */
+.btn-field-sm {
+  min-height: 34px;
+  padding-block: 0.35em;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
 .btn-lg {
   padding: 0.8em 1.5em;
   font-size: 1.05rem;
@@ -5159,7 +5172,15 @@ button.tag-badge {
   min-width: 220px;
   padding-block: 6px;
 }
-.content-blog .filter-field {
-  max-width: 420px;
+/* the blog's categories and its filter: the filter spans the categories' row */
+.blog-filters {
+  display: grid;
+  width: fit-content;
+  min-width: min(100%, 320px);
+  max-width: 100%;
+  gap: 10px;
   margin-bottom: 16px;
+}
+.blog-filters .content-cats {
+  margin-block: 12px 0;
 }

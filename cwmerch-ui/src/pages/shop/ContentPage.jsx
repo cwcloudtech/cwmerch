@@ -11,6 +11,7 @@ import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import Img from "../../components/Img";
 import NotFound from "./NotFound";
+import { FiArrowLeft } from "react-icons/fi";
 
 // Links inside the content to the shop's own pages don't reload it.
 const useInnerLinks = () => {
@@ -94,7 +95,7 @@ const Article = ({ route }) => {
       {post && blog && (
         <p>
           <Link to={blog.path} className="btn btn-secondary">
-            {t("content.backToBlog")}
+            <FiArrowLeft aria-hidden="true" /> {t("content.backToBlog")}
           </Link>
         </p>
       )}
@@ -125,19 +126,22 @@ const Blog = ({ route }) => {
       <Breadcrumbs items={[{ label: data.title, to: data.path }, ...(term ? [{ label: term.name }] : [])]} />
       <h1>{term?.name || data.title}</h1>
       {term?.description ? <div className="rich-content" dangerouslySetInnerHTML={{ __html: term.description }} /> : !term && data.intro && <p className="content-intro">{data.intro}</p>}
-      {data.categories.length > 1 && (
-        <nav className="row wrap content-cats" aria-label={t("content.categories")}>
-          <Link to={data.path} className={`chip ${term ? "" : "is-active"}`}>
-            {t("common.all")}
-          </Link>
-          {data.categories.map((c) => (
-            <Link key={c.id} to={c.path} className={`chip ${term?.id === c.id ? "is-active" : ""}`} aria-current={term?.id === c.id ? "page" : undefined}>
-              {c.name}
+      {/* the filter as wide as the categories' row */}
+      <div className="blog-filters">
+        {data.categories.length > 1 && (
+          <nav className="row wrap content-cats" aria-label={t("content.categories")}>
+            <Link to={data.path} className={`chip ${term ? "" : "is-active"}`}>
+              {t("common.all")}
             </Link>
-          ))}
-        </nav>
-      )}
-      <FilterField value={search} onChange={onFilter} label={t("content.filterLabel")} placeholder={t("content.filterPlaceholder.post")} />
+            {data.categories.map((c) => (
+              <Link key={c.id} to={c.path} className={`chip ${term?.id === c.id ? "is-active" : ""}`} aria-current={term?.id === c.id ? "page" : undefined}>
+                {c.name}
+              </Link>
+            ))}
+          </nav>
+        )}
+        <FilterField value={search} onChange={onFilter} label={t("content.filterLabel")} placeholder={t("content.filterPlaceholder.post")} />
+      </div>
       {posts.items.length === 0 && <p className="muted">{search ? t("content.noMatch", { q: search }) : t("content.none.post")}</p>}
       <div className="post-grid">
         {posts.items.map((p) => (

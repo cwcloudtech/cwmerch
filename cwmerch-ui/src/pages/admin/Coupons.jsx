@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiTrash2 } from "react-icons/fi";
+import { FiArrowLeft, FiPlus, FiSave, FiShuffle, FiTrash2 } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { dateInput, dateToApi, idsToText, listToText, numOrNull, textToIds, textToList } from "../../lib/util";
@@ -24,20 +24,21 @@ export const Coupons = () => {
   );
   return (
     <div className="stack">
-      <PageHead title={t("admin.nav.coupons")}>
-        <Link to="/admin/coupons/new" className="btn btn-primary btn-sm">
-          {t("admin.coupons.add")}
-        </Link>
-      </PageHead>
+      <PageHead title={t("admin.nav.coupons")} />
       <div className="toolbar">
         <span />
-        <SearchBox
-          value={search}
-          onSearch={(s) => {
-            setSearch(s);
-            setPage(1);
-          }}
-        />
+        <div className="row wrap">
+          <SearchBox
+            value={search}
+            onSearch={(s) => {
+              setSearch(s);
+              setPage(1);
+            }}
+          />
+          <Link to="/admin/coupons/new" className="btn btn-primary btn-sm btn-field-sm">
+            <FiPlus aria-hidden="true" /> {t("admin.coupons.add")}
+          </Link>
+        </div>
       </div>
       <ErrorBox error={error} />
       {loading ? (
@@ -194,7 +195,7 @@ export const CouponEditor = () => {
     <div className="stack-lg">
       <PageHead title={isNew ? t("admin.coupons.add") : t("admin.coupons.edit", { code: c.code })}>
         <Link to="/admin/coupons" className="btn btn-secondary btn-sm">
-          {t("common.back")}
+          <FiArrowLeft aria-hidden="true" /> {t("common.back")}
         </Link>
       </PageHead>
       <ErrorBox error={error} />
@@ -204,7 +205,7 @@ export const CouponEditor = () => {
             <div className="row wrap align-end">
               <TextField label={t("admin.coupons.code")} value={c.code} onChange={set("code")} required className="grow" />
               <button type="button" className="btn btn-secondary btn-sm" onClick={generate}>
-                {t("admin.coupons.generate")}
+                <FiShuffle aria-hidden="true" /> {t("admin.coupons.generate")}
               </button>
             </div>
             <TextArea label={t("admin.coupons.description")} value={c.description} onChange={set("description")} rows={2} />
@@ -261,7 +262,7 @@ export const CouponEditor = () => {
           <SelectField label={t("admin.products.status")} value={c.status || "publish"} onChange={set("status")} options={["publish", "draft", "pending"].map((x) => ({ value: x, label: t(`productStatus.${x}`) }))} />
           {!isNew && <p className="small muted">{t("admin.coupons.usedTimes", { count: c.usageCount || 0 })}</p>}
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {isNew ? t("admin.coupons.publish") : t("common.update")}
+            <FiSave aria-hidden="true" /> {isNew ? t("admin.coupons.publish") : t("common.update")}
           </button>
           {!isNew && (
             <button type="button" className="link-btn danger" onClick={() => setDeleting(true)}>

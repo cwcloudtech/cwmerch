@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowRight, FiCheckCircle, FiCopy, FiDatabase, FiDownload, FiUpload, FiAlertTriangle } from "react-icons/fi";
+import { FiActivity, FiAlertTriangle, FiArrowRight, FiCheckCircle, FiCopy, FiDatabase, FiDownload, FiEye, FiUpload, FiX } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { ErrorBox, Modal, SelectField, Spinner, TextField } from "../../components/ui";
@@ -141,7 +141,7 @@ const JobView = ({ job }) => {
       {(hidden > 0 || showEmpty) && (
         <div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowEmpty((v) => !v)}>
-            {showEmpty ? t("clone.hideEmpty") : t("clone.showEmpty", { count: hidden })}
+            <FiEye aria-hidden="true" /> {showEmpty ? t("clone.hideEmpty") : t("clone.showEmpty", { count: hidden })}
           </button>
         </div>
       )}
@@ -293,7 +293,7 @@ const CloneData = () => {
           )}
           <div>
             <button type="button" className="btn btn-secondary" onClick={runTest} disabled={testing || !remote.host || !remote.name}>
-              {testing ? t("clone.testing") : t("clone.test")}
+              <FiActivity aria-hidden="true" /> {testing ? t("clone.testing") : t("clone.test")}
             </button>
           </div>
         </section>
@@ -349,10 +349,10 @@ const CloneData = () => {
         footer={
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}>
-              {t("common.cancel")}
+              <FiX aria-hidden="true" /> {t("common.cancel")}
             </button>
             <button type="button" className="btn btn-danger" disabled={typed.trim() !== destName} onClick={start}>
-              {t("clone.cloneButton")}
+              <FiCopy aria-hidden="true" /> {t("clone.cloneButton")}
             </button>
           </>
         }

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import { Empty } from "../../components/ui";
+import { FiHome } from "react-icons/fi";
 
 const NotFound = () => {
   const { t } = useI18n();
@@ -11,7 +12,7 @@ const NotFound = () => {
       <h1>{t("notFound.title")}</h1>
       <Empty body={t("notFound.body")}>
         <Link to="/" className="btn btn-primary">
-          {t("nav.home")}
+          <FiHome aria-hidden="true" /> {t("nav.home")}
         </Link>
       </Empty>
     </div>

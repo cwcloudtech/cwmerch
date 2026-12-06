@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import AuthLogo from "../../components/AuthLogo";
 import { ErrorBox } from "../../components/ui";
+import { FiCheck, FiUser } from "react-icons/fi";
 
 // ConfirmEmail applies an email change from the link sent to the new address.
 // It asks for a click (rather than confirming on load) so a mail scanner
@@ -44,7 +45,7 @@ const ConfirmEmail = () => {
         <div className="card stack">
           <p className="notice notice-success">{t("account.emailChange.confirmed", { email: done })}</p>
           <Link className="btn btn-primary" to={user ? "/my-account/edit-account" : "/my-account"}>
-            {user ? t("nav.myAccount") : t("nav.signIn")}
+            <FiUser aria-hidden="true" /> {user ? t("nav.myAccount") : t("nav.signIn")}
           </Link>
         </div>
       ) : (
@@ -52,7 +53,7 @@ const ConfirmEmail = () => {
           <p>{t("account.emailChange.confirmIntro")}</p>
           <ErrorBox error={error} />
           <button type="button" className="btn btn-primary" onClick={confirm} disabled={busy}>
-            {t("account.emailChange.confirmButton")}
+            <FiCheck aria-hidden="true" /> {t("account.emailChange.confirmButton")}
           </button>
         </div>
       )}

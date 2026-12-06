@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiEdit2, FiExternalLink, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiEdit2, FiExternalLink, FiPlus, FiSave, FiTrash2 } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
@@ -65,7 +65,7 @@ export const ContentList = ({ type }) => {
             }}
             options={STATUSES.map((s) => ({ value: s, label: s ? t(`productStatus.${s}`) : t("common.all") }))}
           />
-          <Link to={`/admin/content/new?type=${type}`} className="btn btn-primary btn-sm">
+          <Link to={`/admin/content/new?type=${type}`} className="btn btn-primary btn-field">
             <FiPlus aria-hidden="true" /> {t(`content.add.${type}`)}
           </Link>
         </div>
@@ -237,7 +237,7 @@ export const ContentSettings = ({ type }) => {
       )}
       <div className="row">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </form>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiTrash2 } from "react-icons/fi";
+import { FiArrowLeft, FiEdit2, FiFileText, FiPlus, FiRotateCcw, FiSave, FiSend, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { ORDER_STATUSES } from "../../lib/util";
@@ -65,7 +65,7 @@ const Notes = ({ orderId }) => {
         <Toggle checked={customerNote} onChange={setCustomerNote} label={t("admin.orders.noteToCustomer")} />
         <div>
           <button type="submit" className="btn btn-secondary btn-sm" disabled={!note.trim()}>
-            {t("common.add")}
+            <FiPlus aria-hidden="true" /> {t("common.add")}
           </button>
         </div>
       </form>
@@ -139,7 +139,7 @@ const InvoiceBox = ({ orderId }) => {
               title={t("invoice.manualNumberHint")}
             />
             <button type="button" className="btn btn-secondary btn-sm" onClick={generate} disabled={busy}>
-              {t("invoice.generate")}
+              <FiFileText aria-hidden="true" /> {t("invoice.generate")}
             </button>
           </div>
         </>
@@ -241,10 +241,10 @@ const RefundModal = ({ order, show, onClose, onDone }) => {
         <ErrorBox error={error} />
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="submit" className="btn btn-danger" disabled={busy || !Number(amount)}>
-            {t("admin.orders.refundButton", { amount: money(Number(amount) || 0) })}
+            <FiRotateCcw aria-hidden="true" /> {t("admin.orders.refundButton", { amount: money(Number(amount) || 0) })}
           </button>
         </div>
       </form>
@@ -313,7 +313,7 @@ const OrderDetail = () => {
     <div className="stack-lg">
       <PageHead title={t("admin.orders.title", { number: order.number || order.id })} subtitle={`${t("admin.orders.paidVia", { method: order.paymentMethodTitle || order.paymentMethod || "—" })} · ${formatDateTime(order.createdAt)}`}>
         <Link to="/admin/orders" className="btn btn-secondary btn-sm">
-          {t("common.back")}
+          <FiArrowLeft aria-hidden="true" /> {t("common.back")}
         </Link>
       </PageHead>
       <div className="admin-columns">
@@ -333,7 +333,7 @@ const OrderDetail = () => {
                     ))}
                   </Select>
                   <button type="button" className="btn btn-primary" disabled={busy || status === order.status} onClick={() => save({ status })}>
-                    {t("common.update")}
+                    <FiSave aria-hidden="true" /> {t("common.update")}
                   </button>
                 </div>
               </div>
@@ -364,7 +364,7 @@ const OrderDetail = () => {
                           setDraft(order[kind] || {});
                         }}
                       >
-                        {t("common.edit")}
+                        <FiEdit2 aria-hidden="true" /> {t("common.edit")}
                       </button>
                     )}
                   </div>
@@ -379,10 +379,10 @@ const OrderDetail = () => {
                       <AddressForm value={draft} onChange={setDraft} withEmail={kind === "billing"} countries={countries} required={false} idPrefix={kind} />
                       <div className="row">
                         <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-                          {t("common.save")}
+                          <FiSave aria-hidden="true" /> {t("common.save")}
                         </button>
                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(null)}>
-                          {t("common.cancel")}
+                          <FiX aria-hidden="true" /> {t("common.cancel")}
                         </button>
                       </div>
                     </form>
@@ -461,7 +461,7 @@ const OrderDetail = () => {
             <OrderTotals order={order} />
             <div className="row end">
               <button type="button" className="btn btn-secondary" onClick={() => setRefundOpen(true)} disabled={Number(order.total) - Number(order.totalRefunded || 0) <= 0}>
-                {t("admin.orders.refund")}
+                <FiRotateCcw aria-hidden="true" /> {t("admin.orders.refund")}
               </button>
             </div>
           </section>
@@ -483,10 +483,10 @@ const OrderDetail = () => {
               </Select>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={sendEmail}>
-              {t("admin.orders.send")}
+              <FiSend aria-hidden="true" /> {t("admin.orders.send")}
             </button>
             <button type="button" className="link-btn danger" onClick={() => setDeleting(true)}>
-              {t("admin.orders.delete")}
+              <FiTrash2 aria-hidden="true" /> {t("admin.orders.delete")}
             </button>
             <StatusBadge status={order.status} label={t(`status.${order.status}`)} />
           </section>

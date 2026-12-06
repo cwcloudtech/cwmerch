@@ -4,6 +4,7 @@ import { api } from "../../../api/client";
 import { useShop } from "../../../context/ShopContext";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ErrorBox, Spinner, TextField } from "../../../components/ui";
+import { FiSave } from "react-icons/fi";
 
 // PermalinksTab edits WooCommerce's URL bases (GET/PUT /v1/admin/permalinks,
 // the woocommerce_permalinks option WordPress reads too), so product,
@@ -77,7 +78,7 @@ const PermalinksTab = () => {
       </section>
       <div className="sticky-save">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </form>

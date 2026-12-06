@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiEdit2, FiShuffle, FiTrash2, FiTrendingUp } from "react-icons/fi";
+import { FiArrowLeft, FiEdit2, FiSave, FiShuffle, FiSliders, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
 import { randomTagColor } from "../../lib/tagColors";
 import SeoEditModal from "../../components/seo/SeoEditModal";
 import TagIconPicker from "../../components/TagIconPicker";
@@ -121,7 +121,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
                   />
                   {form.image && (
                     <button type="button" className="link-btn small" onClick={() => set("image")(null)}>
-                      {t("common.remove")}
+                      <FiTrash2 aria-hidden="true" /> {t("common.remove")}
                     </button>
                   )}
                 </div>
@@ -130,11 +130,11 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
             <ErrorBox error={formError} />
             <div className="row">
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {form.id ? t("common.update") : t("admin.terms.add")}
+                <FiSave aria-hidden="true" /> {form.id ? t("common.update") : t("admin.terms.add")}
               </button>
               {form.id > 0 && (
                 <button type="button" className="btn btn-secondary" onClick={() => setForm(fresh())}>
-                  {t("common.cancel")}
+                  <FiX aria-hidden="true" /> {t("common.cancel")}
                 </button>
               )}
             </div>
@@ -238,7 +238,7 @@ export const AttributeTerms = () => {
       endpoint={`/v1/admin/attributes/${id}/terms`}
       back={
         <Link to="/admin/attributes" className="btn btn-secondary btn-sm">
-          {t("common.back")}
+          <FiArrowLeft aria-hidden="true" /> {t("common.back")}
         </Link>
       }
     />
@@ -289,11 +289,11 @@ export const Attributes = () => {
             <ErrorBox error={formError} />
             <div className="row">
               <button type="submit" className="btn btn-primary">
-                {form.id ? t("common.update") : t("admin.attributes.addNew")}
+                <FiSave aria-hidden="true" /> {form.id ? t("common.update") : t("admin.attributes.addNew")}
               </button>
               {form.id > 0 && (
                 <button type="button" className="btn btn-secondary" onClick={() => setForm(empty)}>
-                  {t("common.cancel")}
+                  <FiX aria-hidden="true" /> {t("common.cancel")}
                 </button>
               )}
             </div>
@@ -327,7 +327,7 @@ export const Attributes = () => {
                       <td className="small">{t(`admin.attributes.order.${a.orderBy || "menu_order"}`)}</td>
                       <td>
                         <Link to={`/admin/attributes/${a.id}/terms`} className="btn btn-secondary btn-sm">
-                          {t("admin.attributes.configureTerms")}
+                          <FiSliders aria-hidden="true" /> {t("admin.attributes.configureTerms")}
                         </Link>
                       </td>
                       <td className="row-actions">

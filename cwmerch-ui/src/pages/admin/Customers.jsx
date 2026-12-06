@@ -10,6 +10,7 @@ import { PageHead, SearchBox } from "../../components/admin";
 import { ErrorBox, Pagination, Spinner, TextField } from "../../components/ui";
 import { OrdersTable } from "./Dashboard";
 import { useAllCountries } from "./useAllCountries";
+import { FiArrowLeft, FiSave } from "react-icons/fi";
 
 export const Customers = () => {
   const { t, formatDate } = useI18n();
@@ -119,7 +120,7 @@ export const CustomerDetail = () => {
     <div className="stack-lg">
       <PageHead title={[c.firstName, c.lastName].filter(Boolean).join(" ") || c.username || c.email} subtitle={`${c.email} · ${t("admin.customers.since", { date: formatDate(c.createdAt) })}`}>
         <Link to="/admin/customers" className="btn btn-secondary btn-sm">
-          {t("common.back")}
+          <FiArrowLeft aria-hidden="true" /> {t("common.back")}
         </Link>
       </PageHead>
       <div className="summary-cards">
@@ -154,7 +155,7 @@ export const CustomerDetail = () => {
         </div>
         <div>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {t("common.saveChanges")}
+            <FiSave aria-hidden="true" /> {t("common.saveChanges")}
           </button>
         </div>
       </form>

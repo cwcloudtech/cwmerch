@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import AuthLogo from "../../components/AuthLogo";
 import { ErrorBox, TextField } from "../../components/ui";
+import { FiKey } from "react-icons/fi";
 
 const ForgotPassword = () => {
   const { t, errMsg } = useI18n();
@@ -40,7 +41,7 @@ const ForgotPassword = () => {
           <TextField label={t("auth.email")} type="email" value={email} onChange={setEmail} required autoComplete="email" autoFocus />
           <ErrorBox error={error} />
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {t("auth.resetPassword")}
+            <FiKey aria-hidden="true" /> {t("auth.resetPassword")}
           </button>
         </form>
       )}

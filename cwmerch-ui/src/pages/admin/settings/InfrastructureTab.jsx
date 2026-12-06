@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiActivity } from "react-icons/fi";
+import { FiActivity, FiSave, FiTrash2 } from "react-icons/fi";
 import { api } from "../../../api/client";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ErrorBox, SelectField, Spinner, TextField } from "../../../components/ui";
@@ -152,7 +152,7 @@ const InfrastructureTab = () => {
         {data.secrets?.["s3.secretKey"] === "settings" && (
           <div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => clear("s3.secretKey")} disabled={busy}>
-              {t("infra.clearSecret")}
+              <FiTrash2 aria-hidden="true" /> {t("infra.clearSecret")}
             </button>
           </div>
         )}
@@ -180,7 +180,7 @@ const InfrastructureTab = () => {
 
       <div className="sticky-save">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => test("s3")} disabled={!!testing}>
           <FiActivity aria-hidden="true" /> {testing === "s3" ? t("common.loading") : t("infra.s3.test")}

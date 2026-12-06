@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiEdit2, FiGlobe, FiShieldOff, FiTrash2 } from "react-icons/fi";
+import { FiEdit2, FiFilter, FiGlobe, FiSave, FiShieldOff, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { ROLES } from "../../lib/util";
@@ -142,10 +142,10 @@ const EditUser = ({ user, self, onClose, onSaved }) => {
         <ErrorBox error={error} />
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy || !form.email.trim()}>
-            {t("common.saveChanges")}
+            <FiSave aria-hidden="true" /> {t("common.saveChanges")}
           </button>
         </div>
       </form>
@@ -387,8 +387,8 @@ export const Audit = () => {
               {t("audit.userId")}
             </label>
             <input id="audit-uid" name="uid" className="input input-sm" placeholder={t("audit.userId")} defaultValue={userId} />
-            <button type="submit" className="btn btn-secondary btn-sm">
-              {t("shop.filter")}
+            <button type="submit" className="btn btn-secondary btn-sm btn-field-sm">
+              <FiFilter aria-hidden="true" /> {t("shop.filter")}
             </button>
           </form>
         </div>

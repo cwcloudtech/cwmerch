@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiDownloadCloud, FiPlus, FiRotateCcw, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiDownloadCloud, FiPlus, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { applyAppearance, COLOR_KEYS, cssVarsFor, GOOGLE_FONTS, loadGoogleFonts, SYSTEM_FONTS } from "../../lib/appearance";
@@ -764,7 +764,7 @@ const Appearance = () => {
             <h2>{t("appearance.preview")}</h2>
             <Preview a={view} />
             <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-              {t("common.saveChanges")}
+              <FiSave aria-hidden="true" /> {t("common.saveChanges")}
             </button>
           </div>
         </aside>

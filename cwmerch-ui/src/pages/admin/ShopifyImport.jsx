@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiCheckCircle, FiCopy, FiExternalLink, FiFileText, FiKey, FiLink, FiPlay, FiRotateCcw, FiTrash2, FiUploadCloud, FiX, FiZap } from "react-icons/fi";
+import { FiCheckCircle, FiCopy, FiExternalLink, FiFileText, FiKey, FiLink, FiPlay, FiRotateCcw, FiTrash2, FiUploadCloud, FiX, FiXCircle, FiZap } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
@@ -561,7 +561,7 @@ const ShopifyImport = () => {
                 <FiLink aria-hidden="true" /> {t("shopify.oauthConnected", { shop })}
               </span>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setConnection(null); setInfo(null); }}>
-                {t("shopify.disconnect")}
+                <FiXCircle aria-hidden="true" /> {t("shopify.disconnect")}
               </button>
             </div>
           ) : (

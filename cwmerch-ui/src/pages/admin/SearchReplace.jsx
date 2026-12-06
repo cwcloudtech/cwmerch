@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiChevronDown, FiChevronRight, FiSearch } from "react-icons/fi";
+import { FiChevronDown, FiChevronRight, FiSearch, FiSquare } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
@@ -183,7 +183,7 @@ const SearchReplace = () => {
           <legend>{t("searchReplace.tables")}</legend>
           <div className="row wrap">
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => set("tables")(all ? [] : tables.map((x) => x.name))}>
-              {all ? t("searchReplace.selectNone") : t("searchReplace.selectAll")}
+              <FiSquare aria-hidden="true" /> {all ? t("searchReplace.selectNone") : t("searchReplace.selectAll")}
             </button>
             <span className="muted small">{t("searchReplace.selected", { n: form.tables.length, total: tables.length })}</span>
           </div>

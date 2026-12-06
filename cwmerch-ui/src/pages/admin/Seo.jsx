@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiEdit2, FiExternalLink, FiTrendingUp } from "react-icons/fi";
+import { FiEdit2, FiExternalLink, FiSave, FiTrendingUp } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
@@ -292,7 +292,7 @@ const Settings = () => {
       <ErrorBox error={error} />
       <div className="row">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </form>

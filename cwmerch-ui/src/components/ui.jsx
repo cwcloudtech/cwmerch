@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { FiChevronLeft, FiChevronRight, FiSearch, FiX } from "react-icons/fi";
+import { FiCheck, FiChevronLeft, FiChevronRight, FiSearch, FiX } from "react-icons/fi";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { useI18n } from "../i18n/I18nContext";
 import Select from "./Select";
@@ -207,10 +207,10 @@ export const ConfirmModal = ({ show, title, body, confirmLabel, onConfirm, onCan
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onCancel}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="button" className={`btn ${danger ? "btn-danger" : "btn-primary"}`} onClick={onConfirm}>
-            {confirmLabel || t("common.confirm")}
+            <FiCheck aria-hidden="true" /> {confirmLabel || t("common.confirm")}
           </button>
         </>
       }

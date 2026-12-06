@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FiEdit2, FiEye, FiEyeOff, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiEdit2, FiEye, FiEyeOff, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { stripHtml } from "../../lib/util";
@@ -107,10 +107,10 @@ const AnnouncementModal = ({ announcement, onClose, onSaved }) => {
         <ErrorBox error={error} />
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy || (!stripHtml(a.content) && !/<img/i.test(a.content))}>
-            {isNew ? t("admin.announcements.create") : t("common.saveChanges")}
+            <FiSave aria-hidden="true" /> {isNew ? t("admin.announcements.create") : t("common.saveChanges")}
           </button>
         </div>
       </form>
@@ -147,11 +147,7 @@ const Announcements = () => {
 
   return (
     <div className="stack">
-      <PageHead title={t("admin.nav.announcements")} subtitle={t("admin.announcements.subtitle")}>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(EMPTY)}>
-          <FiPlus aria-hidden="true" /> {t("admin.announcements.add")}
-        </button>
-      </PageHead>
+      <PageHead title={t("admin.nav.announcements")} subtitle={t("admin.announcements.subtitle")} />
       <div className="toolbar">
         <SelectField
           label={t("admin.announcements.status")}
@@ -162,13 +158,18 @@ const Announcements = () => {
           }}
           options={STATUSES.map((s) => ({ value: s, label: t(s ? `admin.announcements.statuses.${s}` : "admin.announcements.allStatuses") }))}
         />
-        <SearchBox
-          value={search}
-          onSearch={(s) => {
-            setSearch(s);
-            setPage(1);
-          }}
-        />
+        <div className="row wrap">
+          <SearchBox
+            value={search}
+            onSearch={(s) => {
+              setSearch(s);
+              setPage(1);
+            }}
+          />
+          <button type="button" className="btn btn-primary btn-sm btn-field-sm" onClick={() => setEditing(EMPTY)}>
+            <FiPlus aria-hidden="true" /> {t("admin.announcements.add")}
+          </button>
+        </div>
       </div>
       <ErrorBox error={error} />
       {loading ? (

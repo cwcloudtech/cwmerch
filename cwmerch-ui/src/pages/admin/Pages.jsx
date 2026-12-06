@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiExternalLink } from "react-icons/fi";
+import { FiExternalLink, FiSave } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -62,7 +62,7 @@ const OwnPages = () => {
       ))}
       <div className="row">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </form>

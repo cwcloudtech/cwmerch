@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiCopy, FiShield, FiSlash, FiUnlock, FiUsers } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiCopy, FiRotateCcw, FiShield, FiSlash, FiUnlock, FiUsers, FiX } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
@@ -167,7 +167,7 @@ const IpManagement = () => {
               setPage(1);
             }}
           >
-            {t("ips.reset")}
+            <FiRotateCcw aria-hidden="true" /> {t("ips.reset")}
           </button>
         )}
       </div>
@@ -260,10 +260,10 @@ const IpManagement = () => {
             <TextField label={t("ips.motif")} value={banning.motif} onChange={(motif) => setBanning({ ...banning, motif })} />
             <div className="row end">
               <button type="button" className="btn btn-secondary" onClick={() => setBanning(null)}>
-                {t("common.cancel")}
+                <FiX aria-hidden="true" /> {t("common.cancel")}
               </button>
               <button type="submit" className="btn btn-danger" disabled={!banning.ip.trim()}>
-                {t("ips.ban")}
+                <FiSlash aria-hidden="true" /> {t("ips.ban")}
               </button>
             </div>
           </form>

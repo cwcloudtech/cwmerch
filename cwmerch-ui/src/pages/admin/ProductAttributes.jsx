@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FiArrowDown, FiArrowUp, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiCheckSquare, FiPlus, FiSquare, FiTrash2 } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { slugify, textToList } from "../../lib/util";
@@ -27,10 +27,10 @@ const GlobalTerms = ({ attrId, options, onChange }) => {
       </div>
       <div className="row">
         <button type="button" className="link-btn small" onClick={() => onChange(terms.map((x) => x.name))}>
-          {t("admin.attributes.selectAll")}
+          <FiCheckSquare aria-hidden="true" /> {t("admin.attributes.selectAll")}
         </button>
         <button type="button" className="link-btn small" onClick={() => onChange([])}>
-          {t("admin.attributes.selectNone")}
+          <FiSquare aria-hidden="true" /> {t("admin.attributes.selectNone")}
         </button>
       </div>
     </fieldset>
@@ -78,7 +78,7 @@ const ProductAttributes = ({ attributes, onChange, isVariable }) => {
           ))}
         </Select>
         <button type="button" className="btn btn-secondary btn-sm" onClick={add} disabled={!pick}>
-          {t("common.add")}
+          <FiPlus aria-hidden="true" /> {t("common.add")}
         </button>
       </div>
       {list.length === 0 && <p className="muted small">{t("admin.attributes.none")}</p>}

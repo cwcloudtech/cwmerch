@@ -4,6 +4,7 @@ import { api } from "../../../api/client";
 import { useShop } from "../../../context/ShopContext";
 import { LANGUAGES, normalizeConfig, useI18n } from "../../../i18n/I18nContext";
 import { ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../../components/ui";
+import { FiSave } from "react-icons/fi";
 
 // ShopTab: the shop switch (GET/PUT /v1/admin/shop-config). With the public
 // shop off, cwmerch runs as an internal information system (back office only).
@@ -101,7 +102,7 @@ const ShopTab = () => {
       </section>
       <div className="sticky-save">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </form>

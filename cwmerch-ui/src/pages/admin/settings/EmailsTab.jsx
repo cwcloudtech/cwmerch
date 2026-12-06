@@ -4,6 +4,7 @@ import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { useI18n } from "../../../i18n/I18nContext";
 import { ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../../components/ui";
+import { FiSave, FiX } from "react-icons/fi";
 
 const EmailRow = ({ email, onSaved }) => {
   const { t, errMsg } = useI18n();
@@ -41,7 +42,7 @@ const EmailRow = ({ email, onSaved }) => {
             label={<span className="sr-only">{t("emails.enable", { name: email.title })}</span>}
           />
           <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? t("common.close") : t("payments.manage")}
+            <FiX aria-hidden="true" /> {open ? t("common.close") : t("payments.manage")}
           </button>
         </div>
       </div>
@@ -60,7 +61,7 @@ const EmailRow = ({ email, onSaved }) => {
           <SelectField label={t("emails.type")} value={e.emailType || "html"} onChange={set("emailType")} options={["html", "plain", "multipart"].map((x) => ({ value: x, label: t(`emails.types.${x}`) }))} />
           <div>
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {t("common.saveChanges")}
+              <FiSave aria-hidden="true" /> {t("common.saveChanges")}
             </button>
           </div>
         </form>

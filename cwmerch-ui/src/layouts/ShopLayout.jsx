@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePermalinks } from "../lib/permalinks";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { FiChevronLeft, FiChevronRight, FiSearch, FiShoppingBag, FiUser, FiSettings, FiPhone, FiMail, FiMapPin } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiMail, FiMapPin, FiPhone, FiSearch, FiSettings, FiShoppingBag, FiSliders, FiUser } from "react-icons/fi";
 import { FaFacebook, FaInstagram, FaXTwitter, FaTiktok, FaYoutube, FaWhatsapp, FaPinterest } from "react-icons/fa6";
 import { useShop } from "../context/ShopContext";
 import { useCart } from "../context/CartContext";
@@ -314,7 +314,7 @@ const ShopLayout = () => {
             {settings.content?.blog && <Link to={settings.content.blog.path}>{settings.content.blog.title}</Link>}
             {settings.analytics?.google && !isAdmin && (
               <button type="button" className="link-btn footer-cookies" onClick={() => window.dispatchEvent(new Event(COOKIES_EVENT))}>
-                {t("cookies.manage")}
+                <FiSliders aria-hidden="true" /> {t("cookies.manage")}
               </button>
             )}
           </nav>

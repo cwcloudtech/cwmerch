@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiArrowLeft, FiArrowRight, FiExternalLink, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight, FiCopy, FiExternalLink, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { dateInput, dateToApi, idsToText, slugify, textToIds } from "../../lib/util";
@@ -257,7 +257,7 @@ const ProductEditor = () => {
           </a>
         )}
         <Link to="/admin/products" className="btn btn-secondary btn-sm">
-          {t("common.back")}
+          <FiArrowLeft aria-hidden="true" /> {t("common.back")}
         </Link>
       </PageHead>
       <ErrorBox error={error} />
@@ -334,7 +334,7 @@ const ProductEditor = () => {
                       ))}
                       <div className="row wrap">
                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => set("downloads")([...downloads, { id: "", name: "", file: "" }])}>
-                          {t("admin.products.addFile")}
+                          <FiPlus aria-hidden="true" /> {t("admin.products.addFile")}
                         </button>
                         <UploadButton
                           label={t("admin.products.uploadFile")}
@@ -482,11 +482,11 @@ const ProductEditor = () => {
             {seoAnalysis && <ScoreBadges analysis={seoAnalysis} />}
             <div className="row wrap">
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {isNew ? t("admin.products.create") : t("common.update")}
+                <FiSave aria-hidden="true" /> {isNew ? t("admin.products.create") : t("common.update")}
               </button>
               {!isNew && (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={duplicate}>
-                  {t("admin.products.duplicate")}
+                  <FiCopy aria-hidden="true" /> {t("admin.products.duplicate")}
                 </button>
               )}
             </div>
@@ -494,11 +494,11 @@ const ProductEditor = () => {
               <div className="row wrap">
                 {p.status !== "trash" ? (
                   <button type="button" className="link-btn danger" onClick={() => setDeleting("trash")}>
-                    {t("admin.trash")}
+                    <FiTrash2 aria-hidden="true" /> {t("admin.trash")}
                   </button>
                 ) : null}
                 <button type="button" className="link-btn danger" onClick={() => setDeleting("force")}>
-                  {t("admin.deletePermanently")}
+                  <FiTrash2 aria-hidden="true" /> {t("admin.deletePermanently")}
                 </button>
               </div>
             )}

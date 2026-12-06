@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiExternalLink, FiRotateCcw } from "react-icons/fi";
+import { FiArrowLeft, FiExternalLink, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
 import { api, asArray, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
@@ -139,7 +139,7 @@ const ContentEdit = () => {
     <form className="stack-lg" onSubmit={save}>
       <PageHead title={isNew ? t(`content.add.${c.type}`) : c.title || `#${c.id}`}>
         <Link to={back} className="btn btn-secondary btn-sm">
-          {t("common.back")}
+          <FiArrowLeft aria-hidden="true" /> {t("common.back")}
         </Link>
         {live && (
           <a href={c.path} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
@@ -147,7 +147,7 @@ const ContentEdit = () => {
           </a>
         )}
         <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-          {t("common.save")}
+          <FiSave aria-hidden="true" /> {t("common.save")}
         </button>
       </PageHead>
       <ErrorBox error={error} />
@@ -228,7 +228,7 @@ const ContentEdit = () => {
                 />
                 {c.image && (
                   <button type="button" className="link-btn small" onClick={() => set("image")(null)}>
-                    {t("common.remove")}
+                    <FiTrash2 aria-hidden="true" /> {t("common.remove")}
                   </button>
                 )}
               </div>

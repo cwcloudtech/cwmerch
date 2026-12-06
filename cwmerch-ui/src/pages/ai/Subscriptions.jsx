@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiEdit2, FiExternalLink, FiShare2, FiStar, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiEdit2, FiExternalLink, FiPlus, FiSave, FiShare2, FiStar, FiTrash2, FiX } from "react-icons/fi";
 import { api, cwcloudSignupUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -130,7 +130,7 @@ const VisitorChatCard = () => {
       </div>
       <div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => save({})} disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </section>
@@ -290,7 +290,7 @@ const Subscriptions = ({ ai }) => {
         <div className="row wrap">
           <CwcloudSignupLink />
           <button type="button" className="btn btn-primary btn-sm" onClick={openAdd}>
-            {t("ai.addSubscription")}
+            <FiPlus aria-hidden="true" /> {t("ai.addSubscription")}
           </button>
         </div>
       </div>
@@ -425,10 +425,10 @@ const Subscriptions = ({ ai }) => {
           <ErrorBox error={error} />
           <div className="row end">
             <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>
-              {t("common.cancel")}
+              <FiX aria-hidden="true" /> {t("common.cancel")}
             </button>
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {editing ? t("common.save") : t("ai.addSubscription")}
+              <FiSave aria-hidden="true" /> {editing ? t("common.save") : t("ai.addSubscription")}
             </button>
           </div>
         </form>
@@ -447,7 +447,7 @@ const Subscriptions = ({ ai }) => {
             ))}
           </datalist>
           <button type="submit" className="btn btn-primary btn-sm" disabled={!shareEmail.trim()}>
-            {t("ai.shareAdd")}
+            <FiPlus aria-hidden="true" /> {t("ai.shareAdd")}
           </button>
         </form>
         {shares.length === 0 ? (

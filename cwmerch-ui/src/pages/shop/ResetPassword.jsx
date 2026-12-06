@@ -7,6 +7,7 @@ import { useSeo } from "../../lib/seo";
 import AuthLogo from "../../components/AuthLogo";
 import { ErrorBox, TextField } from "../../components/ui";
 import { NEW_PASSWORD } from "../../lib/password";
+import { FiSave } from "react-icons/fi";
 
 const ResetPassword = () => {
   const { t, errMsg } = useI18n();
@@ -52,7 +53,7 @@ const ResetPassword = () => {
           <TextField label={t("auth.confirmPassword")} type="password" value={confirmPassword} onChange={setConfirmPassword} required {...NEW_PASSWORD} />
           <ErrorBox error={error} />
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {t("auth.savePassword")}
+            <FiSave aria-hidden="true" /> {t("auth.savePassword")}
           </button>
         </form>
       )}

@@ -7,6 +7,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
 import { ConfirmModal, ErrorBox, Modal, Pagination, Spinner, Stars, Tabs, TextArea } from "../../components/ui";
 import GeoTag from "../../components/GeoTag";
+import { FiAlertOctagon, FiCheck, FiCornerUpLeft, FiTrash2, FiXCircle } from "react-icons/fi";
 
 const STATUSES = ["", "hold", "approved", "spam", "trash"];
 
@@ -86,28 +87,28 @@ const Reviews = () => {
               <div className="row wrap">
                 {r.status !== "approved" ? (
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => act(r, "approved")}>
-                    {t("admin.reviews.approve")}
+                    <FiCheck aria-hidden="true" /> {t("admin.reviews.approve")}
                   </button>
                 ) : (
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => act(r, "hold")}>
-                    {t("admin.reviews.unapprove")}
+                    <FiXCircle aria-hidden="true" /> {t("admin.reviews.unapprove")}
                   </button>
                 )}
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReplying(r)}>
-                  {t("admin.reviews.reply")}
+                  <FiCornerUpLeft aria-hidden="true" /> {t("admin.reviews.reply")}
                 </button>
                 {r.status !== "spam" && (
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => act(r, "spam")}>
-                    {t("admin.reviews.spam")}
+                    <FiAlertOctagon aria-hidden="true" /> {t("admin.reviews.spam")}
                   </button>
                 )}
                 {r.status !== "trash" ? (
                   <button type="button" className="link-btn danger" onClick={() => act(r, "trash")}>
-                    {t("admin.trash")}
+                    <FiTrash2 aria-hidden="true" /> {t("admin.trash")}
                   </button>
                 ) : (
                   <button type="button" className="link-btn danger" onClick={() => setDeleting(r)}>
-                    {t("admin.deletePermanently")}
+                    <FiTrash2 aria-hidden="true" /> {t("admin.deletePermanently")}
                   </button>
                 )}
               </div>
@@ -121,7 +122,7 @@ const Reviews = () => {
           <TextArea label={t("admin.reviews.yourReply")} value={reply} onChange={setReply} rows={4} required />
           <div className="row end">
             <button type="submit" className="btn btn-primary" disabled={!reply.trim()}>
-              {t("admin.reviews.reply")}
+              <FiCornerUpLeft aria-hidden="true" /> {t("admin.reviews.reply")}
             </button>
           </div>
         </form>

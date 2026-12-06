@@ -7,6 +7,7 @@ import { ErrorBox, Field, Spinner, Toggle } from "../../../components/ui";
 import TimezoneSelect from "../../../components/TimezoneSelect";
 import { useAllCountries } from "../useAllCountries";
 import { MultiSelect, Select } from "../../../components/Select";
+import { FiSave } from "react-icons/fi";
 
 let cached = null;
 
@@ -175,7 +176,7 @@ const OptionsTab = ({ group }) => {
       {fields.length > 0 && (
         <div className="sticky-save">
           <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>
-            {t("common.saveChanges")}
+            <FiSave aria-hidden="true" /> {t("common.saveChanges")}
           </button>
         </div>
       )}

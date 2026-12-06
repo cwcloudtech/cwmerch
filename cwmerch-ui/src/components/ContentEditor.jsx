@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiCode, FiEdit3, FiImage, FiLink, FiTrash2, FiRotateCcw, FiRotateCw, FiList } from "react-icons/fi";
+import { FiCode, FiEdit3, FiImage, FiLink, FiList, FiRotateCcw, FiRotateCw, FiTrash2, FiX } from "react-icons/fi";
 import { MdFormatListNumbered, MdFormatQuote, MdFormatClear, MdLinkOff, MdHorizontalRule } from "react-icons/md";
 import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
@@ -58,10 +58,10 @@ const LinkModal = ({ initial, onClose, onPick }) => {
         </fieldset>
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="button" className="btn btn-primary" onClick={submit} disabled={!url.trim()}>
-            {t("contentEditor.insertLink")}
+            <FiLink aria-hidden="true" /> {t("contentEditor.insertLink")}
           </button>
         </div>
       </div>

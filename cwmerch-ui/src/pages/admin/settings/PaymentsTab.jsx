@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { useShop } from "../../../context/ShopContext";
@@ -62,7 +62,7 @@ const Gateway = ({ gateway, onSaved }) => {
             label={enabled ? t("payments.enabled") : t("payments.disabled")}
           />
           <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? t("common.close") : t("payments.manage")}
+            <FiX aria-hidden="true" /> {open ? t("common.close") : t("payments.manage")}
           </button>
         </div>
       </div>
@@ -132,7 +132,7 @@ const Gateway = ({ gateway, onSaved }) => {
           )}
           <div>
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {t("common.saveChanges")}
+              <FiSave aria-hidden="true" /> {t("common.saveChanges")}
             </button>
           </div>
         </form>

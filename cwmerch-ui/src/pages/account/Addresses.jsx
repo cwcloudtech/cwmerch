@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import AddressForm, { AddressView, EMPTY_ADDRESS } from "../../components/AddressForm";
 import { ErrorBox, Spinner } from "../../components/ui";
+import { FiEdit2, FiSave, FiX } from "react-icons/fi";
 
 const Addresses = () => {
   const { t, errMsg } = useI18n();
@@ -47,10 +48,10 @@ const Addresses = () => {
         <ErrorBox error={error} />
         <div className="row">
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {t("common.save")}
+            <FiSave aria-hidden="true" /> {t("common.save")}
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
         </div>
       </form>
@@ -73,7 +74,7 @@ const Addresses = () => {
                   setEditing(kind);
                 }}
               >
-                {t("common.edit")}
+                <FiEdit2 aria-hidden="true" /> {t("common.edit")}
               </button>
             </div>
             <AddressView address={data[kind]} />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiCheck, FiCheckSquare, FiDatabase, FiDownloadCloud, FiImage, FiRefreshCw, FiRepeat, FiUploadCloud } from "react-icons/fi";
+import { FiCheck, FiCheckSquare, FiDatabase, FiDownloadCloud, FiImage, FiRefreshCw, FiRepeat, FiSquare, FiUploadCloud } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
@@ -402,11 +402,11 @@ const ImageReimport = () => {
           <span>{allMatching ? t("imageReimport.allMatchingSelected", { n: data.matching }) : t("imageReimport.selectedCount", { n: selectedCount })}</span>
           {!allMatching && pageAllSelected && data.matching > data.items.length && (
             <button type="button" className="link-btn" onClick={() => setAllMatching(true)}>
-              {t("imageReimport.selectAllMatching", { n: data.matching })}
+              <FiCheckSquare aria-hidden="true" /> {t("imageReimport.selectAllMatching", { n: data.matching })}
             </button>
           )}
           <button type="button" className="link-btn" onClick={clearSelection}>
-            {t("imageReimport.clearSelection")}
+            <FiSquare aria-hidden="true" /> {t("imageReimport.clearSelection")}
           </button>
         </p>
       )}

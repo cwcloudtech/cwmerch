@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiDownload, FiEdit2, FiFileText, FiMail, FiSettings } from "react-icons/fi";
+import { FiDownload, FiEdit2, FiFileText, FiMail, FiSave, FiSettings, FiX } from "react-icons/fi";
 import { api, downloadFile, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { formatMoney } from "../../lib/money";
@@ -95,10 +95,10 @@ export const NumberModal = ({ invoice, onClose, onDone }) => {
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="submit" form="invoice-number-form" className="btn btn-primary" disabled={busy || !number.trim() || number.trim() === invoice.number}>
-            {t("common.save")}
+            <FiSave aria-hidden="true" /> {t("common.save")}
           </button>
         </>
       }
@@ -142,14 +142,15 @@ const Invoices = () => {
 
   return (
     <div className="stack">
-      <PageHead title={t("admin.nav.invoices")} subtitle={data.total ? t("invoice.count", { count: data.total }) : undefined}>
-        <Link to="/admin/settings/invoicing" className="btn btn-secondary btn-sm">
-          <FiSettings aria-hidden="true" /> {t("invoice.settings")}
-        </Link>
-      </PageHead>
+      <PageHead title={t("admin.nav.invoices")} subtitle={data.total ? t("invoice.count", { count: data.total }) : undefined} />
       <div className="toolbar">
         <span className="spacer" />
-        <SearchBox value={search} onSearch={(s) => update({ search: s })} placeholder={t("invoice.search")} />
+        <div className="row wrap">
+          <SearchBox value={search} onSearch={(s) => update({ search: s })} placeholder={t("invoice.search")} />
+          <Link to="/admin/settings/invoicing" className="btn btn-secondary btn-sm btn-field-sm">
+            <FiSettings aria-hidden="true" /> {t("invoice.settings")}
+          </Link>
+        </div>
       </div>
       <ErrorBox error={error} />
       {loading ? (

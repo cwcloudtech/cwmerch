@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiShoppingBag, FiExternalLink } from "react-icons/fi";
+import { FiExternalLink, FiEye, FiSend, FiShoppingBag, FiX } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { trackAddToCart, trackProduct } from "../../lib/analytics";
@@ -167,7 +167,7 @@ const Reviews = ({ product, onPosted }) => {
           )}
           <ErrorBox error={error} />
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {t("reviews.submit")}
+            <FiSend aria-hidden="true" /> {t("reviews.submit")}
           </button>
         </form>
       )}
@@ -216,7 +216,7 @@ const GroupedChildren = ({ ids }) => {
                   />
                 ) : (
                   <Link to={links.product(c)} className="btn btn-secondary btn-sm">
-                    {t("product.viewProduct")}
+                    <FiEye aria-hidden="true" /> {t("product.viewProduct")}
                   </Link>
                 )}
               </td>
@@ -351,7 +351,7 @@ const Product = ({ slug, fallback = null }) => {
         {error?.response?.status === 404 ? (
           <Empty title={t("product.notFound")}>
             <Link to={links.shop} className="btn btn-primary">
-              {t("shop.allProducts")}
+              <FiShoppingBag aria-hidden="true" /> {t("shop.allProducts")}
             </Link>
           </Empty>
         ) : (
@@ -449,7 +449,7 @@ const Product = ({ slug, fallback = null }) => {
                   ))}
                   {Object.values(selected).some(Boolean) && (
                     <button type="button" className="link-btn small" onClick={() => setSelected({})}>
-                      {t("product.clear")}
+                      <FiX aria-hidden="true" /> {t("product.clear")}
                     </button>
                   )}
                   {variation ? (

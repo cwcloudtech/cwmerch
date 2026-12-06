@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FiEdit2, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiEdit2, FiGlobe, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { slugify, textToList } from "../../../lib/util";
@@ -66,10 +66,10 @@ const MethodModal = ({ zone, method, classes, onClose, onSaved }) => {
         )}
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {t("common.save")}
+            <FiSave aria-hidden="true" /> {t("common.save")}
           </button>
         </div>
       </form>
@@ -164,7 +164,7 @@ const ZoneModal = ({ zone, classes, onClose, onSaved }) => {
             <ErrorBox error={error} />
             <div>
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {t("shipping.saveZone")}
+                <FiSave aria-hidden="true" /> {t("shipping.saveZone")}
               </button>
             </div>
           </form>
@@ -281,11 +281,11 @@ const ShippingClasses = ({ classes, reload }) => {
         <TextField label={t("admin.terms.description")} value={form.description} onChange={(description) => setForm({ ...form, description })} />
         <div className="row">
           <button type="submit" className="btn btn-secondary btn-sm">
-            {form.id ? t("common.update") : t("shipping.addClass")}
+            <FiSave aria-hidden="true" /> {form.id ? t("common.update") : t("shipping.addClass")}
           </button>
           {form.id > 0 && (
             <button type="button" className="link-btn small" onClick={() => setForm(empty)}>
-              {t("common.cancel")}
+              <FiX aria-hidden="true" /> {t("common.cancel")}
             </button>
           )}
         </div>
@@ -320,7 +320,7 @@ const ShippingTab = () => {
         <div className="section-head">
           <h2>{t("shipping.zones")}</h2>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing({ id: 0, _new: true, name: "", locations: [], methods: [], order: zones.length })}>
-            {t("shipping.addZone")}
+            <FiPlus aria-hidden="true" /> {t("shipping.addZone")}
           </button>
         </div>
         <p className="muted small">{t("shipping.zonesHint")}</p>
@@ -345,7 +345,7 @@ const ShippingTab = () => {
                   <tr key={z.id}>
                     <td>
                       <button type="button" className="link-btn" onClick={() => setEditing(z)}>
-                        <strong>{Number(z.id) === 0 ? t("shipping.restOfWorld") : z.name}</strong>
+                        <FiGlobe aria-hidden="true" /> <strong>{Number(z.id) === 0 ? t("shipping.restOfWorld") : z.name}</strong>
                       </button>
                     </td>
                     <td className="small">{Number(z.id) === 0 ? t("shipping.restHint") : (z.locations || []).map(locLabel).join(", ") || "—"}</td>

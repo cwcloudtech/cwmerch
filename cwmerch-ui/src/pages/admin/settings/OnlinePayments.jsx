@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiCheckCircle, FiCopy, FiXCircle } from "react-icons/fi";
+import { FiActivity, FiCheckCircle, FiCopy, FiSave, FiX, FiXCircle } from "react-icons/fi";
 import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { useI18n } from "../../../i18n/I18nContext";
@@ -185,7 +185,7 @@ const Provider = ({ provider, onSaved }) => {
             label={draft.enabled ? t("payments.enabled") : t("payments.disabled")}
           />
           <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? t("common.close") : t("payments.manage")}
+            <FiX aria-hidden="true" /> {open ? t("common.close") : t("payments.manage")}
           </button>
         </div>
       </div>
@@ -234,10 +234,10 @@ const Provider = ({ provider, onSaved }) => {
           )}
           <div className="row wrap">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {t("common.saveChanges")}
+              <FiSave aria-hidden="true" /> {t("common.saveChanges")}
             </button>
             <button type="button" className="btn btn-secondary" onClick={runTest} disabled={test?.running}>
-              {test?.running ? t("onlinePayments.testing") : t("onlinePayments.test")}
+              <FiActivity aria-hidden="true" /> {test?.running ? t("onlinePayments.testing") : t("onlinePayments.test")}
             </button>
           </div>
           <p className="hint">{t("onlinePayments.testHint")}</p>

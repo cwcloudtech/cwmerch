@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FiChevronDown, FiChevronRight, FiTrash2 } from "react-icons/fi";
+import { FiChevronDown, FiChevronRight, FiPlus, FiSave, FiTrash2, FiZap } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { dateInput, dateToApi } from "../../lib/util";
@@ -139,7 +139,7 @@ const VariationEditor = ({ product, variation, shippingClasses, taxClasses, onSa
           <TextArea label={t("admin.products.description")} value={v.description} onChange={set("description")} rows={2} />
           <div>
             <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={busy}>
-              {t("admin.variations.save")}
+              <FiSave aria-hidden="true" /> {t("admin.variations.save")}
             </button>
           </div>
         </div>
@@ -147,7 +147,7 @@ const VariationEditor = ({ product, variation, shippingClasses, taxClasses, onSa
       {!open && (
         <div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={save} disabled={busy}>
-            {t("admin.variations.save")}
+            <FiSave aria-hidden="true" /> {t("admin.variations.save")}
           </button>
         </div>
       )}
@@ -182,10 +182,10 @@ const ProductVariations = ({ product, shippingClasses, taxClasses }) => {
       {!hasVarAttrs && <p className="notice notice-info">{t("admin.variations.needAttributes")}</p>}
       <div className="row wrap">
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy || !hasVarAttrs} onClick={() => run(() => api.post(`/v1/admin/products/${product.id}/variations/generate`, {}), t("admin.variations.generated"))}>
-          {t("admin.variations.generate")}
+          <FiZap aria-hidden="true" /> {t("admin.variations.generate")}
         </button>
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy || !hasVarAttrs} onClick={() => run(() => api.post(`/v1/admin/products/${product.id}/variations`, { attributes: [] }))}>
-          {t("admin.variations.add")}
+          <FiPlus aria-hidden="true" /> {t("admin.variations.add")}
         </button>
       </div>
       <ErrorBox error={error} />

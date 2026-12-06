@@ -13,6 +13,7 @@ import { ErrorBox, TextArea, TextField, Toggle } from "../../components/ui";
 import { CartNotices, CartTotals, ShippingRates } from "./Cart";
 import { paymentReturnPath } from "../../lib/payment";
 import { NEW_PASSWORD } from "../../lib/password";
+import { FiCheckCircle, FiCopy } from "react-icons/fi";
 
 // PHONE_RE: 8 to 15 digits, with + . - ( ) and spaces allowed (as the API checks).
 const PHONE_CHARS = /^[+\d.\-()\s]+$/;
@@ -202,7 +203,7 @@ const Checkout = () => {
                 <div className="section-head">
                   <h2>{t("checkout.shippingDetails")}</h2>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShipping((s) => ({ ...s, ...billing, email: undefined }))}>
-                    {t("checkout.copyBilling")}
+                    <FiCopy aria-hidden="true" /> {t("checkout.copyBilling")}
                   </button>
                 </div>
               ) : (
@@ -299,7 +300,7 @@ const Checkout = () => {
           </section>
           )}
           <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy || pricing || guestBlocked}>
-            {busy ? t("checkout.placing") : t("checkout.placeOrder")}
+            <FiCheckCircle aria-hidden="true" /> {busy ? t("checkout.placing") : t("checkout.placeOrder")}
           </button>
         </aside>
       </form>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FiRefreshCw } from "react-icons/fi";
+import { FiCreditCard, FiRefreshCw } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -72,7 +72,7 @@ export const StripePayment = ({ payment, orderId, orderKey, total }) => {
       {!ready && !error && <Spinner />}
       <ErrorBox error={error} />
       <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={!ready || busy}>
-        {busy ? t("payment.processing") : t("payment.payTotal", { total })}
+        <FiCreditCard aria-hidden="true" /> {busy ? t("payment.processing") : t("payment.payTotal", { total })}
       </button>
     </form>
   );
@@ -101,7 +101,7 @@ export const PayNowButton = ({ order }) => {
     <div className="notice notice-info pay-now">
       <span>{t("payment.awaiting")}</span>
       <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(paymentReturnPath(order.id, order.orderKey), { state: { retry: true, order } })}>
-        {t("payment.payNow")}
+        <FiCreditCard aria-hidden="true" /> {t("payment.payNow")}
       </button>
     </div>
   );
@@ -244,7 +244,7 @@ const Payment = () => {
           </p>
           <div className="row">
             <button type="button" className="btn btn-primary" onClick={retry}>
-              {t("payment.tryAgain")}
+              <FiRefreshCw aria-hidden="true" /> {t("payment.tryAgain")}
             </button>
           </div>
         </div>
@@ -257,7 +257,7 @@ const Payment = () => {
               <FiRefreshCw aria-hidden="true" /> {t("payment.refresh")}
             </button>
             <button type="button" className="btn btn-secondary" onClick={retry}>
-              {t("payment.payNow")}
+              <FiCreditCard aria-hidden="true" /> {t("payment.payNow")}
             </button>
           </div>
         </div>
@@ -270,7 +270,7 @@ const Payment = () => {
               <FiRefreshCw aria-hidden="true" /> {t("payment.refresh")}
             </button>
             <button type="button" className="btn btn-secondary" onClick={retry}>
-              {t("payment.tryAgain")}
+              <FiRefreshCw aria-hidden="true" /> {t("payment.tryAgain")}
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
-import { FiDownload } from "react-icons/fi";
+import { FiArrowLeft, FiDownload, FiEye } from "react-icons/fi";
 import { Link, useParams } from "react-router-dom";
 import { api, fetchBlob, normalizePaged, saveBlob } from "../../api/client";
 import { PayNowButton } from "../shop/Payment";
@@ -26,7 +26,7 @@ export const Orders = () => {
     return (
       <Empty title={t("account.noOrders")}>
         <Link to={links.shop} className="btn btn-primary">
-          {t("cart.returnToShop")}
+          <FiArrowLeft aria-hidden="true" /> {t("cart.returnToShop")}
         </Link>
       </Empty>
     );
@@ -62,7 +62,7 @@ export const Orders = () => {
                 </td>
                 <td>
                   <Link className="btn btn-secondary btn-sm" to={`/my-account/view-order/${o.id}`}>
-                    {t("common.view")}
+                    <FiEye aria-hidden="true" /> {t("common.view")}
                   </Link>
                 </td>
               </tr>

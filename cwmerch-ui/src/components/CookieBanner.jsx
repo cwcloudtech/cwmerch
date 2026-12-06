@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { readConsent, saveConsent } from "../lib/analytics";
 import { useI18n } from "../i18n/I18nContext";
+import { FiCheck, FiFileText, FiX } from "react-icons/fi";
 
 // CookieBanner: the cookie notice of cwcloud-website (a discreet card at the
 // bottom, an icon, the text): a "Terms of service" button when that page is
@@ -57,21 +58,21 @@ const CookieBanner = ({ hasTerms, consent }) => {
       <div className="cookie-banner-actions">
         {hasTerms && (
           <Link to="/terms" className="btn btn-secondary btn-sm">
-            {t("cookies.terms")}
+            <FiFileText aria-hidden="true" /> {t("cookies.terms")}
           </Link>
         )}
         {consent ? (
           <>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => decide("denied")}>
-              {t("cookies.refuse")}
+              <FiX aria-hidden="true" /> {t("cookies.refuse")}
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => decide("granted")}>
-              {t("cookies.accept")}
+              <FiCheck aria-hidden="true" /> {t("cookies.accept")}
             </button>
           </>
         ) : (
           <button type="button" className="btn btn-primary btn-sm" onClick={accept}>
-            {t("cookies.ok")}
+            <FiCheck aria-hidden="true" /> {t("cookies.ok")}
           </button>
         )}
       </div>

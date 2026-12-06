@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiEye, FiFileText } from "react-icons/fi";
+import { FiEye, FiFileText, FiRotateCcw, FiSave } from "react-icons/fi";
 import { api, asArray, openBlobInTab } from "../../../api/client";
 import { useI18n } from "../../../i18n/I18nContext";
 import { useShop } from "../../../context/ShopContext";
@@ -302,7 +302,7 @@ const InvoiceSettingsForm = () => {
             <SelectField label={t("invoicing.fields.country")} value={applyCountry} onChange={setApplyCountry} options={countryOptions} placeholder={t("settings.choose")} />
             <Toggle checked={createTaxRate} onChange={setCreateTaxRate} label={t("invoicing.createTaxRate")} />
             <button type="button" className="btn btn-secondary" onClick={applyDefaults} disabled={busy || !applyCountry}>
-              {t("invoicing.applyDefaults")}
+              <FiRotateCcw aria-hidden="true" /> {t("invoicing.applyDefaults")}
             </button>
           </div>
           <DefaultsPreview row={previewRow} />
@@ -352,7 +352,7 @@ const InvoiceSettingsForm = () => {
 
       <div className="sticky-save">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {t("common.saveChanges")}
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
         </button>
       </div>
     </form>

@@ -10,6 +10,7 @@ import OidcButtons from "../../components/OidcButtons";
 import { ErrorBox, TextField } from "../../components/ui";
 import MfaChallenge from "./MfaChallenge";
 import { NEW_PASSWORD } from "../../lib/password";
+import { FiLogIn, FiUserPlus } from "react-icons/fi";
 
 const Login = () => {
   const { login, setSession, isAdmin } = useAuth();
@@ -83,7 +84,7 @@ const Login = () => {
           <TextField label={t("auth.password")} type="password" value={loginForm.password} onChange={(password) => setLoginForm({ ...loginForm, password })} required autoComplete="current-password" />
           <ErrorBox error={error} />
           <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-            {t("auth.signIn")}
+            <FiLogIn aria-hidden="true" /> {t("auth.signIn")}
           </button>
         </form>
         <Link to="/forgot-password" className="small">
@@ -104,7 +105,7 @@ const Login = () => {
           <p className="small muted">{t("auth.privacyNotice")}</p>
           <ErrorBox error={regError} />
           <button type="submit" className="btn btn-secondary btn-block" disabled={busy}>
-            {t("auth.register")}
+            <FiUserPlus aria-hidden="true" /> {t("auth.register")}
           </button>
         </form>
         <OidcButtons redirectAfter={redirect} signUp />

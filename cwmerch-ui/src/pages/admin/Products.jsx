@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiCopy, FiEdit2, FiStar, FiTrash2 } from "react-icons/fi";
+import { FiCopy, FiEdit2, FiPlus, FiStar, FiTrash2 } from "react-icons/fi";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
@@ -86,7 +86,7 @@ const Products = () => {
     <div className="stack">
       <PageHead title={t("admin.nav.products")}>
         <Link to="/admin/products/new" className="btn btn-primary btn-sm">
-          {t("admin.nav.addProduct")}
+          <FiPlus aria-hidden="true" /> {t("admin.nav.addProduct")}
         </Link>
       </PageHead>
       <Tabs tabs={STATUSES.map((s) => ({ id: s, label: s ? t(`productStatus.${s}`) : t("common.all") }))} active={q.status || ""} onChange={(s) => update({ status: s })} />

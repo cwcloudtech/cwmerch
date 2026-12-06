@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { ErrorBox, Modal, Spinner } from "../ui";
 import SeoPanel, { EMPTY_SEO } from "./SeoPanel";
+import { FiSave, FiX } from "react-icons/fi";
 
 const TAXONOMY = { category: "product_cat", tag: "product_tag", post_category: "post_category", post_tag: "post_tag" };
 const endpointOf = (kind, id) => {
@@ -45,10 +46,10 @@ const SeoEditModal = ({ kind, id, name, onClose, onSaved }) => {
         {meta ? <SeoPanel kind={kind} id={id} meta={meta} onChange={setMeta} /> : !error && <Spinner />}
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel")}
+            <FiX aria-hidden="true" /> {t("common.cancel")}
           </button>
           <button type="button" className="btn btn-primary" onClick={save} disabled={busy || !meta}>
-            {t("common.saveChanges")}
+            <FiSave aria-hidden="true" /> {t("common.saveChanges")}
           </button>
         </div>
       </div>

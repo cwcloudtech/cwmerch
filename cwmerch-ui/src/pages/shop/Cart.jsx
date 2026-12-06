@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
 import { Link } from "react-router-dom";
-import { FiTrash2 } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight, FiRefreshCw, FiTag, FiTrash2, FiTruck, FiX } from "react-icons/fi";
 import { useCart } from "../../context/CartContext";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -65,7 +65,7 @@ export const CartTotals = ({ cart, showShipping = true, onShippingChange, onRemo
               -{money(Number(c.discount || 0) + (cartIncl ? Number(c.discountTax || 0) : 0))}{" "}
               {onRemoveCoupon && (
                 <button type="button" className="link-btn small" onClick={() => onRemoveCoupon(c.code)}>
-                  {t("cart.removeCoupon")}
+                  <FiX aria-hidden="true" /> {t("cart.removeCoupon")}
                 </button>
               )}
             </td>
@@ -113,7 +113,7 @@ const ShippingCalculator = () => {
   return (
     <div className="shipping-calc">
       <button type="button" className="link-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {t("cart.calculateShipping")}
+        <FiTruck aria-hidden="true" /> {t("cart.calculateShipping")}
       </button>
       {open && (
         <form
@@ -152,7 +152,7 @@ const ShippingCalculator = () => {
           <Field label={t("address.city")}>{(id) => <input id={id} className="input" value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} />}</Field>
           <Field label={t("address.postcode")}>{(id) => <input id={id} className="input" value={draft.postcode} onChange={(e) => setDraft({ ...draft, postcode: e.target.value })} />}</Field>
           <button type="submit" className="btn btn-secondary btn-sm">
-            {t("cart.update")}
+            <FiRefreshCw aria-hidden="true" /> {t("cart.update")}
           </button>
         </form>
       )}
@@ -174,7 +174,7 @@ const Cart = () => {
         <h1>{t("cart.title")}</h1>
         <Empty title={t("cart.empty")} body={t("cart.emptyBody")}>
           <Link to={links.shop} className="btn btn-primary">
-            {t("cart.returnToShop")}
+            <FiArrowLeft aria-hidden="true" /> {t("cart.returnToShop")}
           </Link>
         </Empty>
       </div>
@@ -271,7 +271,7 @@ const Cart = () => {
               </label>
               <input id="coupon" className="input" placeholder={t("cart.couponCode")} value={coupon} onChange={(e) => setCoupon(e.target.value)} />
               <button type="submit" className="btn btn-secondary" disabled={!coupon.trim()}>
-                {t("cart.applyCoupon")}
+                <FiTag aria-hidden="true" /> {t("cart.applyCoupon")}
               </button>
             </form>
           )}
@@ -286,7 +286,7 @@ const Cart = () => {
             </p>
           )}
           <Link to="/checkout" className="btn btn-primary btn-lg btn-block">
-            {t("cart.proceed")}
+            <FiArrowRight aria-hidden="true" /> {t("cart.proceed")}
           </Link>
           {pricing && <p className="small muted" aria-live="polite">{t("cart.updating")}</p>}
         </aside>

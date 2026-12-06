@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { QRCodeSVG } from "qrcode.react";
-import { FiTrash2 } from "react-icons/fi";
+import { FiCheck, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -128,10 +128,10 @@ const Security = () => {
             <TextField label={t("auth.mfaCode")} value={code} onChange={setCode} inputMode="numeric" autoComplete="one-time-code" required />
             <div className="row">
               <button type="submit" className="btn btn-primary" disabled={busy || !code.trim()}>
-                {t("security.confirm")}
+                <FiCheck aria-hidden="true" /> {t("security.confirm")}
               </button>
               <button type="button" className="btn btn-secondary" onClick={() => setSetup(null)}>
-                {t("common.cancel")}
+                <FiX aria-hidden="true" /> {t("common.cancel")}
               </button>
             </div>
           </form>
@@ -143,7 +143,7 @@ const Security = () => {
           <h2>{t("security.keysTitle")}</h2>
           {webauthnSupported() && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={registerKey} disabled={busy}>
-              {t("security.addKey")}
+              <FiPlus aria-hidden="true" /> {t("security.addKey")}
             </button>
           )}
         </div>
@@ -184,7 +184,7 @@ const Security = () => {
         onClose={() => setPending(null)}
         footer={
           <button type="button" className="btn btn-primary" onClick={finishKey} disabled={busy}>
-            {t("common.save")}
+            <FiSave aria-hidden="true" /> {t("common.save")}
           </button>
         }
       >

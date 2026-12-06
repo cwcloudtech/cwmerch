@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { assertionToJSON, preparePublicKeyRequestOptions, webauthnSupported } from "../../lib/webauthn";
 import { ErrorBox } from "../../components/ui";
+import { FiArrowLeft, FiKey, FiShield } from "react-icons/fi";
 
 // MfaChallenge is the second login step once /v1/users/login answered
 // {mfaRequired, challengeToken, hasTotp, hasWebAuthn}: an authenticator code
@@ -66,18 +67,18 @@ const MfaChallenge = ({ challenge, onDone, onCancel }) => {
             autoFocus
           />
           <button type="submit" className="btn btn-primary" disabled={busy || !code.trim()}>
-            {t("auth.mfaVerify")}
+            <FiShield aria-hidden="true" /> {t("auth.mfaVerify")}
           </button>
         </form>
       )}
       {challenge.hasWebAuthn && webauthnSupported() && (
         <button type="button" className="btn btn-secondary" disabled={busy} onClick={useKey}>
-          {t("auth.mfaUseKey")}
+          <FiKey aria-hidden="true" /> {t("auth.mfaUseKey")}
         </button>
       )}
       <ErrorBox error={error} />
       <button type="button" className="link-btn" onClick={onCancel}>
-        {t("auth.backToLogin")}
+        <FiArrowLeft aria-hidden="true" /> {t("auth.backToLogin")}
       </button>
     </div>
   );
