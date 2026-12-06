@@ -1606,6 +1606,13 @@ textarea.mono {
 .product-card-actions {
   padding: 10px 14px 14px;
 }
+.product-card-tags {
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.product-card-tags .tag-badge {
+  font-size: 0.72rem;
+}
 .price {
   font-weight: 700;
   color: var(--cwmerch-text);

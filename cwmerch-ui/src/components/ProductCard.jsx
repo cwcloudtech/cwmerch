@@ -3,7 +3,7 @@ import { usePermalinks } from "../lib/permalinks";
 import { toast } from "react-toastify";
 import { FiShoppingBag } from "react-icons/fi";
 import Price from "./Price";
-import { Stars } from "./ui";
+import { Stars, TagBadges } from "./ui";
 import { trackAddToCart } from "../lib/analytics";
 import { useShop } from "../context/ShopContext";
 import { useCart } from "../context/CartContext";
@@ -32,6 +32,8 @@ const ProductCard = ({ product }) => {
         {product.stockStatus === "outofstock" && <span className="oos-flash">{t("product.outOfStock")}</span>}
       </Link>
       <div className="product-card-body">
+        {/* the product's tags, under its photo: each badge opens the tag's page */}
+        <TagBadges tags={product.tags} linkOf={links.tag} className="product-card-tags" />
         <h3 className="product-card-title">
           <Link to={links.product(product)}>{product.name}</Link>
         </h3>
