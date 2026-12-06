@@ -63,7 +63,7 @@ Resolve today's date from the account context for relative periods ("this month"
 | Update price / stock / status | `PUT /v1/admin/products/{id}` `{"regularPrice":"29.90","salePrice":"24.90","manageStock":true,"stockQuantity":12,"status":"publish"}` — confirm first. Prices are strings; an empty `salePrice` ends a sale |
 | Create a product | `POST /v1/admin/products/` `{"name":"...","type":"simple","regularPrice":"19","categories":[{"id":3}]}` — confirm first |
 | Variation | `PUT /v1/admin/products/{id}/variations/{variationId}` `{"regularPrice":"...","stockQuantity":5}` — confirm first |
-| Categories, tags, attributes | `GET /v1/admin/categories/`, `/v1/admin/tags/`, `/v1/admin/attributes/` ; a tag has a badge `color` (`#rrggbb`, picked at random when created without one; `PUT /v1/admin/tags/{id}` `{"color":"#0d9488"}`) — the shop's tags go on products, pages and blog posts |
+| Categories, tags, attributes | `GET /v1/admin/categories/`, `/v1/admin/tags/`, `/v1/admin/attributes/` ; a tag has a badge `color` (`#rrggbb`, picked at random when created without one) and an optional `icon` (a Font Awesome 6 icon name as react-icons spells it, e.g. `FaTruckFast`, `FaMoneyBillWave`, `FaHeadset`, `FaBabyCarriage`; `""` = none): `PUT /v1/admin/tags/{id}` `{"color":"#0d9488","icon":"FaTruckFast"}` — the shop's tags go on products, pages and blog posts |
 
 **Customers, coupons, reviews, settings**
 

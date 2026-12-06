@@ -36,8 +36,9 @@ type TermRef struct {
 	ID   uint64 `json:"id"`
 	Name string `json:"name"`
 	Slug string `json:"slug"`
-	// Color is a tag's badge color (product_tag only).
+	// Color and Icon are a tag's badge color and icon (product_tag only).
 	Color string `json:"color,omitempty"`
+	Icon  string `json:"icon,omitempty"`
 }
 
 // Term is a taxonomy term (category, tag, attribute term, shipping class).
@@ -54,6 +55,8 @@ type Term struct {
 	// Color is a tag's badge color (product_tag only): the shop's tags go on
 	// products, pages and blog posts.
 	Color string `json:"color,omitempty"`
+	// Icon is a tag's badge icon (a Font Awesome 6 icon, "FaTruckFast").
+	Icon string `json:"icon,omitempty"`
 	// Path is the term's storefront page, following WooCommerce's permalinks
 	// (categories are hierarchical: /product-category/parent/child).
 	Path       string `json:"path,omitempty"`
@@ -189,6 +192,7 @@ func (s *Store) termsWhere(ctx context.Context, where string, args ...any) ([]Te
 		terms[i].MenuOrder, _ = strconv.Atoi(m["order"])
 		terms[i].DisplayType = m["display_type"]
 		terms[i].Color = m[metaTagColor]
+		terms[i].Icon = m[metaTagIcon]
 		if id := ParseID(m["thumbnail_id"]); id != 0 {
 			terms[i].Image = &Image{ID: id}
 			thumbs = append(thumbs, id)
@@ -272,6 +276,8 @@ type TermInput struct {
 	DisplayType *string `json:"displayType"`
 	// Color is a tag's badge color, #rrggbb; empty = one at random.
 	Color *string `json:"color"`
+	// Icon is a tag's badge icon ("FaTruckFast"); empty = none.
+	Icon *string `json:"icon"`
 }
 
 func (s *Store) uniqueTermSlug(ctx context.Context, q db.Querier, taxonomy, slug string, exclude uint64) (string, error) {
@@ -346,7 +352,7 @@ func (s *Store) insertTerm(ctx context.Context, q db.Querier, taxonomy string, i
 		return 0, err
 	}
 	if taxonomy != TaxTag {
-		in.Color = nil
+		in.Color, in.Icon = nil, nil
 	} else if in.Color == nil {
 		empty := ""
 		in.Color = &empty // a new tag gets its color at random
@@ -383,13 +389,22 @@ func (s *Store) applyTermMeta(ctx context.Context, q db.Querier, id uint64, in T
 			return err
 		}
 	}
+	if in.Icon != nil {
+		icon, err := cleanTagIcon(*in.Icon)
+		if err != nil {
+			return err
+		}
+		if err := s.setTermMeta(ctx, q, id, metaTagIcon, icon); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 // UpdateTerm edits a term.
 func (s *Store) UpdateTerm(ctx context.Context, taxonomy string, id uint64, in TermInput) (Term, error) {
 	if taxonomy != TaxTag {
-		in.Color = nil
+		in.Color, in.Icon = nil, nil
 	}
 	current, err := s.Term(ctx, taxonomy, id)
 	if err != nil {
@@ -498,7 +513,7 @@ func (s *Store) objectTerms(ctx context.Context, q db.Querier, objectIDs []uint6
 	return out, s.colorTags(ctx, out)
 }
 
-// colorTags fills the color of the product tags among objectTerms' answer.
+// colorTags fills the color and icon of the product tags among objectTerms' answer.
 func (s *Store) colorTags(ctx context.Context, terms map[uint64]map[string][]TermRef) error {
 	ids := []uint64{}
 	for _, byTax := range terms {
@@ -516,6 +531,7 @@ func (s *Store) colorTags(ctx context.Context, terms map[uint64]map[string][]Ter
 	for _, byTax := range terms {
 		for i, t := range byTax[TaxTag] {
 			byTax[TaxTag][i].Color = tagColor(metas[t.ID][metaTagColor], t.Slug)
+			byTax[TaxTag][i].Icon = metas[t.ID][metaTagIcon]
 		}
 	}
 	return nil

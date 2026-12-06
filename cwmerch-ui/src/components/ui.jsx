@@ -4,6 +4,7 @@ import { FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { useI18n } from "../i18n/I18nContext";
 import Select from "./Select";
+import { tagIcon } from "../lib/tagIcons";
 
 // Toggle is a switch built on a real checkbox (keyboard + screen reader friendly).
 export const Toggle = ({ checked, onChange, label, disabled, hint, id }) => {
@@ -321,24 +322,31 @@ export const textOn = (hex) => {
 // the tag's page (its products, pages and blog posts).
 export const TagBadge = ({ tag, to, onClick, active }) => {
   const style = { background: tag.color || "var(--c-primary)", color: textOn(tag.color) };
+  const Icon = tagIcon(tag.icon);
+  const label = (
+    <>
+      {Icon && <Icon aria-hidden="true" className="tag-badge-icon" />}
+      {tag.name}
+    </>
+  );
   const cls = `tag-badge ${active === false ? "is-off" : active ? "is-active" : ""}`;
   if (to) {
     return (
       <Link to={to} className={cls} style={style}>
-        {tag.name}
+        {label}
       </Link>
     );
   }
   if (onClick) {
     return (
       <button type="button" className={cls} style={style} onClick={onClick} aria-pressed={active}>
-        {tag.name}
+        {label}
       </button>
     );
   }
   return (
     <span className={cls} style={style}>
-      {tag.name}
+      {label}
     </span>
   );
 };

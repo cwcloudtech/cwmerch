@@ -127,7 +127,8 @@
     "invalidGaId": "L'identifiant Google Analytics doit ressembler à G-XXXXXXXXXX.",
     "invalidMatomo": "Matomo a besoin de l'adresse de l'instance (https://…) et de l'identifiant du site (un nombre).",
     "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud.",
-    "invalidColor": "Une couleur s'écrit #rrggbb"
+    "invalidColor": "Une couleur s'écrit #rrggbb",
+    "invalidIcon": "Icône inconnue"
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -2380,6 +2381,12 @@
     "add": "Ajouter",
     "manage": "Gérer les étiquettes et leurs couleurs",
     "hint": "Affichées en badges ; un clic sur l'une liste tout ce qui la porte (produits, pages, articles du blog).",
-    "contents": "Pages et articles"
+    "contents": "Pages et articles",
+    "icon": "Icône du badge",
+    "chooseIcon": "Choisir une icône",
+    "changeIcon": "Changer l'icône",
+    "noIcon": "Sans icône",
+    "searchIcon": "Chercher une icône (livraison, paiement, poussette…)",
+    "noIconFound": "Aucune icône ne correspond."
   }
 }

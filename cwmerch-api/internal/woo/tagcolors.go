@@ -11,6 +11,21 @@ import (
 // metaTagColor is the term meta holding a tag's badge color (#rrggbb).
 const metaTagColor = "cwmerch_color"
 
+// metaTagIcon is the term meta holding a tag's badge icon: a Font Awesome 6
+// icon's name as the UI knows it (react-icons, "FaTruckFast"); "" = none.
+const metaTagIcon = "cwmerch_icon"
+
+var tagIconName = regexp.MustCompile(`^Fa[A-Za-z0-9]{1,60}$`)
+
+// cleanTagIcon validates an edited icon ("" = no icon).
+func cleanTagIcon(v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if v != "" && !tagIconName.MatchString(v) {
+		return "", refuse(400, "errors.invalidIcon", "Unknown icon")
+	}
+	return v, nil
+}
+
 // tagPalette is where a new tag's color is picked at random: saturated
 // enough for a badge, dark enough for white text.
 var tagPalette = []string{

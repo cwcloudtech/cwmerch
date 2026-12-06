@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { FiEdit2, FiShuffle, FiTrash2, FiTrendingUp } from "react-icons/fi";
 import { randomTagColor } from "../../lib/tagColors";
 import SeoEditModal from "../../components/seo/SeoEditModal";
+import TagIconPicker from "../../components/TagIconPicker";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { slugify } from "../../lib/util";
@@ -15,12 +16,12 @@ import { ColorField, ConfirmModal, ErrorBox, SelectField, Spinner, TagBadge, Tex
 // TermManager is the WooCommerce "add on the left, table on the right" screen
 // shared by categories, tags and attribute terms.
 // withColor: the shop's tags, each with its badge color (a new one gets one
-// at random, which can be changed).
+// at random, which can be changed) and, optionally, an icon.
 export const TermManager = ({ title, endpoint, withParent, withImage, withColor, extraColumns = [], back, onChanged, seoKind }) => {
   const { t, errMsg } = useI18n();
   const { data: items, loading, error, reload } = useAsync(async () => asArray((await api.get(endpoint, { params: { perPage: 100 } })).data), [endpoint], []);
   const empty = { id: 0, name: "", slug: "", description: "", parent: 0, image: null, menuOrder: 0 };
-  const fresh = () => (withColor ? { ...empty, color: randomTagColor() } : empty);
+  const fresh = () => (withColor ? { ...empty, color: randomTagColor(), icon: "" } : empty);
   const [form, setForm] = useState(fresh);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState(null);
@@ -97,9 +98,10 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
                 <button type="button" className="icon-btn" onClick={() => set("color")(randomTagColor(form.color))} title={t("admin.terms.randomColor")} aria-label={t("admin.terms.randomColor")}>
                   <FiShuffle />
                 </button>
-                {form.name && <TagBadge tag={{ name: form.name, color: form.color }} />}
+                {form.name && <TagBadge tag={{ name: form.name, color: form.color, icon: form.icon }} />}
               </ColorField>
             )}
+            {withColor && <TagIconPicker value={form.icon || ""} color={form.color} onChange={set("icon")} />}
             <TextArea label={t("admin.terms.description")} value={form.description} onChange={set("description")} rows={3} />
             {withImage && (
               <div className="field">
@@ -181,7 +183,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
                       ))}
                       <td className="num">{c.count ?? 0}</td>
                       <td className="row-actions">
-                        <button type="button" className="icon-btn" onClick={() => setForm({ ...empty, ...c })} aria-label={t("common.edit")}>
+                        <button type="button" className="icon-btn" onClick={() => setForm({ ...empty, ...(withColor ? { icon: "" } : {}), ...c })} aria-label={t("common.edit")}>
                           <FiEdit2 />
                         </button>
                         {seoKind && (
