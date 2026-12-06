@@ -3,9 +3,17 @@ import { Link, useLocation } from "react-router-dom";
 import { FiBookOpen, FiFileText } from "react-icons/fi";
 import { useShop } from "../context/ShopContext";
 import { useI18n } from "../i18n/I18nContext";
+import { FilterField } from "../components/ui";
 
-// ContentMenu: the header's "Pages" (a menu) and "Blog" icons; neither is
-// shown when there's nothing to read.
+// ContentMenu: the header's "Pages" (a menu, with a filter on top) and "Blog"
+// icons; neither is shown when there's nothing to read.
+
+// fold: lower case, without accents, to compare titles
+const fold = (s) =>
+  (s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 const ContentMenu = () => {
   const { settings } = useShop();
   const { t } = useI18n();
@@ -16,8 +24,14 @@ const ContentMenu = () => {
   const nav = settings.content || {};
   const pages = [...(settings.pages || []).map((p) => ({ title: p.title || t(`pages.defaults.${p.slug}`), path: `/${p.slug}` })), ...(nav.pages || [])];
   const title = nav.pagesTitle || t("nav.pages");
+  const [query, setQuery] = useState("");
+  const q = fold(query.trim());
+  const shown = q ? pages.filter((p) => fold(p.title).includes(q)) : pages;
 
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) setQuery("");
+  }, [open]);
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
@@ -50,8 +64,10 @@ const ContentMenu = () => {
               <span className="lang-menu-title">
                 <FiFileText aria-hidden="true" /> {title}
               </span>
+              <FilterField value={query} onChange={setQuery} delay={0} label={t("content.filterLabel")} placeholder={t("content.filterPlaceholder.page")} />
+              {shown.length === 0 && <p className="muted small pages-menu-empty">{t("content.noMatch", { q: query.trim() })}</p>}
               <ul>
-                {pages.map((p) => (
+                {shown.map((p) => (
                   <li key={p.path}>
                     <Link to={p.path} onClick={() => setOpen(false)} aria-current={pathname.replace(/\/$/, "") === p.path ? "page" : undefined}>
                       {p.title}

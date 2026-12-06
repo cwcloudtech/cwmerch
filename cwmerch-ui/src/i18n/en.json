@@ -2269,7 +2269,13 @@
     "showInMenu": "Show in the Pages menu",
     "showInFooter": "Show in the footer",
     "public": "Public",
-    "publicHint": "Off: hidden from cwmerch visitors, its WordPress status is kept. On: published."
+    "publicHint": "Off: hidden from cwmerch visitors, its WordPress status is kept. On: published.",
+    "filterPlaceholder": {
+      "page": "Filter pages…",
+      "post": "Filter posts…"
+    },
+    "filterLabel": "Filter",
+    "noMatch": "Nothing matches “{{q}}”."
   },
   "contentEditor": {
     "format": "Style",

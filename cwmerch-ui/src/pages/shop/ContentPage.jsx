@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
@@ -6,7 +6,7 @@ import { usePermalinks } from "../../lib/permalinks";
 import { useSeo } from "../../lib/seo";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { ErrorBox, Pagination, Spinner, TagBadges } from "../../components/ui";
+import { ErrorBox, FilterField, Pagination, Spinner, TagBadges } from "../../components/ui";
 import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import Img from "../../components/Img";
@@ -108,8 +108,14 @@ const Blog = ({ route }) => {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get("page")) || 1);
   const term = route.term;
+  const search = (params.get("q") || "").trim();
   const filter = term ? { [route.kind === "post_tag" ? "tag" : "category"]: term.slug } : {};
-  const { data, loading, error } = useAsync(async () => (await api.get("/v1/shop/blog", { params: { page, perPage: 12, ...filter } })).data, [route.path, page]);
+  const { data, loading, error } = useAsync(
+    async () => (await api.get("/v1/shop/blog", { params: { page, perPage: 12, ...filter, search: search || undefined } })).data,
+    [route.path, page, search]
+  );
+  // the filter goes in the address (?q=), back to the first page
+  const onFilter = useCallback((q) => setParams(q.trim() ? { q: q.trim() } : {}, { replace: true }), [setParams]);
   useSeo({ title: `${term?.name || data?.title || "Blog"} – ${shopName}`, server: true });
   if (loading && !data) return <Spinner />;
   if (error || !data) return <ErrorBox error={error} />;
@@ -131,7 +137,8 @@ const Blog = ({ route }) => {
           ))}
         </nav>
       )}
-      {posts.items.length === 0 && <p className="muted">{t("content.none.post")}</p>}
+      <FilterField value={search} onChange={onFilter} label={t("content.filterLabel")} placeholder={t("content.filterPlaceholder.post")} />
+      {posts.items.length === 0 && <p className="muted">{search ? t("content.noMatch", { q: search }) : t("content.none.post")}</p>}
       <div className="post-grid">
         {posts.items.map((p) => (
           <article key={p.id} className="post-card">
@@ -156,7 +163,7 @@ const Blog = ({ route }) => {
           </article>
         ))}
       </div>
-      <Pagination page={page} totalPages={posts.totalPages} onChange={(n) => setParams(n > 1 ? { page: String(n) } : {})} />
+      <Pagination page={page} totalPages={posts.totalPages} onChange={(n) => setParams({ ...(search ? { q: search } : {}), ...(n > 1 ? { page: String(n) } : {}) })} />
     </div>
   );
 };

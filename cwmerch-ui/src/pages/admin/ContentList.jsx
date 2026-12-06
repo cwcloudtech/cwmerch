@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiEdit2, FiExternalLink, FiPlus, FiTrash2 } from "react-icons/fi";
@@ -6,8 +6,7 @@ import { api, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { SearchBox } from "../../components/admin";
-import { ConfirmModal, ErrorBox, Pagination, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
+import { ConfirmModal, ErrorBox, FilterField, Pagination, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
 const STATUSES = ["", "publish", "draft", "pending", "private"];
 const BADGE = { publish: "completed", draft: "pending", pending: "on-hold", private: "on-hold", future: "processing" };
@@ -48,8 +47,13 @@ export const ContentList = ({ type }) => {
       toast.error(errMsg(err));
     }
   };
+  const filter = useCallback((s) => {
+    setSearch(s.trim());
+    setPage(1);
+  }, []);
   return (
     <div className="stack">
+      <FilterField value={search} onChange={filter} label={t("content.filterLabel")} placeholder={t(`content.filterPlaceholder.${type}`)} />
       <div className="toolbar">
         <div className="row wrap" style={{ alignItems: "flex-end" }}>
           <SelectField
@@ -65,13 +69,6 @@ export const ContentList = ({ type }) => {
             <FiPlus aria-hidden="true" /> {t(`content.add.${type}`)}
           </Link>
         </div>
-        <SearchBox
-          value={search}
-          onSearch={(s) => {
-            setSearch(s);
-            setPage(1);
-          }}
-        />
       </div>
       <ErrorBox error={error} />
       {loading ? (
@@ -175,7 +172,7 @@ export const ContentList = ({ type }) => {
               })}
             </tbody>
           </table>
-          {data.items.length === 0 && <p className="muted">{t(`content.none.${type}`)}</p>}
+          {data.items.length === 0 && <p className="muted">{search ? t("content.noMatch", { q: search }) : t(`content.none.${type}`)}</p>}
         </div>
       )}
       <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />

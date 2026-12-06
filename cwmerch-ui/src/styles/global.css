@@ -5134,3 +5134,32 @@ button.tag-badge {
   outline: 2px solid var(--c-primary);
   outline-offset: 1px;
 }
+
+/* a search field that filters as one types (admin lists, the Pages menu, the blog) */
+.filter-field {
+  position: relative;
+  width: 100%;
+}
+.filter-field .input {
+  width: 100%;
+  padding-inline-start: 2.2em;
+}
+.filter-field-icon {
+  position: absolute;
+  inset-inline-start: 0.75em;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.pages-menu-panel .filter-field {
+  margin: 0 0 6px;
+}
+.pages-menu-panel .filter-field .input {
+  min-width: 220px;
+  padding-block: 6px;
+}
+.content-blog .filter-field {
+  max-width: 420px;
+  margin-bottom: 16px;
+}

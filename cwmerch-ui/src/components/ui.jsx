@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiSearch, FiX } from "react-icons/fi";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { useI18n } from "../i18n/I18nContext";
 import Select from "./Select";
@@ -64,6 +64,43 @@ export const TextField = ({ label, hint, required, value, onChange, type = "text
     )}
   </Field>
 );
+
+// FilterField: a search field that filters as one types (onChange is called
+// once typing pauses for `delay` ms; 0: at every key).
+export const FilterField = ({ value, onChange, label, placeholder, delay = 300, className = "", ...rest }) => {
+  const id = useId();
+  const [draft, setDraft] = useState(value || "");
+  const sent = useRef(value || "");
+  useEffect(() => {
+    // follow a value changed from outside (another page, a reset)
+    if ((value || "") !== sent.current) {
+      sent.current = value || "";
+      setDraft(value || "");
+    }
+  }, [value]);
+  useEffect(() => {
+    if (draft === sent.current) return undefined;
+    const send = () => {
+      sent.current = draft;
+      onChange(draft);
+    };
+    if (!delay) {
+      send();
+      return undefined;
+    }
+    const timer = setTimeout(send, delay);
+    return () => clearTimeout(timer);
+  }, [draft, delay, onChange]);
+  return (
+    <div className={`filter-field ${className}`} role="search">
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <FiSearch aria-hidden="true" className="filter-field-icon" />
+      <input id={id} className="input" type="search" value={draft} placeholder={placeholder} onChange={(e) => setDraft(e.target.value)} autoComplete="off" {...rest} />
+    </div>
+  );
+};
 
 export const TextArea = ({ label, hint, required, value, onChange, rows = 4, className, ...rest }) => (
   <Field label={label} hint={hint} required={required} className={className}>

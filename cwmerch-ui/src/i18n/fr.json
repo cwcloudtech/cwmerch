@@ -2269,7 +2269,13 @@
     "showInMenu": "Afficher dans le menu Pages",
     "showInFooter": "Afficher dans le pied de page",
     "public": "Public",
-    "publicHint": "Coupé : masqué aux visiteurs de cwmerch, sans changer son statut dans WordPress. Activé : publié."
+    "publicHint": "Coupé : masqué aux visiteurs de cwmerch, sans changer son statut dans WordPress. Activé : publié.",
+    "filterPlaceholder": {
+      "page": "Filtrer les pages…",
+      "post": "Filtrer les articles…"
+    },
+    "filterLabel": "Filtrer",
+    "noMatch": "Rien ne correspond à « {{q}} »."
   },
   "contentEditor": {
     "format": "Style",
