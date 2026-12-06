@@ -10,9 +10,10 @@ import { PageHead, UploadButton, uploadMedia } from "../../components/admin";
 import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 import ContentEditor from "../../components/ContentEditor";
 import { RefList } from "../../components/RefPicker";
+import TagPicker from "../../components/TagPicker";
 import SeoPanel, { EMPTY_SEO } from "../../components/seo/SeoPanel";
 
-const EMPTY = { id: 0, title: "", slug: "", status: "draft", excerpt: "", content: "", builder: "", overridden: false, parent: 0, menuOrder: 0, image: null, categories: [], tags: [], products: [], productCategories: [], path: "" };
+const EMPTY = { id: 0, title: "", slug: "", status: "draft", excerpt: "", content: "", builder: "", overridden: false, parent: 0, menuOrder: 0, image: null, categories: [], tags: [], shopTags: [], products: [], productCategories: [], path: "" };
 
 // ContentEdit edits a WordPress page or blog post: text, layout or HTML, SEO
 // data, image, categories, and the products shown under it. Only what was
@@ -103,6 +104,7 @@ const ContentEdit = () => {
     if (touched.parent) body.parent = Number(c.parent) || 0;
     if (touched.menuOrder) body.menuOrder = Number(c.menuOrder) || 0;
     if (touched.image) body.imageId = c.image?.id || 0;
+    if (touched.shopTags) body.shopTags = (c.shopTags || []).map((x) => x.id);
     if (touched.categories) body.categories = c.categories.map((x) => x.id);
     if (touched.tags) body.tags = tags.split(",").map((x) => x.trim()).filter(Boolean);
     try {
@@ -270,6 +272,9 @@ const ContentEdit = () => {
                 <TextField label={t("content.order")} type="number" value={c.menuOrder} onChange={set("menuOrder")} />
               </>
             )}
+          </section>
+          <section className="card stack">
+            <TagPicker hint={t("tags.hint")} value={c.shopTags || []} onChange={set("shopTags")} />
           </section>
           <section className="card stack">
             <h2>{t("content.shopLinks")}</h2>

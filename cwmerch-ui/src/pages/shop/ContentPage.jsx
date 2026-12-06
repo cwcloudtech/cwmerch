@@ -6,7 +6,7 @@ import { usePermalinks } from "../../lib/permalinks";
 import { useSeo } from "../../lib/seo";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { ErrorBox, Pagination, Spinner } from "../../components/ui";
+import { ErrorBox, Pagination, Spinner, TagBadges } from "../../components/ui";
 import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import Img from "../../components/Img";
@@ -71,6 +71,7 @@ const Article = ({ route }) => {
   const blog = settings.content?.blog;
   useSeo({ title: `${c.title} – ${shopName}`, description: c.excerpt || c.content, image: c.image?.src, type: post ? "article" : "website", server: true });
   const onClick = useInnerLinks();
+  const links = usePermalinks();
   return (
     <div className="container content-page">
       <Breadcrumbs items={[...(post && blog ? [{ label: blog.title, to: blog.path }] : []), { label: c.title }]} />
@@ -85,6 +86,7 @@ const Article = ({ route }) => {
             ))}
           </p>
         )}
+        <TagBadges tags={c.shopTags} linkOf={links.tag} className="content-tags" />
         {post && c.image?.src && !c.content.includes(c.image.src) && <Img src={c.image.src} alt={c.image.alt || c.title} className="content-cover" />}
         <div className="rich-content wp-content" onClick={onClick} dangerouslySetInnerHTML={{ __html: c.content }} />
       </article>

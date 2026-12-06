@@ -5,10 +5,11 @@ import { toast } from "react-toastify";
 import { FiArrowLeft, FiArrowRight, FiExternalLink, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
-import { dateInput, dateToApi, idsToText, slugify, textToIds, textToList } from "../../lib/util";
+import { dateInput, dateToApi, idsToText, slugify, textToIds } from "../../lib/util";
+import TagPicker from "../../components/TagPicker";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
-import { ConfirmModal, ErrorBox, Field, SelectField, Spinner, Tabs, TextArea, TextField, Toggle } from "../../components/ui";
+import { ConfirmModal, ErrorBox, SelectField, Spinner, Tabs, TextArea, TextField, Toggle } from "../../components/ui";
 import ProductAttributes from "./ProductAttributes";
 import RichTextEditor from "../../components/RichTextEditor";
 import SeoPanel, { EMPTY_SEO, ScoreBadges } from "../../components/seo/SeoPanel";
@@ -101,14 +102,12 @@ const ProductEditor = () => {
   const [tab, setTab] = useState("general");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [tagText, setTagText] = useState("");
   const [deleting, setDeleting] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [seo, setSeo] = useState(EMPTY_SEO);
   const [seoAnalysis, setSeoAnalysis] = useState(null);
 
   const { data: categories } = useAsync(async () => asArray((await api.get("/v1/admin/categories", { params: { perPage: 100 } })).data), [], []);
-  const { data: allTags } = useAsync(async () => asArray((await api.get("/v1/admin/tags", { params: { perPage: 100 } })).data), [], []);
   const { data: shippingClasses } = useAsync(async () => asArray((await api.get("/v1/admin/shipping/classes")).data), [], []);
   const { data: taxClasses } = useAsync(async () => asArray((await api.get("/v1/admin/tax-classes")).data), [], []);
 
@@ -130,7 +129,6 @@ const ProductEditor = () => {
   useEffect(() => {
     if (isNew) {
       setP(NEW_PRODUCT);
-      setTagText("");
       return;
     }
     let cancelled = false;
@@ -139,7 +137,6 @@ const ProductEditor = () => {
       .then(({ data }) => {
         if (cancelled) return;
         setP({ ...NEW_PRODUCT, ...data });
-        setTagText((data.tags || []).map((x) => x.name).join(", "));
       })
       .catch((e) => !cancelled && setError(e));
     return () => {
@@ -152,10 +149,6 @@ const ProductEditor = () => {
   const set = (k) => (v) => setP((x) => ({ ...x, [k]: v }));
 
   const buildPayload = (overrides = {}) => {
-    const tags = textToList(tagText).map((name) => {
-      const existing = allTags.find((x) => x.name.toLowerCase() === name.toLowerCase());
-      return existing ? { id: existing.id, name: existing.name, slug: existing.slug } : { name };
-    });
     const { variations: _v, related: _r, ...rest } = p;
     return {
       ...rest,
@@ -168,7 +161,7 @@ const ProductEditor = () => {
       downloadLimit: Number(p.downloadLimit ?? -1),
       downloadExpiry: Number(p.downloadExpiry ?? -1),
       categories: p.categories.map((c) => ({ id: c.id })),
-      tags,
+      tags: (p.tags || []).map((x) => ({ id: x.id, name: x.name, slug: x.slug })),
       images: p.images.map((img, i) => ({ id: img.id, src: img.src, name: img.name, alt: img.alt, position: i })),
       ...overrides,
     };
@@ -187,7 +180,6 @@ const ProductEditor = () => {
       toast.success(t("admin.products.saved"));
       if (data?.id) {
         setP({ ...NEW_PRODUCT, ...data });
-        setTagText((data.tags || []).map((x) => x.name).join(", "));
         if (isNew) navigate(`/admin/products/${data.id}`, { replace: true });
       }
     } catch (err) {
@@ -557,18 +549,7 @@ const ProductEditor = () => {
 
           <section className="card stack">
             <h2>{t("product.tags")}</h2>
-            <Field label={t("admin.products.tagsLabel")} hint={t("admin.products.tagsHint")}>
-              {(fid) => (
-                <>
-                  <input id={fid} className="input" list="tag-suggestions" value={tagText} onChange={(e) => setTagText(e.target.value)} />
-                  <datalist id="tag-suggestions">
-                    {allTags.map((x) => (
-                      <option key={x.id} value={`${tagText.replace(/[^,]*$/, "").trim()} ${x.name}`.trim()} />
-                    ))}
-                  </datalist>
-                </>
-              )}
-            </Field>
+            <TagPicker label={t("admin.products.tagsLabel")} hint={t("tags.hint")} value={p.tags || []} onChange={set("tags")} />
           </section>
         </aside>
       </form>

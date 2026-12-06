@@ -195,6 +195,7 @@ func New(h Handlers, c Config) http.Handler {
 				r.With(optional).Post("/products/{id}/reviews", h.Reviews.ShopCreate)
 				r.Get("/categories", h.Shop.Categories)
 				r.Get("/tags", h.Shop.Tags)
+				r.Get("/tags/{slug}/contents", h.Shop.TagContents)
 				// the visitor chatbot (an option, off by default; rate limited per IP)
 				r.Get("/chat", h.AI.VisitorChatConfig)
 				r.With(optional).Post("/chat", h.AI.VisitorChat)

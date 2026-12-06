@@ -126,7 +126,8 @@
     "invalidTimezone": "Unknown timezone.",
     "invalidGaId": "The Google Analytics id must look like G-XXXXXXXXXX.",
     "invalidMatomo": "Matomo needs the instance's address (https://…) and the site's id (a number).",
-    "cwcloudApiRequired": "Set the CWCloud API URL first."
+    "cwcloudApiRequired": "Set the CWCloud API URL first.",
+    "invalidColor": "A color is written #rrggbb"
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -784,7 +785,9 @@
       "name": "Name",
       "none": "None",
       "parent": "Parent",
-      "slug": "Slug"
+      "slug": "Slug",
+      "color": "Badge color",
+      "randomColor": "Another color at random"
     },
     "coupons": {
       "add": "Add coupon",
@@ -2368,5 +2371,15 @@
       "ok": "S3 works: an object was written, read and deleted.",
       "failed": "S3 test failed: {{error}}"
     }
+  },
+  "tags": {
+    "title": "Tags",
+    "none": "No tag yet: create one below.",
+    "new": "New tag",
+    "newPlaceholder": "New tag…",
+    "add": "Add",
+    "manage": "Manage tags and their colors",
+    "hint": "Shown as badges; a click on one lists everything carrying it (products, pages, blog posts).",
+    "contents": "Pages and articles"
   }
 }

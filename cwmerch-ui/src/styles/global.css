@@ -4988,3 +4988,66 @@ pre {
 .break-all {
   overflow-wrap: anywhere;
 }
+
+/* the shop's tags: badges in their own color (products, pages, blog posts) */
+.tag-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.tag-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2em 0.7em;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.tag-badge:hover,
+button.tag-badge:hover {
+  filter: brightness(1.1);
+  text-decoration: none;
+}
+button.tag-badge {
+  cursor: pointer;
+  font-family: inherit;
+}
+.tag-badge.is-off {
+  opacity: 0.35;
+}
+.tag-badge.is-active {
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
+}
+.tag-badge:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.content-tags {
+  margin: 0.5rem 0 1rem;
+}
+.product-tags {
+  margin-top: 0.75rem;
+}
+.tag-picker .row {
+  margin-top: 8px;
+  gap: 6px;
+}
+.tagged-contents {
+  margin-bottom: 1.5rem;
+}
+.tagged-contents ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.tagged-contents p {
+  margin: 2px 0 0;
+}

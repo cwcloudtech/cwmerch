@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { Link } from "react-router-dom";
 import { FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { useI18n } from "../i18n/I18nContext";
@@ -285,3 +286,69 @@ export const Tabs = ({ tabs, active, onChange, className = "" }) => (
 );
 
 export const StatusBadge = ({ status, label }) => <span className={`badge badge-${status}`}>{label || status}</span>;
+
+const HEX6 = /^#[0-9a-f]{6}$/i;
+
+// ColorField is a color picker beside its #rrggbb text (Appearance, tags):
+// empty = the placeholder's color; children go after the text (reset...).
+export const ColorField = ({ label, value, placeholder, onChange, overridden, ariaLabel, children }) => {
+  const id = useId();
+  const own = (value || "").trim();
+  const shown = own || placeholder || "#000000";
+  return (
+    <div className={`color-field ${overridden ?? own ? "is-overridden" : ""}`}>
+      <input type="color" aria-label={ariaLabel || label} value={HEX6.test(shown) ? shown : "#000000"} onChange={(e) => onChange(e.target.value)} />
+      <div className="color-field-main">
+        <label htmlFor={id}>{label}</label>
+        <div className="row">
+          <input id={id} className="input input-sm mono" value={value || ""} placeholder={placeholder || ""} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// textOn is black or white, whichever reads better on a background color.
+export const textOn = (hex) => {
+  if (!HEX6.test(hex || "")) return "#fff";
+  const n = parseInt(hex.slice(1), 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.62 ? "#111" : "#fff";
+};
+
+// TagBadge is one of the shop's tags in its color; with "to" it's a link to
+// the tag's page (its products, pages and blog posts).
+export const TagBadge = ({ tag, to, onClick, active }) => {
+  const style = { background: tag.color || "var(--c-primary)", color: textOn(tag.color) };
+  const cls = `tag-badge ${active === false ? "is-off" : active ? "is-active" : ""}`;
+  if (to) {
+    return (
+      <Link to={to} className={cls} style={style}>
+        {tag.name}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" className={cls} style={style} onClick={onClick} aria-pressed={active}>
+        {tag.name}
+      </button>
+    );
+  }
+  return (
+    <span className={cls} style={style}>
+      {tag.name}
+    </span>
+  );
+};
+
+// TagBadges is a row of them (nothing when empty).
+export const TagBadges = ({ tags, linkOf, className = "" }) =>
+  tags?.length ? (
+    <div className={`tag-badges ${className}`}>
+      {tags.map((x) => (
+        <TagBadge key={x.id} tag={x} to={linkOf ? linkOf(x) : undefined} />
+      ))}
+    </div>
+  ) : null;

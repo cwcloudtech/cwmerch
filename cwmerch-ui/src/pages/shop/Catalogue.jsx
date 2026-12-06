@@ -9,7 +9,7 @@ import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
-import { Empty, ErrorBox, Pagination, Spinner, Toggle } from "../../components/ui";
+import { Empty, ErrorBox, Pagination, Spinner, TagBadge, Toggle } from "../../components/ui";
 import { Select } from "../../components/Select";
 
 const PER_PAGE = 12;
@@ -58,6 +58,8 @@ const Catalogue = ({ mode = "shop", slug }) => {
 
   const currentCategory = categories.find((c) => c.slug === category);
   const currentTag = tags.find((x) => x.slug === tag);
+  // a tag's page also lists the pages and blog posts carrying it
+  const { data: tagged } = useAsync(async () => (tag ? asArray((await api.get(`/v1/shop/tags/${encodeURIComponent(tag)}/contents`)).data) : []), [tag], []);
 
   const { data, loading, error } = useAsync(
     async () =>
@@ -180,9 +182,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
               <h2 className="filter-title">{t("shop.tags")}</h2>
               <div className="tag-cloud">
                 {tags.map((x) => (
-                  <Link key={x.id} to={links.tag(x)} className={`chip ${tag === x.slug ? "is-active" : ""}`}>
-                    {x.name}
-                  </Link>
+                  <TagBadge key={x.id} tag={x} to={links.tag(x)} active={tag ? tag === x.slug : undefined} />
                 ))}
               </div>
             </section>
@@ -208,9 +208,22 @@ const Catalogue = ({ mode = "shop", slug }) => {
             </label>
           </div>
           <ErrorBox error={error} />
+          {tagged.length > 0 && (
+            <section className="tagged-contents" aria-labelledby="tagged-contents-title">
+              <h2 id="tagged-contents-title">{t("tags.contents")}</h2>
+              <ul>
+                {tagged.map((c) => (
+                  <li key={c.id}>
+                    <Link to={c.path}>{c.title}</Link>
+                    {c.excerpt && <p className="muted small">{c.excerpt}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {loading ? (
             <Spinner />
-          ) : data.items.length === 0 ? (
+          ) : data.items.length === 0 && tagged.length > 0 ? null : data.items.length === 0 ? (
             <Empty title={t("shop.noProducts")} body={t("shop.noProductsBody")}>
               <Link to={links.shop} className="btn btn-secondary">
                 {t("shop.allProducts")}

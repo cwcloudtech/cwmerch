@@ -242,6 +242,17 @@ func (h *ShopHandler) Tags(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, terms)
 }
 
+// TagContents is GET /v1/shop/tags/{slug}/contents: the published pages and
+// blog posts carrying the tag (its products: GET /v1/shop/products?tag=).
+func (h *ShopHandler) TagContents(w http.ResponseWriter, r *http.Request) {
+	list, err := h.woo.TaggedContents(r.Context(), chi.URLParam(r, "slug"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
 func (h *ShopHandler) cartFor(r *http.Request, req woo.CartRequest) (woo.Cart, error) {
 	if uid := callerID(r); uid != 0 {
 		req.UserID = uid

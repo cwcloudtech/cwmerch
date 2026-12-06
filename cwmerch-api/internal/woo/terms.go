@@ -36,6 +36,8 @@ type TermRef struct {
 	ID   uint64 `json:"id"`
 	Name string `json:"name"`
 	Slug string `json:"slug"`
+	// Color is a tag's badge color (product_tag only).
+	Color string `json:"color,omitempty"`
 }
 
 // Term is a taxonomy term (category, tag, attribute term, shipping class).
@@ -49,6 +51,9 @@ type Term struct {
 	Image       *Image `json:"image"`
 	MenuOrder   int    `json:"menuOrder"`
 	DisplayType string `json:"displayType,omitempty"`
+	// Color is a tag's badge color (product_tag only): the shop's tags go on
+	// products, pages and blog posts.
+	Color string `json:"color,omitempty"`
 	// Path is the term's storefront page, following WooCommerce's permalinks
 	// (categories are hierarchical: /product-category/parent/child).
 	Path       string `json:"path,omitempty"`
@@ -131,6 +136,9 @@ func (s *Store) Terms(ctx context.Context, taxonomy string) ([]Term, error) {
 		byID[t.ID] = t
 	}
 	for i := range terms {
+		if taxonomy == TaxTag {
+			terms[i].Color = tagColor(terms[i].Color, terms[i].Slug)
+		}
 		if taxonomy == TaxTag || taxonomy == TaxPostTag {
 			terms[i].Path = pl.TagPath(terms[i].Slug)
 			continue
@@ -180,6 +188,7 @@ func (s *Store) termsWhere(ctx context.Context, where string, args ...any) ([]Te
 		m := metas[terms[i].ID]
 		terms[i].MenuOrder, _ = strconv.Atoi(m["order"])
 		terms[i].DisplayType = m["display_type"]
+		terms[i].Color = m[metaTagColor]
 		if id := ParseID(m["thumbnail_id"]); id != 0 {
 			terms[i].Image = &Image{ID: id}
 			thumbs = append(thumbs, id)
@@ -261,6 +270,8 @@ type TermInput struct {
 	Image       *Image  `json:"image"`
 	MenuOrder   *int    `json:"menuOrder"`
 	DisplayType *string `json:"displayType"`
+	// Color is a tag's badge color, #rrggbb; empty = one at random.
+	Color *string `json:"color"`
 }
 
 func (s *Store) uniqueTermSlug(ctx context.Context, q db.Querier, taxonomy, slug string, exclude uint64) (string, error) {
@@ -334,6 +345,12 @@ func (s *Store) insertTerm(ctx context.Context, q db.Querier, taxonomy string, i
 		id, taxonomy, desc, parent); err != nil {
 		return 0, err
 	}
+	if taxonomy != TaxTag {
+		in.Color = nil
+	} else if in.Color == nil {
+		empty := ""
+		in.Color = &empty // a new tag gets its color at random
+	}
 	return id, s.applyTermMeta(ctx, q, id, in)
 }
 
@@ -357,11 +374,23 @@ func (s *Store) applyTermMeta(ctx context.Context, q db.Querier, id uint64, in T
 			return err
 		}
 	}
+	if in.Color != nil {
+		c, err := cleanTagColor(*in.Color)
+		if err != nil {
+			return err
+		}
+		if err := s.setTermMeta(ctx, q, id, metaTagColor, c); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 // UpdateTerm edits a term.
 func (s *Store) UpdateTerm(ctx context.Context, taxonomy string, id uint64, in TermInput) (Term, error) {
+	if taxonomy != TaxTag {
+		in.Color = nil
+	}
 	current, err := s.Term(ctx, taxonomy, id)
 	if err != nil {
 		return Term{}, err
@@ -462,7 +491,34 @@ func (s *Store) objectTerms(ctx context.Context, q db.Querier, objectIDs []uint6
 		}
 		out[oid][tax] = append(out[oid][tax], t)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	return out, s.colorTags(ctx, out)
+}
+
+// colorTags fills the color of the product tags among objectTerms' answer.
+func (s *Store) colorTags(ctx context.Context, terms map[uint64]map[string][]TermRef) error {
+	ids := []uint64{}
+	for _, byTax := range terms {
+		for _, t := range byTax[TaxTag] {
+			ids = append(ids, t.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	metas, err := s.termMetas(ctx, uniqueIDs(ids))
+	if err != nil {
+		return err
+	}
+	for _, byTax := range terms {
+		for i, t := range byTax[TaxTag] {
+			byTax[TaxTag][i].Color = tagColor(metas[t.ID][metaTagColor], t.Slug)
+		}
+	}
+	return nil
 }
 
 // ensureTerm finds (or creates) a term by slug in a taxonomy and answers its term_taxonomy_id.
@@ -537,14 +593,15 @@ func (s *Store) setObjectTerms(ctx context.Context, q db.Querier, objectID uint6
 }
 
 // updateTermCounts recounts published products (WooCommerce counts published
-// products for product taxonomies, WordPress posts for the blog's).
+// products for product taxonomies, WordPress posts for the blog's); a shop
+// tag counts the pages and posts carrying it too.
 func (s *Store) updateTermCounts(ctx context.Context, q db.Querier, ttIDs []uint64) error {
 	if len(ttIDs) == 0 {
 		return nil
 	}
 	_, err := q.ExecContext(ctx, `UPDATE `+s.T("term_taxonomy")+` tt SET count = (SELECT COUNT(*) FROM `+s.T("term_relationships")+
 		` tr JOIN `+s.T("posts")+` p ON p.ID = tr.object_id WHERE tr.term_taxonomy_id = tt.term_taxonomy_id
-		AND p.post_status = 'publish' AND p.post_type IN ('product', 'product_variation', 'post'))
+		AND p.post_status = 'publish' AND p.post_type IN ('product', 'product_variation', 'post', 'page'))
 		WHERE tt.term_taxonomy_id IN (`+inList(ttIDs)+`)`)
 	return err
 }

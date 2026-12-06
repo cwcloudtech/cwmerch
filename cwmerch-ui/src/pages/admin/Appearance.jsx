@@ -9,7 +9,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import HeroSlider from "../../components/HeroSlider";
 import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
 import CodeEditor from "../../components/code/CodeEditor";
-import { ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
+import { ColorField, ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
 const SECTION_TYPES = ["categories", "category", "featured", "latest", "onSale", "bestSellers", "text"];
 const SECTION_ORDERS = ["", "date", "popularity", "rating", "price", "price-desc", "title"];
@@ -47,7 +47,6 @@ const DEFAULTS = {
 };
 
 const EMPTY_DETECTED = { name: "", tagline: "", colors: {}, fonts: {}, sources: {} };
-const HEX6 = /^#[0-9a-f]{6}$/i;
 
 // effective is what the storefront shows: each override, else the detected
 // value (Divi, WooCommerce, WordPress, else cwmerch's default).
@@ -77,26 +76,17 @@ const SourceBadge = ({ source }) => {
 // as the placeholder, with its source).
 const ColorOverride = ({ name, value, detected, source, onChange }) => {
   const { t } = useI18n();
-  const id = `color-${name}`;
   const own = (value || "").trim();
-  const shown = own || detected || "#000000";
   return (
-    <div className={`color-field ${own ? "is-overridden" : ""}`}>
-      <input type="color" aria-label={t(`appearance.colors.${name}`)} value={HEX6.test(shown) ? shown : "#000000"} onChange={(e) => onChange(e.target.value)} />
-      <div className="color-field-main">
-        <label htmlFor={id}>{t(`appearance.colors.${name}`)}</label>
-        <div className="row">
-          <input id={id} className="input input-sm mono" value={value || ""} placeholder={detected || ""} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
-          {own ? (
-            <button type="button" className="icon-btn" onClick={() => onChange("")} title={t("appearance.useDetected")} aria-label={t("appearance.useDetected")}>
-              <FiRotateCcw />
-            </button>
-          ) : (
-            <SourceBadge source={source} />
-          )}
-        </div>
-      </div>
-    </div>
+    <ColorField label={t(`appearance.colors.${name}`)} value={value} placeholder={detected} onChange={onChange}>
+      {own ? (
+        <button type="button" className="icon-btn" onClick={() => onChange("")} title={t("appearance.useDetected")} aria-label={t("appearance.useDetected")}>
+          <FiRotateCcw />
+        </button>
+      ) : (
+        <SourceBadge source={source} />
+      )}
+    </ColorField>
   );
 };
 

@@ -17,7 +17,7 @@ import Price from "../../components/Price";
 import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import Img from "../../components/Img";
-import { Empty, ErrorBox, Spinner, StarInput, Stars, Tabs, TextArea, TextField } from "../../components/ui";
+import { Empty, ErrorBox, Spinner, StarInput, Stars, TagBadges, Tabs, TextArea, TextField } from "../../components/ui";
 import { Select } from "../../components/Select";
 
 const attrKey = (a) => a.slug || a.name;
@@ -495,15 +495,10 @@ const Product = ({ slug, fallback = null }) => {
               </p>
             )}
             {product.tags?.length > 0 && (
-              <p>
-                {t("product.tags")}:{" "}
-                {product.tags.map((c, i) => (
-                  <span key={c.id}>
-                    {i > 0 && ", "}
-                    <Link to={links.tag(c)}>{c.name}</Link>
-                  </span>
-                ))}
-              </p>
+              <div className="product-tags">
+                <span className="sr-only">{t("product.tags")}</span>
+                <TagBadges tags={product.tags} linkOf={links.tag} />
+              </div>
             )}
           </div>
         </div>

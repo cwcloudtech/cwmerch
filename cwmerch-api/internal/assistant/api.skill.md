@@ -14,7 +14,7 @@ Resolve today's date from the account context for relative periods ("this month"
 | Shop settings (currency, tax display, payment methods) | `GET /v1/shop/settings` |
 | Find products | `GET /v1/shop/products?search=rose&category=bouquets&orderby=popularity|price|price-desc|date|rating` |
 | One product (variations, stock, price) | `GET /v1/shop/products/{id or slug}` |
-| Categories / tags | `GET /v1/shop/categories`, `GET /v1/shop/tags` |
+| Categories / tags | `GET /v1/shop/categories`, `GET /v1/shop/tags` (each tag with its badge `color`) ; the pages and blog posts carrying a tag `GET /v1/shop/tags/{slug}/contents` (its products: `GET /v1/shop/products?tag={slug}`) |
 | Reviews of a product | `GET /v1/shop/products/{id}/reviews` |
 | Price a cart / shipping options | `POST /v1/shop/cart` `{"items":[{"productId":12,"variationId":0,"quantity":2}],"coupons":[],"customer":{"country":"FR","postcode":"75001"}}` |
 | My orders | `GET /v1/users/me/orders/`, `GET /v1/users/me/orders/{id}` |
@@ -63,7 +63,7 @@ Resolve today's date from the account context for relative periods ("this month"
 | Update price / stock / status | `PUT /v1/admin/products/{id}` `{"regularPrice":"29.90","salePrice":"24.90","manageStock":true,"stockQuantity":12,"status":"publish"}` — confirm first. Prices are strings; an empty `salePrice` ends a sale |
 | Create a product | `POST /v1/admin/products/` `{"name":"...","type":"simple","regularPrice":"19","categories":[{"id":3}]}` — confirm first |
 | Variation | `PUT /v1/admin/products/{id}/variations/{variationId}` `{"regularPrice":"...","stockQuantity":5}` — confirm first |
-| Categories, tags, attributes | `GET /v1/admin/categories/`, `/v1/admin/tags/`, `/v1/admin/attributes/` |
+| Categories, tags, attributes | `GET /v1/admin/categories/`, `/v1/admin/tags/`, `/v1/admin/attributes/` ; a tag has a badge `color` (`#rrggbb`, picked at random when created without one; `PUT /v1/admin/tags/{id}` `{"color":"#0d9488"}`) — the shop's tags go on products, pages and blog posts |
 
 **Customers, coupons, reviews, settings**
 
@@ -72,7 +72,7 @@ Resolve today's date from the account context for relative periods ("this month"
 | Customers | `GET /v1/admin/customers/?search=`, `GET /v1/admin/customers/{id}`, `GET /v1/admin/customers/{id}/orders` |
 | Coupons | `GET /v1/admin/coupons/?search=`; create `POST /v1/admin/coupons/` `{"code":"SUMMER10","discountType":"percent","amount":10,"dateExpires":"2026-08-31T23:59:59Z"}` — confirm first |
 | Announcements (shop banners) | `GET /v1/admin/announcements/?search=&status=active` ; create `POST /v1/admin/announcements/` `{"title":"Green Friday","content":"<h2>GREEN FRIDAY</h2><p>-15 % with <code>GREEN15</code></p>","placement":"home","expiresAt":"2026-11-29T22:59:00Z"}` ; edit `PUT /v1/admin/announcements/{id}` (full object) ; `DELETE` — confirm first |
-| WordPress pages and blog posts | `GET /v1/admin/content/?type=page|post&search=&status=` ; one (with its HTML) `GET /v1/admin/content/{id}` ; create `POST /v1/admin/content/` `{"type":"post","title":"...","content":"<p>...</p>","status":"draft","excerpt":"...","categories":[12],"tags":["rose"],"products":[34],"productCategories":[5]}` ; edit `PUT /v1/admin/content/{id}` (only the fields to change; `{"public":false}` hides it in cwmerch only, `true` publishes it) ; `DELETE` (WordPress' trash) — confirm first; write new articles as `draft` unless asked to publish. `reserved` ones (cart, account...) can't be edited |
+| WordPress pages and blog posts | `GET /v1/admin/content/?type=page|post&search=&status=` ; one (with its HTML) `GET /v1/admin/content/{id}` ; create `POST /v1/admin/content/` `{"type":"post","title":"...","content":"<p>...</p>","status":"draft","excerpt":"...","categories":[12],"tags":["rose"],"products":[34],"productCategories":[5],"shopTags":[7]}` (`shopTags`: ids of the shop's tags, `/v1/admin/tags/`, shown as colored badges; on pages too) ; edit `PUT /v1/admin/content/{id}` (only the fields to change; `{"public":false}` hides it in cwmerch only, `true` publishes it) ; `DELETE` (WordPress' trash) — confirm first; write new articles as `draft` unless asked to publish. `reserved` ones (cart, account...) can't be edited |
 | Blog categories and tags | `GET /v1/admin/blog-categories/`, `/v1/admin/blog-tags/` ; `POST` `{"name":"..."}`, `PUT`/`DELETE` `/{id}` — confirm first |
 | SEO overview (scores per page) | `GET /v1/admin/seo/overview?type=product|product_cat|product_tag|content|posts|pages&search=` → rows with `seoRating`/`readabilityRating` (good, ok, bad, na), focus keyphrase, SEO title, meta description |
 | SEO of one page | `GET /v1/admin/seo/products/{id}`, `GET /v1/admin/seo/content/{id}` (a WordPress page or blog post) or `GET /v1/admin/seo/terms/{product_cat|product_tag}/{id}` → `meta` (the SEO data), `head` (as shown in Google), `analysis`; or the `cwmerch_seo_analyze` tool |

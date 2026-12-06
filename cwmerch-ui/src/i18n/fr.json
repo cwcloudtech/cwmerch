@@ -126,7 +126,8 @@
     "invalidTimezone": "Fuseau horaire inconnu.",
     "invalidGaId": "L'identifiant Google Analytics doit ressembler à G-XXXXXXXXXX.",
     "invalidMatomo": "Matomo a besoin de l'adresse de l'instance (https://…) et de l'identifiant du site (un nombre).",
-    "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud."
+    "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud.",
+    "invalidColor": "Une couleur s'écrit #rrggbb"
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -784,7 +785,9 @@
       "name": "Nom",
       "none": "Aucune",
       "parent": "Parent",
-      "slug": "Slug"
+      "slug": "Slug",
+      "color": "Couleur du badge",
+      "randomColor": "Une autre couleur au hasard"
     },
     "coupons": {
       "add": "Ajouter un code promo",
@@ -2368,5 +2371,15 @@
       "ok": "S3 fonctionne : un objet a été écrit, lu et supprimé.",
       "failed": "Échec du test S3 : {{error}}"
     }
+  },
+  "tags": {
+    "title": "Étiquettes",
+    "none": "Aucune étiquette : créez-en une ci-dessous.",
+    "new": "Nouvelle étiquette",
+    "newPlaceholder": "Nouvelle étiquette…",
+    "add": "Ajouter",
+    "manage": "Gérer les étiquettes et leurs couleurs",
+    "hint": "Affichées en badges ; un clic sur l'une liste tout ce qui la porte (produits, pages, articles du blog).",
+    "contents": "Pages et articles"
   }
 }

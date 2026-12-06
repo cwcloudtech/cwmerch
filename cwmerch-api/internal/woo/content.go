@@ -70,6 +70,9 @@ type Content struct {
 	Image      *Image    `json:"image"`
 	Categories []TermRef `json:"categories"`
 	Tags       []TermRef `json:"tags"`
+	// ShopTags are the shop's tags (the products' product_tag, with their
+	// color), shown as badges on pages and posts too.
+	ShopTags []TermRef `json:"shopTags"`
 	// Hidden: turned off in cwmerch (its WordPress status is kept).
 	Hidden bool `json:"hidden"`
 	// Products and ProductCategories are shown under the content.
@@ -300,7 +303,7 @@ func (s *Store) contentsWhere(ctx context.Context, where, tail string, args ...a
 	if err != nil {
 		return nil, err
 	}
-	terms, err := s.objectTerms(ctx, s.DB, ids, TaxPostCategory, TaxPostTag)
+	terms, err := s.objectTerms(ctx, s.DB, ids, TaxPostCategory, TaxPostTag, TaxTag)
 	if err != nil {
 		return nil, err
 	}
@@ -328,7 +331,7 @@ func (s *Store) contentsWhere(ctx context.Context, where, tail string, args ...a
 	for i := range out {
 		c := &out[i]
 		t := terms[c.ID]
-		c.Categories, c.Tags = orEmpty(t[TaxPostCategory]), orEmpty(t[TaxPostTag])
+		c.Categories, c.Tags, c.ShopTags = orEmpty(t[TaxPostCategory]), orEmpty(t[TaxPostTag]), orEmpty(t[TaxTag])
 		if img, ok := images[c.imageID]; ok && img.Src != "" {
 			c.Image = &img
 		}
@@ -864,7 +867,8 @@ type ContentInput struct {
 	MenuOrder         *int       `json:"menuOrder"`
 	ImageID           *uint64    `json:"imageId"` // 0 = no image
 	Categories        *[]uint64  `json:"categories"`
-	Tags              *[]string  `json:"tags"` // names
+	Tags              *[]string  `json:"tags"`     // names
+	ShopTags          *[]uint64  `json:"shopTags"` // the shop's tags (product_tag ids), pages and posts
 	Products          *[]uint64  `json:"products"`
 	ProductCategories *[]uint64  `json:"productCategories"`
 	PublishedAt       *time.Time `json:"publishedAt"`
@@ -1049,6 +1053,15 @@ func (s *Store) SaveContent(ctx context.Context, id uint64, in ContentInput, by 
 		}
 		if in.ProductCategories != nil {
 			if err = metaOr(metaContentCategories, contentIDs(*in.ProductCategories)); err != nil {
+				return err
+			}
+		}
+		if in.ShopTags != nil {
+			tts, err := s.termTaxonomyIDs(ctx, tx, TaxTag, *in.ShopTags)
+			if err != nil {
+				return err
+			}
+			if err := s.setObjectTerms(ctx, tx, id, TaxTag, tts); err != nil {
 				return err
 			}
 		}
@@ -1239,4 +1252,39 @@ func (s *Store) BlogHead(ctx context.Context, set SEOSettings) SEOHead {
 func (s *Store) ContentIndexable(ctx context.Context, typ string, m SEOMeta) bool {
 	_, _, noindex := s.seoTemplates(ctx, typ)
 	return !resolveNoIndex(m.NoIndex, noindex)
+}
+
+// TaggedContents are the published pages and blog posts carrying one of the
+// shop's tags (product_tag), newest first, without their HTML: the tag's
+// page lists them beside its products.
+func (s *Store) TaggedContents(ctx context.Context, slug string) ([]Content, error) {
+	tag, err := s.TermBySlug(ctx, TaxTag, slug)
+	if err != nil {
+		return nil, err
+	}
+	list, err := s.contentsWhere(ctx, `p.post_status = 'publish' AND p.ID IN (SELECT object_id FROM `+s.T("term_relationships")+
+		` WHERE term_taxonomy_id = ?)`, "ORDER BY p.post_date DESC, p.ID DESC LIMIT 60", tag.taxonomyID)
+	if err != nil {
+		return nil, err
+	}
+	out := []Content{}
+	for _, c := range list {
+		if !c.Public() {
+			continue
+		}
+		if c.Excerpt = plain(c.Excerpt, 220); c.Excerpt == "" {
+			c.Excerpt = plain(c.Content, 220)
+		}
+		if c.Image == nil {
+			c.Image = firstImage(c.Content)
+		}
+		if c.Image != nil {
+			img := *c.Image
+			img.Src = s.SharingImageCopy(ctx, img.Src)
+			c.Image = &img
+		}
+		c.Content = ""
+		out = append(out, c)
+	}
+	return out, nil
 }

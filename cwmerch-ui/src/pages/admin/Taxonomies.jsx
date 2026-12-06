@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiEdit2, FiTrash2, FiTrendingUp } from "react-icons/fi";
+import { FiEdit2, FiShuffle, FiTrash2, FiTrendingUp } from "react-icons/fi";
+import { randomTagColor } from "../../lib/tagColors";
 import SeoEditModal from "../../components/seo/SeoEditModal";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
@@ -9,15 +10,18 @@ import { slugify } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
-import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
+import { ColorField, ConfirmModal, ErrorBox, SelectField, Spinner, TagBadge, TextArea, TextField, Toggle } from "../../components/ui";
 
 // TermManager is the WooCommerce "add on the left, table on the right" screen
 // shared by categories, tags and attribute terms.
-export const TermManager = ({ title, endpoint, withParent, withImage, extraColumns = [], back, onChanged, seoKind }) => {
+// withColor: the shop's tags, each with its badge color (a new one gets one
+// at random, which can be changed).
+export const TermManager = ({ title, endpoint, withParent, withImage, withColor, extraColumns = [], back, onChanged, seoKind }) => {
   const { t, errMsg } = useI18n();
   const { data: items, loading, error, reload } = useAsync(async () => asArray((await api.get(endpoint, { params: { perPage: 100 } })).data), [endpoint], []);
   const empty = { id: 0, name: "", slug: "", description: "", parent: 0, image: null, menuOrder: 0 };
-  const [form, setForm] = useState(empty);
+  const fresh = () => (withColor ? { ...empty, color: randomTagColor() } : empty);
+  const [form, setForm] = useState(fresh);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -33,7 +37,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, extraColum
       if (form.id) await api.put(`${endpoint}/${form.id}`, body);
       else await api.post(endpoint, body);
       toast.success(t("admin.saved"));
-      setForm(empty);
+      setForm(fresh());
       reload();
       onChanged?.();
     } catch (err) {
@@ -88,6 +92,14 @@ export const TermManager = ({ title, endpoint, withParent, withImage, extraColum
                 options={[{ value: 0, label: t("admin.terms.none") }, ...rows.filter((c) => c.id !== form.id).map((c) => ({ value: c.id, label: `${"— ".repeat(c.depth)}${c.name}` }))]}
               />
             )}
+            {withColor && (
+              <ColorField label={t("admin.terms.color")} value={form.color} onChange={set("color")} overridden={false}>
+                <button type="button" className="icon-btn" onClick={() => set("color")(randomTagColor(form.color))} title={t("admin.terms.randomColor")} aria-label={t("admin.terms.randomColor")}>
+                  <FiShuffle />
+                </button>
+                {form.name && <TagBadge tag={{ name: form.name, color: form.color }} />}
+              </ColorField>
+            )}
             <TextArea label={t("admin.terms.description")} value={form.description} onChange={set("description")} rows={3} />
             {withImage && (
               <div className="field">
@@ -119,7 +131,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, extraColum
                 {form.id ? t("common.update") : t("admin.terms.add")}
               </button>
               {form.id > 0 && (
-                <button type="button" className="btn btn-secondary" onClick={() => setForm(empty)}>
+                <button type="button" className="btn btn-secondary" onClick={() => setForm(fresh())}>
                   {t("common.cancel")}
                 </button>
               )}
@@ -161,7 +173,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, extraColum
                       {withImage && <td>{c.image?.src ? <img src={c.image.src} alt="" width="36" height="36" className="thumb-sm" /> : <span className="img-placeholder thumb-sm" />}</td>}
                       <td>
                         {"— ".repeat(c.depth)}
-                        <strong>{c.name}</strong>
+                        {withColor ? <TagBadge tag={c} /> : <strong>{c.name}</strong>}
                       </td>
                       <td className="small">{c.slug}</td>
                       {extraColumns.map((col) => (
@@ -211,7 +223,7 @@ export const Categories = () => {
 
 export const Tags = () => {
   const { t } = useI18n();
-  return <TermManager title={t("admin.nav.tags")} endpoint="/v1/admin/tags" seoKind="tag" />;
+  return <TermManager title={t("admin.nav.tags")} endpoint="/v1/admin/tags" seoKind="tag" withColor />;
 };
 
 export const AttributeTerms = () => {

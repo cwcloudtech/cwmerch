@@ -46,6 +46,11 @@ The WooCommerce features, on WooCommerce's own storage:
   refunded, cancelled, failed, customer note, invoice, new account) honouring the shop's email settings,
   sent through the **CWCloud email API**. WordPress never runs its hooks for orders cwmerch changes,
   so cwmerch replicates them.
+* **Tags with colors**: the shop's tags (WooCommerce product tags) each have a badge color, picked at
+  random on creation and changeable (Products > Tags, the same color field as Appearance). They go on
+  products, pages and blog posts, are shown as colored badges, and a click lists everything carrying
+  the tag (its products, then its pages and articles). Stored in `termmeta` (`cwmerch_color`) and
+  `term_relationships`: no change to the WordPress tables.
 * **Back office**: dashboard, orders, products, categories, tags, attributes, coupons, customers, reviews
   moderation, reports (sales, top products/categories, stock, customers), settings (general, products,
   tax, shipping, payments, accounts, emails, advanced), users, audit trail (with the caller's IP and location), IP management (addresses seen by visits, orders, reviews and the audit trail, with their users and location; ban/unban), Shopify import (products, categories, customers and stock levels from the CSV exports,
