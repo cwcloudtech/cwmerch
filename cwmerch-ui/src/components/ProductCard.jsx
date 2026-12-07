@@ -59,12 +59,16 @@ const ProductCard = ({ product }) => {
   );
 };
 
-export const ProductGrid = ({ products }) => (
-  <div className="product-grid">
+// ProductGrid: the products, 2 to 6 per row on a computer when `columns` says so.
+export const ProductGrid = ({ products, columns }) => {
+  const n = Number(columns) >= 2 && Number(columns) <= 6 ? Number(columns) : 0;
+  return (
+  <div className={n ? "product-grid has-cols" : "product-grid"} style={n ? { "--product-cols": n } : undefined}>
     {products.map((p) => (
       <ProductCard key={p.id} product={p} />
     ))}
   </div>
-);
+  );
+};
 
 export default ProductCard;

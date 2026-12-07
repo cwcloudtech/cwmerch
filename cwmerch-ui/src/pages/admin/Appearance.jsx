@@ -9,9 +9,20 @@ import { useI18n } from "../../i18n/I18nContext";
 import HeroSlider from "../../components/HeroSlider";
 import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
 import CodeEditor from "../../components/code/CodeEditor";
+import TagIconPicker from "../../components/TagIconPicker";
 import { ColorField, ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
-const SECTION_TYPES = ["categories", "category", "featured", "latest", "onSale", "bestSellers", "text"];
+const SECTION_TYPES = ["features", "imageText", "banner", "text", "categories", "category", "featured", "latest", "onSale", "bestSellers"];
+// the sections that choose how many blocks a row holds on a computer
+const COLUMN_TYPES = ["features", "featured", "latest", "onSale", "bestSellers", "category"];
+const PRODUCT_TYPES = ["featured", "latest", "onSale", "bestSellers", "category", "categories"];
+// what a section starts with when its type is chosen
+const SECTION_STARTS = {
+  features: { items: [{}, {}, {}, {}], align: "center" },
+  imageText: { layout: "left" },
+  banner: { slide: { overlay: 30, align: "center", textColor: "#ffffff" }, height: "medium" },
+  category: { limit: 4 },
+};
 const SECTION_ORDERS = ["", "date", "popularity", "rating", "price", "price-desc", "title"];
 
 // categoryOptions: every product category as "Parent › Child (count)", sorted by path.
@@ -77,6 +88,162 @@ const CategoriesPicker = ({ section, catOptions, onChange }) => {
         </ol>
       )}
     </div>
+  );
+};
+
+// AlignField: left, center or right.
+const AlignField = ({ value, onChange, fallback = "left" }) => {
+  const { t } = useI18n();
+  return (
+    <SelectField
+      label={t("appearance.align")}
+      value={value || fallback}
+      onChange={onChange}
+      options={["left", "center", "right"].map((x) => ({ value: x, label: t(`appearance.aligns.${x}`) }))}
+    />
+  );
+};
+
+// ColumnsField: 2 to 6 blocks per row on a computer ("" = the default).
+const ColumnsField = ({ value, onChange, fallback }) => {
+  const { t } = useI18n();
+  return (
+    <SelectField
+      label={t("appearance.columns")}
+      value={value ? String(value) : ""}
+      onChange={(v) => onChange(Number(v) || 0)}
+      placeholder={t("appearance.columnsAuto", { n: fallback })}
+      options={[2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))}
+    />
+  );
+};
+
+// FeaturesEditor: the reassurance blocks (icon, title, short text, link).
+const FeaturesEditor = ({ section, onChange }) => {
+  const { t } = useI18n();
+  const items = section.items || [];
+  const setItems = (next) => onChange({ items: next });
+  const setItem = (j, patch) => setItems(items.map((it, k) => (k === j ? { ...it, ...patch } : it)));
+  return (
+    <div className="stack">
+      <div className="row wrap align-end">
+        <ColumnsField value={section.columns} onChange={(columns) => onChange({ columns })} fallback={Math.min(items.length, 4) || 4} />
+        <AlignField value={section.align} onChange={(align) => onChange({ align })} fallback="center" />
+      </div>
+      {items.map((it, j) => (
+        <fieldset key={j} className="fieldset stack">
+          <legend>{t("appearance.blockN", { n: j + 1 })}</legend>
+          <div className="row end">
+            <button type="button" className="icon-btn" onClick={() => setItems(move(items, j, -1))} disabled={j === 0} aria-label={t("common.moveUp")}>
+              <FiArrowUp />
+            </button>
+            <button type="button" className="icon-btn" onClick={() => setItems(move(items, j, 1))} disabled={j === items.length - 1} aria-label={t("common.moveDown")}>
+              <FiArrowDown />
+            </button>
+            <button type="button" className="icon-btn danger" onClick={() => setItems(items.filter((_, k) => k !== j))} aria-label={t("common.remove")}>
+              <FiTrash2 />
+            </button>
+          </div>
+          <TagIconPicker label={t("appearance.blockIcon")} value={it.icon || ""} onChange={(icon) => setItem(j, { icon })} />
+          <div className="form-grid">
+            <TextField label={t("appearance.blockTitle")} value={it.title} onChange={(title) => setItem(j, { title })} maxLength={200} />
+            <TextField label={t("appearance.blockLink")} value={it.link} onChange={(link) => setItem(j, { link })} placeholder="/shop" dir="ltr" />
+          </div>
+          <TextArea label={t("appearance.blockText")} value={it.text} onChange={(text) => setItem(j, { text })} rows={2} maxLength={1000} />
+        </fieldset>
+      ))}
+      {items.length < 12 && (
+        <div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setItems([...items, {}])}>
+            <FiPlus aria-hidden="true" /> {t("appearance.addBlock")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ImageTextEditor: a text beside (or under) an image, with a button.
+const ImageTextEditor = ({ section, onChange }) => {
+  const { t } = useI18n();
+  return (
+    <div className="stack">
+      <ImageInput label={t("appearance.sectionImage")} value={section.image} onChange={(image) => onChange({ image })} />
+      <div className="row wrap align-end">
+        <SelectField
+          label={t("appearance.layout")}
+          value={section.layout || "left"}
+          onChange={(layout) => onChange({ layout })}
+          options={["left", "right", "top"].map((x) => ({ value: x, label: t(`appearance.layouts.${x}`) }))}
+        />
+        <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      </div>
+      <TextArea label={t("appearance.content")} hint={t("appearance.markdownHint")} value={section.content} onChange={(content) => onChange({ content })} rows={5} />
+      <div className="form-grid">
+        <TextField label={t("appearance.buttonText")} value={section.buttonText} onChange={(buttonText) => onChange({ buttonText })} />
+        <TextField label={t("appearance.buttonLink")} value={section.buttonLink} onChange={(buttonLink) => onChange({ buttonLink })} placeholder="/shop" dir="ltr" />
+      </div>
+    </div>
+  );
+};
+
+// BannerEditor: an editorial banner (one slide of the home banner).
+const BannerEditor = ({ section, onChange }) => {
+  const { t } = useI18n();
+  const sl = section.slide || {};
+  const set = (patch) => onChange({ slide: { ...sl, ...patch } });
+  return (
+    <div className="stack">
+      <ImageInput label={t("appearance.slideImage")} value={sl.image} onChange={(image) => set({ image })} />
+      <ImageInput label={t("appearance.slideMobileImage")} value={sl.mobileImage} onChange={(mobileImage) => set({ mobileImage })} />
+      <div className="form-grid">
+        <TextField label={t("appearance.slideTitle")} value={sl.title} onChange={(title) => set({ title })} />
+        <TextField label={t("appearance.slideSubtitle")} value={sl.subtitle} onChange={(subtitle) => set({ subtitle })} />
+        <TextField label={t("appearance.buttonText")} value={sl.buttonText} onChange={(buttonText) => set({ buttonText })} />
+        <TextField label={t("appearance.buttonLink")} value={sl.buttonLink} onChange={(buttonLink) => set({ buttonLink })} placeholder="/shop" dir="ltr" />
+        <AlignField value={sl.align} onChange={(align) => set({ align })} fallback="center" />
+        <SelectField label={t("appearance.height")} value={section.height || "medium"} onChange={(height) => onChange({ height })} options={["small", "medium", "large", "full"].map((x) => ({ value: x, label: t(`appearance.heights.${x}`) }))} />
+        <Field label={t("appearance.overlay", { n: sl.overlay ?? 0 })}>
+          {(id) => <input id={id} type="range" min="0" max="90" step="5" value={sl.overlay ?? 0} onChange={(e) => set({ overlay: Number(e.target.value) })} />}
+        </Field>
+        <ColorField label={t("appearance.textColor")} value={sl.textColor} placeholder="#ffffff" onChange={(textColor) => set({ textColor })} />
+      </div>
+    </div>
+  );
+};
+
+// SectionStyle: what every section can change: its background, text color
+// and spacing (folded: most sections keep the shop's look).
+const SectionStyle = ({ section, onChange }) => {
+  const { t } = useI18n();
+  const custom = section.background || section.textColor || section.spacing;
+  return (
+    <details className="section-style" open={!!custom}>
+      <summary>{t("appearance.sectionStyle")}</summary>
+      <div className="form-grid-3">
+        <ColorField label={t("appearance.sectionBackground")} value={section.background} onChange={(background) => onChange({ background })}>
+          {section.background && (
+            <button type="button" className="link-btn small" onClick={() => onChange({ background: "" })}>
+              {t("appearance.noColor")}
+            </button>
+          )}
+        </ColorField>
+        <ColorField label={t("appearance.textColor")} value={section.textColor} onChange={(textColor) => onChange({ textColor })}>
+          {section.textColor && (
+            <button type="button" className="link-btn small" onClick={() => onChange({ textColor: "" })}>
+              {t("appearance.noColor")}
+            </button>
+          )}
+        </ColorField>
+        <SelectField
+          label={t("appearance.spacing")}
+          value={section.spacing || ""}
+          onChange={(spacing) => onChange({ spacing })}
+          placeholder={t("appearance.spacings.normal")}
+          options={["compact", "large"].map((x) => ({ value: x, label: t(`appearance.spacings.${x}`) }))}
+        />
+      </div>
+    </details>
   );
 };
 
@@ -688,7 +855,7 @@ const Appearance = () => {
                   <SelectField
                     label={t("appearance.sectionType")}
                     value={s.type}
-                    onChange={(type) => setSection(i, type === "category" && s.type !== "category" ? { type, limit: 4 } : { type })}
+                    onChange={(type) => setSection(i, type !== s.type && SECTION_STARTS[type] ? { type, ...SECTION_STARTS[type] } : { type })}
                     options={SECTION_TYPES.map((x) => ({ value: x, label: t(`home.section.${x}`) }))}
                   />
                   <TextField
@@ -698,7 +865,7 @@ const Appearance = () => {
                     placeholder={s.type === "category" ? catOptions.find((o) => o.value === String(s.category))?.name || t("appearance.sectionTitleCategory") : t(`home.section.${s.type}`)}
                     className="grow"
                   />
-                  {s.type !== "text" && !(s.type === "categories" && s.categories?.length) && <TextField label={t("appearance.limit")} type="number" min="1" max="48" value={s.limit ?? 8} onChange={(limit) => setSection(i, { limit: Number(limit) })} />}
+                  {PRODUCT_TYPES.includes(s.type) && !(s.type === "categories" && s.categories?.length) && <TextField label={t("appearance.limit")} type="number" min="1" max="48" value={s.limit ?? 8} onChange={(limit) => setSection(i, { limit: Number(limit) })} />}
                   <span className="row-actions">
                     <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, -1))} disabled={i === 0} aria-label={t("common.moveUp")}>
                       <FiArrowUp />
@@ -711,7 +878,29 @@ const Appearance = () => {
                     </button>
                   </span>
                 </div>
-                {s.type === "text" && <TextArea label={t("appearance.content")} hint={t("appearance.markdownHint")} value={s.content} onChange={(content) => setSection(i, { content })} rows={4} />}
+                {s.type === "text" && (
+                  <>
+                    <TextArea label={t("appearance.content")} hint={t("appearance.markdownHint")} value={s.content} onChange={(content) => setSection(i, { content })} rows={4} />
+                    <div className="row wrap align-end">
+                      <AlignField value={s.align} onChange={(align) => setSection(i, { align })} />
+                      <SelectField
+                        label={t("appearance.textWidth")}
+                        value={s.width || ""}
+                        onChange={(width) => setSection(i, { width })}
+                        placeholder={t("appearance.widths.normal")}
+                        options={["narrow", "full"].map((x) => ({ value: x, label: t(`appearance.widths.${x}`) }))}
+                      />
+                    </div>
+                  </>
+                )}
+                {s.type === "features" && <FeaturesEditor section={s} onChange={(patch) => setSection(i, patch)} />}
+                {s.type === "imageText" && <ImageTextEditor section={s} onChange={(patch) => setSection(i, patch)} />}
+                {s.type === "banner" && <BannerEditor section={s} onChange={(patch) => setSection(i, patch)} />}
+                {COLUMN_TYPES.includes(s.type) && s.type !== "features" && (
+                  <div className="row wrap align-end">
+                    <ColumnsField value={s.columns} onChange={(columns) => setSection(i, { columns })} fallback={4} />
+                  </div>
+                )}
                 {s.type === "categories" && (
                   <CategoriesPicker section={s} catOptions={catOptions} onChange={(patch) => setSection(i, patch)} />
                 )}
@@ -736,6 +925,7 @@ const Appearance = () => {
                     <Toggle checked={!!s.inStock} onChange={(inStock) => setSection(i, { inStock })} label={t("appearance.inStockOnly")} />
                   </div>
                 )}
+                <SectionStyle section={s} onChange={(patch) => setSection(i, patch)} />
               </div>
             ))}
             <div>

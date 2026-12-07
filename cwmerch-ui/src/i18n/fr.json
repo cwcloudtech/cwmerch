@@ -130,7 +130,9 @@
     "invalidMatomo": "Matomo a besoin de l'adresse de l'instance (https://…) et de l'identifiant du site (un nombre).",
     "cwcloudApiRequired": "Renseignez d'abord l'URL de l'API CWCloud.",
     "invalidColor": "Une couleur s'écrit #rrggbb",
-    "invalidIcon": "Icône inconnue"
+    "invalidIcon": "Icône inconnue",
+    "invalidLink": "Un lien doit être un chemin de la boutique (/...) ou une adresse http(s).",
+    "textTooLong": "Le texte d'un bloc est trop long."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -171,7 +173,10 @@
       "onSale": "Promotions",
       "bestSellers": "Meilleures ventes",
       "text": "Texte",
-      "category": "Produits d'une catégorie"
+      "category": "Produits d'une catégorie",
+      "features": "Réassurance (icônes)",
+      "imageText": "Texte et image",
+      "banner": "Bannière éditoriale"
     }
   },
   "shop": {
@@ -1390,7 +1395,36 @@
     "logoBackdropHint": "Un badge plus clair et translucide derrière le logo, pour faire ressortir un logo foncé sur un fond foncé.",
     "whatsappHint": "Le même que dans Réglages → Boutique. Au format international, il affiche aussi le bouton WhatsApp.",
     "categoriesFew": "Cette section n'affiche que {{n}} catégorie(s) pour {{cols}} par rangée : ajoutez les autres catégories dans cette même section pour les afficher côte à côte (une section par catégorie les empile les unes sous les autres).",
-    "categoriesHint": "Mettez dans cette seule section toutes les catégories à afficher côte à côte."
+    "categoriesHint": "Mettez dans cette seule section toutes les catégories à afficher côte à côte.",
+    "columnsAuto": "Automatique ({{n}})",
+    "blockN": "Bloc {{n}}",
+    "blockTitle": "Intitulé",
+    "blockLink": "Lien (facultatif)",
+    "blockText": "Courte description",
+    "addBlock": "Ajouter un bloc",
+    "sectionImage": "Image",
+    "layout": "Disposition",
+    "layouts": {
+      "left": "Image à gauche",
+      "right": "Image à droite",
+      "top": "Image au-dessus"
+    },
+    "sectionStyle": "Mise en forme de la section",
+    "sectionBackground": "Couleur de fond",
+    "noColor": "Aucune",
+    "spacing": "Espacement",
+    "spacings": {
+      "normal": "Normal",
+      "compact": "Réduit",
+      "large": "Large"
+    },
+    "textWidth": "Largeur du texte",
+    "widths": {
+      "normal": "Normale",
+      "narrow": "Étroite (plus lisible)",
+      "full": "Pleine largeur"
+    },
+    "blockIcon": "Icône"
   },
   "shopClosed": {
     "title": "Boutique fermée",

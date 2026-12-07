@@ -130,7 +130,9 @@
     "invalidMatomo": "Matomo needs the instance's address (https://…) and the site's id (a number).",
     "cwcloudApiRequired": "Set the CWCloud API URL first.",
     "invalidColor": "A color is written #rrggbb",
-    "invalidIcon": "Unknown icon"
+    "invalidIcon": "Unknown icon",
+    "invalidLink": "A link must be a path of the shop (/...) or an http(s) address.",
+    "textTooLong": "A block's text is too long."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -171,7 +173,10 @@
       "onSale": "On sale",
       "bestSellers": "Best sellers",
       "text": "Text",
-      "category": "Products of a category"
+      "category": "Products of a category",
+      "features": "Reassurance (icons)",
+      "imageText": "Text and image",
+      "banner": "Editorial banner"
     }
   },
   "shop": {
@@ -1390,7 +1395,36 @@
     "logoBackdropHint": "A lighter, translucent badge behind the logo, so that a dark logo stands out on a dark background.",
     "whatsappHint": "The same as in Settings → Shop. In the international format, it also shows the WhatsApp button.",
     "categoriesFew": "This section shows {{n}} category for {{cols}} per row: add the other categories to this same section to show them side by side (one section per category stacks them one under the other).",
-    "categoriesHint": "Put all the categories to show side by side in this one section."
+    "categoriesHint": "Put all the categories to show side by side in this one section.",
+    "columnsAuto": "Automatic ({{n}})",
+    "blockN": "Block {{n}}",
+    "blockTitle": "Title",
+    "blockLink": "Link (optional)",
+    "blockText": "Short description",
+    "addBlock": "Add a block",
+    "sectionImage": "Image",
+    "layout": "Layout",
+    "layouts": {
+      "left": "Image on the left",
+      "right": "Image on the right",
+      "top": "Image on top"
+    },
+    "sectionStyle": "Section style",
+    "sectionBackground": "Background color",
+    "noColor": "None",
+    "spacing": "Spacing",
+    "spacings": {
+      "normal": "Normal",
+      "compact": "Compact",
+      "large": "Large"
+    },
+    "textWidth": "Text width",
+    "widths": {
+      "normal": "Normal",
+      "narrow": "Narrow (easier to read)",
+      "full": "Full width"
+    },
+    "blockIcon": "Icon"
   },
   "shopClosed": {
     "title": "Shop closed",

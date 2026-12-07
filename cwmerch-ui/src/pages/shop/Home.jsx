@@ -11,6 +11,7 @@ import HeroSlider from "../../components/HeroSlider";
 import { ProductGrid } from "../../components/ProductCard";
 import Img from "../../components/Img";
 import { Spinner } from "../../components/ui";
+import { tagIcon } from "../../lib/tagIcons";
 
 const DEFAULT_SECTIONS = [
   { type: "categories", limit: 8 },
@@ -25,6 +26,110 @@ const QUERY = {
   bestSellers: { orderby: "popularity" },
 };
 
+const cols = (n) => (Number(n) >= 2 && Number(n) <= 6 ? Number(n) : 0);
+
+// Shell: the frame of every home section: its own background and text color
+// (full width), its spacing, its content in the page's width.
+const Shell = ({ section, className = "", children }) => {
+  const bg = section.background;
+  const style = {};
+  if (bg) style.background = bg;
+  if (section.textColor) style.color = section.textColor;
+  const spacing = section.spacing ? `spacing-${section.spacing}` : "";
+  return (
+    <section className={`home-section ${bg ? "has-bg" : ""} ${spacing} ${className}`} style={bg || section.textColor ? style : undefined}>
+      <div className="container">{children}</div>
+    </section>
+  );
+};
+
+// SmartLink: a shop path in the app, an address outside it.
+const SmartLink = ({ to, className, children, ...rest }) =>
+  /^(https?:|mailto:|tel:)/i.test(to || "") ? (
+    <a href={to} className={className} {...rest}>
+      {children}
+    </a>
+  ) : (
+    <Link to={to} className={className} {...rest}>
+      {children}
+    </Link>
+  );
+
+const Markdown = ({ children }) => (
+  <div className="markdown">
+    <ReactMarkdown remarkPlugins={[remarkGfm]}>{children || ""}</ReactMarkdown>
+  </div>
+);
+
+// FeaturesSection: reassurance blocks (icon, title, short text, link).
+const FeaturesSection = ({ section }) => {
+  const items = section.items || [];
+  if (items.length === 0) return null;
+  const n = cols(section.columns) || Math.min(items.length, 4);
+  return (
+    <Shell section={section} className={`features-section align-${section.align || "center"}`}>
+      {section.title && <h2>{section.title}</h2>}
+      <div className="features-grid" style={{ "--features-cols": n, "--features-cols-sm": Math.min(2, n) }}>
+        {items.map((it, i) => {
+          const Icon = tagIcon(it.icon);
+          const body = (
+            <>
+              {Icon && (
+                <span className="feature-icon" aria-hidden="true">
+                  <Icon />
+                </span>
+              )}
+              {it.title && <strong className="feature-title">{it.title}</strong>}
+              {it.text && <span className="feature-text">{it.text}</span>}
+            </>
+          );
+          return it.link ? (
+            <SmartLink key={i} to={it.link} className="feature">
+              {body}
+            </SmartLink>
+          ) : (
+            <div key={i} className="feature">
+              {body}
+            </div>
+          );
+        })}
+      </div>
+    </Shell>
+  );
+};
+
+// ImageTextSection: a text beside (or under) an image, with a button.
+const ImageTextSection = ({ section }) => (
+  <Shell section={section} className={`image-text-section layout-${section.layout || "left"} align-${section.align || "left"}`}>
+    <div className="image-text">
+      {section.image && (
+        <div className="image-text-media">
+          <Img src={section.image} alt={section.title || ""} loading="lazy" />
+        </div>
+      )}
+      <div className="image-text-body">
+        {section.title && <h2>{section.title}</h2>}
+        <Markdown>{section.content}</Markdown>
+        {section.buttonText && section.buttonLink && (
+          <div>
+            <SmartLink to={section.buttonLink} className="btn btn-primary">
+              {section.buttonText}
+            </SmartLink>
+          </div>
+        )}
+      </div>
+    </div>
+  </Shell>
+);
+
+// BannerSection: an editorial banner anywhere on the page (one slide).
+const BannerSection = ({ section }) =>
+  section.slide && (section.slide.image || section.slide.title) ? (
+    <div className={`home-section banner-section ${section.spacing ? `spacing-${section.spacing}` : ""}`}>
+      <HeroSlider banner={{ enabled: true, height: section.height || "medium", slides: [section.slide] }} />
+    </div>
+  ) : null;
+
 const ProductsSection = ({ section }) => {
   const links = usePermalinks();
   const { t } = useI18n();
@@ -37,15 +142,15 @@ const ProductsSection = ({ section }) => {
   if (!loading && data.length === 0) return null;
   const more = links.shop + (section.type === "onSale" ? "?onSale=1" : section.type === "latest" ? "?orderby=date" : section.type === "bestSellers" ? "?orderby=popularity" : "");
   return (
-    <section className="home-section container">
+    <Shell section={section}>
       <div className="section-head">
         <h2>{section.title || t(`home.section.${section.type}`)}</h2>
         <Link to={more} className="link-more">
           {t("home.viewAll")}
         </Link>
       </div>
-      {loading ? <Spinner /> : <ProductGrid products={data} />}
-    </section>
+      {loading ? <Spinner /> : <ProductGrid products={data} columns={section.columns} />}
+    </Shell>
   );
 };
 
@@ -70,7 +175,7 @@ const CategoryProductsSection = ({ section }) => {
   );
   if (!loading && data.length === 0) return null;
   return (
-    <section className="home-section container">
+    <Shell section={section}>
       <div className="section-head">
         <h2>{section.title || category?.name || t("home.section.category")}</h2>
         {category && (
@@ -79,8 +184,8 @@ const CategoryProductsSection = ({ section }) => {
           </Link>
         )}
       </div>
-      {loading ? <Spinner /> : <ProductGrid products={data} />}
-    </section>
+      {loading ? <Spinner /> : <ProductGrid products={data} columns={section.columns} />}
+    </Shell>
   );
 };
 
@@ -112,22 +217,20 @@ const CategoriesSection = ({ section }) => {
     : categories.filter((c) => !Number(c.parent) && c.slug !== "uncategorized").slice(0, Number(section.limit) || 8);
   if (top.length === 0) return null;
   return (
-    <section className="home-section container">
+    <Shell section={section}>
       <div className="section-head">
         <h2>{section.title || t("home.section.categories")}</h2>
       </div>
       <CategoryGrid categories={top} columns={section.columns} />
-    </section>
+    </Shell>
   );
 };
 
 const TextSection = ({ section }) => (
-  <section className="home-section container text-section">
+  <Shell section={section} className={`text-section align-${section.align || "left"} width-${section.width || "normal"}`}>
     {section.title && <h2>{section.title}</h2>}
-    <div className="markdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{section.content || ""}</ReactMarkdown>
-    </div>
-  </section>
+    <Markdown>{section.content}</Markdown>
+  </Shell>
 );
 
 const Home = () => {
@@ -152,6 +255,9 @@ const Home = () => {
         if (s.type === "categories") return <CategoriesSection key={i} section={s} />;
         if (s.type === "category") return <CategoryProductsSection key={i} section={s} />;
         if (s.type === "text") return <TextSection key={i} section={s} />;
+        if (s.type === "features") return <FeaturesSection key={i} section={s} />;
+        if (s.type === "imageText") return <ImageTextSection key={i} section={s} />;
+        if (s.type === "banner") return <BannerSection key={i} section={s} />;
         if (QUERY[s.type]) return <ProductsSection key={i} section={s} />;
         return null;
       })}

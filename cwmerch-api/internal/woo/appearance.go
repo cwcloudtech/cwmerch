@@ -122,10 +122,46 @@ type HomeSection struct {
 	// Categories are the product categories (term ids, any level) a
 	// "categories" section shows, in this order; empty: the top-level ones.
 	Categories []string `json:"categories,omitempty"`
-	// Columns is how many blocks a row of a "categories" section holds on a
-	// computer, 2 to 6 (0: 4); phones show 1 or 2.
+	// Columns is how many blocks a row holds on a computer, 2 to 6 (0: the
+	// section's default), for the categories, features and product sections;
+	// phones show 1 or 2.
 	Columns int `json:"columns,omitempty"`
+
+	// The section library (all optional, stored in the appearance setting).
+	// Items are the blocks of a "features" section (reassurance: icon, title,
+	// short text, optional link).
+	Items []HomeItem `json:"items,omitempty"`
+	// Image, Layout (left, right, top: where the image goes), ButtonText and
+	// ButtonLink make an "imageText" section (with Title and Content).
+	Image      string `json:"image,omitempty"`
+	Layout     string `json:"layout,omitempty"`
+	ButtonText string `json:"buttonText,omitempty"`
+	ButtonLink string `json:"buttonLink,omitempty"`
+	// Slide and Height make a "banner" section: an editorial banner anywhere
+	// on the page (the home banner's slide, alone).
+	Slide  *Slide `json:"slide,omitempty"`
+	Height string `json:"height,omitempty"`
+	// Align (left, center, right) and Width (narrow, full) lay out the text of
+	// the text, features and imageText sections.
+	Align string `json:"align,omitempty"`
+	Width string `json:"width,omitempty"`
+	// Background and TextColor (#hex) and Spacing (compact, large) apply to
+	// every section.
+	Background string `json:"background,omitempty"`
+	TextColor  string `json:"textColor,omitempty"`
+	Spacing    string `json:"spacing,omitempty"`
 }
+
+// HomeItem is a block of a "features" section.
+type HomeItem struct {
+	Icon  string `json:"icon,omitempty"`
+	Title string `json:"title,omitempty"`
+	Text  string `json:"text,omitempty"`
+	Link  string `json:"link,omitempty"`
+}
+
+// columnSections can set their number of blocks per row.
+var columnSections = map[string]bool{"categories": true, "features": true, "featured": true, "latest": true, "onSale": true, "bestSellers": true, "category": true}
 
 var homeSectionOrders = map[string]bool{"": true, "date": true, "popularity": true, "rating": true, "price": true, "price-desc": true, "title": true}
 
@@ -343,12 +379,15 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 		if !homeSectionOrders[sec.OrderBy] {
 			sec.OrderBy = ""
 		}
+		if err := cleanSectionLayout(sec); err != nil {
+			return AdminAppearance{}, err
+		}
 		if sec.Type == "categories" {
 			if err := s.cleanSectionCategories(ctx, sec); err != nil {
 				return AdminAppearance{}, err
 			}
 		} else {
-			sec.Categories, sec.Columns = nil, 0
+			sec.Categories = nil
 		}
 		if sec.Type != "category" {
 			sec.Category, sec.InStock, sec.OrderBy = "", false, ""
@@ -443,9 +482,6 @@ func safeImageURL(u string) bool {
 // cleanSectionCategories keeps a "categories" section's chosen categories
 // (existing ones, once each, in their order) and its columns (2 to 6, else 0).
 func (s *Store) cleanSectionCategories(ctx context.Context, sec *HomeSection) error {
-	if sec.Columns < 2 || sec.Columns > 6 {
-		sec.Columns = 0
-	}
 	seen := map[string]bool{}
 	ids := []string{}
 	for _, c := range sec.Categories {

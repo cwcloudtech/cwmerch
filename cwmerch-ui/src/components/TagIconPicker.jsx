@@ -4,7 +4,7 @@ import { TAG_ICONS, tagIcon } from "../lib/tagIcons";
 
 // TagIconPicker chooses a tag badge's icon among the curated Font Awesome
 // ones (lib/tagIcons), with a search by word (French or English); "" = none.
-const TagIconPicker = ({ value, onChange, color }) => {
+const TagIconPicker = ({ value, onChange, color, label }) => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -17,7 +17,7 @@ const TagIconPicker = ({ value, onChange, color }) => {
   };
   return (
     <div className="field tag-icon-picker">
-      <span className="field-label">{t("tags.icon")}</span>
+      <span className="field-label">{label || t("tags.icon")}</span>
       <div className="row">
         <span className="tag-icon-current" style={{ background: color || "var(--c-primary)" }} aria-hidden="true">
           {Current ? <Current /> : null}
