@@ -18,7 +18,7 @@ const ShopTab = () => {
   useEffect(() => {
     api
       .get("/v1/admin/shop-config")
-      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, whatsapp: "", ...data, ...normalizeConfig(data) }))
+      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", ...data, ...normalizeConfig(data) }))
       .catch(setError);
   }, []);
 
@@ -44,6 +44,7 @@ const ShopTab = () => {
         defaultLanguage: config.defaultLanguage,
         hidePoweredBy: !!config.hidePoweredBy,
         requireShippingAddress: !!config.requireShippingAddress,
+        shippingAddressFirst: !!config.shippingAddressFirst,
         whatsapp: (config.whatsapp || "").trim(),
       });
       if (data && typeof data === "object") setConfig((c) => ({ ...c, ...data, ...normalizeConfig({ ...c, ...data }) }));
@@ -70,6 +71,11 @@ const ShopTab = () => {
       <section className="card stack settings-section">
         <h2>{t("shopConfig.ordersAndContact")}</h2>
         <Toggle checked={config.requireShippingAddress} onChange={set("requireShippingAddress")} label={t("shopConfig.requireShipping")} hint={t("shopConfig.requireShippingHint")} />
+        {config.requireShippingAddress && (
+          <div className="settings-sub">
+            <Toggle checked={!!config.shippingAddressFirst} onChange={set("shippingAddressFirst")} label={t("shopConfig.shippingFirst")} hint={t("shopConfig.shippingFirstHint")} />
+          </div>
+        )}
         <TextField label={t("shopConfig.whatsapp")} hint={t("shopConfig.whatsappHint")} type="tel" value={config.whatsapp} onChange={set("whatsapp")} placeholder="+216 12 345 678" dir="ltr" maxLength={30} />
       </section>
       <section className="card stack settings-section">

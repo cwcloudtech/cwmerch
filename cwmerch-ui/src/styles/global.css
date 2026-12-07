@@ -5184,3 +5184,9 @@ button.tag-badge {
 .blog-filters .content-cats {
   margin-block: 12px 0;
 }
+
+/* a setting that only applies with the one above it */
+.settings-sub {
+  padding-inline-start: 1.5rem;
+  border-inline-start: 2px solid var(--c-border);
+}

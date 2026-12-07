@@ -23,8 +23,12 @@ type ShopConfig struct {
 	// (shown by default). Omitted in an update: unchanged.
 	HidePoweredBy *bool `json:"hidePoweredBy"`
 	// RequireShipping: the checkout always asks for a delivery address, after
-	// the billing one. Omitted in an update: unchanged.
+	// the billing one (before it with ShippingFirst). Omitted in an update:
+	// unchanged.
 	RequireShipping *bool `json:"requireShippingAddress"`
+	// ShippingFirst puts that delivery address before the billing one (with
+	// RequireShipping only). Omitted in an update: unchanged.
+	ShippingFirst *bool `json:"shippingAddressFirst"`
 	// WhatsApp is the shop's WhatsApp number (international format); set, the
 	// storefront shows a WhatsApp button. Omitted in an update: unchanged. It is
 	// the one of the appearance's social networks (kept there).
@@ -128,6 +132,9 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 		hide := false
 		c.HidePoweredBy = &hide
 	}
+	if c.ShippingFirst == nil {
+		c.ShippingFirst = new(bool)
+	}
 	if c.RequireShipping == nil {
 		c.RequireShipping = new(bool)
 	}
@@ -159,6 +166,9 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 	}
 	if c.HidePoweredBy == nil {
 		c.HidePoweredBy = cur.HidePoweredBy
+	}
+	if c.ShippingFirst == nil {
+		c.ShippingFirst = cur.ShippingFirst
 	}
 	if c.RequireShipping == nil {
 		c.RequireShipping = cur.RequireShipping

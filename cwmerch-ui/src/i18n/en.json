@@ -304,7 +304,8 @@
     "yourOrder": "Your order",
     "onlinePayment": "Online",
     "shippingDetails": "Delivery address",
-    "copyBilling": "Copy the billing address"
+    "copyBilling": "Copy the billing address",
+    "copyShipping": "Copy the delivery address"
   },
   "order": {
     "date": "Date",
@@ -1450,9 +1451,11 @@
     "defaultLanguageHint": "Used when the visitor's browser language is not enabled.",
     "ordersAndContact": "Orders and contact",
     "requireShipping": "Always ask for the delivery address",
-    "requireShippingHint": "The customer fills in the billing address then the delivery address, both required (unless nothing is to be shipped).",
+    "requireShippingHint": "The customer fills in a billing address and a delivery address, both required (unless nothing is to be shipped). By default the billing one comes first.",
     "whatsapp": "WhatsApp number",
-    "whatsappHint": "In the international format. When set, a WhatsApp button shows at the bottom right of every page; empty, it is hidden. It is the same number as in Appearance → social networks."
+    "whatsappHint": "In the international format. When set, a WhatsApp button shows at the bottom right of every page; empty, it is hidden. It is the same number as in Appearance → social networks.",
+    "shippingFirst": "Delivery address first",
+    "shippingFirstHint": "The checkout asks for the delivery address first, then the billing address (which can copy it in one click)."
   },
   "onlinePayments": {
     "title": "Online payments",

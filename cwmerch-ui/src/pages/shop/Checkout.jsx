@@ -36,6 +36,8 @@ const Checkout = () => {
   // the shop may always ask for the delivery address (when something is shipped)
   const askShipping = !!settings.requireShippingAddress && cart?.needsShipping !== false;
   const shipToDifferent = askShipping || shipChoice;
+  // ... and ask for it first (the billing address then comes after it)
+  const shippingFirst = askShipping && !!settings.shippingAddressFirst;
   const [paymentMethod, setPaymentMethod] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [createAccount, setCreateAccount] = useState(false);
@@ -170,6 +172,53 @@ const Checkout = () => {
     }
   };
 
+  const billingSection = (
+    <section className="card">
+      {shippingFirst ? (
+        <div className="section-head">
+          <h2>{t("checkout.billingDetails")}</h2>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBilling((b) => ({ ...b, ...shipping, email: b.email }))}>
+            <FiCopy aria-hidden="true" /> {t("checkout.copyShipping")}
+          </button>
+        </div>
+      ) : (
+        <h2>{t("checkout.billingDetails")}</h2>
+      )}
+      <AddressForm
+        value={billing}
+        onChange={(b) => {
+          setBilling(b);
+          if (phoneError && b.phone !== billing.phone) setPhoneError("");
+        }}
+        withEmail
+        idPrefix="billing"
+        phoneRequired={phoneConfirmation}
+        phoneHint={phoneConfirmation ? t("phoneConfirm.phoneHint") : undefined}
+        phoneError={phoneError}
+      />
+    </section>
+  );
+  const shippingSection = cart?.needsShipping !== false && (
+    <section className="card">
+      {askShipping ? (
+        <div className="section-head">
+          <h2>{t("checkout.shippingDetails")}</h2>
+          {!shippingFirst && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShipping((s) => ({ ...s, ...billing, email: undefined }))}>
+              <FiCopy aria-hidden="true" /> {t("checkout.copyBilling")}
+            </button>
+          )}
+        </div>
+      ) : (
+        <Toggle checked={shipToDifferent} onChange={setShipToDifferent} label={t("checkout.shipToDifferent")} />
+      )}
+      {shipToDifferent && (
+        <div className="mt">
+          <AddressForm value={shipping} onChange={setShipping} idPrefix="shipping" />
+        </div>
+      )}
+    </section>
+  );
   return (
     <div className="container checkout-page">
       <h1>{t("checkout.title")}</h1>
@@ -182,40 +231,9 @@ const Checkout = () => {
       <ErrorBox error={error} />
       <form className="checkout-layout" onSubmit={placeOrder}>
         <div className="stack-lg">
-          <section className="card">
-            <h2>{t("checkout.billingDetails")}</h2>
-            <AddressForm
-              value={billing}
-              onChange={(b) => {
-                setBilling(b);
-                if (phoneError && b.phone !== billing.phone) setPhoneError("");
-              }}
-              withEmail
-              idPrefix="billing"
-              phoneRequired={phoneConfirmation}
-              phoneHint={phoneConfirmation ? t("phoneConfirm.phoneHint") : undefined}
-              phoneError={phoneError}
-            />
-          </section>
-          {cart?.needsShipping !== false && (
-            <section className="card">
-              {askShipping ? (
-                <div className="section-head">
-                  <h2>{t("checkout.shippingDetails")}</h2>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShipping((s) => ({ ...s, ...billing, email: undefined }))}>
-                    <FiCopy aria-hidden="true" /> {t("checkout.copyBilling")}
-                  </button>
-                </div>
-              ) : (
-                <Toggle checked={shipToDifferent} onChange={setShipToDifferent} label={t("checkout.shipToDifferent")} />
-              )}
-              {shipToDifferent && (
-                <div className="mt">
-                  <AddressForm value={shipping} onChange={setShipping} idPrefix="shipping" />
-                </div>
-              )}
-            </section>
-          )}
+          {shippingFirst && shippingSection}
+          {billingSection}
+          {!shippingFirst && shippingSection}
           {!user && signupAllowed && (
             <section className="card">
               <Toggle checked={createAccount} onChange={setCreateAccount} label={t("checkout.createAccount")} />

@@ -304,7 +304,8 @@
     "yourOrder": "Votre commande",
     "onlinePayment": "En ligne",
     "shippingDetails": "Adresse de livraison",
-    "copyBilling": "Copier l'adresse de facturation"
+    "copyBilling": "Copier l'adresse de facturation",
+    "copyShipping": "Copier l'adresse de livraison"
   },
   "order": {
     "date": "Date",
@@ -1450,9 +1451,11 @@
     "defaultLanguageHint": "Utilisée lorsque la langue du navigateur du visiteur n'est pas activée.",
     "ordersAndContact": "Commande et contact",
     "requireShipping": "Toujours demander l'adresse de livraison",
-    "requireShippingHint": "Le client remplit l'adresse de facturation puis l'adresse de livraison, toutes deux obligatoires (sauf si rien n'est à expédier).",
+    "requireShippingHint": "Le client remplit une adresse de facturation et une adresse de livraison, toutes deux obligatoires (sauf si rien n'est à expédier). Par défaut, la facturation vient en premier.",
     "whatsapp": "Numéro WhatsApp",
-    "whatsappHint": "Au format international. Renseigné, un bouton WhatsApp apparaît en bas à droite de toutes les pages ; vide, il est masqué. C'est le même numéro que dans Apparence → réseaux sociaux."
+    "whatsappHint": "Au format international. Renseigné, un bouton WhatsApp apparaît en bas à droite de toutes les pages ; vide, il est masqué. C'est le même numéro que dans Apparence → réseaux sociaux.",
+    "shippingFirst": "Adresse de livraison en premier",
+    "shippingFirstHint": "Le formulaire de commande demande d'abord l'adresse de livraison, puis l'adresse de facturation (qui peut la recopier en un clic)."
   },
   "onlinePayments": {
     "title": "Paiements en ligne",

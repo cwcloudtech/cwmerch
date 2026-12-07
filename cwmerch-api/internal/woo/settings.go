@@ -96,6 +96,8 @@ type ShopSettings struct {
 	PoweredBy bool `json:"poweredBy"`
 	// RequireShippingAddress: the checkout always asks for a delivery address.
 	RequireShippingAddress bool `json:"requireShippingAddress"`
+	// ShippingAddressFirst: that delivery address comes before the billing one.
+	ShippingAddressFirst bool `json:"shippingAddressFirst"`
 	// Analytics are the enabled trackers.
 	Analytics PublicAnalytics `json:"analytics"`
 	// WhatsApp is the number behind the storefront's WhatsApp button ("" = none).
@@ -221,6 +223,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.Languages, set.DefaultLanguage = sc.Languages, sc.DefaultLanguage
 	set.RequireShippingAddress, set.WhatsApp = *sc.RequireShipping, WhatsAppNumber(*sc.WhatsApp)
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
+	set.ShippingAddressFirst = set.RequireShippingAddress && sc.ShippingFirst != nil && *sc.ShippingFirst
 	set.Permalinks = s.Permalinks(ctx)
 	if !calc {
 		set.TaxDisplayShop, set.TaxDisplayCart = "excl", "excl"
