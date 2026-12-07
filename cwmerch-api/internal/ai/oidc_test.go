@@ -251,3 +251,58 @@ func TestOIDCTokenError(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+// No token URL: no token request, the signed JWT (aud = base URL, scope claim)
+// is the Bearer, cached across calls, re-signed once on a 401.
+func TestOIDCDirectJWTWithoutTokenURL(t *testing.T) {
+	key, p12 := testP12(t, "pw")
+	var calls atomic.Int32
+	var bearers []string
+	var baseURL string
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := calls.Add(1)
+		if r.URL.Path != "/v1/chat/completions" {
+			t.Errorf("path = %s (no token request expected)", r.URL.Path)
+		}
+		bearer := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		bearers = append(bearers, bearer)
+		claims := jwt.MapClaims{}
+		parsed, err := jwt.ParseWithClaims(bearer, claims, func(*jwt.Token) (any, error) { return &key.PublicKey, nil })
+		if err != nil || parsed.Header["kid"] != "kid" || parsed.Method.Alg() != "RS256" {
+			t.Errorf("bearer is not the signed JWT: %v %v", err, parsed)
+		} else {
+			aud, _ := claims.GetAudience()
+			if len(aud) != 1 || aud[0] != baseURL || claims["iss"] != "cid" || claims["sub"] != "cid" ||
+				claims["scope"] != "a b" || claims["jti"] == "" || claims["nbf"] == nil || claims["iat"] == nil {
+				t.Errorf("claims = %v", claims)
+			}
+		}
+		if r.Header.Get("APIKEY") != "gw" {
+			t.Errorf("extra header missing: %v", r.Header)
+		}
+		if n == 2 {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+	}))
+	defer gateway.Close()
+	baseURL = gateway.URL
+
+	connection := models.AIConnection{ID: "oidc-direct", Format: models.AIFormatLiteLLMOIDC, Provider: models.AIFormatLiteLLMOIDC,
+		Standard: models.AIStandardOpenAI, BaseURL: gateway.URL, Token: b64(p12), P12Password: "pw",
+		ClientID: "cid", KeyID: "kid", Scopes: "a b", Model: "m",
+		Headers: []models.AIHeader{{Name: "APIKEY", Value: "gw"}}}
+	if _, err := ParseOIDCConfig(connection); err != nil {
+		t.Fatalf("the token URL must be optional: %v", err)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := New().Ask(context.Background(), connection, Request{Messages: []Turn{TurnOf(models.AIChatRoleUser, "hi")}}); err != nil {
+			t.Fatalf("ask %d: %v", i, err)
+		}
+	}
+	// call 1: JWT A; call 2 (second ask, cached A) -> 401; call 3: re-signed B.
+	if calls.Load() != 3 || bearers[0] != bearers[1] || bearers[1] == bearers[2] {
+		t.Errorf("calls = %d, bearers cached/re-signed wrongly", calls.Load())
+	}
+}

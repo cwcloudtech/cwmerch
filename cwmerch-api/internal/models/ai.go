@@ -102,11 +102,26 @@ type AIConnection struct {
 	Scopes         string `json:"scopes,omitempty"`
 	P12Password    string `json:"-"`
 	HasP12Password bool   `json:"hasP12Password,omitempty"`
+	// Headers are optional extra HTTP headers sent with every request to the
+	// model API (a gateway's own key, a tenant or tracing header...). Their
+	// values may be secrets: write-only like Token (hasValue on reads).
+	Headers []AIHeader `json:"headers"`
 	// Role is the caller's own role on this connection (owner | user).
 	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
+
+// AIHeader is one extra HTTP header of a connection. Value is write-only: a
+// client reads the name and whether a value is stored, never the value.
+type AIHeader struct {
+	Name     string `json:"name"`
+	Value    string `json:"-"`
+	HasValue bool   `json:"hasValue"`
+}
+
+// MaxAIHeaders caps a connection's extra headers.
+const MaxAIHeaders = 20
 
 // Configured reports whether this connection has enough to attempt a call - a shape
 // check, not a reachability one.

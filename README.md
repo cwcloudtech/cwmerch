@@ -74,8 +74,11 @@ Plus:
   embedded Markdown skills, and only writes after an explicit confirmation. AI subscriptions (OpenAI, Anthropic, Mistral, Gemini, OpenRouter, DeepSeek,
   CWCloud, and **LiteLLM + OIDC + PKJWT**: an AI gateway behind an OIDC authorization server, reached with an
   access token from the client credentials grant and a `private_key_jwt` assertion, from a PKCS#12 certificate
-  in base64 or a credentials JSON (auto-detected), speaking the OpenAI or the Anthropic API) are per user and
-  **shareable with other users**.
+  in base64 or a credentials JSON (auto-detected), speaking the OpenAI or the Anthropic API; the token URL is
+  optional: left empty, the signed JWT is sent directly as Bearer) are per user and
+  **shareable with other users**. Every subscription can carry optional extra HTTP headers (a gateway key, a
+  tenant or tracing header...) sent with each request to the model, never to the OIDC token endpoint; the
+  authentication headers set by cwmerch can't be overridden and the values are write-only.
 * **Visitor chatbot** (option, off by default, AI subscriptions page): a chat box on the storefront where
   visitors ask about the catalogue (search, prices, stock, promotions). It answers with the first AI
   subscription an administrator owns, under its own skill, with a read-only tool limited to the public

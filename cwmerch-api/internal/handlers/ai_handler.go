@@ -39,6 +39,7 @@ const (
 	codeAIEmptyMessage  = "errors.aiEmptyMessage"
 	codeAIShareTarget   = "errors.aiShareTarget"
 	codeAICredentials   = "errors.aiInvalidCredentials"
+	codeAIHeaders       = "errors.aiInvalidHeaders"
 )
 
 // AIHandler serves the AI assistant (ai-instruct-132): a user's connections
@@ -124,7 +125,8 @@ type aiConnectionPayload struct {
 	// Blank on update keeps the stored one.
 	Token string `json:"token"`
 	// litellm-oidc-pkjwt only: the gateway's API standard (openai | anthropic),
-	// the OIDC token endpoint, client ID and key ID (optional when the
+	// the OIDC token endpoint (optional: empty sends the signed JWT directly
+	// as Bearer), client ID and key ID (optional when the
 	// credentials JSON has them), the PKCS#12 password (write-only, blank on
 	// update keeps it) and the scopes (space or comma separated, optional).
 	Standard    string `json:"standard,omitempty"`
@@ -133,6 +135,16 @@ type aiConnectionPayload struct {
 	KeyID       string `json:"keyId,omitempty"`
 	P12Password string `json:"p12Password,omitempty"`
 	Scopes      string `json:"scopes,omitempty"`
+	// Headers are optional extra HTTP headers sent with every request to the
+	// model API (at most 20; not Authorization, x-api-key, x-goog-api-key,
+	// anthropic-version, Content-Type, Accept nor X-Auth-Token). Values are
+	// write-only: a blank value on update keeps the one stored under that name.
+	Headers []aiHeaderPayload `json:"headers,omitempty"`
+}
+
+type aiHeaderPayload struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 // normalize fills in what the user left blank and refuses what cannot work. The URL
@@ -175,6 +187,14 @@ func (h *AIHandler) normalize(w http.ResponseWriter, r *http.Request, p aiConnec
 		Name: strings.TrimSpace(p.Name), Provider: provider.Name, Format: provider.Format,
 		BaseURL: baseURL, Model: model, MaxTokens: maxTokens,
 		Token: strings.TrimSpace(p.Token),
+	}
+	headers := make([]models.AIHeader, 0, len(p.Headers))
+	for _, h := range p.Headers {
+		headers = append(headers, models.AIHeader{Name: h.Name, Value: h.Value})
+	}
+	if connection.Headers, err = ai.NormalizeHeaders(headers); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error(), codeAIHeaders)
+		return models.AIConnection{}, false
 	}
 	if provider.Format == models.AIFormatLiteLLMOIDC {
 		connection.Standard = strings.ToLower(strings.TrimSpace(p.Standard))
@@ -745,11 +765,17 @@ type aiErrorDetail struct {
 
 var urlQuery = regexp.MustCompile(`\?[^\s"']*`)
 
-// redactAI masks the connection's key (and any URL query string, where some
-// providers take it) in what is shown.
+// redactAI masks the connection's key and extra header values (and any URL
+// query string, where some providers take it) in what is shown.
 func redactAI(s string, connection models.AIConnection) string {
 	for _, secret := range []string{connection.Token, connection.P12Password} {
 		if t := strings.TrimSpace(secret); len(t) >= 6 {
+			s = strings.ReplaceAll(s, t, "***")
+		}
+	}
+	// The extra headers' values may be secrets too (a gateway's own key...).
+	for _, h := range connection.Headers {
+		if t := strings.TrimSpace(h.Value); len(t) >= 4 {
 			s = strings.ReplaceAll(s, t, "***")
 		}
 	}

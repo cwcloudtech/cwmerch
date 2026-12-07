@@ -71,10 +71,13 @@ type oidcCredentialsJSON struct {
 
 // OIDCConfig is a connection's credentials, decoded and merged with its settings.
 type OIDCConfig struct {
-	Kind       string
-	ClientID   string
-	KeyID      string
+	Kind     string
+	ClientID string
+	KeyID    string
+	// TokenURL is optional: empty, no token request is made and the signed JWT
+	// (aud = Audience, the connection's base URL) is sent directly as Bearer.
 	TokenURL   string
+	Audience   string
 	Scopes     []string
 	PrivateKey *rsa.PrivateKey
 }
@@ -234,7 +237,8 @@ func ParseOIDCConfig(connection models.AIConnection) (OIDCConfig, error) {
 	}
 	cfg := OIDCConfig{Kind: kind, ClientID: strings.TrimSpace(connection.ClientID),
 		KeyID: strings.TrimSpace(connection.KeyID), TokenURL: strings.TrimSpace(connection.TokenURL),
-		Scopes: ParseOIDCScopes(connection.Scopes)}
+		Audience: strings.TrimSpace(connection.BaseURL),
+		Scopes:   ParseOIDCScopes(connection.Scopes)}
 
 	switch kind {
 	case OIDCCredentialsEmpty:
@@ -285,27 +289,46 @@ func ParseOIDCConfig(connection models.AIConnection) (OIDCConfig, error) {
 		return OIDCConfig{}, ErrOIDCCredentials{Reason: "missing " + strings.Join(missing, ", ") +
 			" (set it, or add client_id / kid to the credentials JSON)"}
 	}
-	if u, err := url.Parse(cfg.TokenURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return OIDCConfig{}, ErrOIDCCredentials{Reason: "the token URL must be an http or https URL"}
+	if cfg.TokenURL != "" {
+		if u, err := url.Parse(cfg.TokenURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return OIDCConfig{}, ErrOIDCCredentials{Reason: "the token URL must be an http or https URL"}
+		}
 	}
 	return cfg, nil
 }
 
+// oidcDirectClaims is the JWT sent directly as Bearer (no token URL): the
+// assertion's claims, plus the scopes when there are any.
+type oidcDirectClaims struct {
+	jwt.RegisteredClaims
+	Scope string `json:"scope,omitempty"`
+}
+
 // ClientAssertion signs a private_key_jwt client assertion (RS256, kid header,
-// iss = sub = client ID, aud = token URL, 5 minutes, random jti).
+// iss = sub = client ID, aud = token URL, 5 minutes, random jti). Without a
+// token URL, aud is the connection's base URL and the scopes go in a scope
+// claim: that JWT is the Bearer itself.
 func (cfg OIDCConfig) ClientAssertion(now time.Time) (string, error) {
 	jti := make([]byte, 16)
 	if _, err := rand.Read(jti); err != nil {
 		return "", err
 	}
-	claims := jwt.RegisteredClaims{
+	audience := cfg.TokenURL
+	if audience == "" {
+		audience = cfg.Audience
+	}
+	registered := jwt.RegisteredClaims{
 		Issuer:    cfg.ClientID,
 		Subject:   cfg.ClientID,
-		Audience:  jwt.ClaimStrings{cfg.TokenURL},
+		Audience:  jwt.ClaimStrings{audience},
 		IssuedAt:  jwt.NewNumericDate(now),
 		NotBefore: jwt.NewNumericDate(now),
 		ExpiresAt: jwt.NewNumericDate(now.Add(oidcAssertionTTL)),
 		ID:        hex.EncodeToString(jti),
+	}
+	var claims jwt.Claims = registered
+	if cfg.TokenURL == "" {
+		claims = oidcDirectClaims{RegisteredClaims: registered, Scope: strings.Join(cfg.Scopes, " ")}
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	token.Header["kid"] = cfg.KeyID
@@ -348,7 +371,7 @@ var (
 
 func oidcCacheKey(c models.AIConnection) string {
 	h := sha256.New()
-	for _, part := range []string{c.ID, c.Token, c.P12Password, c.ClientID, c.KeyID, c.TokenURL, c.Scopes} {
+	for _, part := range []string{c.ID, c.Token, c.P12Password, c.ClientID, c.KeyID, c.TokenURL, c.Scopes, c.BaseURL} {
 		h.Write([]byte(part))
 		h.Write([]byte{0})
 	}
@@ -378,7 +401,8 @@ func (e *oidcEntry) invalidate() {
 	e.mu.Unlock()
 }
 
-// accessToken returns the cached token, or requests one at the token endpoint.
+// accessToken returns the cached token, or requests one at the token endpoint;
+// without a token URL, the signed JWT itself (re-signed 60 s before it expires).
 func (e *oidcEntry) accessToken(ctx context.Context, client *http.Client) (string, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -389,6 +413,10 @@ func (e *oidcEntry) accessToken(ctx context.Context, client *http.Client) (strin
 	assertion, err := e.cfg.ClientAssertion(now)
 	if err != nil {
 		return "", fmt.Errorf("ai: sign the OIDC client assertion: %w", err)
+	}
+	if e.cfg.TokenURL == "" {
+		e.token, e.expiry = assertion, now.Add(oidcAssertionTTL)
+		return e.token, nil
 	}
 	form := url.Values{
 		"grant_type":            {"client_credentials"},

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiEdit2, FiExternalLink, FiPlus, FiSave, FiShare2, FiStar, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiCheck, FiEdit2, FiList, FiExternalLink, FiPlus, FiSave, FiShare2, FiStar, FiTrash2, FiX } from "react-icons/fi";
 import { api, cwcloudSignupUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
@@ -21,7 +21,99 @@ const emptyForm = {
   keyId: "",
   p12Password: "",
   scopes: "",
+  headers: [],
 };
+
+// MAX_HEADERS mirrors the API's cap on a subscription's extra headers.
+const MAX_HEADERS = 20;
+
+// HeadersModal edits a copy of the optional extra HTTP headers (a table of rows
+// name + masked value, add/remove): OK puts the rows back in the form, Cancel
+// drops the changes. Values are write-only: a stored one comes back blank with
+// hasValue, and a blank value on save keeps it.
+const HeadersModal = ({ show, rows, onApply, onCancel }) => {
+  const { t } = useI18n();
+  const [draft, setDraft] = useState(rows);
+  useEffect(() => {
+    if (show) setDraft(rows.length ? rows : [{ name: "", value: "", hasValue: false }]);
+  }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
+  const update = (i, patch) => setDraft((d) => d.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const apply = () => onApply(draft.filter((r) => r.name.trim() || r.value));
+  return (
+    <Modal
+      show={show}
+      title={t("ai.headers")}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onCancel}>
+            <FiX aria-hidden="true" /> {t("common.cancel")}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={apply}>
+            <FiCheck aria-hidden="true" /> {t("common.ok")}
+          </button>
+        </>
+      }
+    >
+      <div className="stack">
+        <p className="muted small">{t("ai.headersHint")}</p>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{t("ai.headerName")}</th>
+              <th>{t("ai.headerValue")}</th>
+              <th aria-label={t("common.actions")} />
+            </tr>
+          </thead>
+          <tbody>
+            {draft.map((r, i) => (
+              <tr key={i}>
+                <td>
+                  <input
+                    className="input"
+                    aria-label={t("ai.headerName")}
+                    placeholder="X-Api-Key"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={r.name}
+                    onChange={(e) => update(i, { name: e.target.value })}
+                  />
+                </td>
+                <td>
+                  <input
+                    className="input"
+                    type="password"
+                    aria-label={t("ai.headerValue")}
+                    placeholder={r.hasValue ? t("ai.headerValueKeep") : ""}
+                    autoComplete="new-password"
+                    value={r.value}
+                    onChange={(e) => update(i, { value: e.target.value })}
+                  />
+                </td>
+                <td>
+                  <button type="button" className="icon-btn danger" onClick={() => setDraft((d) => d.filter((_, j) => j !== i))} aria-label={t("ai.removeHeader")} title={t("ai.removeHeader")}>
+                    <FiTrash2 />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {draft.length < MAX_HEADERS && (
+          <div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDraft((d) => [...d, { name: "", value: "", hasValue: false }])}>
+              <FiPlus aria-hidden="true" /> {t("ai.addHeader")}
+            </button>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+};
+
+// hasAdvancedOIDC: a stored optional OIDC setting the "Advanced configuration"
+// panel must not hide by surprise.
+const hasAdvancedOIDC = (c) => !!(c && ((c.standard && c.standard !== "openai") || c.tokenUrl || c.clientId || c.keyId || c.scopes || c.hasP12Password));
 
 // The provider whose key is OIDC credentials (client credentials + private_key_jwt)
 // and whose gateway speaks the OpenAI or the Anthropic standard.
@@ -147,6 +239,8 @@ const Subscriptions = ({ ai }) => {
   const [suffix, setSuffix] = useState(randomSuffix);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [headersOpen, setHeadersOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [deleting, setDeleting] = useState(null);
   const [sharing, setSharing] = useState(null);
   const [shares, setShares] = useState([]);
@@ -184,6 +278,7 @@ const Subscriptions = ({ ai }) => {
     setForm(emptyForm);
     setSuffix(randomSuffix());
     setError(null);
+    setAdvancedOpen(false);
     setShowForm(true);
   };
   const openEdit = (c) => {
@@ -200,8 +295,10 @@ const Subscriptions = ({ ai }) => {
       clientId: c.clientId || "",
       keyId: c.keyId || "",
       scopes: c.scopes || "",
+      headers: (c.headers || []).map((h) => ({ name: h.name, value: "", hasValue: !!h.hasValue })),
     });
     setError(null);
+    setAdvancedOpen(c.provider === OIDC_PROVIDER && hasAdvancedOIDC(c));
     setShowForm(true);
   };
 
@@ -218,6 +315,7 @@ const Subscriptions = ({ ai }) => {
       model: form.model.trim(),
       baseUrl: form.baseUrl.trim(),
       maxTokens: form.maxTokens ? Number(form.maxTokens) : 0,
+      headers: form.headers.filter((h) => h.name.trim() || h.value).map((h) => ({ name: h.name.trim(), value: h.value })),
     };
     if (isOIDC) {
       Object.assign(payload, {
@@ -236,6 +334,8 @@ const Subscriptions = ({ ai }) => {
       setShowForm(false);
     } catch (err) {
       setError(errMsg(err));
+      // A refused OIDC setting may sit in the collapsed panel: show it.
+      if (isOIDC && err?.response?.data?.i18n_code === "errors.aiInvalidCredentials") setAdvancedOpen(true);
     } finally {
       setBusy(false);
     }
@@ -341,7 +441,7 @@ const Subscriptions = ({ ai }) => {
         </ul>
       )}
 
-      <Modal show={showForm} title={editing ? t("ai.editSubscription") : t("ai.addSubscription")} onClose={() => setShowForm(false)}>
+      <Modal show={showForm} title={editing ? t("ai.editSubscription") : t("ai.addSubscription")} onClose={() => !headersOpen && setShowForm(false)}>
         <form className="stack" onSubmit={submit}>
           <Field label={t("ai.provider")} required>
             {(id) => (
@@ -361,16 +461,7 @@ const Subscriptions = ({ ai }) => {
           <TextField label={t("ai.name")} value={form.name} onChange={set("name")} placeholder={suggestedName || t("ai.namePlaceholder")} />
           {isOIDC ? (
             <>
-              <Field label={t("ai.oidc.standard")} required>
-                {(id) => (
-                  <Select id={id} className="input" value={form.standard} onChange={(v) => set("standard")(v)} required>
-                    <option value="openai">OpenAI</option>
-                    <option value="anthropic">Anthropic</option>
-                  </Select>
-                )}
-              </Field>
               <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder="https://litellm.example.com" hint={t("ai.oidc.baseUrlHint")} required />
-              <TextField label={t("ai.oidc.tokenUrl")} type="url" value={form.tokenUrl} onChange={set("tokenUrl")} placeholder="https://idp.example.com/oauth2/token" required />
               <TextArea
                 label={t("ai.oidc.credentials")}
                 rows={5}
@@ -382,20 +473,6 @@ const Subscriptions = ({ ai }) => {
                 hint={detected ? t(`ai.oidc.detected.${detected}`) : editing && editing.hasToken ? t("ai.oidc.credentialsStored") : t("ai.oidc.credentialsHint")}
                 required={!editing}
               />
-              <div className="form-grid">
-                <TextField label={t("ai.oidc.clientId")} value={form.clientId} onChange={set("clientId")} hint={t("ai.oidc.optionalWithJson")} />
-                <TextField label={t("ai.oidc.keyId")} value={form.keyId} onChange={set("keyId")} hint={t("ai.oidc.optionalWithJson")} />
-              </div>
-              <TextField
-                label={t("ai.oidc.p12Password")}
-                type="password"
-                autoComplete="new-password"
-                value={form.p12Password}
-                onChange={set("p12Password")}
-                placeholder={editing && editing.hasP12Password ? t("ai.keyLeaveBlank") : ""}
-                hint={t("ai.oidc.optionalWithJson")}
-              />
-              <TextField label={t("ai.oidc.scopes")} value={form.scopes} onChange={set("scopes")} hint={t("ai.oidc.scopesHint")} />
             </>
           ) : (
             <TextField
@@ -421,7 +498,43 @@ const Subscriptions = ({ ai }) => {
             )}
           </Field>
           {!isOIDC && <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder={selected?.defaultUrl || "https://..."} />}
-          <TextField label={t("ai.maxTokens")} type="number" min="1" value={form.maxTokens} onChange={set("maxTokens")} />
+          {!isOIDC && <TextField label={t("ai.maxTokens")} type="number" min="1" value={form.maxTokens} onChange={set("maxTokens")} />}
+          <div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setHeadersOpen(true)}>
+              <FiList aria-hidden="true" /> {t("ai.headersButton", { n: form.headers.length })}
+            </button>
+          </div>
+          {isOIDC && (
+            <details className="fieldset" open={advancedOpen} onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}>
+              <summary>{t("ai.oidc.advanced")}</summary>
+              <div className="stack">
+                <Field label={t("ai.oidc.standard")}>
+                  {(id) => (
+                    <Select id={id} className="input" value={form.standard} onChange={(v) => set("standard")(v)}>
+                      <option value="openai">OpenAI</option>
+                      <option value="anthropic">Anthropic</option>
+                    </Select>
+                  )}
+                </Field>
+                <TextField label={t("ai.oidc.tokenUrl")} type="url" value={form.tokenUrl} onChange={set("tokenUrl")} placeholder="https://idp.example.com/oauth2/token" hint={t("ai.oidc.tokenUrlHint")} />
+                <div className="form-grid">
+                  <TextField label={t("ai.oidc.clientId")} value={form.clientId} onChange={set("clientId")} hint={t("ai.oidc.optionalWithJson")} />
+                  <TextField label={t("ai.oidc.keyId")} value={form.keyId} onChange={set("keyId")} hint={t("ai.oidc.optionalWithJson")} />
+                </div>
+                <TextField
+                  label={t("ai.oidc.p12Password")}
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.p12Password}
+                  onChange={set("p12Password")}
+                  placeholder={editing && editing.hasP12Password ? t("ai.keyLeaveBlank") : ""}
+                  hint={t("ai.oidc.optionalWithJson")}
+                />
+                <TextField label={t("ai.oidc.scopes")} value={form.scopes} onChange={set("scopes")} hint={t("ai.oidc.scopesHint")} />
+                <TextField label={t("ai.maxTokens")} type="number" min="1" value={form.maxTokens} onChange={set("maxTokens")} />
+              </div>
+            </details>
+          )}
           <ErrorBox error={error} />
           <div className="row end">
             <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>
@@ -433,6 +546,16 @@ const Subscriptions = ({ ai }) => {
           </div>
         </form>
       </Modal>
+
+      <HeadersModal
+        show={showForm && headersOpen}
+        rows={form.headers}
+        onApply={(headers) => {
+          set("headers")(headers);
+          setHeadersOpen(false);
+        }}
+        onCancel={() => setHeadersOpen(false)}
+      />
 
       <Modal show={!!sharing} title={t("ai.shareTitle")} onClose={() => setSharing(null)}>
         <p className="muted">{t("ai.shareIntro")}</p>

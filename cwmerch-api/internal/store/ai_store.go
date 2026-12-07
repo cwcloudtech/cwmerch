@@ -82,13 +82,68 @@ type aiConnectionData struct {
 	KeyID       string `json:"keyId,omitempty"`
 	Scopes      string `json:"scopes,omitempty"`
 	P12Password string `json:"p12Password,omitempty"`
+	// Optional extra HTTP headers (ai-instruct-2); values may be secrets.
+	Headers []aiHeaderData `json:"headers,omitempty"`
+}
+
+type aiHeaderData struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 func connectionData(c models.AIConnection) aiConnectionData {
 	return aiConnectionData{Name: c.Name, Provider: c.Provider, BaseURL: c.BaseURL,
 		Model: c.Model, MaxTokens: c.MaxTokens, Token: c.Token, Standard: c.Standard,
 		TokenURL: c.TokenURL, ClientID: c.ClientID, KeyID: c.KeyID, Scopes: c.Scopes,
-		P12Password: c.P12Password}
+		P12Password: c.P12Password, Headers: headersData(c.Headers)}
+}
+
+func headersData(headers []models.AIHeader) []aiHeaderData {
+	if len(headers) == 0 {
+		return nil
+	}
+	out := make([]aiHeaderData, 0, len(headers))
+	for _, h := range headers {
+		out = append(out, aiHeaderData{Name: h.Name, Value: h.Value})
+	}
+	return out
+}
+
+func headersModel(headers []aiHeaderData) []models.AIHeader {
+	out := make([]models.AIHeader, 0, len(headers))
+	for _, h := range headers {
+		out = append(out, models.AIHeader{Name: h.Name, Value: h.Value, HasValue: h.Value != ""})
+	}
+	return out
+}
+
+// blankHeaderValues drops the header values (the names and hasValue stay).
+func blankHeaderValues(headers []models.AIHeader) []models.AIHeader {
+	out := make([]models.AIHeader, len(headers))
+	for i, h := range headers {
+		h.Value = ""
+		out[i] = h
+	}
+	return out
+}
+
+// keepHeaderValues gives a header sent back blank the value stored under the
+// same name (case-insensitive): header values are write-only like the token.
+func keepHeaderValues(headers, stored []models.AIHeader) []models.AIHeader {
+	out := make([]models.AIHeader, len(headers))
+	for i, h := range headers {
+		if h.Value == "" {
+			for _, s := range stored {
+				if strings.EqualFold(s.Name, h.Name) {
+					h.Value = s.Value
+					break
+				}
+			}
+		}
+		h.HasValue = h.Value != ""
+		out[i] = h
+	}
+	return out
 }
 
 // connectionRow is a connection row joined with the caller's share (role) and
@@ -111,7 +166,7 @@ func (r connectionRow) model(userID uint64) models.AIConnection {
 		HasToken: strings.TrimSpace(data.Token) != "", CreatedAt: r.Created, UpdatedAt: r.Updated,
 		Format: r.Format.String, Standard: data.Standard, TokenURL: data.TokenURL,
 		ClientID: data.ClientID, KeyID: data.KeyID, Scopes: data.Scopes, P12Password: data.P12Password,
-		HasP12Password: data.P12Password != "",
+		HasP12Password: data.P12Password != "", Headers: headersModel(data.Headers),
 	}
 	if userID != 0 {
 		if r.OwnerID == userID {
@@ -169,6 +224,7 @@ func (s *AIStore) ListFor(ctx context.Context, userID string) ([]models.AIConnec
 	for _, r := range rows {
 		c := r.model(uid)
 		c.Token, c.P12Password = "", ""
+		c.Headers = blankHeaderValues(c.Headers)
 		out = append(out, c)
 	}
 	return out, nil
@@ -258,6 +314,7 @@ func (s *AIStore) Update(ctx context.Context, id string, c models.AIConnection) 
 	if c.P12Password == "" && c.Provider == current.Provider {
 		c.P12Password = current.P12Password
 	}
+	c.Headers = keepHeaderValues(c.Headers, current.Headers)
 	data, err := json.Marshal(connectionData(c))
 	if err != nil {
 		return models.AIConnection{}, err

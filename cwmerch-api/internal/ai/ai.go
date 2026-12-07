@@ -740,6 +740,7 @@ func (c *Client) askCWCloud(ctx context.Context, connection models.AIConnection,
 	if err != nil {
 		return Response{}, err
 	}
+	setExtraHeaders(req, connection)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Auth-Token", connection.Token)
@@ -865,6 +866,7 @@ func (c *Client) call(ctx context.Context, connection models.AIConnection, path 
 	if err != nil {
 		return err
 	}
+	setExtraHeaders(req, connection)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	for name, value := range headers {
