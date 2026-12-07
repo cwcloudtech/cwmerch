@@ -1388,7 +1388,9 @@
     "logoBackdropHeader": "Light backdrop behind the header logo",
     "logoBackdropFooter": "Light backdrop behind the footer logo",
     "logoBackdropHint": "A lighter, translucent badge behind the logo, so that a dark logo stands out on a dark background.",
-    "whatsappHint": "The same as in Settings → Shop. In the international format, it also shows the WhatsApp button."
+    "whatsappHint": "The same as in Settings → Shop. In the international format, it also shows the WhatsApp button.",
+    "categoriesFew": "This section shows {{n}} category for {{cols}} per row: add the other categories to this same section to show them side by side (one section per category stacks them one under the other).",
+    "categoriesHint": "Put all the categories to show side by side in this one section."
   },
   "shopClosed": {
     "title": "Shop closed",

@@ -1388,7 +1388,9 @@
     "logoBackdropHeader": "Fond clair derrière le logo de l'en-tête",
     "logoBackdropFooter": "Fond clair derrière le logo du pied de page",
     "logoBackdropHint": "Un badge plus clair et translucide derrière le logo, pour faire ressortir un logo foncé sur un fond foncé.",
-    "whatsappHint": "Le même que dans Réglages → Boutique. Au format international, il affiche aussi le bouton WhatsApp."
+    "whatsappHint": "Le même que dans Réglages → Boutique. Au format international, il affiche aussi le bouton WhatsApp.",
+    "categoriesFew": "Cette section n'affiche que {{n}} catégorie(s) pour {{cols}} par rangée : ajoutez les autres catégories dans cette même section pour les afficher côte à côte (une section par catégorie les empile les unes sous les autres).",
+    "categoriesHint": "Mettez dans cette seule section toutes les catégories à afficher côte à côte."
   },
   "shopClosed": {
     "title": "Boutique fermée",

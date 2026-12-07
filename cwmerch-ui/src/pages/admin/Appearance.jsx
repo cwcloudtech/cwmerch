@@ -36,6 +36,7 @@ const CategoriesPicker = ({ section, catOptions, onChange }) => {
         <SelectField
           className="grow"
           label={t("appearance.addCategory")}
+          hint={t("appearance.categoriesHint")}
           value=""
           onChange={(id) => id && !chosen.includes(id) && setChosen([...chosen, id])}
           placeholder={t("appearance.chooseCategory")}
@@ -50,6 +51,9 @@ const CategoriesPicker = ({ section, catOptions, onChange }) => {
           options={[2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))}
         />
       </div>
+      {chosen.length > 0 && chosen.length < (Number(section.columns) || 4) && (
+        <p className="notice notice-warning small">{t("appearance.categoriesFew", { n: chosen.length, cols: Number(section.columns) || 4 })}</p>
+      )}
       {chosen.length === 0 ? (
         <p className="muted small">{t("appearance.categoriesAuto")}</p>
       ) : (
