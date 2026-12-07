@@ -42,6 +42,9 @@ import (
 // key of their own, and nobody has shared one.
 var ErrNotConfigured = errors.New("ai: no connection available")
 
+// ErrNoAnswer is a provider that answered 2xx with neither prose nor a tool call.
+var ErrNoAnswer = errors.New("ai: the provider returned no answer")
+
 // ErrRefused is the provider rejecting the request: a bad key, a model the account
 // cannot reach, a quota. It travels to the screen as itself because the user is the
 // only one who can fix it.
@@ -69,6 +72,10 @@ const requestTimeout = 300 * time.Second
 // Client talks to one user's connection.
 type Client struct {
 	http *http.Client
+	// probe (a connection test, see Probe): the OIDC token is requested afresh,
+	// outside the shared cache, without the 401 retry, and kept in oidc.
+	probe bool
+	oidc  *oidcEntry
 }
 
 // New builds the client with its own timeout-bounded HTTP client.
@@ -292,7 +299,7 @@ func (c *Client) askOpenAI(ctx context.Context, connection models.AIConnection,
 		return Response{}, err
 	}
 	if len(parsed.Choices) == 0 {
-		return Response{}, errors.New("ai: the provider returned no answer")
+		return Response{}, ErrNoAnswer
 	}
 	message := parsed.Choices[0].Message
 	response := Response{
@@ -305,7 +312,7 @@ func (c *Client) askOpenAI(ctx context.Context, connection models.AIConnection,
 		})
 	}
 	if len(response.ToolCalls) == 0 && response.Message == "" {
-		return Response{}, errors.New("ai: the provider returned no answer")
+		return Response{}, ErrNoAnswer
 	}
 	return response, nil
 }
@@ -435,7 +442,7 @@ func (c *Client) askAnthropic(ctx context.Context, connection models.AIConnectio
 	}
 	response.Message = strings.TrimSpace(answer.String())
 	if len(response.ToolCalls) == 0 && response.Message == "" {
-		return Response{}, errors.New("ai: the provider returned no answer")
+		return Response{}, ErrNoAnswer
 	}
 	return response, nil
 }
@@ -573,7 +580,7 @@ func (c *Client) askGemini(ctx context.Context, connection models.AIConnection,
 	}
 	response.Message = strings.TrimSpace(answer.String())
 	if len(response.ToolCalls) == 0 && response.Message == "" {
-		return Response{}, errors.New("ai: the provider returned no answer")
+		return Response{}, ErrNoAnswer
 	}
 	return response, nil
 }
@@ -807,7 +814,7 @@ func (c *Client) askCWCloud(ctx context.Context, connection models.AIConnection,
 		})
 	}
 	if len(response.ToolCalls) == 0 && response.Message == "" {
-		return Response{}, errors.New("ai: the provider returned no answer")
+		return Response{}, ErrNoAnswer
 	}
 	return response, nil
 }

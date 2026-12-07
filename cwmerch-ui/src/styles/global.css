@@ -4071,6 +4071,53 @@ pre {
   word-break: break-word;
   text-align: left;
 }
+/* Datatable with a title bar + add icon (the AI subscription's headers, after
+   CWCloud's external adapters): theme tokens only, readable light and dark. */
+.headers-editor > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.headers-editor[open] > summary {
+  margin-bottom: 8px;
+}
+.data-table {
+  border: 1px solid var(--c-border);
+  border-radius: var(--c-radius);
+  overflow: hidden;
+  background: var(--c-card);
+}
+.data-table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  background: var(--c-primary);
+  color: var(--c-primary-text);
+  font-weight: 600;
+}
+.data-table .table {
+  margin: 0;
+}
+.data-table .table tr:last-child td {
+  border-bottom: 0;
+}
+.data-table-empty {
+  text-align: center !important;
+  font-style: italic;
+}
+.data-table code,
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+.spinner.spinner-sm {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  vertical-align: -2px;
+}
 .visitor-chat-console {
   margin: 0 12px 8px;
   max-height: 180px;

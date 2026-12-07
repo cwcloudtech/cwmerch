@@ -495,6 +495,7 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/", h.AI.List)
 				r.Post("/", h.AI.Create)
 				r.Post("/order", h.AI.Reorder)
+				r.Post("/test", h.AI.TestConnection)
 				r.Put("/{id}", h.AI.Update)
 				r.Delete("/{id}", h.AI.Delete)
 				r.Get("/{id}/shares", h.AI.ListShares)

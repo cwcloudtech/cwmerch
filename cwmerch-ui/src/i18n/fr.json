@@ -501,7 +501,6 @@
     "keyLeaveBlank": "Laissez vide pour conserver la clé actuelle",
     "headers": "En-têtes",
     "headersHint": "En-têtes HTTP optionnels envoyés avec chaque requête au modèle (clé d'une passerelle, en-tête de tenant ou de traçage...). Les en-têtes d'authentification posés par l'application ne peuvent pas être remplacés.",
-    "headersButton": "En-têtes ({{n}})",
     "headerName": "Nom de l'en-tête",
     "headerValue": "Valeur",
     "headerValueKeep": "Laissez vide pour conserver la valeur actuelle",
@@ -562,6 +561,23 @@
       "optionalWithJson": "Facultatif si le JSON d'identifiants le fournit.",
       "scopes": "Scopes",
       "scopesHint": "Facultatif, séparés par des espaces ou des virgules ; remplace le scope du JSON d'identifiants."
+    },
+    "headersTable": {
+      "empty": "Aucun en-tête",
+      "edit": "Modifier l'en-tête",
+      "invalidName": "Nom d'en-tête invalide (lettres, chiffres et !#$%&'*+-.^_`|~ uniquement).",
+      "reserved": "Cet en-tête est posé par l'application et ne peut pas être remplacé.",
+      "duplicate": "Un en-tête porte déjà ce nom.",
+      "lineBreak": "La valeur ne peut pas contenir de saut de ligne.",
+      "tooMany": "{{n}} en-têtes au maximum.",
+      "renameNeedsValue": "Saisissez à nouveau la valeur pour renommer un en-tête dont la valeur est enregistrée."
+    },
+    "test": {
+      "button": "Tester la connexion",
+      "testing": "Test en cours…",
+      "ok": "Connexion OK (HTTP {{code}}, {{ms}} ms)",
+      "failed": "Le test de connexion a échoué : voir la console de dépannage ci-dessous.",
+      "reproduce": "Requête pour reproduire"
     }
   },
   "admin": {

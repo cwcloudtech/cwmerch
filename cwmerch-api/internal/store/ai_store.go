@@ -300,21 +300,28 @@ func (s *AIStore) Create(ctx context.Context, ownerID string, c models.AIConnect
 	return s.FindByID(ctx, id)
 }
 
+// KeepSecrets gives the write-only fields left blank in c the values stored in
+// current, as a save does: the token, the P12 password (same provider only) and
+// each header value (by name). A connection test uses it too.
+func KeepSecrets(c, current models.AIConnection) models.AIConnection {
+	c.Token = strings.TrimSpace(c.Token)
+	if c.Token == "" {
+		c.Token = current.Token
+	}
+	if c.P12Password == "" && c.Provider == current.Provider {
+		c.P12Password = current.P12Password
+	}
+	c.Headers = keepHeaderValues(c.Headers, current.Headers)
+	return c
+}
+
 // Update replaces the settings; a blank Token (or P12Password) keeps the stored secret.
 func (s *AIStore) Update(ctx context.Context, id string, c models.AIConnection) (models.AIConnection, error) {
 	current, err := s.FindByID(ctx, id)
 	if err != nil {
 		return models.AIConnection{}, err
 	}
-	token := strings.TrimSpace(c.Token)
-	if token == "" {
-		token = current.Token
-	}
-	c.Token = token
-	if c.P12Password == "" && c.Provider == current.Provider {
-		c.P12Password = current.P12Password
-	}
-	c.Headers = keepHeaderValues(c.Headers, current.Headers)
+	c = KeepSecrets(c, current)
 	data, err := json.Marshal(connectionData(c))
 	if err != nil {
 		return models.AIConnection{}, err

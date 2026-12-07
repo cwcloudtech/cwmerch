@@ -480,9 +480,19 @@ func oidcErrorDetail(raw []byte) string {
 // gateway with it; a 401 from the gateway drops the token and retries once.
 func (c *Client) askOIDC(ctx context.Context, connection models.AIConnection,
 	model string, request Request) (Response, error) {
-	entry, err := oidcEntryFor(connection)
-	if err != nil {
-		return Response{}, err
+	var entry *oidcEntry
+	if c.probe {
+		cfg, err := ParseOIDCConfig(connection)
+		if err != nil {
+			return Response{}, err
+		}
+		entry = &oidcEntry{cfg: cfg}
+		c.oidc = entry
+	} else {
+		var err error
+		if entry, err = oidcEntryFor(connection); err != nil {
+			return Response{}, err
+		}
 	}
 	tokenClient := &http.Client{Transport: c.http.Transport, Timeout: oidcTokenTimeout}
 	for attempt := 0; ; attempt++ {
@@ -500,7 +510,7 @@ func (c *Client) askOIDC(ctx context.Context, connection models.AIConnection,
 			response, err = c.askOpenAI(ctx, gateway, model, request)
 		}
 		var refused ErrRefused
-		if attempt == 0 && errors.As(err, &refused) && refused.Status == http.StatusUnauthorized {
+		if attempt == 0 && !c.probe && errors.As(err, &refused) && refused.Status == http.StatusUnauthorized {
 			entry.invalidate()
 			continue
 		}

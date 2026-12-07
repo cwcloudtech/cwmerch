@@ -78,7 +78,13 @@ Plus:
   optional: left empty, the signed JWT is sent directly as Bearer) are per user and
   **shareable with other users**. Every subscription can carry optional extra HTTP headers (a gateway key, a
   tenant or tracing header...) sent with each request to the model, never to the OIDC token endpoint; the
-  authentication headers set by cwmerch can't be overridden and the values are write-only.
+  authentication headers set by cwmerch can't be overridden and the values are write-only (a collapsible table in the form,
+  each header added or edited in a small window, values shown masked). A **Test the connection** button sends one
+  minimal request to the model with the form's values (unsaved, `POST /v1/ai/connections/test`): success toast with
+  the HTTP code and the duration, a troubleshooting console (HTTP code, endpoint, step `token`/`model`, cid, body)
+  on a failed test or save, and the request to reproduce (curl + raw for Postman; the API key and the headers'
+  values as placeholders, the OIDC Bearer in clear). Failed tests and saves are logged and notified on Discord,
+  secrets masked.
 * **Visitor chatbot** (option, off by default, AI subscriptions page): a chat box on the storefront where
   visitors ask about the catalogue (search, prices, stock, promotions). It answers with the first AI
   subscription an administrator owns, under its own skill, with a read-only tool limited to the public

@@ -501,7 +501,6 @@
     "keyLeaveBlank": "Leave blank to keep the current key",
     "headers": "Headers",
     "headersHint": "Optional HTTP headers sent with every request to the model (a gateway key, a tenant or tracing header...). The authentication headers set by the application can't be overridden.",
-    "headersButton": "Headers ({{n}})",
     "headerName": "Header name",
     "headerValue": "Value",
     "headerValueKeep": "Leave blank to keep the current value",
@@ -562,6 +561,23 @@
       "optionalWithJson": "Optional when the credentials JSON provides it.",
       "scopes": "Scopes",
       "scopesHint": "Optional, separated by spaces or commas; overrides the scope of the credentials JSON."
+    },
+    "headersTable": {
+      "empty": "No header",
+      "edit": "Edit the header",
+      "invalidName": "Invalid header name (letters, digits and !#$%&'*+-.^_`|~ only).",
+      "reserved": "This header is set by the application and can't be overridden.",
+      "duplicate": "There is already a header with this name.",
+      "lineBreak": "The value can't contain a line break.",
+      "tooMany": "At most {{n}} headers.",
+      "renameNeedsValue": "Type the value again to rename a header whose value is stored."
+    },
+    "test": {
+      "button": "Test the connection",
+      "testing": "Testing…",
+      "ok": "Connection OK (HTTP {{code}}, {{ms}} ms)",
+      "failed": "The connection test failed: see the troubleshooting console below.",
+      "reproduce": "Request to reproduce"
     }
   },
   "admin": {

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"cwmerch-api/internal/infra"
 	"encoding/json"
 	"errors"
@@ -80,6 +81,25 @@ type AIHandler struct {
 	toolKeyTTL time.Duration
 	// Version is the API's, announced to the MCP clients.
 	Version string
+	// lookups replaces the store's provider/connection lookups (tests); nil
+	// means connections.
+	lookups aiLookup
+	// alert replaces the Discord notice of a failed test or save (tests); nil
+	// means notifyDiscord(disc).
+	alert func(text string)
+}
+
+// aiLookup is what validating a subscription and finding the edited one read.
+type aiLookup interface {
+	FindProvider(ctx context.Context, name string) (models.AIProvider, error)
+	FindByID(ctx context.Context, id string) (models.AIConnection, error)
+}
+
+func (h *AIHandler) lookup() aiLookup {
+	if h.lookups != nil {
+		return h.lookups
+	}
+	return h.connections
 }
 
 // NewAIHandler builds the /v1/ai handler. users resolves a share target and its
@@ -151,7 +171,7 @@ type aiHeaderPayload struct {
 // and the model come from the provider catalogue when left alone; both stay
 // editable because pointing a connection at a local gateway is why the fields exist.
 func (h *AIHandler) normalize(w http.ResponseWriter, r *http.Request, p aiConnectionPayload) (models.AIConnection, bool) {
-	provider, err := h.connections.FindProvider(r.Context(), strings.ToLower(strings.TrimSpace(p.Provider)))
+	provider, err := h.lookup().FindProvider(r.Context(), strings.ToLower(strings.TrimSpace(p.Provider)))
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			writeError(w, http.StatusBadRequest, "Pick a provider", codeAIProvider)
@@ -262,7 +282,12 @@ func (h *AIHandler) Providers(w http.ResponseWriter, r *http.Request) {
 }
 
 // Create stores a new connection. A key is required here (unlike an update).
+// A refused or failing save is logged and notified (see watchSave).
 func (h *AIHandler) Create(w http.ResponseWriter, r *http.Request) {
+	h.watchSave(w, r, "creating", h.create)
+}
+
+func (h *AIHandler) create(w http.ResponseWriter, r *http.Request) {
 	userID, ok := aiUserID(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "Authentication required", CodeInvalidCredentials)
@@ -294,7 +319,12 @@ func (h *AIHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 // Update replaces an owned connection's settings. A blank token keeps the stored one.
+// A refused or failing save is logged and notified (see watchSave).
 func (h *AIHandler) Update(w http.ResponseWriter, r *http.Request) {
+	h.watchSave(w, r, "updating", h.update)
+}
+
+func (h *AIHandler) update(w http.ResponseWriter, r *http.Request) {
 	owned, ok := h.ownConnection(w, r)
 	if !ok {
 		return
@@ -373,7 +403,7 @@ func (h *AIHandler) ownConnection(w http.ResponseWriter, r *http.Request) (model
 		writeError(w, http.StatusUnauthorized, "Authentication required", CodeInvalidCredentials)
 		return models.AIConnection{}, false
 	}
-	connection, err := h.connections.FindByID(r.Context(), chi.URLParam(r, "id"))
+	connection, err := h.lookup().FindByID(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		writeStoreError(w, err)
 		return models.AIConnection{}, false

@@ -86,6 +86,12 @@ func UserIDFromContext(ctx context.Context) (string, bool) {
 	return id, ok
 }
 
+// WithUserID returns a context carrying an authenticated user id, as Auth sets
+// it (handler tests).
+func WithUserID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, userIDKey, id)
+}
+
 // WithUserEmail returns a context carrying the signed-in user's email.
 func WithUserEmail(ctx context.Context, email string) context.Context {
 	return context.WithValue(ctx, userEmailKey, email)

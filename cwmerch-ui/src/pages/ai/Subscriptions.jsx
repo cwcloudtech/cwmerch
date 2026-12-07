@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiCheck, FiEdit2, FiList, FiExternalLink, FiPlus, FiSave, FiShare2, FiStar, FiTrash2, FiX } from "react-icons/fi";
+import { FiActivity, FiArrowDown, FiArrowUp, FiEdit2, FiExternalLink, FiPlus, FiSave, FiShare2, FiStar, FiTrash2, FiX } from "react-icons/fi";
 import { api, cwcloudSignupUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { searchShareable } from "./useAi";
 import { ConfirmModal, ErrorBox, Field, Modal, TextArea, TextField, Toggle } from "../../components/ui";
 import { Select } from "../../components/Select";
+import ErrorConsole from "../../components/ErrorConsole";
+import HeadersEditor from "./HeadersEditor";
+import { failureText, reproduceText, saveFailureText } from "./connectionTest";
 
 const emptyForm = {
   provider: "",
@@ -22,93 +25,6 @@ const emptyForm = {
   p12Password: "",
   scopes: "",
   headers: [],
-};
-
-// MAX_HEADERS mirrors the API's cap on a subscription's extra headers.
-const MAX_HEADERS = 20;
-
-// HeadersModal edits a copy of the optional extra HTTP headers (a table of rows
-// name + masked value, add/remove): OK puts the rows back in the form, Cancel
-// drops the changes. Values are write-only: a stored one comes back blank with
-// hasValue, and a blank value on save keeps it.
-const HeadersModal = ({ show, rows, onApply, onCancel }) => {
-  const { t } = useI18n();
-  const [draft, setDraft] = useState(rows);
-  useEffect(() => {
-    if (show) setDraft(rows.length ? rows : [{ name: "", value: "", hasValue: false }]);
-  }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
-  const update = (i, patch) => setDraft((d) => d.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const apply = () => onApply(draft.filter((r) => r.name.trim() || r.value));
-  return (
-    <Modal
-      show={show}
-      title={t("ai.headers")}
-      onClose={onCancel}
-      footer={
-        <>
-          <button type="button" className="btn btn-secondary" onClick={onCancel}>
-            <FiX aria-hidden="true" /> {t("common.cancel")}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={apply}>
-            <FiCheck aria-hidden="true" /> {t("common.ok")}
-          </button>
-        </>
-      }
-    >
-      <div className="stack">
-        <p className="muted small">{t("ai.headersHint")}</p>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>{t("ai.headerName")}</th>
-              <th>{t("ai.headerValue")}</th>
-              <th aria-label={t("common.actions")} />
-            </tr>
-          </thead>
-          <tbody>
-            {draft.map((r, i) => (
-              <tr key={i}>
-                <td>
-                  <input
-                    className="input"
-                    aria-label={t("ai.headerName")}
-                    placeholder="X-Api-Key"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={r.name}
-                    onChange={(e) => update(i, { name: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <input
-                    className="input"
-                    type="password"
-                    aria-label={t("ai.headerValue")}
-                    placeholder={r.hasValue ? t("ai.headerValueKeep") : ""}
-                    autoComplete="new-password"
-                    value={r.value}
-                    onChange={(e) => update(i, { value: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <button type="button" className="icon-btn danger" onClick={() => setDraft((d) => d.filter((_, j) => j !== i))} aria-label={t("ai.removeHeader")} title={t("ai.removeHeader")}>
-                    <FiTrash2 />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {draft.length < MAX_HEADERS && (
-          <div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDraft((d) => [...d, { name: "", value: "", hasValue: false }])}>
-              <FiPlus aria-hidden="true" /> {t("ai.addHeader")}
-            </button>
-          </div>
-        )}
-      </div>
-    </Modal>
-  );
 };
 
 // hasAdvancedOIDC: a stored optional OIDC setting the "Advanced configuration"
@@ -240,6 +156,11 @@ const Subscriptions = ({ ai }) => {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [headersOpen, setHeadersOpen] = useState(false);
+  const [testing, setTesting] = useState(false);
+  // failure: the troubleshooting console of a failed test or save; reproduce:
+  // the request the last test sent (curl + raw).
+  const [failure, setFailure] = useState("");
+  const [reproduce, setReproduce] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [deleting, setDeleting] = useState(null);
   const [sharing, setSharing] = useState(null);
@@ -278,6 +199,8 @@ const Subscriptions = ({ ai }) => {
     setForm(emptyForm);
     setSuffix(randomSuffix());
     setError(null);
+    setFailure("");
+    setReproduce("");
     setAdvancedOpen(false);
     setShowForm(true);
   };
@@ -298,17 +221,19 @@ const Subscriptions = ({ ai }) => {
       headers: (c.headers || []).map((h) => ({ name: h.name, value: "", hasValue: !!h.hasValue })),
     });
     setError(null);
+    setFailure("");
+    setReproduce("");
     setAdvancedOpen(c.provider === OIDC_PROVIDER && hasAdvancedOIDC(c));
     setShowForm(true);
   };
 
-  const submit = async (e) => {
-    e.preventDefault();
-    setError(null);
-    if (!form.provider) return setError(t("ai.pickProviderError"));
-    if (!editing && !form.token.trim()) return setError(t(isOIDC ? "ai.oidc.credentialsRequired" : "ai.keyRequired"));
-    if (isOIDC && detected === "invalid") return setError(t("ai.oidc.detectedInvalid"));
-    const payload = {
+  // payload is the form as the API takes it (create, update and test); null
+  // when the form can't be sent (the error is set).
+  const payload = () => {
+    if (!form.provider) return setError(t("ai.pickProviderError")), null;
+    if (!editing && !form.token.trim()) return setError(t(isOIDC ? "ai.oidc.credentialsRequired" : "ai.keyRequired")), null;
+    if (isOIDC && detected === "invalid") return setError(t("ai.oidc.detectedInvalid")), null;
+    const p = {
       provider: form.provider,
       name: form.name.trim() || suggestedName,
       token: form.token.trim(),
@@ -318,7 +243,7 @@ const Subscriptions = ({ ai }) => {
       headers: form.headers.filter((h) => h.name.trim() || h.value).map((h) => ({ name: h.name.trim(), value: h.value })),
     };
     if (isOIDC) {
-      Object.assign(payload, {
+      Object.assign(p, {
         standard: form.standard,
         tokenUrl: form.tokenUrl.trim(),
         clientId: form.clientId.trim(),
@@ -327,17 +252,57 @@ const Subscriptions = ({ ai }) => {
         scopes: form.scopes.trim(),
       });
     }
+    return p;
+  };
+
+  // A refused OIDC setting may sit in the collapsed panel: show it.
+  const revealRefused = (err) => {
+    if (isOIDC && err?.response?.data?.i18n_code === "errors.aiInvalidCredentials") setAdvancedOpen(true);
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setFailure("");
+    const body = payload();
+    if (!body) return;
     setBusy(true);
     try {
-      if (editing) await ai.updateConnection(editing.id, payload);
-      else await ai.createConnection(payload);
+      if (editing) await ai.updateConnection(editing.id, body);
+      else await ai.createConnection(body);
       setShowForm(false);
     } catch (err) {
       setError(errMsg(err));
-      // A refused OIDC setting may sit in the collapsed panel: show it.
-      if (isOIDC && err?.response?.data?.i18n_code === "errors.aiInvalidCredentials") setAdvancedOpen(true);
+      setFailure(saveFailureText(err, editing ? `PUT /v1/ai/connections/${editing.id}` : "POST /v1/ai/connections/"));
+      revealRefused(err);
     } finally {
       setBusy(false);
+    }
+  };
+
+  // testConnection sends the values of the form (unsaved, with the id when
+  // editing: its stored secrets fill the blank ones) to POST /connections/test.
+  const testConnection = async () => {
+    setError(null);
+    setFailure("");
+    setReproduce("");
+    const body = payload();
+    if (!body) return;
+    setTesting(true);
+    try {
+      const { data } = await api.post("/v1/ai/connections/test", editing ? { ...body, id: editing.id } : body);
+      setReproduce(reproduceText(data));
+      if (data.ok) toast.success(t("ai.test.ok", { code: data.http_code ?? "?", ms: data.duration_ms ?? 0 }));
+      else {
+        setError(t("ai.test.failed"));
+        setFailure(failureText(data));
+      }
+    } catch (err) {
+      setError(errMsg(err));
+      setFailure(saveFailureText(err, "POST /v1/ai/connections/test"));
+      revealRefused(err);
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -499,11 +464,7 @@ const Subscriptions = ({ ai }) => {
           </Field>
           {!isOIDC && <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder={selected?.defaultUrl || "https://..."} />}
           {!isOIDC && <TextField label={t("ai.maxTokens")} type="number" min="1" value={form.maxTokens} onChange={set("maxTokens")} />}
-          <div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setHeadersOpen(true)}>
-              <FiList aria-hidden="true" /> {t("ai.headersButton", { n: form.headers.length })}
-            </button>
-          </div>
+          <HeadersEditor headers={form.headers} onChange={set("headers")} onModal={setHeadersOpen} />
           {isOIDC && (
             <details className="fieldset" open={advancedOpen} onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}>
               <summary>{t("ai.oidc.advanced")}</summary>
@@ -536,26 +497,21 @@ const Subscriptions = ({ ai }) => {
             </details>
           )}
           <ErrorBox error={error} />
-          <div className="row end">
+          <div className="row end wrap">
             <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>
               <FiX aria-hidden="true" /> {t("common.cancel")}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={testConnection} disabled={testing || busy}>
+              {testing ? <span className="spinner spinner-sm" aria-hidden="true" /> : <FiActivity aria-hidden="true" />} {testing ? t("ai.test.testing") : t("ai.test.button")}
             </button>
             <button type="submit" className="btn btn-primary" disabled={busy}>
               <FiSave aria-hidden="true" /> {editing ? t("common.save") : t("ai.addSubscription")}
             </button>
           </div>
+          <ErrorConsole text={failure} />
+          <ErrorConsole text={reproduce} title={t("ai.test.reproduce")} />
         </form>
       </Modal>
-
-      <HeadersModal
-        show={showForm && headersOpen}
-        rows={form.headers}
-        onApply={(headers) => {
-          set("headers")(headers);
-          setHeadersOpen(false);
-        }}
-        onCancel={() => setHeadersOpen(false)}
-      />
 
       <Modal show={!!sharing} title={t("ai.shareTitle")} onClose={() => setSharing(null)}>
         <p className="muted">{t("ai.shareIntro")}</p>

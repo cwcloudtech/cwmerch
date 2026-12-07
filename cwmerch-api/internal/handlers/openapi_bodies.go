@@ -64,9 +64,14 @@ func EndpointDocs() map[string]openapi.EndpointDoc {
 		"PUT /v1/admin/ip-bans/":   body(models.IpBanAction{}),
 
 		// --- AI assistant ---
-		"POST /v1/ai/connections/":            body(aiConnectionPayload{}),
-		"PUT /v1/ai/connections/{id}":         body(aiConnectionPayload{}),
-		"POST /v1/ai/connections/order":       body(aiOrderPayload{}),
+		"POST /v1/ai/connections/":      body(aiConnectionPayload{}),
+		"PUT /v1/ai/connections/{id}":   body(aiConnectionPayload{}),
+		"POST /v1/ai/connections/order": body(aiOrderPayload{}),
+		"POST /v1/ai/connections/test": contract(aiTestPayload{}, aiTestResponse{}, errorBody{},
+			"The outcome of the test (nothing is saved): ok, http_code, duration_ms, endpoint; on failure step (token | model) and body "+
+				"(secrets masked); request (and token_request) is the request sent, to reproduce it: the API key and the extra "+
+				"headers' values as placeholders, the litellm-oidc-pkjwt Bearer in clear.",
+			"400 a payload a save would refuse (same i18n codes), 404 an id that is not one of the caller's subscriptions."),
 		"POST /v1/ai/connections/{id}/shares": body(aiGrantPayload{}),
 		"POST /v1/ai/chat":                    body(chatPayload{}),
 		// The CWAI external adapter, the one endpoint whose reply is a contract

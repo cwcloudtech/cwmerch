@@ -1,0 +1,60 @@
+// Text of the consoles of the AI subscription form (global/ai-instruct-3): the
+// troubleshooting console of a failed test or save, and the request a test
+// sent, to reproduce it (curl, then raw for Postman).
+
+const pretty = (body) => {
+  if (body === undefined || body === null || body === "") return "";
+  if (typeof body !== "string") return JSON.stringify(body, null, 2);
+  try {
+    return JSON.stringify(JSON.parse(body), null, 2);
+  } catch {
+    return body;
+  }
+};
+
+// failureText is a failed test: {http_code, endpoint, step, cid, body}.
+export const failureText = (d) =>
+  [
+    `HTTP ${d.http_code ?? "— (no answer)"}`,
+    d.endpoint || "",
+    d.step ? `step: ${d.step}` : "",
+    d.cid ? `cid: ${d.cid}` : "",
+    d.body ? `\n${pretty(d.body)}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+// saveFailureText is a refused or failed call to the API itself (save, or a
+// test the API refused): its status, endpoint, cid and body.
+export const saveFailureText = (err, endpoint) => {
+  const res = err?.response;
+  return [
+    `HTTP ${res?.status ?? "— (no answer)"}`,
+    endpoint,
+    res?.headers?.["x-cid"] ? `cid: ${res.headers["x-cid"]}` : "",
+    res?.data ? `\n${pretty(res.data)}` : err?.message ? `\n${err.message}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+};
+
+const shellQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+
+const requestBlock = (req) => {
+  const headers = Object.entries(req.headers || {}).sort(([a], [b]) => a.localeCompare(b));
+  const curl = [`curl -X ${req.method} ${shellQuote(req.url)}`, ...headers.map(([n, v]) => `  -H ${shellQuote(`${n}: ${v}`)}`)];
+  if (req.body) curl.push(`  --data-raw ${shellQuote(req.body)}`);
+  const raw = [`${req.method} ${req.url}`, ...headers.map(([n, v]) => `${n}: ${v}`)];
+  const lines = ["# curl", curl.join(" \\\n"), "", "# Postman (raw)", raw.join("\n")];
+  if (req.body) lines.push("", pretty(req.body));
+  if (req.bearer_expires_at) lines.splice(0, 0, `# Bearer valid until ${req.bearer_expires_at}`, "");
+  return lines.join("\n");
+};
+
+// reproduceText is the request a test sent to the model; when the OIDC token
+// request failed (no model request), that token request.
+export const reproduceText = (d) => {
+  if (d?.request) return requestBlock(d.request);
+  if (d?.token_request) return `# OIDC token request\n${requestBlock(d.token_request)}`;
+  return "";
+};
