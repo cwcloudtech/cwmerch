@@ -28,6 +28,10 @@ const QUERY = {
 
 const cols = (n) => (Number(n) >= 2 && Number(n) <= 6 ? Number(n) : 0);
 
+// SectionTitle: the title above the products or categories; a hidden one
+// stays for screen readers (the page keeps its outline).
+const SectionTitle = ({ section, children }) => <h2 className={section.hideTitle ? "sr-only" : "section-title"}>{children}</h2>;
+
 // Shell: the frame of every home section: its own background and text color
 // (full width), its spacing, its content in the page's width.
 const Shell = ({ section, className = "", children }) => {
@@ -36,8 +40,9 @@ const Shell = ({ section, className = "", children }) => {
   if (bg) style.background = bg;
   if (section.textColor) style.color = section.textColor;
   const spacing = section.spacing ? `spacing-${section.spacing}` : "";
+  const sizes = `${section.titleSize ? `title-${section.titleSize}` : ""} ${section.textSize ? `text-${section.textSize}` : ""}`;
   return (
-    <section className={`home-section ${bg ? "has-bg" : ""} ${spacing} ${className}`} style={bg || section.textColor ? style : undefined}>
+    <section className={`home-section ${bg ? "has-bg" : ""} ${spacing} ${sizes} ${className}`} style={bg || section.textColor ? style : undefined}>
       <div className="container">{children}</div>
     </section>
   );
@@ -68,7 +73,7 @@ const FeaturesSection = ({ section }) => {
   const n = cols(section.columns) || Math.min(items.length, 4);
   return (
     <Shell section={section} className={`features-section align-${section.align || "center"}`}>
-      {section.title && <h2>{section.title}</h2>}
+      {section.title && <h2 className="section-title">{section.title}</h2>}
       <div className="features-grid" style={{ "--features-cols": n, "--features-cols-sm": Math.min(2, n) }}>
         {items.map((it, i) => {
           const Icon = tagIcon(it.icon);
@@ -108,7 +113,7 @@ const ImageTextSection = ({ section }) => (
         </div>
       )}
       <div className="image-text-body">
-        {section.title && <h2>{section.title}</h2>}
+        {section.title && <h2 className="section-title">{section.title}</h2>}
         <Markdown>{section.content}</Markdown>
         {section.buttonText && section.buttonLink && (
           <div>
@@ -144,7 +149,7 @@ const ProductsSection = ({ section }) => {
   return (
     <Shell section={section}>
       <div className="section-head">
-        <h2>{section.title || t(`home.section.${section.type}`)}</h2>
+        <SectionTitle section={section}>{section.title || t(`home.section.${section.type}`)}</SectionTitle>
         <Link to={more} className="link-more">
           {t("home.viewAll")}
         </Link>
@@ -177,7 +182,7 @@ const CategoryProductsSection = ({ section }) => {
   return (
     <Shell section={section}>
       <div className="section-head">
-        <h2>{section.title || category?.name || t("home.section.category")}</h2>
+        <SectionTitle section={section}>{section.title || category?.name || t("home.section.category")}</SectionTitle>
         {category && (
           <Link to={links.category(category)} className="link-more">
             {t("home.viewAll")}
@@ -219,7 +224,7 @@ const CategoriesSection = ({ section }) => {
   return (
     <Shell section={section}>
       <div className="section-head">
-        <h2>{section.title || t("home.section.categories")}</h2>
+        <SectionTitle section={section}>{section.title || t("home.section.categories")}</SectionTitle>
       </div>
       <CategoryGrid categories={top} columns={section.columns} />
     </Shell>
@@ -228,7 +233,7 @@ const CategoriesSection = ({ section }) => {
 
 const TextSection = ({ section }) => (
   <Shell section={section} className={`text-section align-${section.align || "left"} width-${section.width || "normal"}`}>
-    {section.title && <h2>{section.title}</h2>}
+    {section.title && <h2 className="section-title">{section.title}</h2>}
     <Markdown>{section.content}</Markdown>
   </Shell>
 );

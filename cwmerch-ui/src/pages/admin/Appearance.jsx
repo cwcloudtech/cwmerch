@@ -16,6 +16,8 @@ const SECTION_TYPES = ["features", "imageText", "banner", "text", "categories", 
 // the sections that choose how many blocks a row holds on a computer
 const COLUMN_TYPES = ["features", "featured", "latest", "onSale", "bestSellers", "category"];
 const PRODUCT_TYPES = ["featured", "latest", "onSale", "bestSellers", "category", "categories"];
+// the sections whose text size can change
+const TEXT_TYPES = ["text", "imageText", "features"];
 // what a section starts with when its type is chosen
 const SECTION_STARTS = {
   features: { items: [{}, {}, {}, {}], align: "center" },
@@ -213,10 +215,13 @@ const BannerEditor = ({ section, onChange }) => {
 };
 
 // SectionStyle: what every section can change: its background, text color
-// and spacing (folded: most sections keep the shop's look).
+// and spacing, the size of its title and of its text (folded: most sections
+// keep the shop's look).
 const SectionStyle = ({ section, onChange }) => {
   const { t } = useI18n();
-  const custom = section.background || section.textColor || section.spacing;
+  const custom = section.background || section.textColor || section.spacing || section.titleSize || section.textSize;
+  const titleSize = section.type !== "banner" && !section.hideTitle;
+  const textSize = TEXT_TYPES.includes(section.type);
   return (
     <details className="section-style" open={!!custom}>
       <summary>{t("appearance.sectionStyle")}</summary>
@@ -242,6 +247,24 @@ const SectionStyle = ({ section, onChange }) => {
           placeholder={t("appearance.spacings.normal")}
           options={["compact", "large"].map((x) => ({ value: x, label: t(`appearance.spacings.${x}`) }))}
         />
+        {titleSize && (
+          <SelectField
+            label={t("appearance.titleSize")}
+            value={section.titleSize || ""}
+            onChange={(v) => onChange({ titleSize: v })}
+            placeholder={t("appearance.sizes.normal")}
+            options={["small", "large", "xlarge"].map((x) => ({ value: x, label: t(`appearance.sizes.${x}`) }))}
+          />
+        )}
+        {textSize && (
+          <SelectField
+            label={t("appearance.textSize")}
+            value={section.textSize || ""}
+            onChange={(v) => onChange({ textSize: v })}
+            placeholder={t("appearance.sizes.normal")}
+            options={["small", "large"].map((x) => ({ value: x, label: t(`appearance.sizes.${x}`) }))}
+          />
+        )}
       </div>
     </details>
   );
@@ -865,6 +888,7 @@ const Appearance = () => {
                     placeholder={s.type === "category" ? catOptions.find((o) => o.value === String(s.category))?.name || t("appearance.sectionTitleCategory") : t(`home.section.${s.type}`)}
                     className="grow"
                   />
+                  {PRODUCT_TYPES.includes(s.type) && <Toggle checked={!s.hideTitle} onChange={(show) => setSection(i, { hideTitle: !show })} label={t("appearance.showTitle")} />}
                   {PRODUCT_TYPES.includes(s.type) && !(s.type === "categories" && s.categories?.length) && <TextField label={t("appearance.limit")} type="number" min="1" max="48" value={s.limit ?? 8} onChange={(limit) => setSection(i, { limit: Number(limit) })} />}
                   <span className="row-actions">
                     <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, -1))} disabled={i === 0} aria-label={t("common.moveUp")}>

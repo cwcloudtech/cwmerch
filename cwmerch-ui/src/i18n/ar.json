@@ -1420,6 +1420,15 @@
     "sectionBackground": "لون الخلفية",
     "noColor": "بدون",
     "spacing": "التباعد",
+    "showTitle": "إظهار العنوان",
+    "titleSize": "حجم العنوان",
+    "textSize": "حجم النص",
+    "sizes": {
+      "small": "صغير",
+      "normal": "عادي",
+      "large": "كبير",
+      "xlarge": "كبير جدًا"
+    },
     "spacings": {
       "normal": "عادي",
       "compact": "مضغوط",

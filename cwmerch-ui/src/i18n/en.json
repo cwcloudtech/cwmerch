@@ -1420,6 +1420,15 @@
     "sectionBackground": "Background color",
     "noColor": "None",
     "spacing": "Spacing",
+    "showTitle": "Show the title",
+    "titleSize": "Title size",
+    "textSize": "Text size",
+    "sizes": {
+      "small": "Small",
+      "normal": "Normal",
+      "large": "Large",
+      "xlarge": "Extra large"
+    },
     "spacings": {
       "normal": "Normal",
       "compact": "Compact",

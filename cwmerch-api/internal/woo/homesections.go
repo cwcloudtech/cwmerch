@@ -47,6 +47,17 @@ func hexOrEmpty(v string) string {
 func cleanSectionLayout(sec *HomeSection) error {
 	sec.Background, sec.TextColor = hexOrEmpty(sec.Background), hexOrEmpty(sec.TextColor)
 	sec.Spacing = cssKeyword(sec.Spacing, "compact", "large")
+	sec.HideTitle = sec.HideTitle && titleSections[sec.Type]
+	if sec.Type == "banner" {
+		sec.TitleSize = "" // the banner's slide has its own look
+	} else {
+		sec.TitleSize = cssKeyword(sec.TitleSize, "small", "large", "xlarge")
+	}
+	if textSections[sec.Type] {
+		sec.TextSize = cssKeyword(sec.TextSize, "small", "large")
+	} else {
+		sec.TextSize = ""
+	}
 	if !columnSections[sec.Type] || sec.Columns < 2 || sec.Columns > 6 {
 		sec.Columns = 0
 	}

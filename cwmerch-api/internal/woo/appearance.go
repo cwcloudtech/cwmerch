@@ -150,6 +150,15 @@ type HomeSection struct {
 	Background string `json:"background,omitempty"`
 	TextColor  string `json:"textColor,omitempty"`
 	Spacing    string `json:"spacing,omitempty"`
+	// HideTitle hides the title shown above the products or categories (the
+	// categories, category and product sections, which else show a default
+	// one): a text section above can introduce them instead.
+	HideTitle bool `json:"hideTitle,omitempty"`
+	// TitleSize (small, large, xlarge; "": normal) is the size of the
+	// section's title, TextSize (small, large; "": normal) the size of its
+	// text (text, imageText and features sections).
+	TitleSize string `json:"titleSize,omitempty"`
+	TextSize  string `json:"textSize,omitempty"`
 }
 
 // HomeItem is a block of a "features" section.
@@ -161,6 +170,12 @@ type HomeItem struct {
 }
 
 // columnSections can set their number of blocks per row.
+// titleSections show a default title when theirs is empty: it can be hidden.
+var titleSections = map[string]bool{"categories": true, "featured": true, "latest": true, "onSale": true, "bestSellers": true, "category": true}
+
+// textSections have a text whose size can change.
+var textSections = map[string]bool{"text": true, "imageText": true, "features": true}
+
 var columnSections = map[string]bool{"categories": true, "features": true, "featured": true, "latest": true, "onSale": true, "bestSellers": true, "category": true}
 
 var homeSectionOrders = map[string]bool{"": true, "date": true, "popularity": true, "rating": true, "price": true, "price-desc": true, "title": true}
