@@ -75,7 +75,8 @@ type aiConnectionData struct {
 	Model     string `json:"model,omitempty"`
 	MaxTokens int    `json:"maxTokens,omitempty"`
 	Token     string `json:"token,omitempty"`
-	// litellm-oidc-pkjwt settings; token holds the credentials there.
+	// litellm-oidc-pkjwt settings; token holds the credentials there. Standard
+	// is also the plain litellm connection's (token: its optional API key).
 	Standard    string `json:"standard,omitempty"`
 	TokenURL    string `json:"tokenUrl,omitempty"`
 	ClientID    string `json:"clientId,omitempty"`
@@ -302,10 +303,12 @@ func (s *AIStore) Create(ctx context.Context, ownerID string, c models.AIConnect
 
 // KeepSecrets gives the write-only fields left blank in c the values stored in
 // current, as a save does: the token, the P12 password (same provider only) and
-// each header value (by name). A connection test uses it too.
+// each header value (by name). A connection test uses it too. A plain litellm
+// connection's optional key is kept from a litellm connection only: another
+// provider's key (or OIDC credentials) is not the gateway's.
 func KeepSecrets(c, current models.AIConnection) models.AIConnection {
 	c.Token = strings.TrimSpace(c.Token)
-	if c.Token == "" {
+	if c.Token == "" && (!models.KeyOptional(c.Format) || c.Provider == current.Provider) {
 		c.Token = current.Token
 	}
 	if c.P12Password == "" && c.Provider == current.Provider {

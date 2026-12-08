@@ -29,9 +29,24 @@ const (
 	// (openai or anthropic); its Token holds the credentials (a PKCS#12 bundle in
 	// base64, a credentials JSON or a PEM private key, auto-detected).
 	AIFormatLiteLLMOIDC = "litellm-oidc-pkjwt"
+	// AIFormatLiteLLM is the same gateway without the OIDC authentication
+	// (global/ai-instruct-4): the connection's Standard picks the wire format
+	// (openai or anthropic), the URL is built the same way, and its Token is an
+	// optional API key sent as a Bearer (no Authorization header when empty).
+	// Any other authentication goes through the extra headers.
+	AIFormatLiteLLM = "litellm"
 )
 
-// The API standards an OIDC-authenticated gateway may follow.
+// HasStandard reports whether a provider format speaks one of the API standards
+// (openai | anthropic) chosen per connection: the two LiteLLM formats.
+func HasStandard(format string) bool {
+	return format == AIFormatLiteLLM || format == AIFormatLiteLLMOIDC
+}
+
+// KeyOptional reports whether a connection of this format may have no key.
+func KeyOptional(format string) bool { return format == AIFormatLiteLLM }
+
+// The API standards a LiteLLM gateway (plain or OIDC-authenticated) may follow.
 const (
 	AIStandardOpenAI    = "openai"
 	AIStandardAnthropic = "anthropic"
@@ -94,7 +109,8 @@ type AIConnection struct {
 	// HasToken is what a client renders instead - whether a key is stored.
 	HasToken bool `json:"hasToken"`
 	// The litellm-oidc-pkjwt settings (blank for the other providers). Token
-	// holds the credentials; P12Password is write-only like Token.
+	// holds the credentials; P12Password is write-only like Token. Standard is
+	// also the plain litellm connection's (whose Token is an optional API key).
 	Standard       string `json:"standard,omitempty"`
 	TokenURL       string `json:"tokenUrl,omitempty"`
 	ClientID       string `json:"clientId,omitempty"`
@@ -124,11 +140,11 @@ type AIHeader struct {
 const MaxAIHeaders = 20
 
 // Configured reports whether this connection has enough to attempt a call - a shape
-// check, not a reachability one.
+// check, not a reachability one. A plain LiteLLM gateway may need no key.
 func (c AIConnection) Configured() bool {
 	return strings.TrimSpace(c.Provider) != "" &&
 		strings.TrimSpace(c.BaseURL) != "" &&
-		strings.TrimSpace(c.Token) != ""
+		(strings.TrimSpace(c.Token) != "" || KeyOptional(c.Format))
 }
 
 // AIConnectionACL is one line of a connection's access list, as its owner reads it:

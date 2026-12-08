@@ -224,6 +224,8 @@ func (c *Client) Ask(ctx context.Context, connection models.AIConnection, reques
 		return c.askCWCloud(ctx, connection, model, request)
 	case models.AIFormatLiteLLMOIDC:
 		return c.askOIDC(ctx, connection, model, request)
+	case models.AIFormatLiteLLM:
+		return c.askLiteLLM(ctx, connection, model, request)
 	default:
 		return c.askOpenAI(ctx, connection, model, request)
 	}
@@ -293,9 +295,7 @@ func (c *Client) askOpenAI(ctx context.Context, connection models.AIConnection,
 		Usage map[string]any `json:"usage"`
 		Model string         `json:"model"`
 	}
-	if err := c.call(ctx, connection, "/chat/completions", map[string]string{
-		"Authorization": "Bearer " + connection.Token,
-	}, body, &parsed); err != nil {
+	if err := c.call(ctx, connection, "/chat/completions", bearer(connection.Token), body, &parsed); err != nil {
 		return Response{}, err
 	}
 	if len(parsed.Choices) == 0 {
@@ -420,9 +420,10 @@ func (c *Client) askAnthropic(ctx context.Context, connection models.AIConnectio
 		Model string         `json:"model"`
 	}
 	headers := map[string]string{"x-api-key": connection.Token, "anthropic-version": anthropicVersion}
-	if connection.Format == models.AIFormatLiteLLMOIDC {
-		// An OIDC-authenticated gateway takes the access token as a Bearer.
-		headers = map[string]string{"Authorization": "Bearer " + connection.Token, "anthropic-version": anthropicVersion}
+	if models.HasStandard(connection.Format) {
+		// A LiteLLM gateway takes the key (or the OIDC access token) as a Bearer.
+		headers = bearer(connection.Token)
+		headers["anthropic-version"] = anthropicVersion
 	}
 	if err := c.call(ctx, connection, "/messages", headers, body, &parsed); err != nil {
 		return Response{}, err

@@ -32,6 +32,8 @@ func (f fakeAILookup) FindProvider(_ context.Context, name string) (models.AIPro
 		return models.AIProvider{Name: name, Format: models.AIFormatOpenAI, BaseURL: "https://api.example.com/v1", DefaultModel: "gpt"}, nil
 	case "litellm-oidc-pkjwt":
 		return models.AIProvider{Name: name, Format: models.AIFormatLiteLLMOIDC, DefaultModel: "m"}, nil
+	case "litellm":
+		return models.AIProvider{Name: name, Format: models.AIFormatLiteLLM}, nil
 	}
 	return models.AIProvider{}, store.ErrNotFound
 }

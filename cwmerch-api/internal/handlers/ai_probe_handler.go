@@ -82,7 +82,7 @@ func (h *AIHandler) TestConnection(w http.ResponseWriter, r *http.Request) {
 	}
 	connection = store.KeepSecrets(connection, stored)
 	connection.ID, connection.OwnerID = stored.ID, userID
-	if connection.Token == "" {
+	if connection.Token == "" && !models.KeyOptional(connection.Format) {
 		writeError(w, http.StatusBadRequest, "A key is required", codeAIKeyRequired)
 		return
 	}

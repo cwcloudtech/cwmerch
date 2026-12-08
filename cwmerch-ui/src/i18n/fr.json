@@ -76,6 +76,7 @@
     "aiEmptyMessage": "Veuillez saisir une question.",
     "aiInvalidBaseUrl": "URL de base invalide.",
     "aiInvalidHeaders": "En-têtes supplémentaires invalides : un nom valide (ni Authorization, x-api-key, x-goog-api-key, anthropic-version, Content-Type, Accept, X-Auth-Token), sans doublon, sans saut de ligne dans une valeur, 20 au maximum.",
+    "aiModelRequired": "Un modèle est obligatoire.",
     "aiInvalidProvider": "Fournisseur d'IA inconnu.",
     "aiKeyRequired": "Une clé d'API est obligatoire.",
     "aiNotConfigured": "Aucun abonnement IA n'est configuré.",
@@ -541,6 +542,12 @@
     "untitled": "Sans titre",
     "welcomeBody": "Posez vos questions sur vos commandes, produits, ventes ou votre comptabilité ; l'assistant utilise l'API cwmerch avec vos droits.",
     "welcomeTitle": "Comment puis-je vous aider ?",
+    "litellm": {
+      "apiKey": "Clé d'API (facultative)",
+      "apiKeyHint": "Envoyée en Authorization: Bearer ; laissez vide si la passerelle n'en demande pas (toute autre authentification passe par les en-têtes supplémentaires).",
+      "apiKeyStored": "Une clé est enregistrée ; laissez vide pour la conserver.",
+      "modelRequired": "Un modèle est obligatoire."
+    },
     "oidc": {
       "standard": "Standard d'API",
       "baseUrlHint": "La racine de la passerelle ; /v1/chat/completions (OpenAI) ou /v1/messages (Anthropic) est ajouté.",

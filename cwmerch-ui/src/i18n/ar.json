@@ -76,6 +76,7 @@
     "aiEmptyMessage": "يرجى كتابة سؤال.",
     "aiInvalidBaseUrl": "عنوان URL الأساسي غير صالح.",
     "aiInvalidHeaders": "ترويسات إضافية غير صالحة: اسم صالح (ليس Authorization ولا x-api-key ولا x-goog-api-key ولا anthropic-version ولا Content-Type ولا Accept ولا X-Auth-Token)، دون تكرار، دون فاصل أسطر في القيمة، و20 ترويسة على الأكثر.",
+    "aiModelRequired": "النموذج مطلوب.",
     "aiInvalidProvider": "مزوّد ذكاء اصطناعي غير معروف.",
     "aiKeyRequired": "مفتاح API مطلوب.",
     "aiNotConfigured": "لم يتم إعداد أي اشتراك في الذكاء الاصطناعي.",
@@ -541,6 +542,12 @@
     "untitled": "بدون عنوان",
     "welcomeBody": "اسأل عن طلباتك أو منتجاتك أو مبيعاتك أو محاسبتك؛ يستخدم المساعد واجهة cwmerch API بصلاحياتك.",
     "welcomeTitle": "كيف يمكنني المساعدة؟",
+    "litellm": {
+      "apiKey": "مفتاح API (اختياري)",
+      "apiKeyHint": "يُرسَل في Authorization: Bearer؛ اتركه فارغًا إذا كانت البوابة لا تتطلبه (أي مصادقة أخرى تمر عبر الترويسات الإضافية).",
+      "apiKeyStored": "هناك مفتاح محفوظ؛ اتركه فارغًا للإبقاء عليه.",
+      "modelRequired": "النموذج مطلوب."
+    },
     "oidc": {
       "standard": "معيار واجهة API",
       "baseUrlHint": "جذر البوابة؛ تُضاف ‎/v1/chat/completions (OpenAI) أو ‎/v1/messages (Anthropic).",

@@ -76,6 +76,7 @@
     "aiEmptyMessage": "Please type a question.",
     "aiInvalidBaseUrl": "Invalid base URL.",
     "aiInvalidHeaders": "Invalid extra headers: a valid name (no Authorization, x-api-key, x-goog-api-key, anthropic-version, Content-Type, Accept nor X-Auth-Token), no duplicate, no line break in a value, 20 at most.",
+    "aiModelRequired": "A model is required.",
     "aiInvalidProvider": "Unknown AI provider.",
     "aiKeyRequired": "An API key is required.",
     "aiNotConfigured": "No AI subscription is configured.",
@@ -541,6 +542,12 @@
     "untitled": "Untitled",
     "welcomeBody": "Ask about your orders, products, sales or accounting; the assistant uses the cwmerch API with your permissions.",
     "welcomeTitle": "How can I help?",
+    "litellm": {
+      "apiKey": "API key (optional)",
+      "apiKeyHint": "Sent as Authorization: Bearer; leave empty when the gateway needs none (any other authentication goes in the extra headers).",
+      "apiKeyStored": "A key is stored; leave empty to keep it.",
+      "modelRequired": "A model is required."
+    },
     "oidc": {
       "standard": "API standard",
       "baseUrlHint": "The gateway root; /v1/chat/completions (OpenAI) or /v1/messages (Anthropic) is added.",

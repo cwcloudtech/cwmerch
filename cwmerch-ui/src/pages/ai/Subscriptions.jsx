@@ -35,6 +35,10 @@ const hasAdvancedOIDC = (c) => !!(c && ((c.standard && c.standard !== "openai") 
 // and whose gateway speaks the OpenAI or the Anthropic standard.
 export const OIDC_PROVIDER = "litellm-oidc-pkjwt";
 
+// The same gateway without the OIDC authentication: an optional API key sent as
+// a Bearer, the standard choice, a required base URL and model.
+export const LITELLM_PROVIDER = "litellm";
+
 const decodeBase64 = (value) => {
   const s = value.replace(/\s+/g, "").replace(/=+$/, "");
   if (!s || !/^[A-Za-z0-9+/]+$/.test(s)) return null;
@@ -192,6 +196,7 @@ const Subscriptions = ({ ai }) => {
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const owned = (c) => c.ownerId === user?.id || c.role === "owner";
   const isOIDC = form.provider === OIDC_PROVIDER;
+  const isLiteLLM = form.provider === LITELLM_PROVIDER;
   const detected = isOIDC ? detectCredentials(form.token) : "";
 
   const openAdd = () => {
@@ -231,7 +236,8 @@ const Subscriptions = ({ ai }) => {
   // when the form can't be sent (the error is set).
   const payload = () => {
     if (!form.provider) return setError(t("ai.pickProviderError")), null;
-    if (!editing && !form.token.trim()) return setError(t(isOIDC ? "ai.oidc.credentialsRequired" : "ai.keyRequired")), null;
+    if (!editing && !isLiteLLM && !form.token.trim()) return setError(t(isOIDC ? "ai.oidc.credentialsRequired" : "ai.keyRequired")), null;
+    if (isLiteLLM && !form.model.trim()) return setError(t("ai.litellm.modelRequired")), null;
     if (isOIDC && detected === "invalid") return setError(t("ai.oidc.detectedInvalid")), null;
     const p = {
       provider: form.provider,
@@ -242,6 +248,7 @@ const Subscriptions = ({ ai }) => {
       maxTokens: form.maxTokens ? Number(form.maxTokens) : 0,
       headers: form.headers.filter((h) => h.name.trim() || h.value).map((h) => ({ name: h.name.trim(), value: h.value })),
     };
+    if (isLiteLLM) p.standard = form.standard;
     if (isOIDC) {
       Object.assign(p, {
         standard: form.standard,
@@ -439,6 +446,27 @@ const Subscriptions = ({ ai }) => {
                 required={!editing}
               />
             </>
+          ) : isLiteLLM ? (
+            <>
+              <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder="https://litellm.example.com" hint={t("ai.oidc.baseUrlHint")} required />
+              <TextField
+                label={t("ai.litellm.apiKey")}
+                type="password"
+                autoComplete="off"
+                value={form.token}
+                onChange={set("token")}
+                placeholder={editing && editing.hasToken ? t("ai.keyLeaveBlank") : ""}
+                hint={editing && editing.hasToken ? t("ai.litellm.apiKeyStored") : t("ai.litellm.apiKeyHint")}
+              />
+              <Field label={t("ai.oidc.standard")}>
+                {(id) => (
+                  <Select id={id} className="input" value={form.standard} onChange={(v) => set("standard")(v)}>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic</option>
+                  </Select>
+                )}
+              </Field>
+            </>
           ) : (
             <TextField
               label={t("ai.apiKey")}
@@ -450,10 +478,10 @@ const Subscriptions = ({ ai }) => {
               required={!editing}
             />
           )}
-          <Field label={t("ai.model")}>
+          <Field label={t("ai.model")} required={isLiteLLM}>
             {(id) => (
               <>
-                <input id={id} className="input" list="ai-models" value={form.model} onChange={(e) => set("model")(e.target.value)} placeholder={selected?.defaultModel || ""} />
+                <input id={id} className="input" list="ai-models" required={isLiteLLM} value={form.model} onChange={(e) => set("model")(e.target.value)} placeholder={selected?.defaultModel || ""} />
                 <datalist id="ai-models">
                   {(selected?.models || []).map((m) => (
                     <option key={m} value={m} />
@@ -462,7 +490,7 @@ const Subscriptions = ({ ai }) => {
               </>
             )}
           </Field>
-          {!isOIDC && <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder={selected?.defaultUrl || "https://..."} />}
+          {!isOIDC && !isLiteLLM && <TextField label={t("ai.baseUrl")} value={form.baseUrl} onChange={set("baseUrl")} placeholder={selected?.defaultUrl || "https://..."} />}
           {!isOIDC && <TextField label={t("ai.maxTokens")} type="number" min="1" value={form.maxTokens} onChange={set("maxTokens")} />}
           <HeadersEditor headers={form.headers} onChange={set("headers")} onModal={setHeadersOpen} />
           {isOIDC && (

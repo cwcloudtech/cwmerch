@@ -72,7 +72,9 @@ Plus:
   deleted once it is answered (listed in *API keys* with an "AI agent temporary key" badge: delete it to
   revoke the assistant's access, even mid-answer) — the user's own JWT or API key is never handed to the tools — guided by
   embedded Markdown skills, and only writes after an explicit confirmation. AI subscriptions (OpenAI, Anthropic, Mistral, Gemini, OpenRouter, DeepSeek,
-  CWCloud, and **LiteLLM + OIDC + PKJWT**: an AI gateway behind an OIDC authorization server, reached with an
+  CWCloud, **LiteLLM**: an AI gateway such as a LiteLLM proxy speaking the OpenAI or the Anthropic API, base URL
+  and model required, with an optional API key sent as `Authorization: Bearer` (none when left empty; any other
+  authentication through the extra headers), and **LiteLLM + OIDC + PKJWT**: the same gateway behind an OIDC authorization server, reached with an
   access token from the client credentials grant and a `private_key_jwt` assertion, from a PKCS#12 certificate
   in base64 or a credentials JSON (auto-detected), speaking the OpenAI or the Anthropic API; the token URL is
   optional: left empty, the signed JWT is sent directly as Bearer) are per user and

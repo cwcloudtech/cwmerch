@@ -41,6 +41,7 @@ const (
 	codeAIShareTarget   = "errors.aiShareTarget"
 	codeAICredentials   = "errors.aiInvalidCredentials"
 	codeAIHeaders       = "errors.aiInvalidHeaders"
+	codeAIModel         = "errors.aiModelRequired"
 )
 
 // AIHandler serves the AI assistant (ai-instruct-132): a user's connections
@@ -141,11 +142,12 @@ type aiConnectionPayload struct {
 	Model     string `json:"model"`
 	MaxTokens int    `json:"maxTokens"`
 	// Token is the API key; for litellm-oidc-pkjwt, the credentials (a PKCS#12
-	// bundle in base64, a credentials JSON or a PEM private key, auto-detected).
-	// Blank on update keeps the stored one.
+	// bundle in base64, a credentials JSON or a PEM private key, auto-detected);
+	// for litellm, an optional API key sent as a Bearer. Blank on update keeps
+	// the stored one.
 	Token string `json:"token"`
-	// litellm-oidc-pkjwt only: the gateway's API standard (openai | anthropic),
-	// the OIDC token endpoint (optional: empty sends the signed JWT directly
+	// litellm and litellm-oidc-pkjwt: the gateway's API standard (openai |
+	// anthropic, default openai). litellm-oidc-pkjwt only: the OIDC token endpoint (optional: empty sends the signed JWT directly
 	// as Bearer), client ID and key ID (optional when the
 	// credentials JSON has them), the PKCS#12 password (write-only, blank on
 	// update keeps it) and the scopes (space or comma separated, optional).
@@ -216,7 +218,7 @@ func (h *AIHandler) normalize(w http.ResponseWriter, r *http.Request, p aiConnec
 		writeError(w, http.StatusBadRequest, err.Error(), codeAIHeaders)
 		return models.AIConnection{}, false
 	}
-	if provider.Format == models.AIFormatLiteLLMOIDC {
+	if models.HasStandard(provider.Format) {
 		connection.Standard = strings.ToLower(strings.TrimSpace(p.Standard))
 		if connection.Standard == "" {
 			connection.Standard = models.AIStandardOpenAI
@@ -225,6 +227,13 @@ func (h *AIHandler) normalize(w http.ResponseWriter, r *http.Request, p aiConnec
 			writeError(w, http.StatusBadRequest, "The standard must be openai or anthropic", codeAICredentials)
 			return models.AIConnection{}, false
 		}
+		if connection.Model == "" {
+			// A gateway's models are its own: no default.
+			writeError(w, http.StatusBadRequest, "A model is required", codeAIModel)
+			return models.AIConnection{}, false
+		}
+	}
+	if provider.Format == models.AIFormatLiteLLMOIDC {
 		connection.TokenURL = strings.TrimSpace(p.TokenURL)
 		connection.ClientID = strings.TrimSpace(p.ClientID)
 		connection.KeyID = strings.TrimSpace(p.KeyID)
@@ -301,7 +310,7 @@ func (h *AIHandler) create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if strings.TrimSpace(connection.Token) == "" {
+	if strings.TrimSpace(connection.Token) == "" && !models.KeyOptional(connection.Format) {
 		writeError(w, http.StatusBadRequest, "A key is required", codeAIKeyRequired)
 		return
 	}

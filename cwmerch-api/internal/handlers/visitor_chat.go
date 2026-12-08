@@ -122,7 +122,7 @@ func (h *AIHandler) visitorConnection(ctx context.Context) (models.AIConnection,
 			}
 			roles[c.OwnerID] = ok
 		}
-		if ok && c.HasToken {
+		if ok && c.Configured() {
 			return c, true
 		}
 	}
