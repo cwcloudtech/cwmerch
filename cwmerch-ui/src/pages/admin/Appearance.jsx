@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiArrowDown, FiArrowUp, FiDownloadCloud, FiPlus, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiChevronDown, FiChevronRight, FiDownloadCloud, FiMaximize2, FiMinimize2, FiMove, FiPlus, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { applyAppearance, COLOR_KEYS, cssVarsFor, GOOGLE_FONTS, loadGoogleFonts, SYSTEM_FONTS } from "../../lib/appearance";
@@ -242,6 +242,7 @@ const SectionStyle = ({ section, onChange }) => {
         </ColorField>
         <SelectField
           label={t("appearance.spacing")}
+          hint={t("appearance.spacingHint")}
           value={section.spacing || ""}
           onChange={(spacing) => onChange({ spacing })}
           placeholder={t("appearance.spacings.normal")}
@@ -340,11 +341,20 @@ const ColorOverride = ({ name, value, detected, source, onChange }) => {
 // The preset made of the detected look (see the API's woo.WordPressThemeID).
 const DETECTED_THEME = "wordpress";
 
-const fromServer = (data) => {
+// Every home section gets a key of the form's own (_key, never sent): the
+// open/closed state and the React keys follow a section that moves. keepKeys
+// gives back the keys of the previous list (a save keeps the order).
+let sectionSeq = 0;
+const newKey = () => `s${++sectionSeq}`;
+const withKeys = (list, previous = []) => (list || []).map((s, i) => ({ ...s, _key: previous[i]?._key || newKey() }));
+const withoutKeys = (list) => (list || []).map(({ _key, ...s }) => s);
+
+const fromServer = (data, previousSections) => {
   const { detected: _detected, ...rest } = data || {};
   return {
     ...DEFAULTS,
     ...rest,
+    homeSections: withKeys(rest.homeSections, previousSections),
     colors: { ...(rest.colors || {}) },
     fonts: { heading: "", body: "", ...(rest.fonts || {}) },
     banner: { ...DEFAULTS.banner, ...rest.banner },
@@ -361,6 +371,27 @@ const move = (list, i, d) => {
   const next = [...list];
   [next[i], next[j]] = [next[j], next[i]];
   return next;
+};
+
+// moveTo puts the item at from just before the one at to (to = length: last).
+const moveTo = (list, from, to) => {
+  if (from === to || from + 1 === to) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to > from ? to - 1 : to, 0, item);
+  return next;
+};
+
+// sectionSummary: what a folded section shows beside its type: its title,
+// else the start of its text, its blocks, its banner's title or its category.
+const sectionSummary = (s, catOptions) => {
+  const clip = (v) => (v.length > 70 ? `${v.slice(0, 70)}…` : v);
+  if (s.title?.trim()) return clip(s.title.trim());
+  if (s.content?.trim()) return clip(s.content.replace(/[#*_>`[\]]/g, "").replace(/\s+/g, " ").trim());
+  if (s.items?.length) return clip(s.items.map((it) => it.title).filter(Boolean).join(" · "));
+  if (s.slide?.title) return clip(s.slide.title);
+  if (s.type === "category") return catOptions.find((o) => o.value === String(s.category))?.name || "";
+  return "";
 };
 
 // ImageInput edits an image URL; empty = the detected one (shown faded, as
@@ -556,6 +587,10 @@ const Appearance = () => {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [imports, setImports] = useState(null);
+  // the home sections unfolded in the form (by _key; all folded at first)
+  const [openSections, setOpenSections] = useState(() => new Set());
+  // the section being dragged and where it would land (an insertion index)
+  const [drag, setDrag] = useState(null);
   const { data: themes } = useAsync(async () => asArray((await api.get("/v1/shop/themes")).data), [], []);
   const { data: productCats } = useAsync(async () => asArray((await api.get("/v1/admin/categories/")).data), [], []);
 
@@ -589,6 +624,25 @@ const Appearance = () => {
   const catOptions = categoryOptions(productCats || []);
   const setSections = (next) => set("homeSections")(next);
   const setSection = (i, patch) => setSections(sections.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const isOpen = (s) => openSections.has(s._key);
+  const toggleSection = (s) =>
+    setOpenSections((o) => {
+      const next = new Set(o);
+      if (next.has(s._key)) next.delete(s._key);
+      else next.add(s._key);
+      return next;
+    });
+  const addSection = () => {
+    const s = { type: "featured", title: "", limit: 8, content: "", _key: newKey() };
+    setSections([...sections, s]);
+    setOpenSections((o) => new Set(o).add(s._key));
+  };
+  // drag and drop: the dragged section goes before the one under the pointer
+  // (or after it, on its lower half)
+  const dropAt = (e, i) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientY > r.top + r.height / 2 ? i + 1 : i;
+  };
 
   // A preset overrides every color and font; the detected one ("wordpress")
   // clears the overrides so everything is inherited again.
@@ -649,12 +703,12 @@ const Appearance = () => {
     e.preventDefault();
     setBusy(true);
     try {
-      const body = { ...a, radius: Number(a.radius || 0), banner: { ...a.banner, intervalSeconds: Number(a.banner.intervalSeconds || 6) } };
+      const body = { ...a, homeSections: withoutKeys(a.homeSections), radius: Number(a.radius || 0), banner: { ...a.banner, intervalSeconds: Number(a.banner.intervalSeconds || 6) } };
       // Only the overrides are sent and stored (empty = inherited); the
       // detected values are never written.
       const { data } = await api.put("/v1/admin/appearance", body);
       if (data && typeof data === "object") {
-        setA(fromServer(data));
+        setA(fromServer(data, a.homeSections));
         if (data.detected) setDetected({ ...EMPTY_DETECTED, ...data.detected });
       }
       const { data: served } = await api.get("/v1/shop/appearance");
@@ -870,10 +924,78 @@ const Appearance = () => {
           </section>
 
           <section className="card stack">
-            <h2>{t("appearance.homeSections")}</h2>
+            <div className="section-head">
+              <h2>{t("appearance.homeSections")}</h2>
+              {sections.length > 0 && (
+                <span className="row wrap">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpenSections(new Set(sections.map((s) => s._key)))}>
+                    <FiMaximize2 aria-hidden="true" /> {t("appearance.expandAll")}
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpenSections(new Set())}>
+                    <FiMinimize2 aria-hidden="true" /> {t("appearance.collapseAll")}
+                  </button>
+                </span>
+              )}
+            </div>
             <p className="muted small">{t("appearance.homeSectionsHint")}</p>
-            {sections.map((s, i) => (
-              <div key={i} className="card-inner stack">
+            <div
+              className="section-list"
+              onDragOver={(e) => drag && e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (drag && drag.to != null) setSections(moveTo(sections, drag.from, drag.to));
+                setDrag(null);
+              }}
+            >
+            {sections.map((s, i) => {
+              const open = isOpen(s);
+              const summary = sectionSummary(s, catOptions);
+              const still = !drag || drag.to == null || drag.to === drag.from || drag.to === drag.from + 1;
+              const dropClass = still ? "" : drag.to === i ? "drop-before" : drag.to === sections.length && i === sections.length - 1 ? "drop-after" : "";
+              return (
+              <div
+                key={s._key}
+                className={`card-inner stack section-card ${open ? "is-open" : ""} ${drag?.from === i ? "is-dragging" : ""} ${dropClass}`}
+                onDragOver={(e) => {
+                  if (!drag) return;
+                  e.preventDefault();
+                  const to = dropAt(e, i);
+                  if (to !== drag.to) setDrag({ ...drag, to });
+                }}
+              >
+                <div
+                  className="section-card-head"
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(i));
+                    setDrag({ from: i, to: null });
+                  }}
+                  onDragEnd={() => setDrag(null)}
+                >
+                  <span className="drag-handle" title={t("appearance.dragToMove")} aria-hidden="true">
+                    <FiMove />
+                  </span>
+                  <button type="button" className="section-card-toggle" aria-expanded={open} onClick={() => toggleSection(s)}>
+                    {open ? <FiChevronDown aria-hidden="true" /> : <FiChevronRight className="flip-rtl" aria-hidden="true" />}
+                    <span className="section-num">{i + 1}</span>
+                    <strong>{t(`home.section.${s.type}`)}</strong>
+                    {summary && <span className="section-summary">{summary}</span>}
+                  </button>
+                  <span className="row-actions">
+                    <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, -1))} disabled={i === 0} aria-label={t("common.moveUp")}>
+                      <FiArrowUp />
+                    </button>
+                    <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, 1))} disabled={i === sections.length - 1} aria-label={t("common.moveDown")}>
+                      <FiArrowDown />
+                    </button>
+                    <button type="button" className="icon-btn danger" onClick={() => setSections(sections.filter((_, j) => j !== i))} aria-label={t("common.remove")}>
+                      <FiTrash2 />
+                    </button>
+                  </span>
+                </div>
+                {open && (
+                <>
                 <div className="row wrap align-end">
                   <SelectField
                     label={t("appearance.sectionType")}
@@ -890,17 +1012,6 @@ const Appearance = () => {
                   />
                   {PRODUCT_TYPES.includes(s.type) && <Toggle checked={!s.hideTitle} onChange={(show) => setSection(i, { hideTitle: !show })} label={t("appearance.showTitle")} />}
                   {PRODUCT_TYPES.includes(s.type) && !(s.type === "categories" && s.categories?.length) && <TextField label={t("appearance.limit")} type="number" min="1" max="48" value={s.limit ?? 8} onChange={(limit) => setSection(i, { limit: Number(limit) })} />}
-                  <span className="row-actions">
-                    <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, -1))} disabled={i === 0} aria-label={t("common.moveUp")}>
-                      <FiArrowUp />
-                    </button>
-                    <button type="button" className="icon-btn" onClick={() => setSections(move(sections, i, 1))} disabled={i === sections.length - 1} aria-label={t("common.moveDown")}>
-                      <FiArrowDown />
-                    </button>
-                    <button type="button" className="icon-btn danger" onClick={() => setSections(sections.filter((_, j) => j !== i))} aria-label={t("common.remove")}>
-                      <FiTrash2 />
-                    </button>
-                  </span>
                 </div>
                 {s.type === "text" && (
                   <>
@@ -950,10 +1061,14 @@ const Appearance = () => {
                   </div>
                 )}
                 <SectionStyle section={s} onChange={(patch) => setSection(i, patch)} />
+                </>
+                )}
               </div>
-            ))}
+              );
+            })}
+            </div>
             <div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSections([...sections, { type: "featured", title: "", limit: 8, content: "" }])}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={addSection}>
                 <FiPlus aria-hidden="true" /> {t("appearance.addSection")}
               </button>
             </div>
@@ -976,14 +1091,17 @@ const Appearance = () => {
             <h2>{t("appearance.customCss")}</h2>
             <CodeEditor language="css" label={t("appearance.customCssLabel")} hint={t("appearance.customCssHint")} value={a.customCss || ""} onChange={set("customCss")} />
           </section>
+          {/* always at hand while scrolling, whatever the screen */}
+          <div className="sticky-save">
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              <FiSave aria-hidden="true" /> {t("common.saveChanges")}
+            </button>
+          </div>
         </div>
         <aside className="appearance-side">
           <div className="sticky-side stack">
             <h2>{t("appearance.preview")}</h2>
             <Preview a={view} />
-            <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-              <FiSave aria-hidden="true" /> {t("common.saveChanges")}
-            </button>
           </div>
         </aside>
       </form>

@@ -1429,6 +1429,10 @@
       "large": "كبير",
       "xlarge": "كبير جدًا"
     },
+    "expandAll": "توسيع الكل",
+    "collapseAll": "طي الكل",
+    "dragToMove": "اسحب لنقل القسم",
+    "spacingHint": "المسافة أسفل القسم (وداخله عندما يكون له لون خلفية).",
     "spacings": {
       "normal": "عادي",
       "compact": "مضغوط",

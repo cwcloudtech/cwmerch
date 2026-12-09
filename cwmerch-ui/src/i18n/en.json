@@ -1429,6 +1429,10 @@
       "large": "Large",
       "xlarge": "Extra large"
     },
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "dragToMove": "Drag to move the section",
+    "spacingHint": "The space under the section (and inside it when it has a background color).",
     "spacings": {
       "normal": "Normal",
       "compact": "Compact",

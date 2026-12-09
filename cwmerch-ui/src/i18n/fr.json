@@ -1429,6 +1429,10 @@
       "large": "Grande",
       "xlarge": "Très grande"
     },
+    "expandAll": "Tout déplier",
+    "collapseAll": "Tout replier",
+    "dragToMove": "Glisser pour déplacer la section",
+    "spacingHint": "L'espace sous la section (et à l'intérieur quand elle a une couleur de fond).",
     "spacings": {
       "normal": "Normal",
       "compact": "Réduit",

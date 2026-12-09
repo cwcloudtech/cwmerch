@@ -5253,20 +5253,23 @@ button.tag-badge {
 .home-section[style*="color"] h2 {
   color: inherit;
 }
+/* spacing: the space under the section (and, with a background, inside it) */
 .home-section.spacing-compact {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 .home-section.has-bg.spacing-compact {
-  padding-block: 20px;
+  padding-block: 16px;
 }
 .home-section.spacing-large {
-  margin-bottom: 80px;
+  margin-bottom: 96px;
 }
 .home-section.has-bg.spacing-large {
-  padding-block: 64px;
+  padding-block: 80px;
 }
-.home-section.has-bg + .home-section.has-bg {
-  margin-top: -48px;
+/* two sections with a background follow each other without a gap, whatever
+   the first one's spacing */
+.home-section.has-bg:has(+ .home-section.has-bg) {
+  margin-bottom: 0;
 }
 .align-center > .container > h2,
 .align-center .markdown,
@@ -5419,4 +5422,116 @@ a.feature:hover .feature-title {
 }
 .home-section.text-large .feature-text {
   font-size: 1.05rem;
+}
+
+/* appearance editor: the home sections, folded to one line each, dragged
+   by their head */
+.section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.section-card {
+  padding: 8px 12px;
+  position: relative;
+}
+.section-card.is-open {
+  padding: 12px 14px 14px;
+}
+.section-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: grab;
+}
+.section-card-head:active {
+  cursor: grabbing;
+}
+.drag-handle {
+  display: inline-flex;
+  color: var(--c-muted);
+  flex: none;
+}
+.section-card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.section-card-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  border-radius: 6px;
+}
+.section-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: var(--c-primary);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+}
+.section-card-toggle svg {
+  flex: none;
+}
+/* the type keeps its room; the summary gives way first */
+.section-card-toggle strong,
+.section-summary {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.section-summary {
+  color: var(--c-muted);
+  flex-shrink: 1000;
+}
+/* a phone: no summary, no drag handle (dragging needs a mouse: the arrows
+   stay) */
+@media (max-width: 480px) {
+  .section-summary,
+  .drag-handle {
+    display: none;
+  }
+  .section-card-head,
+  .section-card-toggle {
+    gap: 6px;
+  }
+}
+.section-card .row-actions {
+  flex: none;
+}
+.section-card.is-dragging {
+  opacity: 0.45;
+}
+.section-card.drop-before::before,
+.section-card.drop-after::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--c-primary);
+}
+.section-card.drop-before::before {
+  top: -7px;
+}
+.section-card.drop-after::after {
+  bottom: -7px;
+}
+.appearance-layout .sticky-save {
+  z-index: 5;
 }
