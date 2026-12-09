@@ -42,7 +42,7 @@ const Shell = ({ section, className = "", children }) => {
   const spacing = section.spacing ? `spacing-${section.spacing}` : "";
   const sizes = `${section.titleSize ? `title-${section.titleSize}` : ""} ${section.textSize ? `text-${section.textSize}` : ""}`;
   return (
-    <section className={`home-section ${bg ? "has-bg" : ""} ${spacing} ${sizes} ${className}`} style={bg || section.textColor ? style : undefined}>
+    <section className={`home-section section-${section.type} ${bg ? "has-bg" : ""} ${spacing} ${sizes} ${className}`} style={bg || section.textColor ? style : undefined}>
       <div className="container">{children}</div>
     </section>
   );
@@ -130,7 +130,7 @@ const ImageTextSection = ({ section }) => (
 // BannerSection: an editorial banner anywhere on the page (one slide).
 const BannerSection = ({ section }) =>
   section.slide && (section.slide.image || section.slide.title) ? (
-    <div className={`home-section banner-section ${section.spacing ? `spacing-${section.spacing}` : ""}`}>
+    <div className={`home-section section-banner banner-section ${section.spacing ? `spacing-${section.spacing}` : ""}`}>
       <HeroSlider banner={{ enabled: true, height: section.height || "medium", slides: [section.slide] }} />
     </div>
   ) : null;
