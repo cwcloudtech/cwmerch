@@ -2097,7 +2097,8 @@
     "title": "Troubleshooting",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "Could not copy to the clipboard."
+    "copyFailed": "Could not copy to the clipboard.",
+    "reproduce": "Request to reproduce"
   },
   "shopify": {
     "title": "Import from Shopify",

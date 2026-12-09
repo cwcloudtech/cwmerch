@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FiCheck, FiCopy } from "react-icons/fi";
 import { useI18n } from "../i18n/I18nContext";
+import { reproduceText } from "../pages/ai/connectionTest";
 
 // ErrorConsole is the troubleshooting console shown under a failed AI call
 // (after ~/shadai's): what the provider actually answered - its HTTP status,
@@ -30,6 +31,11 @@ export const aiErrorText = (err) => {
     .filter(Boolean)
     .join("\n");
 };
+
+// aiReproduceText is the request to reproduce a failed chat prompt
+// (global/ai-instruct-5): the call that failed as sent, every secret masked as
+// ******* by the API (curl, then raw for Postman); "" when there is none.
+export const aiReproduceText = (err) => reproduceText(err?.response?.data);
 
 const ErrorConsole = ({ text, title, defaultOpen = true }) => {
   const { t } = useI18n();

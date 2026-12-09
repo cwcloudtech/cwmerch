@@ -747,12 +747,26 @@ func (h *AIHandler) chatAnswer(w http.ResponseWriter, r *http.Request, userID, c
 		return ai.Response{}, models.AIConnection{}, false
 	}
 
-	answer, err := h.runAgent(r, userID, connection, request)
-	if err != nil {
-		h.writeProviderError(w, r, connection, err, true)
+	answer, ok := h.answerTraced(w, r, userID, connection, request)
+	if !ok {
 		return ai.Response{}, models.AIConnection{}, false
 	}
 	return answer, connection, true
+}
+
+// answerTraced runs the agent loop with a trace of the calls it sends attached
+// to the request's context, so a failure upstream answers with the request to
+// reproduce it (global/ai-instruct-5), its secrets masked.
+func (h *AIHandler) answerTraced(w http.ResponseWriter, r *http.Request, userID string,
+	connection models.AIConnection, request ai.Request) (ai.Response, bool) {
+	ctx, trace := ai.WithTrace(r.Context())
+	r = r.WithContext(ctx)
+	answer, err := h.runAgent(r, userID, connection, request)
+	if err != nil {
+		h.writeProviderErrorTrace(w, r, connection, err, true, trace)
+		return ai.Response{}, false
+	}
+	return answer, true
 }
 
 // runAgent is chatAnswer's agent loop over a resolved connection. The tools
@@ -763,6 +777,8 @@ func (h *AIHandler) runAgent(r *http.Request, userID string, connection models.A
 	request ai.Request) (ai.Response, error) {
 	toolKey, releaseToolKey := h.mintToolKey(r.Context(), userID)
 	defer releaseToolKey()
+	// the tool key travels in tool results: masked in a request to reproduce
+	ai.TraceFrom(r.Context()).AddSecret(toolKey)
 
 	request.Tools = h.aiTools()
 	for round := 0; round < maxToolRounds; round++ {
@@ -824,6 +840,18 @@ func redactAI(s string, connection models.AIConnection) string {
 // writeProviderError maps a provider-call failure to the code the clients
 // translate; with detail, the response also carries what the provider said.
 func (h *AIHandler) writeProviderError(w http.ResponseWriter, r *http.Request, connection models.AIConnection, err error, detail bool) {
+	h.writeProviderErrorTrace(w, r, connection, err, detail, nil)
+}
+
+// writeProviderErrorTrace is writeProviderError for a traced prompt: with
+// detail, the answer also carries the call that failed, as sent, every secret
+// masked ("request", or "token_request" when the OIDC token request failed).
+// It is the 502 every upstream failure answers with (written as is, not through
+// writeError: the provider's answer is the user's to see, and the [ERROR] alert
+// only gets the route and the cid). Returned to the prompt's caller only, never
+// logged nor notified: the log lines below keep their own masking.
+func (h *AIHandler) writeProviderErrorTrace(w http.ResponseWriter, r *http.Request, connection models.AIConnection, err error,
+	detail bool, trace *ai.Trace) {
 	var refused ai.ErrRefused
 	d := aiErrorDetail{Provider: connection.Provider, Model: connection.Model}
 	if r != nil {
@@ -843,6 +871,7 @@ func (h *AIHandler) writeProviderError(w http.ResponseWriter, r *http.Request, c
 		body := map[string]any{"message": "The AI provider refused the request: " + redactAI(refused.Detail, connection), "i18n_code": codeAIRefused}
 		if detail {
 			body["detail"] = d
+			withReproduce(body, trace, connection)
 		}
 		writeJSON(w, http.StatusBadGateway, body)
 	default:
@@ -852,8 +881,29 @@ func (h *AIHandler) writeProviderError(w http.ResponseWriter, r *http.Request, c
 		body := map[string]any{"message": "The AI provider could not be reached", "i18n_code": codeAIUpstream}
 		if detail {
 			body["detail"] = d
+			withReproduce(body, trace, connection)
 		}
 		writeJSON(w, http.StatusBadGateway, body)
+	}
+}
+
+// aiChatErrorBody documents a failed chat prompt's answer (OpenAPI only).
+type aiChatErrorBody struct {
+	Message      string           `json:"message"`
+	I18nCode     string           `json:"i18n_code,omitempty"`
+	Detail       *aiErrorDetail   `json:"detail,omitempty"`
+	Request      *ai.ReproRequest `json:"request,omitempty"`
+	TokenRequest *ai.ReproRequest `json:"token_request,omitempty"`
+}
+
+// withReproduce adds the masked request to reproduce to an upstream error body.
+func withReproduce(body map[string]any, trace *ai.Trace, connection models.AIConnection) {
+	request, tokenRequest := trace.Reproduce(connection)
+	if request != nil {
+		body["request"] = request
+	}
+	if tokenRequest != nil {
+		body["token_request"] = tokenRequest
 	}
 }
 

@@ -293,13 +293,16 @@ func (h *AIHandler) VisitorChat(w http.ResponseWriter, r *http.Request) {
 	}
 	var answer ai.Response
 	var err error
+	// a shop manager trying the chatbot gets the request to reproduce a failure
+	ctx, trace := ai.WithTrace(r.Context())
+	r = r.WithContext(ctx)
 	for round := 0; ; round++ {
 		if round == visitorMaxToolRounds {
 			request.Tools = nil // answer with what was gathered
 		}
 		answer, err = h.client.Ask(r.Context(), connection, request)
 		if err != nil {
-			h.writeProviderError(w, r, connection, err, h.callerManagesShop(r))
+			h.writeProviderErrorTrace(w, r, connection, err, h.callerManagesShop(r), trace)
 			return
 		}
 		if len(answer.ToolCalls) == 0 || request.Tools == nil {

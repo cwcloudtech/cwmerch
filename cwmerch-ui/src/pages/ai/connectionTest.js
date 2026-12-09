@@ -41,7 +41,11 @@ export const saveFailureText = (err, endpoint) => {
 const shellQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 const requestBlock = (req) => {
-  const headers = Object.entries(req.headers || {}).sort(([a], [b]) => a.localeCompare(b));
+  const all = req.headers || {};
+  // header_order (a failed chat's request): the API's order; else by name
+  const headers = Array.isArray(req.header_order) && req.header_order.length
+    ? req.header_order.filter((n) => n in all).map((n) => [n, all[n]])
+    : Object.entries(all).sort(([a], [b]) => a.localeCompare(b));
   const curl = [`curl -X ${req.method} ${shellQuote(req.url)}`, ...headers.map(([n, v]) => `  -H ${shellQuote(`${n}: ${v}`)}`)];
   if (req.body) curl.push(`  --data-raw ${shellQuote(req.body)}`);
   const raw = [`${req.method} ${req.url}`, ...headers.map(([n, v]) => `${n}: ${v}`)];
@@ -51,8 +55,9 @@ const requestBlock = (req) => {
   return lines.join("\n");
 };
 
-// reproduceText is the request a test sent to the model; when the OIDC token
-// request failed (no model request), that token request.
+// reproduceText is the request a test (or a failed chat prompt, its secrets
+// masked as *******) sent to the model; when the OIDC token request failed (no
+// model request), that token request.
 export const reproduceText = (d) => {
   if (d?.request) return requestBlock(d.request);
   if (d?.token_request) return `# OIDC token request\n${requestBlock(d.token_request)}`;

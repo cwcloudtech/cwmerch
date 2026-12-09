@@ -89,6 +89,11 @@ type recorder struct {
 }
 
 func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
+	return r.through(r.base, req)
+}
+
+// through sends req with base, keeping the exchange.
+func (r *recorder) through(base http.RoundTripper, req *http.Request) (*http.Response, error) {
 	e := &exchange{method: req.Method, url: req.URL.String(), header: req.Header.Clone(),
 		token: strings.HasPrefix(req.Header.Get("Content-Type"), "application/x-www-form-urlencoded")}
 	if req.Body != nil {
@@ -103,7 +108,7 @@ func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
 	r.mu.Lock()
 	r.exchanges = append(r.exchanges, e)
 	r.mu.Unlock()
-	resp, err := r.base.RoundTrip(req)
+	resp, err := base.RoundTrip(req)
 	if err != nil {
 		e.err = err
 		return nil, err

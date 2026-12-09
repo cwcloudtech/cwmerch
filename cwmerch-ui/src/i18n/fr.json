@@ -2097,7 +2097,8 @@
     "title": "Dépannage",
     "copy": "Copier",
     "copied": "Copié",
-    "copyFailed": "Impossible de copier dans le presse-papiers."
+    "copyFailed": "Impossible de copier dans le presse-papiers.",
+    "reproduce": "Requête pour reproduire"
   },
   "shopify": {
     "title": "Importer depuis Shopify",

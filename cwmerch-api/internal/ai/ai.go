@@ -80,7 +80,7 @@ type Client struct {
 
 // New builds the client with its own timeout-bounded HTTP client.
 func New() *Client {
-	return &Client{http: &http.Client{Timeout: requestTimeout}}
+	return &Client{http: &http.Client{Timeout: requestTimeout, Transport: &tracingTransport{}}}
 }
 
 // Tool is a function the model may call to help itself answer: a name, a sentence

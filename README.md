@@ -86,7 +86,14 @@ Plus:
   the HTTP code and the duration, a troubleshooting console (HTTP code, endpoint, step `token`/`model`, cid, body)
   on a failed test or save, and the request to reproduce (curl + raw for Postman; the API key and the headers'
   values as placeholders, the OIDC Bearer in clear). Failed tests and saves are logged and notified on Discord,
-  secrets masked.
+  secrets masked. When a chat prompt fails upstream (the model or the OIDC token endpoint answered an error, or a
+  network error / timeout), the 502 (`detail` = troubleshooting console) also carries `request` (or `token_request`)
+  — the call that failed as actually sent, every secret replaced by `*******`: key headers, extra headers' values,
+  a `?key=` in the URL, and in the body the per-prompt ai-agent tool key, Bearer values, secret-named JSON fields of
+  the tools payload and any occurrence of the subscription's secrets. The chat (and the storefront chatbot, for a
+  signed-in shop manager only) shows it under the troubleshooting console in a collapsible **Request to
+  reproduce** console (curl + raw for Postman, copy button). Returned to the prompt's caller only: never logged nor
+  sent to Discord.
 * **Visitor chatbot** (option, off by default, AI subscriptions page): a chat box on the storefront where
   visitors ask about the catalogue (search, prices, stock, promotions). It answers with the first AI
   subscription an administrator owns, under its own skill, with a read-only tool limited to the public

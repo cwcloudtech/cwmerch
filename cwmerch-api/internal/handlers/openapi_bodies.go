@@ -73,7 +73,12 @@ func EndpointDocs() map[string]openapi.EndpointDoc {
 				"headers' values as placeholders, the litellm-oidc-pkjwt Bearer in clear.",
 			"400 a payload a save would refuse (same i18n codes), 404 an id that is not one of the caller's subscriptions."),
 		"POST /v1/ai/connections/{id}/shares": body(aiGrantPayload{}),
-		"POST /v1/ai/chat":                    body(chatPayload{}),
+		"POST /v1/ai/chat": contract(chatPayload{}, chatResponse{}, aiChatErrorBody{},
+			"The assistant's answer, stored in the conversation.",
+			"502 the provider refused or could not be reached: detail is the troubleshooting console (provider's HTTP status, "+
+				"endpoint, body, cid, secrets masked) and request (or token_request when the OIDC token request failed) the call "+
+				"that failed as sent, every secret (keys, Bearer, extra headers' values, ai-agent tool key, secret fields of the "+
+				"tools payload) replaced by *******; 428 no AI subscription, 404 an unknown subscription or conversation."),
 		// The CWAI external adapter, the one endpoint whose reply is a contract
 		// somebody else parses: https://www.cwcloud.tech/docs/tutorials/cwai#external-adapter-interface
 		"POST /v1/ai/cwcloud/adapter": contract(cwcloudAdapterPayload{}, cwcloudAdapterResponse{}, errorBody{},
