@@ -69,10 +69,11 @@ const Checkout = () => {
   }, [settings.defaultCountry]);
 
   useEffect(() => {
-    // With phone confirmation the method stays optional: no default pick.
+    // The first enabled method is preselected (phone confirmation or not:
+    // the call confirms the order, the method says how it is paid).
     const gws = settings.paymentGateways || [];
-    if (!settings.phoneConfirmation && !paymentMethod && gws.length) setPaymentMethod(gws[0].id);
-  }, [settings.paymentGateways, settings.phoneConfirmation, paymentMethod]);
+    if (!paymentMethod && gws.length) setPaymentMethod(gws[0].id);
+  }, [settings.paymentGateways, paymentMethod]);
 
   // once, when the cart is priced
   const priced = !!cart?.items?.length;
@@ -107,8 +108,9 @@ const Checkout = () => {
       document.getElementById("billing-phone-error")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    // With phone confirmation the payment method is optional (offline gateways only).
-    if (!phoneConfirmation && !paymentMethod && gateways.length) {
+    // A payment method is chosen whenever the shop has one (with phone
+    // confirmation and none, the payment is agreed on the phone).
+    if (!paymentMethod && gateways.length) {
       setError(t("checkout.choosePayment"));
       return;
     }
@@ -289,20 +291,12 @@ const Checkout = () => {
           {phoneConfirmation && <p className="notice notice-info small">{t("phoneConfirm.checkoutNotice")}</p>}
           {!(phoneConfirmation && gateways.length === 0) && (
           <section>
-            <h3>{t("checkout.paymentMethod")}{phoneConfirmation && <span className="muted small"> ({t("phoneConfirm.optional")})</span>}</h3>
+            <h3>{t("checkout.paymentMethod")}</h3>
             {gateways.length === 0 ? (
               <p className="muted small">{t("checkout.noPayment")}</p>
             ) : (
               <fieldset className="radio-list">
                 <legend className="sr-only">{t("checkout.paymentMethod")}</legend>
-                {phoneConfirmation && (
-                  <div className="payment-method">
-                    <label className="radio-row">
-                      <input type="radio" name="payment" value="" checked={paymentMethod === ""} onChange={() => setPaymentMethod("")} />
-                      <span>{t("phoneConfirm.payLater")}</span>
-                    </label>
-                  </div>
-                )}
                 {gateways.map((g) => (
                   <div key={g.id} className="payment-method">
                     <label className="radio-row">

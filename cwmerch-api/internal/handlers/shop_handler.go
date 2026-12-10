@@ -456,6 +456,17 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Please choose a shipping method", "errors.shippingRequired")
 		return
 	}
+	// With phone confirmation and no method chosen: the first offline method
+	// when the shop has one (a page loaded before 1.4.112 still offered "pay
+	// on the phone confirmation"), else the payment is agreed on the phone.
+	if cart.NeedsPayment && phoneConfirm && p.PaymentMethod == "" {
+		for _, g := range set.PaymentGateways {
+			if h.payments == nil || !h.payments.IsOnline(g.ID) {
+				p.PaymentMethod = g.ID
+				break
+			}
+		}
+	}
 	if cart.NeedsPayment && !(phoneConfirm && p.PaymentMethod == "") {
 		ok := false
 		for _, g := range set.PaymentGateways {
