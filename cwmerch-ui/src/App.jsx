@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import ShopLayout from "./layouts/ShopLayout";
+import ScrollManager from "./components/ScrollManager";
 import { Spinner } from "./components/ui";
 import { useAuth } from "./context/AuthContext";
 import { useI18n } from "./i18n/I18nContext";
@@ -38,6 +39,7 @@ const App = () => {
   const { dir } = useI18n();
   return (
     <>
+      <ScrollManager />
       <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/admin/*" element={<Admin />} />
