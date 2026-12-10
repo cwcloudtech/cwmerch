@@ -159,6 +159,10 @@ type HomeSection struct {
 	// text (text, imageText and features sections).
 	TitleSize string `json:"titleSize,omitempty"`
 	TextSize  string `json:"textSize,omitempty"`
+	// StarColor (#hex; "": the shop's accent) colors the stars of a
+	// "testimonials" section: a slider of the displayed testimonials
+	// (/v1/admin/testimonials), Limit of them.
+	StarColor string `json:"starColor,omitempty"`
 }
 
 // HomeItem is a block of a "features" section.
@@ -174,7 +178,7 @@ type HomeItem struct {
 var titleSections = map[string]bool{"categories": true, "featured": true, "latest": true, "onSale": true, "bestSellers": true, "category": true}
 
 // textSections have a text whose size can change.
-var textSections = map[string]bool{"text": true, "imageText": true, "features": true}
+var textSections = map[string]bool{"text": true, "imageText": true, "features": true, "testimonials": true}
 
 var columnSections = map[string]bool{"categories": true, "features": true, "featured": true, "latest": true, "onSale": true, "bestSellers": true, "category": true}
 
@@ -389,7 +393,10 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 	for i := range a.HomeSections {
 		sec := &a.HomeSections[i]
 		if sec.Limit < 1 || sec.Limit > 48 {
-			sec.Limit = map[bool]int{true: 4, false: 8}[sec.Type == "category"]
+			sec.Limit = map[string]int{"category": 4, "testimonials": 5}[sec.Type]
+			if sec.Limit == 0 {
+				sec.Limit = 8
+			}
 		}
 		if !homeSectionOrders[sec.OrderBy] {
 			sec.OrderBy = ""

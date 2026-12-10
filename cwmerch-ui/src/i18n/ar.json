@@ -133,7 +133,10 @@
     "invalidColor": "يُكتب اللون بالشكل #rrggbb",
     "invalidIcon": "أيقونة غير معروفة",
     "invalidLink": "يجب أن يكون الرابط مساراً في المتجر (/...) أو عنوان http(s).",
-    "textTooLong": "نص الكتلة طويل جداً."
+    "textTooLong": "نص الكتلة طويل جداً.",
+    "testimonialEmpty": "الشهادة فارغة.",
+    "invalidRating": "يجب أن يكون التقييم من 1 إلى 5 نجوم.",
+    "invalidDirection": "اتجاه غير صالح."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -177,8 +180,10 @@
       "category": "منتجات فئة",
       "features": "الطمأنة (أيقونات)",
       "imageText": "نص وصورة",
-      "banner": "لافتة تحريرية"
-    }
+      "banner": "لافتة تحريرية",
+      "testimonials": "الشهادات"
+    },
+    "testimonials": "شهادات العملاء"
   },
   "shop": {
     "allProducts": "جميع المنتجات",
@@ -629,7 +634,8 @@
       "shopifyImport": "الاستيراد من Shopify",
       "purchaseOrders": "أوامر الشراء",
       "pages": "الصفحات",
-      "blog": "المدونة"
+      "blog": "المدونة",
+      "testimonials": "الشهادات"
     },
     "orders": {
       "actions": "إجراءات الطلب",
@@ -939,7 +945,33 @@
       "deleteBody": "حذف الإعلان «{{title}}»؟ لا يمكن التراجع عن ذلك."
     },
     "collapseSidebar": "طي القائمة",
-    "expandSidebar": "توسيع القائمة"
+    "expandSidebar": "توسيع القائمة",
+    "testimonials": {
+      "subtitle": "شهادات عملائك عن المتجر (مستقلة عن تقييمات المنتجات). يعرض قسم «الشهادات» في الصفحة الرئيسية الشهادات المعروضة بهذا الترتيب.",
+      "add": "إضافة شهادة",
+      "edit": "تعديل الشهادة",
+      "create": "إضافة",
+      "text": "الشهادة",
+      "author": "الكاتب",
+      "authorHint": "الاسم المعروض تحت الشهادة، مثل «أميرة ب.».",
+      "rating": "التقييم",
+      "noRating": "بدون تقييم",
+      "ratingOf": "{{n}} نجوم من 5",
+      "displayed": "معروضة",
+      "displayedHint": "يعرضها قسم «الشهادات» في الصفحة الرئيسية.",
+      "show": "عرض",
+      "filters": {
+        "all": "كل الشهادات",
+        "true": "المعروضة",
+        "false": "المخفية"
+      },
+      "updated": "آخر تعديل",
+      "readAll": "قراءة الكل",
+      "read": "الشهادة",
+      "none": "لا توجد شهادات بعد.",
+      "deleteBody": "حذف شهادة {{author}}؟ لا يمكن التراجع عن ذلك.",
+      "orderFiltered": "امسح البحث والتصفية لتغيير الترتيب"
+    }
   },
   "productStatus": {
     "publish": "منشور",
@@ -1444,7 +1476,11 @@
       "narrow": "ضيق (أسهل للقراءة)",
       "full": "العرض الكامل"
     },
-    "blockIcon": "الأيقونة"
+    "blockIcon": "الأيقونة",
+    "testimonialsHint": "عرض متتابع للشهادات المعروضة بترتيبها.",
+    "manageTestimonials": "إدارة الشهادات",
+    "testimonialsCount": "عدد الشهادات",
+    "starColor": "لون النجوم"
   },
   "shopClosed": {
     "title": "المتجر مغلق",

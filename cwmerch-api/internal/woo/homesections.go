@@ -46,6 +46,11 @@ func hexOrEmpty(v string) string {
 // cleanSectionLayout checks the library's fields of a section.
 func cleanSectionLayout(sec *HomeSection) error {
 	sec.Background, sec.TextColor = hexOrEmpty(sec.Background), hexOrEmpty(sec.TextColor)
+	if sec.Type == "testimonials" {
+		sec.StarColor = hexOrEmpty(sec.StarColor)
+	} else {
+		sec.StarColor = ""
+	}
 	sec.Spacing = cssKeyword(sec.Spacing, "compact", "large")
 	sec.HideTitle = sec.HideTitle && titleSections[sec.Type]
 	if sec.Type == "banner" {

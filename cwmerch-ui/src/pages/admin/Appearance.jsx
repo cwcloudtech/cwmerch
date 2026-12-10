@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
+import { Link } from "react-router-dom";
 import { FiArrowDown, FiArrowUp, FiChevronDown, FiChevronRight, FiDownloadCloud, FiMaximize2, FiMinimize2, FiMove, FiPlus, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
@@ -12,18 +13,19 @@ import CodeEditor from "../../components/code/CodeEditor";
 import TagIconPicker from "../../components/TagIconPicker";
 import { ColorField, ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
-const SECTION_TYPES = ["features", "imageText", "banner", "text", "categories", "category", "featured", "latest", "onSale", "bestSellers"];
+const SECTION_TYPES = ["features", "imageText", "banner", "testimonials", "text", "categories", "category", "featured", "latest", "onSale", "bestSellers"];
 // the sections that choose how many blocks a row holds on a computer
 const COLUMN_TYPES = ["features", "featured", "latest", "onSale", "bestSellers", "category"];
 const PRODUCT_TYPES = ["featured", "latest", "onSale", "bestSellers", "category", "categories"];
 // the sections whose text size can change
-const TEXT_TYPES = ["text", "imageText", "features"];
+const TEXT_TYPES = ["text", "imageText", "features", "testimonials"];
 // what a section starts with when its type is chosen
 const SECTION_STARTS = {
   features: { items: [{}, {}, {}, {}], align: "center" },
   imageText: { layout: "left" },
   banner: { slide: { overlay: 30, align: "center", textColor: "#ffffff" }, height: "medium" },
   category: { limit: 4 },
+  testimonials: { limit: 5 },
 };
 const SECTION_ORDERS = ["", "date", "popularity", "rating", "price", "price-desc", "title"];
 
@@ -211,6 +213,30 @@ const BannerEditor = ({ section, onChange }) => {
         <ColorField label={t("appearance.textColor")} value={sl.textColor} placeholder="#ffffff" onChange={(textColor) => set({ textColor })} />
       </div>
     </div>
+  );
+};
+
+// TestimonialsEditor: how many testimonials the slider shows and the color of
+// their stars; the testimonials themselves are managed in Testimonials.
+const TestimonialsEditor = ({ section, onChange }) => {
+  const { t } = useI18n();
+  return (
+    <>
+      <p className="muted small">
+        {t("appearance.testimonialsHint")}{" "}
+        <Link to="/admin/testimonials">{t("appearance.manageTestimonials")}</Link>
+      </p>
+      <div className="row wrap align-end">
+        <TextField label={t("appearance.testimonialsCount")} type="number" min="1" max="48" value={section.limit ?? 5} onChange={(limit) => onChange({ limit: Number(limit) })} />
+        <ColorField label={t("appearance.starColor")} value={section.starColor} onChange={(starColor) => onChange({ starColor })}>
+          {section.starColor && (
+            <button type="button" className="link-btn small" onClick={() => onChange({ starColor: "" })}>
+              {t("appearance.noColor")}
+            </button>
+          )}
+        </ColorField>
+      </div>
+    </>
   );
 };
 
@@ -1031,6 +1057,7 @@ const Appearance = () => {
                 {s.type === "features" && <FeaturesEditor section={s} onChange={(patch) => setSection(i, patch)} />}
                 {s.type === "imageText" && <ImageTextEditor section={s} onChange={(patch) => setSection(i, patch)} />}
                 {s.type === "banner" && <BannerEditor section={s} onChange={(patch) => setSection(i, patch)} />}
+                {s.type === "testimonials" && <TestimonialsEditor section={s} onChange={(patch) => setSection(i, patch)} />}
                 {COLUMN_TYPES.includes(s.type) && s.type !== "features" && (
                   <div className="row wrap align-end">
                     <ColumnsField value={s.columns} onChange={(columns) => setSection(i, { columns })} fallback={4} />

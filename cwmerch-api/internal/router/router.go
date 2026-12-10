@@ -178,6 +178,7 @@ func New(h Handlers, c Config) http.Handler {
 			r.Get("/countries", h.Shop.Countries)
 			r.Get("/appearance", h.Shop.Appearance)
 			r.Get("/announcements", h.Shop.Announcements)
+			r.Get("/testimonials", h.Shop.Testimonials)
 			r.Get("/pages/{slug}", h.Shop.Page)
 			// the WordPress pages and the blog
 			r.Get("/content", h.Content.Resolve)
@@ -379,6 +380,15 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/{id}", h.ShopAdmin.Announcement)
 					r.Put("/{id}", h.ShopAdmin.UpdateAnnouncement)
 					r.Delete("/{id}", h.ShopAdmin.DeleteAnnouncement)
+				})
+				r.Route("/testimonials", func(r chi.Router) {
+					r.Get("/", h.ShopAdmin.Testimonials)
+					r.Post("/", h.ShopAdmin.CreateTestimonial)
+					r.Get("/{id}", h.ShopAdmin.Testimonial)
+					r.Put("/{id}", h.ShopAdmin.UpdateTestimonial)
+					r.Put("/{id}/displayed", h.ShopAdmin.TestimonialDisplayed)
+					r.Post("/{id}/move", h.ShopAdmin.MoveTestimonial)
+					r.Delete("/{id}", h.ShopAdmin.DeleteTestimonial)
 				})
 				r.Route("/coupons", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.Coupons)

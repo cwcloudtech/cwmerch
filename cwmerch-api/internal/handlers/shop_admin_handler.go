@@ -687,6 +687,105 @@ func (h *ShopAdminHandler) DeleteAnnouncement(w http.ResponseWriter, r *http.Req
 	writeJSON(w, http.StatusOK, map[string]any{"id": id})
 }
 
+// ------------------------------------------------------------- testimonials
+
+// Testimonials is GET /v1/admin/testimonials/: all of them (displayed=true or
+// false to filter), searched in the text and the author, paginated.
+func (h *ShopAdminHandler) Testimonials(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	res, err := h.woo.Testimonials(r.Context(), strings.TrimSpace(q.Get("search")), strings.TrimSpace(q.Get("displayed")),
+		queryInt(r, "page", 1), queryInt(r, "perPage", 20))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (h *ShopAdminHandler) Testimonial(w http.ResponseWriter, r *http.Request) {
+	t, err := h.woo.Testimonial(r.Context(), idParam(r, "id"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, t)
+}
+
+func (h *ShopAdminHandler) saveTestimonial(w http.ResponseWriter, r *http.Request, id uint64) {
+	var in woo.TestimonialInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	saved, err := h.woo.SaveTestimonial(r.Context(), id, in, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditTestimonialSaved, models.AuditSubjectTestimonial, sid(saved.ID), map[string]any{"author": saved.Author})
+	writeJSON(w, utils.If(id == 0, http.StatusCreated, http.StatusOK), saved)
+}
+
+func (h *ShopAdminHandler) CreateTestimonial(w http.ResponseWriter, r *http.Request) {
+	h.saveTestimonial(w, r, 0)
+}
+func (h *ShopAdminHandler) UpdateTestimonial(w http.ResponseWriter, r *http.Request) {
+	h.saveTestimonial(w, r, idParam(r, "id"))
+}
+
+// TestimonialDisplayed is PUT /v1/admin/testimonials/{id}/displayed
+// {"displayed": true|false}: the switch of the list.
+func (h *ShopAdminHandler) TestimonialDisplayed(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Displayed bool `json:"displayed"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	saved, err := h.woo.SetTestimonialDisplayed(r.Context(), idParam(r, "id"), in.Displayed, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditTestimonialSaved, models.AuditSubjectTestimonial, sid(saved.ID), map[string]any{"author": saved.Author, "displayed": saved.Displayed})
+	writeJSON(w, http.StatusOK, saved)
+}
+
+// MoveTestimonial is POST /v1/admin/testimonials/{id}/move {"direction":
+// "up"|"down"}: one place in the order.
+func (h *ShopAdminHandler) MoveTestimonial(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Direction string `json:"direction"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	delta := 1
+	switch in.Direction {
+	case "up":
+		delta = -1
+	case "down":
+	default:
+		writeWooError(w, &woo.Error{Status: http.StatusBadRequest, Code: "errors.invalidDirection", Message: "direction must be up or down"})
+		return
+	}
+	id := idParam(r, "id")
+	if err := h.woo.MoveTestimonial(r.Context(), id, delta); err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": id})
+}
+
+func (h *ShopAdminHandler) DeleteTestimonial(w http.ResponseWriter, r *http.Request) {
+	id := idParam(r, "id")
+	if err := h.woo.DeleteTestimonial(r.Context(), id); err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditTestimonialDeleted, models.AuditSubjectTestimonial, sid(id), nil)
+	writeJSON(w, http.StatusOK, map[string]any{"id": id})
+}
+
 // ------------------------------------------------------------------ pages
 
 // Pages is GET /v1/admin/pages: the about / terms pages (filled or not).

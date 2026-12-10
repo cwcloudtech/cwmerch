@@ -8,6 +8,7 @@ import { useSeo } from "../../lib/seo";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import HeroSlider from "../../components/HeroSlider";
+import TestimonialsSlider from "../../components/TestimonialsSlider";
 import { ProductGrid } from "../../components/ProductCard";
 import Img from "../../components/Img";
 import { Spinner } from "../../components/ui";
@@ -231,6 +232,24 @@ const CategoriesSection = ({ section }) => {
   );
 };
 
+// TestimonialsSection: a slider of the displayed testimonials (managed in
+// the back office's Testimonials), the first Limit of them, in their order.
+const TestimonialsSection = ({ section }) => {
+  const limit = Math.min(48, Number(section.limit) || 5);
+  const { data, loading } = useAsync(
+    async () => normalizePaged((await api.get("/v1/shop/testimonials", { params: { page: 1, perPage: limit } })).data).items,
+    [limit],
+    []
+  );
+  if (!loading && data.length === 0) return null;
+  return (
+    <Shell section={section} className="testimonials-section">
+      {section.title && <h2 className="section-title">{section.title}</h2>}
+      {loading ? <Spinner /> : <TestimonialsSlider testimonials={data} starColor={section.starColor} />}
+    </Shell>
+  );
+};
+
 const TextSection = ({ section }) => (
   <Shell section={section} className={`text-section align-${section.align || "left"} width-${section.width || "normal"}`}>
     {section.title && <h2 className="section-title">{section.title}</h2>}
@@ -263,6 +282,7 @@ const Home = () => {
         if (s.type === "features") return <FeaturesSection key={i} section={s} />;
         if (s.type === "imageText") return <ImageTextSection key={i} section={s} />;
         if (s.type === "banner") return <BannerSection key={i} section={s} />;
+        if (s.type === "testimonials") return <TestimonialsSection key={i} section={s} />;
         if (QUERY[s.type]) return <ProductsSection key={i} section={s} />;
         return null;
       })}

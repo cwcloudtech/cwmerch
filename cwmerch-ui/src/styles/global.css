@@ -5535,3 +5535,165 @@ a.feature:hover .feature-title {
 .appearance-layout .sticky-save {
   z-index: 5;
 }
+
+/* home: the testimonials slider (one at a time, every slide in the same grid
+   cell: the height of the longest, no jump). Hooks for the custom CSS:
+   .testimonials-section, .testimonials-slider (--testimonial-star-color),
+   .testimonial(.is-active), .testimonial-stars, .testimonial-text,
+   .testimonial-author, .testimonials-arrow, .testimonials-dots,
+   .testimonials-dot(.is-active) */
+.testimonials-section .section-title {
+  text-align: center;
+}
+.testimonials-slider {
+  --testimonial-star-color: var(--warning, #f5a623);
+  position: relative;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 4px 56px 40px;
+  text-align: center;
+}
+.testimonials-track {
+  display: grid;
+}
+.testimonial {
+  grid-area: 1 / 1;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0.4s;
+}
+.testimonial.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+.testimonial-stars {
+  display: inline-flex;
+  color: var(--testimonial-star-color);
+  font-size: 1.15rem;
+}
+.testimonial-stars > span[aria-hidden] {
+  display: inline-flex;
+  gap: 4px;
+}
+.testimonial-stars .is-off {
+  opacity: 0.25;
+}
+.testimonial-text {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+.testimonial-author {
+  font-weight: 600;
+  opacity: 0.85;
+}
+.testimonials-section.text-small .testimonial-text {
+  font-size: 0.95rem;
+}
+.testimonials-section.text-large .testimonial-text {
+  font-size: 1.35rem;
+}
+.testimonials-arrow {
+  position: absolute;
+  top: calc(50% - 20px);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.testimonials-arrow:hover {
+  border-color: var(--cwmerch-primary);
+  color: var(--cwmerch-primary);
+}
+.testimonials-arrow:focus-visible,
+.testimonials-dot:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.testimonials-prev {
+  inset-inline-start: 0;
+}
+.testimonials-next {
+  inset-inline-end: 0;
+}
+.testimonials-dots {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 6px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.testimonials-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  cursor: pointer;
+}
+.testimonials-dot.is-active {
+  opacity: 1;
+  background: var(--cwmerch-primary);
+}
+@media (max-width: 559px) {
+  .testimonials-slider {
+    padding-inline: 40px;
+  }
+  .testimonials-arrow {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+  .testimonial-text {
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .testimonial {
+    transition: none;
+  }
+}
+
+/* back office: the testimonials */
+.testimonial-cell {
+  min-width: 240px;
+  max-width: 460px;
+}
+.testimonial-cell .link-btn {
+  white-space: nowrap;
+}
+.rating-stars {
+  display: inline-flex;
+  color: var(--warning, #f5a623);
+  white-space: nowrap;
+}
+.rating-stars > span[aria-hidden] {
+  display: inline-flex;
+  gap: 2px;
+}
+.rating-stars .is-off {
+  opacity: 0.25;
+}
+.testimonial-read-text {
+  white-space: pre-line;
+  line-height: 1.6;
+  margin: 0;
+}

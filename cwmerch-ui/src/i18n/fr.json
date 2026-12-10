@@ -133,7 +133,10 @@
     "invalidColor": "Une couleur s'écrit #rrggbb",
     "invalidIcon": "Icône inconnue",
     "invalidLink": "Un lien doit être un chemin de la boutique (/...) ou une adresse http(s).",
-    "textTooLong": "Le texte d'un bloc est trop long."
+    "textTooLong": "Le texte d'un bloc est trop long.",
+    "testimonialEmpty": "Le témoignage est vide.",
+    "invalidRating": "La note doit être de 1 à 5 étoiles.",
+    "invalidDirection": "Direction invalide."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -177,8 +180,10 @@
       "category": "Produits d'une catégorie",
       "features": "Réassurance (icônes)",
       "imageText": "Texte et image",
-      "banner": "Bannière éditoriale"
-    }
+      "banner": "Bannière éditoriale",
+      "testimonials": "Témoignages"
+    },
+    "testimonials": "Témoignages de clients"
   },
   "shop": {
     "allProducts": "Tous les produits",
@@ -629,7 +634,8 @@
       "shopifyImport": "Importer depuis Shopify",
       "purchaseOrders": "Bons de commande",
       "pages": "Pages",
-      "blog": "Blog"
+      "blog": "Blog",
+      "testimonials": "Témoignages"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -939,7 +945,33 @@
       "deleteBody": "Supprimer l'annonce « {{title}} » ? Cette action est définitive."
     },
     "collapseSidebar": "Réduire le menu",
-    "expandSidebar": "Déplier le menu"
+    "expandSidebar": "Déplier le menu",
+    "testimonials": {
+      "subtitle": "Les témoignages de vos clients sur la boutique (indépendants des avis produits). La section « Témoignages » de la page d'accueil affiche ceux qui sont affichés, dans cet ordre.",
+      "add": "Ajouter un témoignage",
+      "edit": "Modifier le témoignage",
+      "create": "Ajouter",
+      "text": "Témoignage",
+      "author": "Auteur",
+      "authorHint": "Le nom affiché sous le témoignage, par exemple « Amira B. ».",
+      "rating": "Note",
+      "noRating": "Aucune note",
+      "ratingOf": "{{n}} étoiles sur 5",
+      "displayed": "Affiché",
+      "displayedHint": "Montré par la section « Témoignages » de la page d'accueil.",
+      "show": "Afficher",
+      "filters": {
+        "all": "Tous les témoignages",
+        "true": "Affichés",
+        "false": "Masqués"
+      },
+      "updated": "Modifié le",
+      "readAll": "Lire en entier",
+      "read": "Témoignage",
+      "none": "Aucun témoignage pour l'instant.",
+      "deleteBody": "Supprimer le témoignage de {{author}} ? Cette action est définitive.",
+      "orderFiltered": "Videz la recherche et le filtre pour changer l'ordre"
+    }
   },
   "productStatus": {
     "publish": "Publié",
@@ -1444,7 +1476,11 @@
       "narrow": "Étroite (plus lisible)",
       "full": "Pleine largeur"
     },
-    "blockIcon": "Icône"
+    "blockIcon": "Icône",
+    "testimonialsHint": "Un slider des témoignages affichés, dans leur ordre.",
+    "manageTestimonials": "Gérer les témoignages",
+    "testimonialsCount": "Nombre de témoignages",
+    "starColor": "Couleur des étoiles"
   },
   "shopClosed": {
     "title": "Boutique fermée",

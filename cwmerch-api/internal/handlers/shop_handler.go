@@ -615,6 +615,32 @@ func (h *ShopHandler) Announcements(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// publicTestimonial is what the storefront gets of a testimonial.
+type publicTestimonial struct {
+	ID     uint64 `json:"id"`
+	Text   string `json:"text"`
+	Author string `json:"author"`
+	Rating int    `json:"rating"`
+}
+
+// Testimonials is GET /v1/shop/testimonials?page=&perPage=: the displayed
+// testimonials, in order, paginated. Never fails the storefront: an error
+// (the V13 migration not applied yet...) is an empty page.
+func (h *ShopHandler) Testimonials(w http.ResponseWriter, r *http.Request) {
+	page, perPage := queryInt(r, "page", 1), queryInt(r, "perPage", 10)
+	res, err := h.woo.DisplayedTestimonials(r.Context(), page, perPage)
+	if err != nil {
+		slog.WarnContext(r.Context(), "testimonials unavailable", "error", err)
+		res = woo.NewPaged([]woo.Testimonial{}, 0, page, perPage)
+	}
+	out := make([]publicTestimonial, 0, len(res.Items))
+	for _, t := range res.Items {
+		out = append(out, publicTestimonial{ID: t.ID, Text: t.Text, Author: t.Author, Rating: t.Rating})
+	}
+	w.Header().Set("Cache-Control", "no-cache")
+	writeJSON(w, http.StatusOK, woo.NewPaged(out, res.Total, res.Page, res.PerPage))
+}
+
 // Themes is GET /v1/shop/themes.
 func (h *ShopHandler) Themes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, h.woo.ThemesFor(r.Context()))

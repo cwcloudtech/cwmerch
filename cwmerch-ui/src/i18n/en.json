@@ -133,7 +133,10 @@
     "invalidColor": "A color is written #rrggbb",
     "invalidIcon": "Unknown icon",
     "invalidLink": "A link must be a path of the shop (/...) or an http(s) address.",
-    "textTooLong": "A block's text is too long."
+    "textTooLong": "A block's text is too long.",
+    "testimonialEmpty": "The testimonial is empty.",
+    "invalidRating": "The rating must be 1 to 5 stars.",
+    "invalidDirection": "Invalid direction."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -177,8 +180,10 @@
       "category": "Products of a category",
       "features": "Reassurance (icons)",
       "imageText": "Text and image",
-      "banner": "Editorial banner"
-    }
+      "banner": "Editorial banner",
+      "testimonials": "Testimonials"
+    },
+    "testimonials": "Customer testimonials"
   },
   "shop": {
     "allProducts": "All products",
@@ -629,7 +634,8 @@
       "shopifyImport": "Import from Shopify",
       "purchaseOrders": "Purchase orders",
       "pages": "Pages",
-      "blog": "Blog"
+      "blog": "Blog",
+      "testimonials": "Testimonials"
     },
     "orders": {
       "actions": "Order actions",
@@ -939,7 +945,33 @@
       "deleteBody": "Delete the announcement \"{{title}}\"? This cannot be undone."
     },
     "collapseSidebar": "Collapse the menu",
-    "expandSidebar": "Expand the menu"
+    "expandSidebar": "Expand the menu",
+    "testimonials": {
+      "subtitle": "Your customers' testimonials about the shop (separate from the product reviews). The home page's “Testimonials” section shows the displayed ones, in this order.",
+      "add": "Add a testimonial",
+      "edit": "Edit the testimonial",
+      "create": "Add",
+      "text": "Testimonial",
+      "author": "Author",
+      "authorHint": "The name shown under the testimonial, e.g. “Amira B.”.",
+      "rating": "Rating",
+      "noRating": "No rating",
+      "ratingOf": "{{n}} stars out of 5",
+      "displayed": "Displayed",
+      "displayedHint": "Shown by the home page's “Testimonials” section.",
+      "show": "Show",
+      "filters": {
+        "all": "All testimonials",
+        "true": "Displayed",
+        "false": "Hidden"
+      },
+      "updated": "Updated",
+      "readAll": "Read all",
+      "read": "Testimonial",
+      "none": "No testimonials yet.",
+      "deleteBody": "Delete the testimonial by {{author}}? This can't be undone.",
+      "orderFiltered": "Clear the search and the filter to change the order"
+    }
   },
   "productStatus": {
     "publish": "Published",
@@ -1444,7 +1476,11 @@
       "narrow": "Narrow (easier to read)",
       "full": "Full width"
     },
-    "blockIcon": "Icon"
+    "blockIcon": "Icon",
+    "testimonialsHint": "A slider of the displayed testimonials, in their order.",
+    "manageTestimonials": "Manage the testimonials",
+    "testimonialsCount": "Number of testimonials",
+    "starColor": "Star color"
   },
   "shopClosed": {
     "title": "Shop closed",

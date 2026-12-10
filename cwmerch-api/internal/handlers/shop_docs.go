@@ -95,6 +95,17 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"GET /v1/admin/announcements/":     with(p("search"), p("status")),
 		"POST /v1/admin/announcements/":    body(woo.AnnouncementInput{}),
 		"PUT /v1/admin/announcements/{id}": body(woo.AnnouncementInput{}),
+		// --- testimonials ---
+		"GET /v1/admin/testimonials/":     with(p("search"), p("displayed"), p("page"), p("perPage")),
+		"POST /v1/admin/testimonials/":    body(woo.TestimonialInput{}),
+		"PUT /v1/admin/testimonials/{id}": body(woo.TestimonialInput{}),
+		"PUT /v1/admin/testimonials/{id}/displayed": body(struct {
+			Displayed bool `json:"displayed"`
+		}{}),
+		"POST /v1/admin/testimonials/{id}/move": body(struct {
+			Direction string `json:"direction"`
+		}{}),
+		"GET /v1/shop/testimonials": with(p("page"), p("perPage")),
 		// --- coupons / settings ---
 		"GET /v1/admin/coupons/":                                 with(p("search")),
 		"POST /v1/admin/coupons/":                                body(woo.Coupon{}),
