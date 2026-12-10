@@ -14,12 +14,15 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 
 	"cwmerch-api/internal/woo"
 )
@@ -33,11 +36,20 @@ type Renderer struct {
 	mu         sync.Mutex
 	template   string
 	templateAt time.Time
+	failedAt   time.Time // the last refresh that failed (retried after templateRetry)
+	fetches    singleflight.Group
 }
+
+// How long the template is fresh, and how long a failed refresh waits before
+// the next try.
+const (
+	templateFresh = time.Minute
+	templateRetry = 10 * time.Second
+)
 
 func New(w *woo.Store, uiURL, publicUIURL string) *Renderer {
 	return &Renderer{woo: w, uiURL: strings.TrimRight(uiURL, "/"), publicUI: strings.TrimRight(publicUIURL, "/"),
-		client: &http.Client{Timeout: 5 * time.Second}}
+		client: &http.Client{Timeout: 10 * time.Second}}
 }
 
 // Head is what a page declares.
@@ -460,18 +472,58 @@ func Inject(template string, h Head) string {
 	return template
 }
 
-// Template fetches the UI's index.html from its public URL (cached a minute).
-// nginx serves /index.html as is (never proxied back here), so no loop.
+// Template is the UI's index.html, fetched from its public URL. It is fetched
+// once (concurrent requests share the fetch), then served from memory: when
+// it is over a minute old the stale copy is served at once and refreshed in
+// the background, and a failed refresh keeps the stale copy. The fetch never
+// depends on the request: a visitor or a crawler hanging up doesn't cancel it
+// (its result is cached for the next ones). nginx serves /index.html as is
+// (never proxied back here), so no loop.
 func (r *Renderer) Template(ctx context.Context) (string, error) {
 	r.mu.Lock()
-	if r.template != "" && time.Since(r.templateAt) < time.Minute {
-		defer r.mu.Unlock()
-		return r.template, nil
-	}
+	tpl, at, failed := r.template, r.templateAt, r.failedAt
 	r.mu.Unlock()
+	if tpl != "" {
+		if time.Since(at) >= templateFresh && time.Since(failed) >= templateRetry {
+			go func() { _, _, _ = r.fetches.Do("index", r.fetchTemplate) }()
+		}
+		return tpl, nil
+	}
+	// nothing cached yet: wait for the (shared) fetch, unless the caller goes
+	ch := r.fetches.DoChan("index", r.fetchTemplate)
+	select {
+	case res := <-ch:
+		if res.Err != nil {
+			return "", res.Err
+		}
+		return res.Val.(string), nil
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+// fetchTemplate downloads index.html and caches it (or records the failure).
+func (r *Renderer) fetchTemplate() (any, error) {
+	tpl, err := r.download()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err != nil {
+		r.failedAt = time.Now()
+		if r.template != "" {
+			slog.Warn("seo: index.html refresh failed, serving the cached copy", "error", err)
+		}
+		return "", err
+	}
+	r.template, r.templateAt = tpl, time.Now()
+	return tpl, nil
+}
+
+func (r *Renderer) download() (string, error) {
 	if r.uiURL == "" {
 		return "", fmt.Errorf("CWMERCH_UI_URL is not set")
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.uiURL+"/index.html", nil)
 	if err != nil {
 		return "", err
@@ -488,9 +540,6 @@ func (r *Renderer) Template(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	r.mu.Lock()
-	r.template, r.templateAt = string(raw), time.Now()
-	r.mu.Unlock()
 	return string(raw), nil
 }
 

@@ -704,6 +704,12 @@ func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 	}
 	tpl, err := h.seo.Template(r.Context())
 	if err != nil {
+		if r.Context().Err() != nil {
+			// the caller hung up while index.html was first fetched: nothing
+			// to answer nor to report (the fetch goes on and is cached)
+			slog.InfoContext(r.Context(), "seo html: caller gone before the template was ready", "path", path)
+			return
+		}
 		writeError(w, http.StatusBadGateway, err.Error(), "errors.seoTemplateUnavailable")
 		return
 	}
