@@ -767,7 +767,7 @@ func (s *Store) priceShipping(ctx context.Context, cart *Cart, req CartRequest, 
 		cart.notice("error", "shipping.noMethods", "No shipping options were found for your address.")
 		return
 	}
-	chosen := 0
+	chosen := defaultShippingRate(cart.ShippingRates)
 	for i, r := range cart.ShippingRates {
 		if r.ID == req.ShippingMethod {
 			chosen = i
@@ -805,4 +805,18 @@ func (l *CartLine) UnmarshalJSON(b []byte) error {
 		l.Attributes[a.Slug] = a.Option
 	}
 	return nil
+}
+
+// defaultShippingRate is the rate chosen when the customer hasn't picked one
+// (or picked one no longer offered): the cheapest, so that free shipping is
+// preselected as soon as the cart reaches its minimum; the first one (the
+// zone's order) on a tie.
+func defaultShippingRate(rates []ShippingRate) int {
+	best := 0
+	for i, r := range rates {
+		if r.Cost+r.Tax < rates[best].Cost+rates[best].Tax {
+			best = i
+		}
+	}
+	return best
 }

@@ -66,6 +66,16 @@ export const CartProvider = ({ children }) => {
       if (id !== seq.current) return data;
       setCart(data);
       setError(null);
+      // The customer picked a paid method, and a cheaper one shows up since
+      // (free shipping once the cart reaches its minimum): drop their pick so
+      // the API preselects the cheapest again.
+      const rates = data?.shippingRates || [];
+      const picked = rates.find((r) => r.id === estimate.shippingMethod);
+      const offered = estimate.shippingOffered || [];
+      const price = (r) => Number(r.cost || 0) + Number(r.tax || 0);
+      if (picked && rates.some((r) => !offered.includes(r.id) && price(r) < price(picked))) {
+        setEstimate((e) => ({ ...e, shippingMethod: "", shippingOffered: [] }));
+      }
       // Drop coupons the API refused (its notice explains why).
       const accepted = (data?.coupons || []).map((c) => String(c.code).toLowerCase());
       if (state.coupons.some((c) => !accepted.includes(c))) {
@@ -129,7 +139,13 @@ export const CartProvider = ({ children }) => {
     });
   }, []);
 
-  const setShippingMethod = useCallback((shippingMethod) => setEstimate((e) => ({ ...e, shippingMethod })), []);
+  // the rates offered when the customer picks one, to notice a cheaper newcomer
+  const offeredRef = useRef([]);
+  offeredRef.current = (cart?.shippingRates || []).map((r) => r.id);
+  const setShippingMethod = useCallback(
+    (shippingMethod) => setEstimate((e) => ({ ...e, shippingMethod, shippingOffered: offeredRef.current })),
+    []
+  );
 
   const clear = useCallback(() => {
     setState(EMPTY);
