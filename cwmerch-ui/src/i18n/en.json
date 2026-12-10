@@ -1167,7 +1167,8 @@
       "flat_rate": "Flat rate",
       "free_shipping": "Free shipping",
       "local_pickup": "Local pickup"
-    }
+    },
+    "noLocations": "No region: this zone applies to no address, so its methods are never offered. Edit it to add its countries or regions."
   },
   "payments": {
     "accountName": "Account name",
@@ -2522,5 +2523,32 @@
     "noIcon": "No icon",
     "searchIcon": "Search an icon (delivery, payment, stroller…)",
     "noIconFound": "No icon matches."
+  },
+  "cartNotices": {
+    "cart": {
+      "productUnavailable": "A product in your cart is no longer available.",
+      "notPurchasable": "“{{0}}” cannot be purchased here.",
+      "chooseOptions": "Please choose the options of “{{0}}”.",
+      "outOfStock": "Sorry, “{{0}}” is out of stock.",
+      "soldIndividually": "You can only buy one “{{0}}”.",
+      "notEnoughStock": "Only {{0}} of “{{1}}” are in stock.",
+      "empty": "Your cart is empty."
+    },
+    "coupon": {
+      "disabled": "Coupons are disabled.",
+      "notExist": "Coupon “{{0}}” does not exist.",
+      "individualUse": "Coupon “{{0}}” cannot be used with other coupons.",
+      "expired": "Coupon “{{0}}” has expired.",
+      "usageLimit": "Usage limit for coupon “{{0}}” has been reached.",
+      "usageLimitUser": "You have already used coupon “{{0}}” as many times as allowed.",
+      "minimum": "The minimum spend for coupon “{{0}}” has not been met.",
+      "maximum": "The maximum spend for coupon “{{0}}” has been exceeded.",
+      "email": "Coupon “{{0}}” is not valid for your email address.",
+      "notApplicable": "Coupon “{{0}}” does not apply to the products in your cart."
+    },
+    "shipping": {
+      "unavailableCountry": "Unfortunately we do not ship to {{0}}.",
+      "noMethods": "No shipping options were found for your address."
+    }
   }
 }

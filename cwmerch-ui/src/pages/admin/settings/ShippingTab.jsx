@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FiEdit2, FiGlobe, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
+import { FiAlertTriangle, FiEdit2, FiGlobe, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { slugify, textToList } from "../../../lib/util";
@@ -348,7 +348,18 @@ const ShippingTab = () => {
                         <FiGlobe aria-hidden="true" /> <strong>{Number(z.id) === 0 ? t("shipping.restOfWorld") : z.name}</strong>
                       </button>
                     </td>
-                    <td className="small">{Number(z.id) === 0 ? t("shipping.restHint") : (z.locations || []).map(locLabel).join(", ") || "—"}</td>
+                    <td className="small">
+                      {Number(z.id) === 0 ? (
+                        t("shipping.restHint")
+                      ) : (z.locations || []).length > 0 ? (
+                        z.locations.map(locLabel).join(", ")
+                      ) : (
+                        // a zone without region nor postcode matches no address
+                        <span className="text-danger" role="note">
+                          <FiAlertTriangle aria-hidden="true" /> {t("shipping.noLocations")}
+                        </span>
+                      )}
+                    </td>
                     <td className="small">
                       {(z.methods || []).map((m) => (
                         <span key={m.instanceId} className={`chip chip-sm ${m.enabled === false ? "is-off" : ""}`}>

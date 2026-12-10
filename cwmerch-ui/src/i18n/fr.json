@@ -1167,7 +1167,8 @@
       "flat_rate": "Forfait",
       "free_shipping": "Livraison gratuite",
       "local_pickup": "Retrait en magasin"
-    }
+    },
+    "noLocations": "Aucune région : cette zone ne s'applique à aucune adresse, ses modes de livraison ne sont donc jamais proposés. Modifiez-la pour ajouter ses pays ou régions."
   },
   "payments": {
     "accountName": "Titulaire du compte",
@@ -2522,5 +2523,32 @@
     "noIcon": "Sans icône",
     "searchIcon": "Chercher une icône (livraison, paiement, poussette…)",
     "noIconFound": "Aucune icône ne correspond."
+  },
+  "cartNotices": {
+    "cart": {
+      "productUnavailable": "Un produit de votre panier n'est plus disponible.",
+      "notPurchasable": "« {{0}} » ne peut pas être acheté ici.",
+      "chooseOptions": "Veuillez choisir les options de « {{0}} ».",
+      "outOfStock": "Désolé, « {{0}} » est en rupture de stock.",
+      "soldIndividually": "Vous ne pouvez acheter qu'un seul « {{0}} ».",
+      "notEnoughStock": "Il ne reste que {{0}} « {{1}} » en stock.",
+      "empty": "Votre panier est vide."
+    },
+    "coupon": {
+      "disabled": "Les codes promo sont désactivés.",
+      "notExist": "Le code promo « {{0}} » n'existe pas.",
+      "individualUse": "Le code promo « {{0}} » ne peut pas être utilisé avec d'autres codes promo.",
+      "expired": "Le code promo « {{0}} » a expiré.",
+      "usageLimit": "Le code promo « {{0}} » a atteint sa limite d'utilisation.",
+      "usageLimitUser": "Vous avez déjà utilisé le code promo « {{0}} » autant de fois que permis.",
+      "minimum": "Le montant minimum du code promo « {{0}} » n'est pas atteint.",
+      "maximum": "Le montant maximum du code promo « {{0}} » est dépassé.",
+      "email": "Le code promo « {{0}} » n'est pas valable pour votre adresse e-mail.",
+      "notApplicable": "Le code promo « {{0}} » ne s'applique pas aux produits de votre panier."
+    },
+    "shipping": {
+      "unavailableCountry": "Désolé, nous ne livrons pas vers ce pays ({{0}}).",
+      "noMethods": "Aucun mode de livraison n'est disponible pour votre adresse."
+    }
   }
 }

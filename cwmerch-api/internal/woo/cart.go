@@ -104,7 +104,10 @@ func (s *Store) SetFeeProvider(f FeeProvider) { s.fees = f }
 type Notice struct {
 	Type    string `json:"type"`
 	Code    string `json:"code"`
-	Message string `json:"message"`
+	Message string `json:"message"` // in English: the storefront translates Code with Args
+	// Args are the values of Message, in order ({{0}}, {{1}}... in the
+	// storefront's translations).
+	Args []string `json:"args,omitempty"`
 }
 
 // Cart is a priced cart.
@@ -136,7 +139,11 @@ type Cart struct {
 }
 
 func (c *Cart) notice(typ, code, format string, args ...any) {
-	c.Notices = append(c.Notices, Notice{Type: typ, Code: code, Message: fmt.Sprintf(format, args...)})
+	n := Notice{Type: typ, Code: code, Message: fmt.Sprintf(format, args...)}
+	for _, a := range args {
+		n.Args = append(n.Args, fmt.Sprint(a))
+	}
+	c.Notices = append(c.Notices, n)
 }
 
 // HasErrors reports error notices (checkout refuses those carts).

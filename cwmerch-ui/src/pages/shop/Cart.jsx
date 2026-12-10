@@ -10,16 +10,28 @@ import Img from "../../components/Img";
 import { Empty, ErrorBox, Field, Spinner } from "../../components/ui";
 import { Select } from "../../components/Select";
 
-export const CartNotices = ({ notices }) =>
-  (notices || []).length > 0 && (
-    <div className="notices" aria-live="polite">
-      {notices.map((n, i) => (
-        <div key={i} className={`notice ${n.type === "error" ? "notice-error" : "notice-info"}`} role={n.type === "error" ? "alert" : "status"}>
-          {n.message}
-        </div>
-      ))}
-    </div>
+// noticeText is a cart notice in the visitor's language: the API sends its
+// code and values (args), its English message stays the fallback.
+const noticeText = (t, n) => {
+  const key = `cartNotices.${n.code}`;
+  const text = n.code ? t(key, { ...(n.args || []) }) : key;
+  return text === key ? n.message : text;
+};
+
+export const CartNotices = ({ notices }) => {
+  const { t } = useI18n();
+  return (
+    (notices || []).length > 0 && (
+      <div className="notices" aria-live="polite">
+        {notices.map((n, i) => (
+          <div key={i} className={`notice ${n.type === "error" ? "notice-error" : "notice-info"}`} role={n.type === "error" ? "alert" : "status"}>
+            {noticeText(t, n)}
+          </div>
+        ))}
+      </div>
+    )
   );
+};
 
 // ShippingRates is the radio list of shipping methods returned by the cart pricing.
 export const ShippingRates = ({ cart, onChange, name = "shipping-method" }) => {
