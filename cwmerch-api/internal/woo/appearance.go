@@ -191,17 +191,19 @@ type Appearance struct {
 	Logo    *Image `json:"logo"`
 	Favicon string `json:"favicon"`
 	// Background is the page background image (nil: the detected one, if any).
-	Background   *BackgroundImage  `json:"background,omitempty"`
-	Theme        string            `json:"theme"`
-	Colors       Colors            `json:"colors"`
-	Fonts        Fonts             `json:"fonts"`
-	Radius       int               `json:"radius"`
-	Banner       Banner            `json:"banner"`
-	Announcement Announcement      `json:"announcement"`
-	HomeSections []HomeSection     `json:"homeSections"`
-	Social       map[string]string `json:"social"`
-	Contact      map[string]string `json:"contact"`
-	FooterText   string            `json:"footerText"`
+	Background   *BackgroundImage `json:"background,omitempty"`
+	Theme        string           `json:"theme"`
+	Colors       Colors           `json:"colors"`
+	Fonts        Fonts            `json:"fonts"`
+	Radius       int              `json:"radius"`
+	Banner       Banner           `json:"banner"`
+	Announcement Announcement     `json:"announcement"`
+	HomeSections []HomeSection    `json:"homeSections"`
+	// Menu is the main menu ([]: the automatic one, see menu.go)
+	Menu       []MenuItem        `json:"menu"`
+	Social     map[string]string `json:"social"`
+	Contact    map[string]string `json:"contact"`
+	FooterText string            `json:"footerText"`
 	// LogoBackdropHeader / LogoBackdropFooter put the logo on a lighter,
 	// translucent badge (a dark logo on a dark header / footer)
 	LogoBackdropHeader bool      `json:"logoBackdropHeader"`
@@ -263,6 +265,9 @@ func (s *Store) storedAppearance(ctx context.Context) (Appearance, bool, error) 
 	}
 	if a.HomeSections == nil {
 		a.HomeSections = []HomeSection{}
+	}
+	if a.Menu == nil {
+		a.Menu = []MenuItem{}
 	}
 	return a, saved, nil
 }
@@ -385,6 +390,11 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 	if a.Radius < 0 || a.Radius > 40 {
 		a.Radius = 8
 	}
+	menu, err := cleanMenu(a.Menu)
+	if err != nil {
+		return AdminAppearance{}, err
+	}
+	a.Menu = menu
 	for i := range a.Banner.Slides {
 		if a.Banner.Slides[i].Overlay < 0 || a.Banner.Slides[i].Overlay > 90 {
 			a.Banner.Slides[i].Overlay = 30

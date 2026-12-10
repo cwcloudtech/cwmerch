@@ -135,8 +135,8 @@ const Catalogue = ({ mode = "shop", slug }) => {
         {currentCategory?.description && <div className="term-description" dangerouslySetInnerHTML={{ __html: currentCategory.description }} />}
       </header>
       <div className="catalogue-layout">
-        <aside className={`filters ${filtersOpen ? "is-open" : ""}`} aria-label={t("shop.filters")}>
-          <section>
+        <aside className={`filters catalogue-filters ${filtersOpen ? "is-open" : ""}`} aria-label={t("shop.filters")}>
+          <section className="filter-categories">
             <h2 className="filter-title">{t("shop.categories")}</h2>
             <ul className="cat-tree">
               <li>
@@ -147,7 +147,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
             </ul>
             <CategoryTree categories={categories} active={category} />
           </section>
-          <section>
+          <section className="filter-price">
             <h2 className="filter-title">{t("shop.price")}</h2>
             <form
               className="price-filter"
@@ -175,11 +175,11 @@ const Catalogue = ({ mode = "shop", slug }) => {
               </p>
             )}
           </section>
-          <section>
+          <section className="filter-on-sale">
             <Toggle checked={onSale} onChange={(v) => update({ onSale: v })} label={t("shop.onSaleOnly")} />
           </section>
           {tags.length > 0 && (
-            <section>
+            <section className="filter-tags">
               <h2 className="filter-title">{t("shop.tags")}</h2>
               <div className="tag-cloud">
                 {tags.map((x) => (
@@ -191,7 +191,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
         </aside>
         <div className="catalogue-main">
           <div className="catalogue-toolbar">
-            <button type="button" className="btn btn-secondary btn-sm show-mobile" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
+            <button type="button" className="btn btn-secondary btn-sm show-mobile filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
               <FiFilter aria-hidden="true" /> {t("shop.filters")}
             </button>
             <p className="muted small" aria-live="polite">

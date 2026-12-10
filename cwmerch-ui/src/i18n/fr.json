@@ -136,7 +136,16 @@
     "textTooLong": "Le texte d'un bloc est trop long.",
     "testimonialEmpty": "Le témoignage est vide.",
     "invalidRating": "La note doit être de 1 à 5 étoiles.",
-    "invalidDirection": "Direction invalide."
+    "invalidDirection": "Direction invalide.",
+    "menuLabelTooLong": "Un intitulé de menu fait 80 caractères au plus.",
+    "menuCategoryRequired": "Choisissez la catégorie de chaque entrée de type catégorie.",
+    "menuTagRequired": "Choisissez l'étiquette de chaque entrée de type étiquette.",
+    "menuUrlInvalid": "Un lien de menu est un chemin de la boutique (/…) ou une adresse http(s).",
+    "menuTargetRequired": "Chaque sous-entrée ouvre une catégorie, une étiquette, une page ou un lien ; une entrée sans lien doit avoir des sous-entrées.",
+    "menuTypeInvalid": "Une entrée de menu ouvre une catégorie, une étiquette, une page ou un lien.",
+    "menuLabelRequired": "Chaque entrée de menu a besoin d'un intitulé.",
+    "menuTooDeep": "Le menu a un seul niveau de sous-entrées.",
+    "menuTooLarge": "Le menu a 20 entrées au plus, et 30 sous-entrées chacune."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -152,7 +161,8 @@
     "myAccount": "Mon compte",
     "shop": "Boutique",
     "signIn": "Se connecter",
-    "pages": "Pages"
+    "pages": "Pages",
+    "seeAll": "Tout voir : {{name}}"
   },
   "footer": {
     "contact": "Contact",
@@ -2549,6 +2559,40 @@
     "shipping": {
       "unavailableCountry": "Désolé, nous ne livrons pas vers ce pays ({{0}}).",
       "noMethods": "Aucun mode de livraison n'est disponible pour votre adresse."
+    }
+  },
+  "menu": {
+    "title": "Menu principal",
+    "automaticHint": "Aucun menu configuré : la boutique affiche le menu automatique (Accueil, Boutique, les catégories de premier niveau visibles, Contact). Créez votre propre menu pour choisir ses entrées, leurs intitulés, leur ordre et leurs sous-menus.",
+    "hint": "Les entrées du menu principal de la boutique, dans cet ordre. Une entrée avec des sous-entrées ouvre son sous-menu (au survol sur ordinateur, au toucher sur mobile), qui commence par « Tout voir » quand l'entrée a son propre lien. Supprimez toutes les entrées pour revenir au menu automatique.",
+    "fromAutomatic": "Partir du menu actuel",
+    "reset": "Revenir au menu automatique",
+    "add": "Ajouter une entrée",
+    "addChild": "Ajouter une sous-entrée",
+    "children": "Sous-menu",
+    "noChildren": "Aucune sous-entrée : l'entrée est un simple lien.",
+    "subCount": "{{count}} sous-entrées",
+    "type": "Ouvre",
+    "label": "Intitulé",
+    "labelCategoryHint": "Vide : le nom de la catégorie.",
+    "category": "Catégorie",
+    "chooseCategory": "Choisir une catégorie",
+    "tag": "Étiquette",
+    "chooseTag": "Choisir une étiquette",
+    "page": "Page",
+    "choosePage": "Choisir une page",
+    "url": "Adresse",
+    "urlHint": "Un chemin de la boutique (/shop?orderby=date pour les nouveautés, /contact…) ou une adresse https://.",
+    "noneHint": "Cette entrée ouvre seulement son sous-menu : ajoutez ses sous-entrées ci-dessous.",
+    "up": "Monter",
+    "down": "Descendre",
+    "remove": "Supprimer",
+    "types": {
+      "category": "Une catégorie",
+      "tag": "Une étiquette (collection)",
+      "page": "Une page",
+      "link": "Un lien",
+      "none": "Seulement son sous-menu"
     }
   }
 }

@@ -8,6 +8,7 @@ import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
 import ContentMenu from "./ContentMenu";
+import MainMenu, { useMainMenu } from "./MainMenu";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ShopClosed from "../pages/shop/ShopClosed";
 import { useVersion } from "../lib/manifest";
@@ -72,13 +73,22 @@ export const Brand = ({ name, small, backdrop }) => (
 // paused while hovered, focused or touched, off with reduced motion) or with
 // the arrows / touch / trackpad, and brings the current page's link into view.
 const AUTO_SLIDE_MS = 3500;
-const NavScroller = ({ children, label }) => {
+// While a sub-menu is open (`paused`) the automatic slide stops; the arrows,
+// a swipe or a trackpad slide close it (`onUserSlide`).
+const NavScroller = ({ children, label, paused = false, onUserSlide }) => {
   const { t } = useI18n();
   const ref = useRef(null);
   const location = useLocation();
   const [edges, setEdges] = useState({ prev: false, next: false });
   const pausedUntil = useRef(0);
   const hovered = useRef(false);
+  const held = useRef(paused);
+  held.current = paused;
+  const userSlide = useRef(onUserSlide);
+  userSlide.current = onUserSlide;
+  const pausedAt = useRef(0);
+  if (paused && !pausedAt.current) pausedAt.current = Date.now();
+  if (!paused) pausedAt.current = 0;
 
   const update = useCallback(() => {
     const el = ref.current;
@@ -92,12 +102,18 @@ const NavScroller = ({ children, label }) => {
     const el = ref.current;
     if (!el) return undefined;
     update();
-    el.addEventListener("scroll", update, { passive: true });
+    // the row moving under an open sub-menu closes it (not right after the
+    // opening, which may bring its entry into view)
+    const onScroll = () => {
+      update();
+      if (held.current && Date.now() - pausedAt.current > 300) userSlide.current?.();
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
     ro?.observe(el);
     window.addEventListener("resize", update);
     return () => {
-      el.removeEventListener("scroll", update);
+      el.removeEventListener("scroll", onScroll);
       ro?.disconnect();
       window.removeEventListener("resize", update);
     };
@@ -105,7 +121,7 @@ const NavScroller = ({ children, label }) => {
 
   useEffect(() => {
     const el = ref.current;
-    const active = el?.querySelector("a.active");
+    const active = el?.querySelector(".active");
     if (!el || !active) return;
     const box = el.getBoundingClientRect();
     const a = active.getBoundingClientRect();
@@ -131,7 +147,7 @@ const NavScroller = ({ children, label }) => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
     const id = window.setInterval(() => {
       const el = ref.current;
-      if (!el || hovered.current || document.hidden || Date.now() < pausedUntil.current) return;
+      if (!el || held.current || hovered.current || document.hidden || Date.now() < pausedUntil.current) return;
       if (el.contains(document.activeElement)) return;
       const pos = Math.abs(el.scrollLeft);
       if (el.scrollWidth - el.clientWidth < 4) return; // everything fits
@@ -151,13 +167,13 @@ const NavScroller = ({ children, label }) => {
       onWheel={() => pause()}
     >
       <div className="container nav-wrap">
-        <button type="button" className="nav-arrow nav-arrow-prev" onClick={() => (pause(), slide(false))} aria-label={t("nav.scrollPrev")} tabIndex={-1} hidden={!edges.prev}>
+        <button type="button" className="nav-arrow nav-arrow-prev" onClick={() => (pause(), userSlide.current?.(), slide(false))} aria-label={t("nav.scrollPrev")} tabIndex={-1} hidden={!edges.prev}>
           <FiChevronLeft aria-hidden="true" />
         </button>
         <div className="nav-row" ref={ref}>
           {children}
         </div>
-        <button type="button" className="nav-arrow nav-arrow-next" onClick={() => (pause(), slide(true))} aria-label={t("nav.scrollNext")} tabIndex={-1} hidden={!edges.next}>
+        <button type="button" className="nav-arrow nav-arrow-next" onClick={() => (pause(), userSlide.current?.(), slide(true))} aria-label={t("nav.scrollNext")} tabIndex={-1} hidden={!edges.next}>
           <FiChevronRight aria-hidden="true" />
         </button>
       </div>
@@ -168,6 +184,8 @@ const NavScroller = ({ children, label }) => {
 const ShopLayout = () => {
   const { settings, appearance, shopName, categories, shopClosed } = useShop();
   const { count } = useCart();
+  const mainMenu = useMainMenu();
+  const [menuOpen, setMenuOpen] = useState(null);
   const { user, isAdmin } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -265,7 +283,11 @@ const ShopLayout = () => {
             )}
           </div>
         </div>
-        <NavScroller label={t("nav.main")}>
+        <NavScroller label={t("nav.main")} paused={menuOpen !== null} onUserSlide={() => setMenuOpen(null)}>
+          {mainMenu ? (
+            <MainMenu entries={mainMenu} open={menuOpen} setOpen={setMenuOpen} />
+          ) : (
+            <>
             <NavLink to="/" end>
               {t("nav.home")}
             </NavLink>
@@ -277,6 +299,8 @@ const ShopLayout = () => {
                 </NavLink>
               ))}
             {settings.contactEnabled !== false && <NavLink to="/contact">{t("nav.contact")}</NavLink>}
+            </>
+          )}
         </NavScroller>
       </header>
       <main id="main" className="site-main">

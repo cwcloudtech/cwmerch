@@ -136,7 +136,16 @@
     "textTooLong": "A block's text is too long.",
     "testimonialEmpty": "The testimonial is empty.",
     "invalidRating": "The rating must be 1 to 5 stars.",
-    "invalidDirection": "Invalid direction."
+    "invalidDirection": "Invalid direction.",
+    "menuLabelTooLong": "A menu label is 80 characters at most.",
+    "menuCategoryRequired": "Choose the category of each category entry.",
+    "menuTagRequired": "Choose the tag of each tag entry.",
+    "menuUrlInvalid": "A menu link is a path of the shop (/…) or an http(s) address.",
+    "menuTargetRequired": "Each sub-entry opens a category, a tag, a page or a link; an entry without a link needs sub-entries.",
+    "menuTypeInvalid": "A menu entry opens a category, a tag, a page or a link.",
+    "menuLabelRequired": "Each menu entry needs a label.",
+    "menuTooDeep": "The menu has one level of sub-entries.",
+    "menuTooLarge": "The menu has 20 entries at most, 30 sub-entries each."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -152,7 +161,8 @@
     "myAccount": "My account",
     "shop": "Shop",
     "signIn": "Sign in",
-    "pages": "Pages"
+    "pages": "Pages",
+    "seeAll": "See all: {{name}}"
   },
   "footer": {
     "contact": "Contact",
@@ -2549,6 +2559,40 @@
     "shipping": {
       "unavailableCountry": "Unfortunately we do not ship to {{0}}.",
       "noMethods": "No shipping options were found for your address."
+    }
+  },
+  "menu": {
+    "title": "Main menu",
+    "automaticHint": "No menu configured: the storefront shows the automatic menu (Home, Shop, the visible top-level categories, Contact). Build your own menu to choose its entries, their labels, their order and their sub-menus.",
+    "hint": "The entries of the storefront's main menu, in this order. An entry with sub-entries opens its sub-menu (on hover on a computer, on touch on a phone), which starts with “See all” when the entry has its own link. Remove every entry to go back to the automatic menu.",
+    "fromAutomatic": "Start from the current menu",
+    "reset": "Back to the automatic menu",
+    "add": "Add an entry",
+    "addChild": "Add a sub-entry",
+    "children": "Sub-menu",
+    "noChildren": "No sub-entry: the entry is a plain link.",
+    "subCount": "{{count}} sub-entries",
+    "type": "Opens",
+    "label": "Label",
+    "labelCategoryHint": "Empty: the category's name.",
+    "category": "Category",
+    "chooseCategory": "Choose a category",
+    "tag": "Tag",
+    "chooseTag": "Choose a tag",
+    "page": "Page",
+    "choosePage": "Choose a page",
+    "url": "Address",
+    "urlHint": "A path of the shop (/shop?orderby=date for the new products, /contact…) or an https:// address.",
+    "noneHint": "This entry only opens its sub-menu: add its sub-entries below.",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove",
+    "types": {
+      "category": "A category",
+      "tag": "A tag (collection)",
+      "page": "A page",
+      "link": "A link",
+      "none": "Only its sub-menu"
     }
   }
 }

@@ -11,6 +11,7 @@ import HeroSlider from "../../components/HeroSlider";
 import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
 import CodeEditor from "../../components/code/CodeEditor";
 import TagIconPicker from "../../components/TagIconPicker";
+import MenuEditor, { menuWithKeys, menuWithoutKeys } from "./MenuEditor";
 import { ColorField, ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
 const SECTION_TYPES = ["features", "imageText", "banner", "testimonials", "text", "categories", "category", "featured", "latest", "onSale", "bestSellers"];
@@ -381,6 +382,7 @@ const fromServer = (data, previousSections) => {
     ...DEFAULTS,
     ...rest,
     homeSections: withKeys(rest.homeSections, previousSections),
+    menu: menuWithKeys(rest.menu),
     colors: { ...(rest.colors || {}) },
     fonts: { heading: "", body: "", ...(rest.fonts || {}) },
     banner: { ...DEFAULTS.banner, ...rest.banner },
@@ -729,7 +731,7 @@ const Appearance = () => {
     e.preventDefault();
     setBusy(true);
     try {
-      const body = { ...a, homeSections: withoutKeys(a.homeSections), radius: Number(a.radius || 0), banner: { ...a.banner, intervalSeconds: Number(a.banner.intervalSeconds || 6) } };
+      const body = { ...a, homeSections: withoutKeys(a.homeSections), menu: menuWithoutKeys(a.menu), radius: Number(a.radius || 0), banner: { ...a.banner, intervalSeconds: Number(a.banner.intervalSeconds || 6) } };
       // Only the overrides are sent and stored (empty = inherited); the
       // detected values are never written.
       const { data } = await api.put("/v1/admin/appearance", body);
@@ -948,6 +950,8 @@ const Appearance = () => {
               <TextField label={t("appearance.announcementLink")} value={a.announcement.link} onChange={setIn("announcement", "link")} />
             </div>
           </section>
+
+          <MenuEditor menu={a.menu} onChange={set("menu")} catOptions={catOptions} productCats={productCats} />
 
           <section className="card stack">
             <div className="section-head">

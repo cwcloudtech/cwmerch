@@ -479,12 +479,12 @@ const Product = ({ slug, fallback = null }) => {
 
           <div className="product-meta small muted">
             {product.sku && (
-              <p>
+              <p className="product-sku">
                 {t("product.sku")}: {product.sku}
               </p>
             )}
             {product.categories?.length > 0 && (
-              <p>
+              <p className="product-categories">
                 {t("product.categories")}:{" "}
                 {product.categories.map((c, i) => (
                   <span key={c.id}>
