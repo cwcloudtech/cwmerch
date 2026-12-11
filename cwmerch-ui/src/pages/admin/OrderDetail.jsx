@@ -483,13 +483,15 @@ const OrderDetail = () => {
                 ))}
               </Select>
             </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={sendEmail}>
-              <FiSend aria-hidden="true" /> {t("admin.orders.send")}
-            </button>
-            <button type="button" className="link-btn danger" onClick={() => setDeleting(true)}>
-              <FiTrash2 aria-hidden="true" /> {t("admin.orders.delete")}
-            </button>
-            <StatusBadge status={order.status} label={t(`status.${order.status}`)} />
+            <div className="row wrap order-actions-row">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={sendEmail}>
+                <FiSend aria-hidden="true" /> {t("admin.orders.send")}
+              </button>
+              <button type="button" className="link-btn danger" onClick={() => setDeleting(true)}>
+                <FiTrash2 aria-hidden="true" /> {t("admin.orders.delete")}
+              </button>
+              <StatusBadge status={order.status} label={t(`status.${order.status}`)} />
+            </div>
           </section>
           <InvoiceBox orderId={order.id} />
           <Notes orderId={order.id} />

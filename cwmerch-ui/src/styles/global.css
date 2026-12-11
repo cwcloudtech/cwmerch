@@ -5930,3 +5930,12 @@ a.feature:hover .feature-title {
 .order-fields .order-field + .order-field {
   margin-top: 0.35rem;
 }
+
+/* order actions: send, delete and the status badge never overlap */
+.order-actions-row {
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+.order-actions-row .link-btn {
+  white-space: nowrap;
+}
