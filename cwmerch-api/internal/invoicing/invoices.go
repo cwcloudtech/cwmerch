@@ -165,7 +165,7 @@ func (s *Service) money(ctx context.Context, amount float64, currency string) st
 	if frac != "" {
 		num += set.DecimalSeparator + frac
 	}
-	sym := woo.CurrencySymbol(orDefault(currency, set.Currency))
+	sym := s.woo.ShopCurrencySymbol(ctx, orDefault(currency, set.Currency))
 	out := num + " " + sym
 	switch set.CurrencyPosition {
 	case "left":

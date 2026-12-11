@@ -169,7 +169,10 @@
     "deliveryStateNotServed": "We don't deliver to this address: pick a served state or the pickup in the shop.",
     "deliveryCalendarInvalid": "Invalid delivery calendar setting.",
     "deliveryDateRequired": "Pick a delivery date.",
-    "deliveryDateUnavailable": "This delivery date is no longer available, pick another one."
+    "deliveryDateUnavailable": "This delivery date is no longer available, pick another one.",
+    "currencySymbolTooLong": "The currency symbol is too long (10 characters at most).",
+    "currencySymbolRequired": "Give the text to show for the currency.",
+    "invalidCurrencyDisplay": "Invalid currency display."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1607,7 +1610,14 @@
     "whatsapp": "WhatsApp number",
     "whatsappHint": "In the international format. When set, a WhatsApp button shows at the bottom right of every page; empty, it is hidden. It is the same number as in Appearance → social networks.",
     "shippingFirst": "Delivery address first",
-    "shippingFirstHint": "The checkout asks for the delivery address first, then the billing address (which can copy it in one click)."
+    "shippingFirstHint": "The checkout asks for the delivery address first, then the billing address (which can copy it in one click).",
+    "currencySymbol": "Currency text",
+    "currencySymbolHint": "E.g. “DT”, “dinars” or “dollars” (10 characters at most).",
+    "currencyDisplay": "Currency display",
+    "currencyDisplayHint": "How amounts in the shop currency show it, everywhere: products, cart, shipping, checkout, emails, invoices, accounting.",
+    "currencyDisplaySymbol": "Symbol ($, €, د.ت)",
+    "currencyDisplayCode": "ISO code ({{example}})",
+    "currencyDisplayCustom": "Custom text (dollars, DT…)"
   },
   "onlinePayments": {
     "title": "Online payments",

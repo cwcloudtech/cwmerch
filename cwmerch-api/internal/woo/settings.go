@@ -194,7 +194,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 		Name:                 s.Option(ctx, "blogname"),
 		Description:          s.Option(ctx, "blogdescription"),
 		Currency:             currency,
-		CurrencySymbol:       CurrencySymbol(currency),
+		CurrencySymbol:       s.ShopCurrencySymbol(ctx, currency),
 		CurrencyPosition:     s.OptionOr(ctx, "woocommerce_currency_pos", "left"),
 		ThousandSeparator:    s.OptionOr(ctx, "woocommerce_price_thousand_sep", ","),
 		DecimalSeparator:     s.OptionOr(ctx, "woocommerce_price_decimal_sep", "."),

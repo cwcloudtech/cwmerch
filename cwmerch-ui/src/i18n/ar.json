@@ -169,7 +169,10 @@
     "deliveryStateNotServed": "لا نوصّل إلى هذا العنوان: اختر منطقة مخدومة أو الاستلام من المتجر.",
     "deliveryCalendarInvalid": "إعداد تقويم التوصيل غير صالح.",
     "deliveryDateRequired": "اختر تاريخ التوصيل.",
-    "deliveryDateUnavailable": "لم يعد تاريخ التوصيل هذا متاحًا، اختر تاريخًا آخر."
+    "deliveryDateUnavailable": "لم يعد تاريخ التوصيل هذا متاحًا، اختر تاريخًا آخر.",
+    "currencySymbolTooLong": "رمز العملة طويل جدًا (10 أحرف كحد أقصى).",
+    "currencySymbolRequired": "أدخل النص الذي يُعرض للعملة.",
+    "invalidCurrencyDisplay": "عرض العملة غير صالح."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1607,7 +1610,14 @@
     "whatsapp": "رقم واتساب",
     "whatsappHint": "بالصيغة الدولية. عند إدخاله يظهر زر واتساب أسفل كل الصفحات؛ وإذا كان فارغًا يُخفى. وهو الرقم نفسه في المظهر ← الشبكات الاجتماعية.",
     "shippingFirst": "عنوان التسليم أولاً",
-    "shippingFirstHint": "يطلب نموذج الطلب عنوان التسليم أولاً ثم عنوان الفوترة (الذي يمكنه نسخه بنقرة واحدة)."
+    "shippingFirstHint": "يطلب نموذج الطلب عنوان التسليم أولاً ثم عنوان الفوترة (الذي يمكنه نسخه بنقرة واحدة).",
+    "currencySymbol": "نص العملة",
+    "currencySymbolHint": "مثال «DT» أو «dinars» أو «dollars» (10 أحرف كحد أقصى).",
+    "currencyDisplay": "عرض العملة",
+    "currencyDisplayHint": "كيف تُعرض عملة المتجر في كل المبالغ: المنتجات، السلة، الشحن، الطلب، الرسائل، الفواتير، المحاسبة.",
+    "currencyDisplaySymbol": "الرمز ($، €، د.ت)",
+    "currencyDisplayCode": "رمز ISO ({{example}})",
+    "currencyDisplayCustom": "نص مخصص (dollars، DT…)"
   },
   "onlinePayments": {
     "title": "الدفع الإلكتروني",

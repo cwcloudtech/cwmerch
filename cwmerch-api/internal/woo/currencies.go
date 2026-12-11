@@ -1,5 +1,7 @@
 package woo
 
+import "context"
+
 // currencySymbols is WooCommerce's get_woocommerce_currency_symbols(), for the
 // currencies a shop is likely to use (others fall back to the ISO code).
 var currencySymbols = map[string]string{
@@ -19,6 +21,35 @@ func CurrencySymbol(code string) string {
 		return s
 	}
 	return code
+}
+
+// ShopCurrencySymbol is what an amount in code shows for its currency: for
+// the shop currency, as chosen in Settings > Shop (the symbol "د.ت", the
+// code "TND" or a custom text "DT"); another currency shows its symbol.
+func (s *Store) ShopCurrencySymbol(ctx context.Context, code string) string {
+	shop := s.Currency(ctx)
+	if code == "" {
+		code = shop
+	}
+	if code == shop {
+		return CurrencyDisplayed(code, s.ShopConfig(ctx))
+	}
+	return CurrencySymbol(code)
+}
+
+// CurrencyDisplayed is the shop currency as the shop config shows it.
+func CurrencyDisplayed(code string, c ShopConfig) string {
+	display := "symbol"
+	if c.CurrencyDisplay != nil {
+		display = *c.CurrencyDisplay
+	}
+	switch {
+	case display == "code":
+		return code
+	case display == "custom" && c.CurrencySymbol != nil && *c.CurrencySymbol != "":
+		return *c.CurrencySymbol
+	}
+	return CurrencySymbol(code)
 }
 
 // CurrencyCodes is every code with a known symbol.

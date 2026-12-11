@@ -169,7 +169,10 @@
     "deliveryStateNotServed": "Nous ne livrons pas à cette adresse : choisissez une région desservie ou le retrait en boutique.",
     "deliveryCalendarInvalid": "Réglage du calendrier de livraison invalide.",
     "deliveryDateRequired": "Choisissez une date de livraison.",
-    "deliveryDateUnavailable": "Cette date de livraison n'est plus disponible, choisissez-en une autre."
+    "deliveryDateUnavailable": "Cette date de livraison n'est plus disponible, choisissez-en une autre.",
+    "currencySymbolTooLong": "Le symbole de la devise est trop long (10 caractères au plus).",
+    "currencySymbolRequired": "Indiquez le texte à afficher pour la devise.",
+    "invalidCurrencyDisplay": "Affichage de la devise invalide."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1607,7 +1610,14 @@
     "whatsapp": "Numéro WhatsApp",
     "whatsappHint": "Au format international. Renseigné, un bouton WhatsApp apparaît en bas à droite de toutes les pages ; vide, il est masqué. C'est le même numéro que dans Apparence → réseaux sociaux.",
     "shippingFirst": "Adresse de livraison en premier",
-    "shippingFirstHint": "Le formulaire de commande demande d'abord l'adresse de livraison, puis l'adresse de facturation (qui peut la recopier en un clic)."
+    "shippingFirstHint": "Le formulaire de commande demande d'abord l'adresse de livraison, puis l'adresse de facturation (qui peut la recopier en un clic).",
+    "currencySymbol": "Texte de la devise",
+    "currencySymbolHint": "Par ex. « DT », « dinars » ou « dollars » (10 caractères au plus).",
+    "currencyDisplay": "Affichage de la devise",
+    "currencyDisplayHint": "Comment les montants en devise de la boutique affichent la devise, partout : produits, panier, livraison, commande, e-mails, factures, comptabilité.",
+    "currencyDisplaySymbol": "Symbole ($, €, د.ت)",
+    "currencyDisplayCode": "Code ISO ({{example}})",
+    "currencyDisplayCustom": "Texte personnalisé (dollars, DT…)"
   },
   "onlinePayments": {
     "title": "Paiements en ligne",

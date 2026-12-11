@@ -153,7 +153,7 @@ type AccountingShop struct {
 func (s *Store) AccountingShop(ctx context.Context) AccountingShop {
 	cur := s.Currency(ctx)
 	shop := AccountingShop{Name: s.Option(ctx, "blogname"), Email: s.Option(ctx, "woocommerce_email_from_address"),
-		Currency: cur, CurrencySymbol: CurrencySymbol(cur), Decimals: s.Decimals(ctx)}
+		Currency: cur, CurrencySymbol: s.ShopCurrencySymbol(ctx, cur), Decimals: s.Decimals(ctx)}
 	if shop.Email == "" {
 		shop.Email = s.Option(ctx, "admin_email")
 	}

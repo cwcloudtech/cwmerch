@@ -239,7 +239,7 @@ func (m *Mailer) money(ctx context.Context, amount float64, currency string) str
 	if frac != "" {
 		num += set.DecimalSeparator + frac
 	}
-	sym := woo.CurrencySymbol(orDefault(currency, set.Currency))
+	sym := m.woo.ShopCurrencySymbol(ctx, orDefault(currency, set.Currency))
 	var out string
 	switch set.CurrencyPosition {
 	case "right":
