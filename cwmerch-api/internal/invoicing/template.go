@@ -108,6 +108,7 @@ var Variables = []Variable{
 	{".Seller.RegistrationLabel / .RegistrationNumber", "e.g. SIRET / Matricule fiscal"},
 	{".Seller.VatNumberLabel / .VatNumber, .IBAN, .BIC", "VAT number and bank details"},
 	{".Buyer.Name, .Company, .AddressLines (list), .Email, .Phone", "Customer (billing address)"},
+	{".Recipient.Name, .Company, .AddressLines (list), .Phone", "Recipient (delivery address; the billing one when the order has none), e.g. {{.Recipient.Name}} {{range .Recipient.AddressLines}}{{.}} {{end}}{{.Recipient.Phone}}"},
 	{".Lines (list): .Name, .SKU, .Quantity, .UnitHT, .VatRate, .TotalHT, .TotalTTC", "Products, shipping and fees, excl. tax"},
 	{".Lines (list): .Image", "Address of the product's photo, e.g. a table cell: | ![]({{.Image}}) | {{.Name}} |"},
 	{".Taxes (list): .Label, .Rate, .Base, .Amount", "Taxes per rate"},

@@ -60,7 +60,21 @@ type Totals struct {
 	RawTTC    float64 `json:"rawTTC"`
 }
 
-// Buyer is the billed customer.
+// addressLines is an address as lines (street, postcode and city, state, country).
+func addressLines(a woo.Address) []string {
+	lines := []string{}
+	for _, l := range []string{a.Address1, a.Address2, strings.TrimSpace(a.Postcode + " " + a.City), woo.CountryStateName(a.Country, a.State)} {
+		if strings.TrimSpace(l) != "" && l != a.State {
+			lines = append(lines, l)
+		}
+	}
+	if c, ok := woo.CountryByCode(a.Country); ok {
+		lines = append(lines, c.Name)
+	}
+	return lines
+}
+
+// Buyer is the billed customer (or the recipient).
 type Buyer struct {
 	Name         string   `json:"name"`
 	Company      string   `json:"company"`
@@ -98,18 +112,21 @@ type Field struct {
 
 // Model is everything a template sees (and the frozen snapshot).
 type Model struct {
-	Invoice  Header            `json:"invoice"`
-	Logo     string            `json:"logo,omitempty"` // the shop's logo (address)
-	Seller   SellerView        `json:"seller"`
-	Buyer    Buyer             `json:"buyer"`
-	Lines    []Line            `json:"lines"`
-	Fields   []Field           `json:"fields,omitempty"`
-	Taxes    []Tax             `json:"taxes"`
-	Totals   Totals            `json:"totals"`
-	HasVAT   bool              `json:"hasVat"`
-	HasStamp bool              `json:"hasStamp"`
-	Settings Settings          `json:"settings"`
-	T        map[string]string `json:"t"`
+	Invoice Header     `json:"invoice"`
+	Logo    string     `json:"logo,omitempty"` // the shop's logo (address)
+	Seller  SellerView `json:"seller"`
+	Buyer   Buyer      `json:"buyer"`
+	// Recipient is who the order is delivered to (the delivery address; the
+	// billing one when the order has none). No email.
+	Recipient Buyer             `json:"recipient"`
+	Lines     []Line            `json:"lines"`
+	Fields    []Field           `json:"fields,omitempty"`
+	Taxes     []Tax             `json:"taxes"`
+	Totals    Totals            `json:"totals"`
+	HasVAT    bool              `json:"hasVat"`
+	HasStamp  bool              `json:"hasStamp"`
+	Settings  Settings          `json:"settings"`
+	T         map[string]string `json:"t"`
 	// Document is invoice or purchase_order (frozen with the document)
 	Document string `json:"document"`
 }
@@ -230,16 +247,13 @@ func (s *Service) BuildModel(ctx context.Context, o woo.Order, set Settings, num
 	}
 	model.Seller = SellerView{Seller: set.Seller, CountryName: sellerCountry}
 	b := o.Billing
-	lines := []string{}
-	for _, l := range []string{b.Address1, b.Address2, strings.TrimSpace(b.Postcode + " " + b.City), woo.CountryStateName(b.Country, b.State)} {
-		if strings.TrimSpace(l) != "" && l != b.State {
-			lines = append(lines, l)
-		}
+	model.Buyer = Buyer{Name: strings.TrimSpace(b.FirstName + " " + b.LastName), Company: b.Company, AddressLines: addressLines(b), Email: b.Email, Phone: b.Phone}
+	// the recipient: the delivery address (the billing one when the order has none)
+	if r := o.Shipping; strings.TrimSpace(r.FirstName+r.LastName+r.Address1+r.City) != "" {
+		model.Recipient = Buyer{Name: strings.TrimSpace(r.FirstName + " " + r.LastName), Company: r.Company, AddressLines: addressLines(r), Phone: r.Phone}
+	} else {
+		model.Recipient = model.Buyer
 	}
-	if c, ok := woo.CountryByCode(b.Country); ok {
-		lines = append(lines, c.Name)
-	}
-	model.Buyer = Buyer{Name: strings.TrimSpace(b.FirstName + " " + b.LastName), Company: b.Company, AddressLines: lines, Email: b.Email, Phone: b.Phone}
 
 	rateOf := func(taxes map[uint64]float64) float64 {
 		r := 0.0
