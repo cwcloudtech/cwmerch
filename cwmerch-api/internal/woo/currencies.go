@@ -24,8 +24,8 @@ func CurrencySymbol(code string) string {
 }
 
 // ShopCurrencySymbol is what an amount in code shows for its currency: for
-// the shop currency, as chosen in Settings > Shop (the symbol "د.ت", the
-// code "TND" or a custom text "DT"); another currency shows its symbol.
+// the shop currency, the label chosen in Settings > Shop ("TND", "DT", "د.ت");
+// another currency shows its symbol.
 func (s *Store) ShopCurrencySymbol(ctx context.Context, code string) string {
 	shop := s.Currency(ctx)
 	if code == "" {
@@ -37,16 +37,10 @@ func (s *Store) ShopCurrencySymbol(ctx context.Context, code string) string {
 	return CurrencySymbol(code)
 }
 
-// CurrencyDisplayed is the shop currency as the shop config shows it.
+// CurrencyDisplayed is the shop currency as the shop config shows it: the
+// label picked, else the usual symbol.
 func CurrencyDisplayed(code string, c ShopConfig) string {
-	display := "symbol"
-	if c.CurrencyDisplay != nil {
-		display = *c.CurrencyDisplay
-	}
-	switch {
-	case display == "code":
-		return code
-	case display == "custom" && c.CurrencySymbol != nil && *c.CurrencySymbol != "":
+	if c.CurrencySymbol != nil && *c.CurrencySymbol != "" {
 		return *c.CurrencySymbol
 	}
 	return CurrencySymbol(code)

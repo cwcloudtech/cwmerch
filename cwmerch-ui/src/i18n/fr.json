@@ -170,9 +170,10 @@
     "deliveryCalendarInvalid": "Réglage du calendrier de livraison invalide.",
     "deliveryDateRequired": "Choisissez une date de livraison.",
     "deliveryDateUnavailable": "Cette date de livraison n'est plus disponible, choisissez-en une autre.",
-    "currencySymbolTooLong": "Le symbole de la devise est trop long (10 caractères au plus).",
-    "currencySymbolRequired": "Indiquez le texte à afficher pour la devise.",
-    "invalidCurrencyDisplay": "Affichage de la devise invalide."
+    "invalidCurrency": "Une devise est un code ISO 4217 de 3 lettres (TND).",
+    "currencyLabelInvalid": "Un libellé de devise fait de 1 à 32 caractères (20 au plus par devise).",
+    "currencyLabelDuplicate": "Le même libellé apparaît deux fois.",
+    "currencyLabelUnknown": "Choisissez un des libellés de la devise (Réglages > Devises)."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1135,7 +1136,8 @@
       "infrastructure": "Infrastructure",
       "productFields": "Champs produit",
       "checkoutFields": "Champs de commande",
-      "states": "Régions"
+      "states": "Régions",
+      "currencies": "Devises"
     },
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
@@ -1611,13 +1613,9 @@
     "whatsappHint": "Au format international. Renseigné, un bouton WhatsApp apparaît en bas à droite de toutes les pages ; vide, il est masqué. C'est le même numéro que dans Apparence → réseaux sociaux.",
     "shippingFirst": "Adresse de livraison en premier",
     "shippingFirstHint": "Le formulaire de commande demande d'abord l'adresse de livraison, puis l'adresse de facturation (qui peut la recopier en un clic).",
-    "currencySymbol": "Texte de la devise",
-    "currencySymbolHint": "Par ex. « DT », « dinars » ou « dollars » (10 caractères au plus).",
     "currencyDisplay": "Affichage de la devise",
-    "currencyDisplayHint": "Comment les montants en devise de la boutique affichent la devise, partout : produits, panier, livraison, commande, e-mails, factures, comptabilité.",
-    "currencyDisplaySymbol": "Symbole ($, €, د.ت)",
-    "currencyDisplayCode": "Code ISO ({{example}})",
-    "currencyDisplayCustom": "Texte personnalisé (dollars, DT…)"
+    "currencyDisplayHint": "Comment les montants affichent la devise de la boutique, partout : produits, panier, livraison, commande, e-mails, factures, comptabilité. La liste se complète dans Réglages > Devises.",
+    "currencyDisplayDefault": "Symbole habituel ({{symbol}})"
   },
   "onlinePayments": {
     "title": "Paiements en ligne",
@@ -2749,5 +2747,14 @@
     "openOn": "Ouvert le {{date}}",
     "closedOn": "Fermé le {{date}}",
     "nextDay": "Première date proposée aux clients en ce moment : {{date}}."
+  },
+  "currencies": {
+    "intro": "Table des libellés de chaque devise : les façons dont un montant peut afficher sa devise (TND, DT, د.ت…), proposées dans Réglages > Boutique > Affichage de la devise. Pré-remplie avec le code ISO et le symbole de chaque devise, plus les noms usuels (DT, US dollars, euros…).",
+    "currency": "Devise",
+    "otherCode": "Autre code ISO",
+    "open": "Ouvrir",
+    "label": "Libellé",
+    "add": "Ajouter un libellé",
+    "hint": "L'ordre est celui de la liste déroulante. Vider la liste revient au code ISO et au symbole."
   }
 }

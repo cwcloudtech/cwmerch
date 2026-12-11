@@ -170,9 +170,10 @@
     "deliveryCalendarInvalid": "إعداد تقويم التوصيل غير صالح.",
     "deliveryDateRequired": "اختر تاريخ التوصيل.",
     "deliveryDateUnavailable": "لم يعد تاريخ التوصيل هذا متاحًا، اختر تاريخًا آخر.",
-    "currencySymbolTooLong": "رمز العملة طويل جدًا (10 أحرف كحد أقصى).",
-    "currencySymbolRequired": "أدخل النص الذي يُعرض للعملة.",
-    "invalidCurrencyDisplay": "عرض العملة غير صالح."
+    "invalidCurrency": "العملة رمز ISO 4217 من 3 أحرف (TND).",
+    "currencyLabelInvalid": "تسمية العملة من 1 إلى 32 حرفًا (20 كحد أقصى لكل عملة).",
+    "currencyLabelDuplicate": "التسمية نفسها مكررة.",
+    "currencyLabelUnknown": "اختر إحدى تسميات العملة (الإعدادات > العملات)."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1135,7 +1136,8 @@
       "infrastructure": "البنية التحتية",
       "productFields": "حقول المنتج",
       "checkoutFields": "حقول الطلب",
-      "states": "المناطق"
+      "states": "المناطق",
+      "currencies": "العملات"
     },
     "fieldHints": {
       "blogdescription": "وهو أيضًا وصف الموقع لمحركات البحث والشبكات الاجتماعية: متغير SEO ‏%%sitedesc%%، ويُستخدم كوصف ميتا للصفحة الرئيسية عند عدم تحديد وصف (SEO > الإعدادات).",
@@ -1611,13 +1613,9 @@
     "whatsappHint": "بالصيغة الدولية. عند إدخاله يظهر زر واتساب أسفل كل الصفحات؛ وإذا كان فارغًا يُخفى. وهو الرقم نفسه في المظهر ← الشبكات الاجتماعية.",
     "shippingFirst": "عنوان التسليم أولاً",
     "shippingFirstHint": "يطلب نموذج الطلب عنوان التسليم أولاً ثم عنوان الفوترة (الذي يمكنه نسخه بنقرة واحدة).",
-    "currencySymbol": "نص العملة",
-    "currencySymbolHint": "مثال «DT» أو «dinars» أو «dollars» (10 أحرف كحد أقصى).",
     "currencyDisplay": "عرض العملة",
-    "currencyDisplayHint": "كيف تُعرض عملة المتجر في كل المبالغ: المنتجات، السلة، الشحن، الطلب، الرسائل، الفواتير، المحاسبة.",
-    "currencyDisplaySymbol": "الرمز ($، €، د.ت)",
-    "currencyDisplayCode": "رمز ISO ({{example}})",
-    "currencyDisplayCustom": "نص مخصص (dollars، DT…)"
+    "currencyDisplayHint": "كيف تعرض المبالغ عملة المتجر في كل مكان: المنتجات، السلة، الشحن، الطلب، الرسائل، الفواتير، المحاسبة. أضف خيارات في الإعدادات > العملات.",
+    "currencyDisplayDefault": "الرمز المعتاد ({{symbol}})"
   },
   "onlinePayments": {
     "title": "الدفع الإلكتروني",
@@ -2749,5 +2747,14 @@
     "openOn": "مفتوح يوم {{date}}",
     "closedOn": "مغلق يوم {{date}}",
     "nextDay": "أول يوم معروض على العملاء حاليًا: {{date}}."
+  },
+  "currencies": {
+    "intro": "جدول تسميات كل عملة: طرق عرض العملة في المبالغ (TND، DT، د.ت…)، المعروضة في الإعدادات > المتجر > عرض العملة. مُعبّأ برمز ISO ورمز كل عملة، مع الأسماء الشائعة.",
+    "currency": "العملة",
+    "otherCode": "رمز ISO آخر",
+    "open": "فتح",
+    "label": "التسمية",
+    "add": "إضافة تسمية",
+    "hint": "الترتيب هو ترتيب القائمة المنسدلة. إفراغ القائمة يعود إلى رمز ISO والرمز."
   }
 }

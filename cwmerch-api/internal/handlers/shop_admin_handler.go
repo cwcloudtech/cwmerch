@@ -1202,6 +1202,48 @@ func (h *ShopAdminHandler) SaveCountryStates(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, map[string]any{"country": country, "states": out})
 }
 
+// CurrencyLabels is GET /v1/admin/currencies: every currency with its labels
+// (cwmerch_currency_labels: "TND", "DT", "د.ت") and the shop's.
+func (h *ShopAdminHandler) CurrencyLabels(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	out, err := h.woo.AllCurrencyLabels(ctx)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"currencies": out, "shopCurrency": h.woo.Currency(ctx)})
+}
+
+// CurrencyLabelsOf is GET /v1/admin/currencies/{code}: a currency's labels.
+func (h *ShopAdminHandler) CurrencyLabelsOf(w http.ResponseWriter, r *http.Request) {
+	code := strings.ToUpper(chi.URLParam(r, "code"))
+	labels, err := h.woo.CurrencyLabels(r.Context(), code)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, woo.CurrencyLabelSet{Currency: code, Symbol: woo.CurrencySymbol(code), Labels: labels})
+}
+
+// SaveCurrencyLabels is PUT /v1/admin/currencies/{code} {"labels": [...]}:
+// the whole ordered list ([] = back to the code and the symbol).
+func (h *ShopAdminHandler) SaveCurrencyLabels(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Labels []string `json:"labels"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	code := strings.ToUpper(chi.URLParam(r, "code"))
+	labels, err := h.woo.SaveCurrencyLabels(r.Context(), code, in.Labels)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditCurrencyLabelsSaved, models.AuditSubjectSetting, "currency:"+code, map[string]any{"labels": labels})
+	writeJSON(w, http.StatusOK, woo.CurrencyLabelSet{Currency: code, Symbol: woo.CurrencySymbol(code), Labels: labels})
+}
+
 // DeliveryCalendar is GET /v1/admin/delivery-calendar: the delivery date
 // picked at checkout (closed weekdays, same day cut-off, exceptions).
 func (h *ShopAdminHandler) DeliveryCalendar(w http.ResponseWriter, r *http.Request) {

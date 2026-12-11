@@ -33,12 +33,10 @@ type ShopConfig struct {
 	// storefront shows a WhatsApp button. Omitted in an update: unchanged. It is
 	// the one of the appearance's social networks (kept there).
 	WhatsApp *string `json:"whatsapp"`
-	// CurrencyDisplay is how every amount in the shop currency shows its
-	// currency (storefront, back office, emails, invoices, accounting):
-	// "symbol" ($, €, د.ت; the default), "code" (USD, EUR, TND) or "custom"
-	// (CurrencySymbol: "dollars", "DT"). Omitted in an update: unchanged.
-	CurrencyDisplay *string `json:"currencyDisplay"`
-	// CurrencySymbol is the custom text (CurrencyDisplay "custom").
+	// CurrencySymbol is how every amount in the shop currency shows it
+	// (storefront, back office, emails, invoices, accounting): one of the
+	// currency's labels (cwmerch_currency_labels: "TND", "DT", "د.ت"); "" =
+	// its usual symbol. Omitted in an update: unchanged.
 	CurrencySymbol *string `json:"currencySymbol"`
 }
 
@@ -148,10 +146,7 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.CurrencySymbol == nil {
 		c.CurrencySymbol = new(string)
 	}
-	if c.CurrencyDisplay == nil || *c.CurrencyDisplay == "" {
-		d := "symbol"
-		c.CurrencyDisplay = &d
-	}
+
 	if v := s.socialWhatsApp(ctx); v != "" || c.WhatsApp == nil {
 		c.WhatsApp = &v // else one saved by 1.4.67, before it was shared
 	}
@@ -187,26 +182,20 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 	if c.RequireShipping == nil {
 		c.RequireShipping = cur.RequireShipping
 	}
-	if c.CurrencyDisplay == nil {
-		c.CurrencyDisplay = cur.CurrencyDisplay
-		if c.CurrencySymbol != nil && strings.TrimSpace(*c.CurrencySymbol) != "" && *cur.CurrencyDisplay == "symbol" {
-			custom := "custom" // a text given alone: it is meant to show
-			c.CurrencyDisplay = &custom
-		}
-	} else if d := *c.CurrencyDisplay; d != "symbol" && d != "code" && d != "custom" {
-		return ShopConfig{}, refuse(400, "errors.invalidCurrencyDisplay", "The currency display must be symbol, code or custom")
-	}
 	if c.CurrencySymbol == nil {
 		c.CurrencySymbol = cur.CurrencySymbol
-	} else {
-		v := strings.TrimSpace(*c.CurrencySymbol)
-		if len([]rune(v)) > 10 {
-			return ShopConfig{}, refuse(400, "errors.currencySymbolTooLong", "The currency symbol is too long (10 characters at most)")
+	} else if v := strings.TrimSpace(*c.CurrencySymbol); v != *cur.CurrencySymbol {
+		if v != "" {
+			labels, _ := s.CurrencyLabels(ctx, s.Currency(ctx))
+			known := false
+			for _, l := range labels {
+				known = known || l == v
+			}
+			if !known {
+				return ShopConfig{}, refuse(400, "errors.currencyLabelUnknown", "Pick one of the currency's labels: "+strings.Join(labels, ", "))
+			}
 		}
 		c.CurrencySymbol = &v
-	}
-	if *c.CurrencyDisplay == "custom" && *c.CurrencySymbol == "" {
-		return ShopConfig{}, refuse(400, "errors.currencySymbolRequired", "Give the text to show for the currency")
 	}
 	if c.WhatsApp == nil {
 		c.WhatsApp = cur.WhatsApp

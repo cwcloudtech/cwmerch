@@ -11,6 +11,15 @@ import { FiSave } from "react-icons/fi";
 const ShopTab = () => {
   const { t, errMsg } = useI18n();
   const { reload: reloadShop, settings } = useShop();
+  // the labels the shop currency may show (Settings > Currencies)
+  const [currencyLabels, setCurrencyLabels] = useState({ symbol: "", labels: [] });
+  useEffect(() => {
+    if (!settings.currency) return;
+    api
+      .get(`/v1/admin/currencies/${settings.currency}`)
+      .then(({ data }) => setCurrencyLabels({ symbol: data.symbol || "", labels: data.labels || [] }))
+      .catch(() => {});
+  }, [settings.currency]);
   const [config, setConfig] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -18,7 +27,7 @@ const ShopTab = () => {
   useEffect(() => {
     api
       .get("/v1/admin/shop-config")
-      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", currencyDisplay: "symbol", currencySymbol: "", ...data, ...normalizeConfig(data) }))
+      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", currencySymbol: "", ...data, ...normalizeConfig(data) }))
       .catch(setError);
   }, []);
 
@@ -46,7 +55,6 @@ const ShopTab = () => {
         requireShippingAddress: !!config.requireShippingAddress,
         shippingAddressFirst: !!config.shippingAddressFirst,
         whatsapp: (config.whatsapp || "").trim(),
-        currencyDisplay: config.currencyDisplay || "symbol",
         currencySymbol: (config.currencySymbol || "").trim(),
       });
       if (data && typeof data === "object") setConfig((c) => ({ ...c, ...data, ...normalizeConfig({ ...c, ...data }) }));
@@ -81,19 +89,14 @@ const ShopTab = () => {
         <SelectField
           label={t("shopConfig.currencyDisplay")}
           hint={t("shopConfig.currencyDisplayHint")}
-          value={config.currencyDisplay || "symbol"}
-          onChange={set("currencyDisplay")}
+          value={config.currencySymbol || ""}
+          onChange={set("currencySymbol")}
           options={[
-            { value: "symbol", label: t("shopConfig.currencyDisplaySymbol") },
-            { value: "code", label: t("shopConfig.currencyDisplayCode", { example: settings.currency || "" }) },
-            { value: "custom", label: t("shopConfig.currencyDisplayCustom") },
+            { value: "", label: t("shopConfig.currencyDisplayDefault", { symbol: currencyLabels.symbol || "" }) },
+            ...currencyLabels.labels.map((l) => ({ value: l, label: l })),
+            ...(config.currencySymbol && !currencyLabels.labels.includes(config.currencySymbol) ? [{ value: config.currencySymbol, label: config.currencySymbol }] : []),
           ]}
         />
-        {config.currencyDisplay === "custom" && (
-          <div className="settings-sub">
-            <TextField label={t("shopConfig.currencySymbol")} hint={t("shopConfig.currencySymbolHint")} value={config.currencySymbol || ""} onChange={set("currencySymbol")} placeholder="DT" maxLength={10} required />
-          </div>
-        )}
         <TextField label={t("shopConfig.whatsapp")} hint={t("shopConfig.whatsappHint")} type="tel" value={config.whatsapp} onChange={set("whatsapp")} placeholder="+216 12 345 678" dir="ltr" maxLength={30} />
       </section>
       <section className="card stack settings-section">
