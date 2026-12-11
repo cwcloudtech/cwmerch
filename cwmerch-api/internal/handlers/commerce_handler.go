@@ -88,8 +88,11 @@ func (h *CommerceHandler) ShopConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, h.woo.ShopConfig(r.Context()))
 }
 
+// UpdateShopConfig is PUT /v1/admin/shop-config: a partial update, the
+// fields left out keep their value (the body is decoded over the current
+// config: {"shippingAddressFirst":true} must not close the shop).
 func (h *CommerceHandler) UpdateShopConfig(w http.ResponseWriter, r *http.Request) {
-	var c woo.ShopConfig
+	c := h.woo.ShopConfig(r.Context())
 	if !decodeJSON(w, r, &c) {
 		return
 	}
