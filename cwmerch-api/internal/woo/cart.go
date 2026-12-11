@@ -773,6 +773,7 @@ func (s *Store) priceShipping(ctx context.Context, cart *Cart, req CartRequest, 
 			chosen = i
 		}
 	}
+	chosen = freeDeliveryWins(cart.ShippingRates, chosen)
 	c := cart.ShippingRates[chosen]
 	cart.ChosenShippingMethod, cart.ChosenShipping = c.ID, &c
 }
@@ -805,6 +806,22 @@ func (l *CartLine) UnmarshalJSON(b []byte) error {
 		l.Attributes[a.Slug] = a.Option
 	}
 	return nil
+}
+
+// freeDeliveryWins: a paid delivery (flat_rate) picked before the cart
+// reached the free shipping minimum becomes the free shipping as soon as it is
+// offered, so the delivery fee drops to 0 by itself even for a client that
+// keeps sending its old pick (the shop UI already drops it); a pickup stays.
+func freeDeliveryWins(rates []ShippingRate, chosen int) int {
+	if rates[chosen].MethodID != "flat_rate" {
+		return chosen
+	}
+	for i, r := range rates {
+		if r.MethodID == "free_shipping" {
+			return i
+		}
+	}
+	return chosen
 }
 
 // defaultShippingRate is the rate chosen when the customer hasn't picked one
