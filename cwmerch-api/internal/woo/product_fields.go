@@ -35,9 +35,13 @@ type ProductField struct {
 	Visible   bool   `json:"visible"`
 	// AcfKey is the ACF field key ("field_6392f181be97b") when the field comes
 	// from ACF: written in "_<key>" with the value, as ACF does.
-	AcfKey   string `json:"acfKey,omitempty"`
-	Source   string `json:"source"`
-	Position int    `json:"position"`
+	AcfKey string `json:"acfKey,omitempty"`
+	// UnitField is the key of another field holding this one's unit
+	// (p_contenance_mesure: "ml", "g"): the page shows "Contenance: 230 g" on
+	// one line and no longer the unit field on its own. "" = none.
+	UnitField string `json:"unitField,omitempty"`
+	Source    string `json:"source"`
+	Position  int    `json:"position"`
 }
 
 // ProductFieldValue is a filled, visible field of a product, for its page.
@@ -56,6 +60,7 @@ type productFieldData struct {
 	Placement string   `json:"placement"`
 	Visible   bool     `json:"visible"`
 	AcfKey    string   `json:"acfKey,omitempty"`
+	UnitField string   `json:"unitField,omitempty"`
 }
 
 // Product field limits.
@@ -115,7 +120,93 @@ func cleanProductField(f ProductField) (ProductField, error) {
 	if f.AcfKey != "" && !strings.HasPrefix(f.AcfKey, "field_") {
 		f.AcfKey = ""
 	}
+	f.UnitField = strings.TrimSpace(f.UnitField)
 	return f, nil
+}
+
+// checkUnitFields: a unit field is another field of the list, itself with no
+// unit.
+func checkUnitFields(fields []ProductField) error {
+	byKey := map[string]ProductField{}
+	for _, f := range fields {
+		byKey[f.Key] = f
+	}
+	for _, f := range fields {
+		if f.UnitField == "" {
+			continue
+		}
+		u, ok := byKey[f.UnitField]
+		if !ok || u.Key == f.Key || u.UnitField != "" {
+			return refuse(http.StatusBadRequest, "errors.productFieldUnitInvalid", "The unit of "+f.Key+" must be another field of the list (with no unit itself)")
+		}
+	}
+	return nil
+}
+
+// unitSuffixes pair a field with its unit by key: p_contenance + p_contenance_mesure.
+var unitSuffixes = []string{"_mesure", "_unite", "_unit", "_uom"}
+
+// pairUnitFields keeps each field's unit of the previous definitions and,
+// for a field with none, takes "<key>_mesure" ("_unite", "_unit", "_uom")
+// when that field exists (the re-sync from ACF/Divi).
+func pairUnitFields(fields, previous []ProductField) {
+	keys := map[string]bool{}
+	for _, f := range fields {
+		keys[f.Key] = true
+	}
+	prev := map[string]string{}
+	for _, f := range previous {
+		prev[f.Key] = f.UnitField
+	}
+	for i, f := range fields {
+		if u, ok := prev[f.Key]; ok && u != "" && keys[u] {
+			fields[i].UnitField = u
+			continue
+		}
+		for _, suf := range unitSuffixes {
+			if keys[f.Key+suf] && !strings.HasSuffix(f.Key, suf) {
+				fields[i].UnitField = f.Key + suf
+				break
+			}
+		}
+	}
+	// a unit field has no unit itself
+	units := map[string]bool{}
+	for _, f := range fields {
+		if f.UnitField != "" {
+			units[f.UnitField] = true
+		}
+	}
+	for i, f := range fields {
+		if units[f.Key] {
+			fields[i].UnitField = ""
+		}
+	}
+}
+
+// withUnits joins each visible field's value with its unit's ("230" + "g" =
+// "230 g") and drops the unit fields used so (shown with their value).
+func withUnits(fields []ProductField, values map[string]string) []ProductFieldValue {
+	used := map[string]bool{}
+	for _, f := range fields {
+		if f.Visible && f.UnitField != "" && strings.TrimSpace(values[f.Key]) != "" {
+			used[f.UnitField] = true
+		}
+	}
+	out := []ProductFieldValue{}
+	for _, f := range fields {
+		v := strings.TrimSpace(values[f.Key])
+		if !f.Visible || v == "" || used[f.Key] {
+			continue
+		}
+		if f.UnitField != "" {
+			if u := strings.TrimSpace(values[f.UnitField]); u != "" {
+				v += " " + u
+			}
+		}
+		out = append(out, ProductFieldValue{Key: f.Key, Label: f.Label, Type: f.Type, Placement: f.Placement, Value: v})
+	}
+	return out
 }
 
 // ProductFields is every field definition, in order.
@@ -140,7 +231,7 @@ func (s *Store) productFields(ctx context.Context, q interface {
 		}
 		var d productFieldData
 		_ = json.Unmarshal(raw, &d)
-		f.Label, f.Type, f.Choices, f.Placement, f.Visible, f.AcfKey = d.Label, d.Type, d.Choices, d.Placement, d.Visible, d.AcfKey
+		f.Label, f.Type, f.Choices, f.Placement, f.Visible, f.AcfKey, f.UnitField = d.Label, d.Type, d.Choices, d.Placement, d.Visible, d.AcfKey, d.UnitField
 		if f.Choices == nil {
 			f.Choices = []string{}
 		}
@@ -168,6 +259,9 @@ func (s *Store) SaveProductFields(ctx context.Context, in []ProductField, by uin
 		seen[strings.ToLower(f.Key)] = true
 		clean = append(clean, f)
 	}
+	if err := checkUnitFields(clean); err != nil {
+		return nil, err
+	}
 	err := s.DB.InTx(ctx, func(tx *sql.Tx) error { return s.replaceProductFields(ctx, tx, clean, by) })
 	if err != nil {
 		return nil, err
@@ -180,7 +274,7 @@ func (s *Store) replaceProductFields(ctx context.Context, tx *sql.Tx, fields []P
 		return err
 	}
 	for i, f := range fields {
-		raw, _ := json.Marshal(productFieldData{Label: f.Label, Type: f.Type, Choices: f.Choices, Placement: f.Placement, Visible: f.Visible, AcfKey: f.AcfKey})
+		raw, _ := json.Marshal(productFieldData{Label: f.Label, Type: f.Type, Choices: f.Choices, Placement: f.Placement, Visible: f.Visible, AcfKey: f.AcfKey, UnitField: f.UnitField})
 		if _, err := tx.ExecContext(ctx, `INSERT INTO `+s.T("cwmerch_product_fields")+` (meta_key, position, source, data, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?)`,
 			f.Key, i, f.Source, string(raw), nullID(by), nullID(by)); err != nil {
 			return err
@@ -303,23 +397,27 @@ func (s *Store) PublicProductFields(ctx context.Context, productID uint64) ([]Pr
 	if err != nil {
 		return nil, err
 	}
-	visible := []ProductField{}
+	// the visible fields and their units (a unit field may be hidden)
+	needed := []ProductField{}
+	want := map[string]bool{}
 	for _, f := range fields {
 		if f.Visible {
-			visible = append(visible, f)
+			want[f.Key] = true
+			if f.UnitField != "" {
+				want[f.UnitField] = true
+			}
 		}
 	}
-	values, err := s.productFieldValues(ctx, productID, visible)
+	for _, f := range fields {
+		if want[f.Key] {
+			needed = append(needed, f)
+		}
+	}
+	values, err := s.productFieldValues(ctx, productID, needed)
 	if err != nil {
 		return nil, err
 	}
-	out := []ProductFieldValue{}
-	for _, f := range visible {
-		if v := strings.TrimSpace(values[f.Key]); v != "" {
-			out = append(out, ProductFieldValue{Key: f.Key, Label: f.Label, Type: f.Type, Placement: f.Placement, Value: v})
-		}
-	}
-	return out, nil
+	return withUnits(fields, values), nil
 }
 
 // ------------------------------------------------------------------ ACF / Divi
@@ -402,6 +500,8 @@ func (s *Store) SyncProductFieldsFromDivi(ctx context.Context, by uint64) (Produ
 	if len(fields) > ProductFieldsMax {
 		fields = fields[:ProductFieldsMax]
 	}
+	previous, _ := s.ProductFields(ctx)
+	pairUnitFields(fields, previous)
 	if err := s.DB.InTx(ctx, func(tx *sql.Tx) error { return s.replaceProductFields(ctx, tx, fields, by) }); err != nil {
 		return rep, err
 	}

@@ -131,6 +131,16 @@ const ProductFieldsTab = () => {
                 onChange={set(i, "placement")}
                 options={["details", "summary"].map((x) => ({ value: x, label: t(`productFields.placements.${x}`) }))}
               />
+              <SelectField
+                label={t("productFields.unitField")}
+                hint={t("productFields.unitFieldHint")}
+                value={f.unitField || ""}
+                onChange={set(i, "unitField")}
+                options={[
+                  { value: "", label: t("productFields.unitNone") },
+                  ...fields.filter((o) => o.key && o.key !== f.key && !o.unitField).map((o) => ({ value: o.key, label: o.label || o.key })),
+                ]}
+              />
               {f.type === "choice" && <TextField label={t("productFields.choices")} hint={t("productFields.choicesHint")} value={f.choicesText} onChange={set(i, "choicesText")} />}
             </div>
             <div className="row wrap product-field-actions">

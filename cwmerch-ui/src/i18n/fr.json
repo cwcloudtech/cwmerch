@@ -174,7 +174,8 @@
     "currencyLabelInvalid": "Un libellé de devise fait de 1 à 32 caractères (20 au plus par devise).",
     "currencyLabelDuplicate": "Le même libellé apparaît deux fois.",
     "currencyLabelUnknown": "Choisissez un des libellés de la devise (Réglages > Devises).",
-    "orderReceivedMessageTooLong": "Le texte « Commande reçue » est limité à 2000 caractères."
+    "orderReceivedMessageTooLong": "Le texte « Commande reçue » est limité à 2000 caractères.",
+    "productFieldUnitInvalid": "L'unité d'un champ doit être un autre champ de la liste, sans unité lui-même."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -2684,7 +2685,10 @@
       "acf": "ACF",
       "divi": "Divi",
       "manual": "cwmerch"
-    }
+    },
+    "unitField": "Unité",
+    "unitFieldHint": "Un autre champ qui porte l'unité de celui-ci (« g », « ml ») : la fiche produit affiche « 230 g » sur une seule ligne, sans le champ unité à part.",
+    "unitNone": "Aucune"
   },
   "checkoutFields": {
     "intro": "Champs supplémentaires du formulaire de commande (par ex. « Message à joindre au bouquet »), en plus des adresses et des notes de commande. La valeur est enregistrée avec la commande et apparaît dans le détail de la commande, les e-mails et la facture / le bon de commande.",
