@@ -9,7 +9,12 @@ import { FiSave, FiX } from "react-icons/fi";
 const EmailRow = ({ email, onSaved }) => {
   const { t, errMsg } = useI18n();
   const [open, setOpen] = useState(false);
-  const [e, setE] = useState(email);
+  // Empty subject/heading = WooCommerce's default: show it, ready to edit.
+  const [e, setE] = useState({
+    ...email,
+    subject: email.subject || email.defaultSubject || "",
+    heading: email.heading || email.defaultHeading || "",
+  });
   const [busy, setBusy] = useState(false);
   const set = (k) => (v) => setE((x) => ({ ...x, [k]: v }));
   const save = async (next) => {
