@@ -61,18 +61,19 @@ const (
 	AuditCouponSaved   = "coupon.saved"
 	AuditCouponDeleted = "coupon.deleted"
 
-	AuditAnnouncementSaved   = "announcement.saved"
-	AuditPagesSaved          = "pages.saved"
-	AuditContentSaved        = "content.saved"
-	AuditContentDeleted      = "content.deleted"
-	AuditAnnouncementDeleted = "announcement.deleted"
-	AuditTestimonialSaved    = "testimonial.saved"
-	AuditTestimonialDeleted  = "testimonial.deleted"
-	AuditProductFieldsSaved  = "productFields.saved"
-	AuditCheckoutFieldsSaved = "checkoutFields.saved"
-	AuditStatesSaved         = "states.saved"
-	AuditDeliverySaved       = "delivery.saved"
-	AuditProductFieldsSynced = "productFields.synced"
+	AuditAnnouncementSaved     = "announcement.saved"
+	AuditPagesSaved            = "pages.saved"
+	AuditContentSaved          = "content.saved"
+	AuditContentDeleted        = "content.deleted"
+	AuditAnnouncementDeleted   = "announcement.deleted"
+	AuditTestimonialSaved      = "testimonial.saved"
+	AuditTestimonialDeleted    = "testimonial.deleted"
+	AuditProductFieldsSaved    = "productFields.saved"
+	AuditCheckoutFieldsSaved   = "checkoutFields.saved"
+	AuditStatesSaved           = "states.saved"
+	AuditDeliverySaved         = "delivery.saved"
+	AuditDeliveryCalendarSaved = "deliveryCalendar.saved"
+	AuditProductFieldsSynced   = "productFields.synced"
 
 	AuditSettingsUpdated   = "settings.updated"
 	AuditTaxSaved          = "tax.saved"
@@ -124,7 +125,7 @@ var AuditActions = []string{
 	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded,
 	AuditOrderPlaced, AuditOrderCreated, AuditOrderUpdated, AuditOrderStatusChanged, AuditOrderDeleted, AuditOrderNoteAdded,
 	AuditOrderNoteDeleted, AuditOrderRefunded, AuditOrderEmailSent, AuditCouponSaved, AuditCouponDeleted,
-	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditTestimonialSaved, AuditTestimonialDeleted, AuditProductFieldsSaved, AuditProductFieldsSynced, AuditCheckoutFieldsSaved, AuditStatesSaved, AuditDeliverySaved, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditRootUserCreated,
+	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditTestimonialSaved, AuditTestimonialDeleted, AuditProductFieldsSaved, AuditProductFieldsSynced, AuditCheckoutFieldsSaved, AuditStatesSaved, AuditDeliverySaved, AuditDeliveryCalendarSaved, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditRootUserCreated,
 	AuditSettingsUpdated, AuditTaxSaved, AuditTaxDeleted, AuditShippingSaved, AuditShippingDeleted, AuditGatewayUpdated,
 	AuditEmailUpdated, AuditAppearanceUpdated, AuditReviewCreated, AuditReviewUpdated, AuditReviewDeleted, AuditReviewReplied,
 	AuditCustomerUpdate, AuditContactSent, AuditAICall,

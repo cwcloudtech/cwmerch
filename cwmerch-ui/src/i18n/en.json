@@ -166,7 +166,10 @@
     "statePostcode": "Invalid postcode prefix.",
     "deliveryNoticeTooLong": "The delivery notice is too long (500 characters at most).",
     "deliveryStateUnknown": "Unknown state.",
-    "deliveryStateNotServed": "We don't deliver to this address: pick a served state or the pickup in the shop."
+    "deliveryStateNotServed": "We don't deliver to this address: pick a served state or the pickup in the shop.",
+    "deliveryCalendarInvalid": "Invalid delivery calendar setting.",
+    "deliveryDateRequired": "Pick a delivery date.",
+    "deliveryDateUnavailable": "This delivery date is no longer available, pick another one."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -347,7 +350,12 @@
     "onlinePayment": "Online",
     "shippingDetails": "Delivery address",
     "copyBilling": "Copy the billing address",
-    "copyShipping": "Copy the delivery address"
+    "copyShipping": "Copy the delivery address",
+    "deliveryDate": "Delivery date",
+    "optional": "optional",
+    "noDeliveryDate": "No delivery date available at the moment.",
+    "deliveryDateChosen": "Delivery on",
+    "pickDeliveryDate": "Pick a date in the calendar."
   },
   "order": {
     "date": "Date",
@@ -2705,5 +2713,31 @@
     "noStates": "No selling country has states (Settings > Regions).",
     "restricted": "Delivery restricted to {{count}} state(s) of this country.",
     "unrestricted": "Delivery to the whole country (tick states to restrict it)."
+  },
+  "calendar": {
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
+  "deliveryCalendar": {
+    "title": "Delivery calendar",
+    "intro": "The customer picks the delivery date in a calendar when ordering: only the available days are offered, with no daily quota. The date shows in the order details, the emails and the purchase order ({{ .Invoice.DeliveryDate }}). A cwmerch setting (the date is also saved the Order Delivery Date plugin's way, so WordPress reads it).",
+    "enabled": "Offer a delivery calendar at checkout",
+    "required": "Date required",
+    "label": "Title",
+    "labelHint": "Empty: “Delivery date”.",
+    "weekdays": "Delivery days (untick the closed days)",
+    "cutoff": "Same day delivery before",
+    "cutoffHint": "E.g. 11:00: an order placed before 11 am can be delivered the same day. Empty: no same day delivery.",
+    "minDays": "Minimum delay (days)",
+    "minDaysHint": "Days added to the first possible day (0: none).",
+    "maxDays": "Bookable up to (days)",
+    "maxDaysHint": "How many days ahead a day can be picked.",
+    "exceptions": "Exceptional openings and closings",
+    "exceptionsHint": "Click a closed day to open it exceptionally (a Mother's Day Sunday), or an open day to block it (holidays). Click again to undo. Remember to save.",
+    "openException": "Exceptionally open",
+    "closedException": "Exceptionally closed",
+    "openOn": "Open on {{date}}",
+    "closedOn": "Closed on {{date}}",
+    "nextDay": "First day offered to customers right now: {{date}}."
   }
 }

@@ -166,7 +166,10 @@
     "statePostcode": "Préfixe de code postal invalide.",
     "deliveryNoticeTooLong": "La mention de livraison est trop longue (500 caractères au plus).",
     "deliveryStateUnknown": "Région inconnue.",
-    "deliveryStateNotServed": "Nous ne livrons pas à cette adresse : choisissez une région desservie ou le retrait en boutique."
+    "deliveryStateNotServed": "Nous ne livrons pas à cette adresse : choisissez une région desservie ou le retrait en boutique.",
+    "deliveryCalendarInvalid": "Réglage du calendrier de livraison invalide.",
+    "deliveryDateRequired": "Choisissez une date de livraison.",
+    "deliveryDateUnavailable": "Cette date de livraison n'est plus disponible, choisissez-en une autre."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -347,7 +350,12 @@
     "onlinePayment": "En ligne",
     "shippingDetails": "Adresse de livraison",
     "copyBilling": "Copier l'adresse de facturation",
-    "copyShipping": "Copier l'adresse de livraison"
+    "copyShipping": "Copier l'adresse de livraison",
+    "deliveryDate": "Date de livraison",
+    "optional": "facultatif",
+    "noDeliveryDate": "Aucune date de livraison disponible pour le moment.",
+    "deliveryDateChosen": "Livraison le",
+    "pickDeliveryDate": "Choisissez une date dans le calendrier."
   },
   "order": {
     "date": "Date",
@@ -2705,5 +2713,31 @@
     "noStates": "Aucun pays de vente n'a de régions (Réglages > Régions).",
     "restricted": "Livraison limitée à {{count}} région(s) de ce pays.",
     "unrestricted": "Livraison dans tout le pays (cochez des régions pour la limiter)."
+  },
+  "calendar": {
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant"
+  },
+  "deliveryCalendar": {
+    "title": "Calendrier de livraison",
+    "intro": "Le client choisit sa date de livraison dans un calendrier au moment de commander : seules les dates disponibles sont proposées, sans quota par jour. La date apparaît dans le détail de la commande, les e-mails et le bon de commande ({{ .Invoice.DeliveryDate }}). Réglage propre à cwmerch (la date est aussi enregistrée au format du plugin Order Delivery Date, lisible par WordPress).",
+    "enabled": "Proposer un calendrier de livraison au checkout",
+    "required": "Date obligatoire",
+    "label": "Titre",
+    "labelHint": "Vide : « Date de livraison ».",
+    "weekdays": "Jours de livraison (décochez les jours fermés)",
+    "cutoff": "Livraison le jour même avant",
+    "cutoffHint": "Par ex. 11:00 : une commande passée avant 11 h peut être livrée le jour même. Vide : pas de livraison le jour même.",
+    "minDays": "Délai minimum (jours)",
+    "minDaysHint": "Jours ajoutés au premier jour possible (0 : aucun).",
+    "maxDays": "Réservable jusqu'à (jours)",
+    "maxDaysHint": "Combien de jours à l'avance on peut choisir.",
+    "exceptions": "Ouvertures et fermetures exceptionnelles",
+    "exceptionsHint": "Cliquez sur un jour fermé pour l'ouvrir exceptionnellement (un dimanche de fête des mères), ou sur un jour ouvert pour le bloquer (congés, jour férié). Recliquez pour annuler. Pensez à enregistrer.",
+    "openException": "Ouvert exceptionnellement",
+    "closedException": "Fermé exceptionnellement",
+    "openOn": "Ouvert le {{date}}",
+    "closedOn": "Fermé le {{date}}",
+    "nextDay": "Première date proposée aux clients en ce moment : {{date}}."
   }
 }

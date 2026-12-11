@@ -38,7 +38,7 @@ const (
 
 // checkoutFieldReserved are order meta keys WooCommerce, its plugins or
 // cwmerch already use.
-var checkoutFieldReserved = []string{metaDeliveryDate, "is_vat_exempt", "order_comments", "customer_note", "payment_method"}
+var checkoutFieldReserved = []string{metaDeliveryDate, metaOrdddTimestamp, metaOrdddLiteTimestamp, "Delivery Date", "is_vat_exempt", "order_comments", "customer_note", "payment_method"}
 
 // CheckoutFields are the shop's extra checkout fields, in order.
 func (s *Store) CheckoutFields(ctx context.Context) []CheckoutField {

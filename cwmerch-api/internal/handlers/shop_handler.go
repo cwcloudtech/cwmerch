@@ -291,9 +291,11 @@ type checkoutPayload struct {
 	PaymentMethod          string         `json:"paymentMethod"`
 	CustomerNote           string         `json:"customerNote"`
 	// Fields: the shop's extra checkout fields (key → value).
-	Fields          map[string]string `json:"fields"`
-	CreateAccount   bool              `json:"createAccount"`
-	AccountPassword string            `json:"accountPassword"`
+	Fields map[string]string `json:"fields"`
+	// DeliveryDate: the delivery day picked in the calendar ("2026-12-24").
+	DeliveryDate    string `json:"deliveryDate"`
+	CreateAccount   bool   `json:"createAccount"`
+	AccountPassword string `json:"accountPassword"`
 }
 
 type checkoutResponse struct {
@@ -481,6 +483,15 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// The delivery date picked in the calendar (when the shop has one).
+	deliveryDate := ""
+	if cart.NeedsShipping {
+		var err error
+		if deliveryDate, err = h.woo.CheckDeliveryDate(ctx, p.DeliveryDate); err != nil {
+			writeWooError(w, err)
+			return
+		}
+	}
 	// With phone confirmation and no method chosen: the first offline method
 	// when the shop has one (a page loaded before 1.4.112 still offered "pay
 	// on the phone confirmation"), else the payment is agreed on the phone.
@@ -516,7 +527,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	order, err := h.woo.CreateOrder(ctx, woo.NewOrderInput{Cart: cart, Billing: p.Billing, Shipping: p.Shipping, PaymentMethod: p.PaymentMethod,
-		PaymentTitle: paymentTitle, CustomerID: uid, CustomerNote: p.CustomerNote, Fields: fields, CreatedVia: "checkout", IPAddress: clientIP(r), UserAgent: r.UserAgent()})
+		PaymentTitle: paymentTitle, CustomerID: uid, CustomerNote: p.CustomerNote, Fields: fields, DeliveryDate: deliveryDate, CreatedVia: "checkout", IPAddress: clientIP(r), UserAgent: r.UserAgent()})
 	if err != nil {
 		writeWooError(w, err)
 		return

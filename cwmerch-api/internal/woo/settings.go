@@ -105,6 +105,8 @@ type ShopSettings struct {
 	DeliveryNotice string   `json:"deliveryNotice"`
 	// CheckoutFields are the extra fields of the checkout form.
 	CheckoutFields []CheckoutField `json:"checkoutFields"`
+	// DeliveryCalendar: the delivery date picked at checkout (the days available now).
+	DeliveryCalendar PublicDeliveryCalendar `json:"deliveryCalendar"`
 	// Analytics are the enabled trackers.
 	Analytics PublicAnalytics `json:"analytics"`
 	// WhatsApp is the number behind the storefront's WhatsApp button ("" = none).
@@ -233,6 +235,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.ShippingAddressFirst = set.RequireShippingAddress && sc.ShippingFirst != nil && *sc.ShippingFirst
 	set.Permalinks = s.Permalinks(ctx)
 	set.CheckoutFields = s.CheckoutFields(ctx)
+	set.DeliveryCalendar = s.PublicDeliveryCalendar(ctx)
 	s.EnsureStates(ctx)
 	dl := s.DeliveryConfig(ctx)
 	set.DeliveryStates, set.DeliveryNotice = dl.States, dl.Notice

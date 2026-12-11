@@ -131,7 +131,7 @@ func (s *Store) persistHPOS(ctx context.Context, q db.Querier, o *Order, isNew b
 		return err
 	}
 	for k, v := range o.Meta {
-		if strings.HasPrefix(k, "_refund") || k == "_refunded_by" || k == "_refunded_payment" || !strings.HasPrefix(k, "_") || k == "_cwmerch_source" {
+		if freeOrderMeta(k) || k == "_cwmerch_source" {
 			if _, err := q.ExecContext(ctx, `DELETE FROM `+s.T("wc_orders_meta")+` WHERE order_id = ? AND meta_key = ?`, o.ID, k); err != nil {
 				return err
 			}
@@ -190,7 +190,7 @@ func (s *Store) persistLegacy(ctx context.Context, q db.Querier, o *Order) error
 			o.Shipping.Address2, o.Shipping.City, o.Shipping.State, o.Shipping.Postcode, o.Shipping.Country, o.Shipping.Phone}, " ")
 	}
 	for k, v := range o.Meta {
-		if strings.HasPrefix(k, "_refund") || k == "_refunded_by" || k == "_refunded_payment" || !strings.HasPrefix(k, "_") {
+		if freeOrderMeta(k) {
 			meta[k] = v
 		}
 	}
@@ -259,6 +259,15 @@ type NewOrderInput struct {
 	// Fields are the validated checkout fields (CheckoutFieldValues), saved
 	// in the order's meta.
 	Fields map[string]string
+	// DeliveryDate is the day picked at checkout (CheckDeliveryDate), "" = none.
+	DeliveryDate string
+}
+
+// freeOrderMeta: a meta written as is (the other "_" keys are the order's
+// columns, written from the Order fields).
+func freeOrderMeta(k string) bool {
+	return strings.HasPrefix(k, "_refund") || k == "_refunded_by" || k == "_refunded_payment" || !strings.HasPrefix(k, "_") ||
+		k == metaOrdddTimestamp || k == metaOrdddLiteTimestamp
 }
 
 // CreateOrder writes an order (status "pending") from a priced cart.
@@ -288,6 +297,12 @@ func (s *Store) CreateOrder(ctx context.Context, in NewOrderInput) (Order, error
 		if v != "" {
 			o.Meta[k] = v
 		}
+	}
+	if in.DeliveryDate != "" {
+		for k, v := range s.deliveryDateMeta(ctx, in.DeliveryDate) {
+			o.Meta[k] = v
+		}
+		o.DeliveryDate = in.DeliveryDate
 	}
 	err := s.DB.InTx(ctx, func(tx *sql.Tx) error {
 		id, err := s.allocateOrderID(ctx, tx, "shop_order", 0, o.Status)
@@ -741,11 +756,20 @@ func (s *Store) UpdateOrder(ctx context.Context, id uint64, u OrderUpdate) (Orde
 		if v != "" && deliveryDay(v) != v {
 			return Order{}, refuse(400, "errors.invalidDate", "The delivery date must be a day (2026-12-24)")
 		}
-		if v != deliveryDay(o.Meta[metaDeliveryDate]) {
-			if err := s.SetOrderMeta(ctx, id, metaDeliveryDate, v); err != nil {
-				return Order{}, err
+		if v != orderDeliveryDay(o.Meta) {
+			meta := s.deliveryDateMeta(ctx, v)
+			if v == "" { // cleared: every key that records it
+				meta = map[string]string{metaDeliveryDate: "", metaOrdddTimestamp: "", metaOrdddLiteTimestamp: "", s.ordddLabel(ctx): ""}
 			}
-			o.Meta[metaDeliveryDate] = v
+			for k, mv := range meta {
+				if mv == "" && o.Meta[k] == "" && k != metaDeliveryDate {
+					continue // nothing to clear
+				}
+				if err := s.SetOrderMeta(ctx, id, k, mv); err != nil {
+					return Order{}, err
+				}
+				o.Meta[k] = mv
+			}
 		}
 	}
 	if len(u.Fields) > 0 {

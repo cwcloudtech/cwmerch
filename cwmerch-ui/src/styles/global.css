@@ -5975,3 +5975,73 @@ a.feature:hover .feature-title {
 .states-table input.input {
   min-width: 9rem;
 }
+
+/* month calendar: the checkout's delivery date, Settings > Shipping > Delivery calendar */
+.month-calendar {
+  max-width: 22rem;
+}
+.month-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+  text-transform: capitalize;
+}
+.month-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.2rem;
+  text-align: center;
+}
+.month-calendar-weekday {
+  font-size: 0.75rem;
+  color: var(--cwmerch-muted);
+  text-transform: capitalize;
+}
+.month-calendar-day {
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: var(--cwmerch-radius, 8px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.month-calendar-day:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.month-calendar-day.is-available {
+  border-color: var(--cwmerch-border);
+}
+.month-calendar-day.is-available:not(:disabled):hover {
+  border-color: var(--cwmerch-primary);
+}
+.month-calendar-day.is-closed:not(:disabled) {
+  text-decoration: line-through;
+  color: var(--cwmerch-muted);
+}
+.month-calendar-day.is-exception {
+  font-weight: 700;
+  border-style: dashed;
+  border-color: var(--cwmerch-primary);
+}
+.month-calendar-day.is-selected {
+  background: var(--cwmerch-primary);
+  border-color: var(--cwmerch-primary);
+  color: var(--cwmerch-on-primary, #fff);
+}
+.delivery-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.delivery-exceptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}

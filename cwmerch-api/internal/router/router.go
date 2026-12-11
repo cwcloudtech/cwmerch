@@ -388,6 +388,8 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/{country}", h.ShopAdmin.CountryStates)
 					r.Put("/{country}", h.ShopAdmin.SaveCountryStates)
 				})
+				r.Get("/delivery-calendar", h.ShopAdmin.DeliveryCalendar)
+				r.Put("/delivery-calendar", h.ShopAdmin.SaveDeliveryCalendar)
 				r.Get("/delivery", h.ShopAdmin.Delivery)
 				r.Put("/delivery", h.ShopAdmin.SaveDelivery)
 				r.Route("/checkout-fields", func(r chi.Router) {

@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { trackCheckout } from "../../lib/analytics";
 import { useSeo } from "../../lib/seo";
+import DeliveryDatePicker from "../../components/DeliveryDatePicker";
 import AddressForm, { EMPTY_ADDRESS } from "../../components/AddressForm";
 import { ErrorBox, TextArea, TextField, Toggle } from "../../components/ui";
 import { CartNotices, CartTotals, ShippingRates } from "./Cart";
@@ -43,6 +44,9 @@ const Checkout = () => {
   // the shop's extra checkout fields ("Message to go with the bouquet"...)
   const checkoutFields = settings.checkoutFields || [];
   const [fields, setFields] = useState({});
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const calendar = settings.deliveryCalendar;
+  const askDate = !!calendar?.enabled && cart?.needsShipping !== false;
   const [createAccount, setCreateAccount] = useState(false);
   const [accountPassword, setAccountPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -113,6 +117,11 @@ const Checkout = () => {
     }
     // A payment method is chosen whenever the shop has one (with phone
     // confirmation and none, the payment is agreed on the phone).
+    if (askDate && calendar.required && !deliveryDate) {
+      setError(t("errors.deliveryDateRequired"));
+      document.querySelector(".checkout-delivery-date")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!paymentMethod && gateways.length) {
       setError(t("checkout.choosePayment"));
       return;
@@ -129,6 +138,7 @@ const Checkout = () => {
         paymentMethod,
         customerNote,
         fields,
+        ...(askDate && deliveryDate ? { deliveryDate } : {}),
         createAccount: !user && createAccount,
         accountPassword: !user && createAccount ? accountPassword : "",
       };
@@ -255,6 +265,7 @@ const Checkout = () => {
               {t("checkout.loginRequired")} <Link to="/my-account?redirect=/checkout">{t("nav.signIn")}</Link>
             </p>
           )}
+          {askDate && <DeliveryDatePicker calendar={calendar} value={deliveryDate} onChange={setDeliveryDate} />}
           {checkoutFields.length > 0 && (
             <section className="card checkout-fields">
               {checkoutFields.map((f) => {

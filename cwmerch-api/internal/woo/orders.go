@@ -330,7 +330,7 @@ func (s *Store) loadOrders(ctx context.Context, q db.Querier, ids []uint64) (map
 	}
 	defs := s.CheckoutFields(ctx)
 	for _, o := range orders {
-		o.DeliveryDate = deliveryDay(o.Meta[metaDeliveryDate])
+		o.DeliveryDate = orderDeliveryDay(o.Meta)
 		o.Fields = orderFields(defs, o.Meta)
 	}
 	if err := s.loadItems(ctx, q, orders); err != nil {

@@ -1202,6 +1202,31 @@ func (h *ShopAdminHandler) SaveCountryStates(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, map[string]any{"country": country, "states": out})
 }
 
+// DeliveryCalendar is GET /v1/admin/delivery-calendar: the delivery date
+// picked at checkout (closed weekdays, same day cut-off, exceptions).
+func (h *ShopAdminHandler) DeliveryCalendar(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	writeJSON(w, http.StatusOK, map[string]any{"calendar": h.woo.DeliveryCalendarConfig(ctx), "available": h.woo.PublicDeliveryCalendar(ctx).Dates,
+		"today": h.woo.ShopNow(ctx).Format("2006-01-02")})
+}
+
+// SaveDeliveryCalendar is PUT /v1/admin/delivery-calendar (the whole calendar).
+func (h *ShopAdminHandler) SaveDeliveryCalendar(w http.ResponseWriter, r *http.Request) {
+	var in woo.DeliveryCalendar
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	out, err := h.woo.SaveDeliveryCalendar(ctx, in, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditDeliveryCalendarSaved, models.AuditSubjectSetting, "deliveryCalendar", map[string]any{"enabled": out.Enabled})
+	writeJSON(w, http.StatusOK, map[string]any{"calendar": out, "available": h.woo.PublicDeliveryCalendar(ctx).Dates,
+		"today": h.woo.ShopNow(ctx).Format("2006-01-02")})
+}
+
 // Delivery is GET /v1/admin/delivery: the delivery restriction by state and
 // the notice under the checkout's delivery address.
 func (h *ShopAdminHandler) Delivery(w http.ResponseWriter, r *http.Request) {

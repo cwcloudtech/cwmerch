@@ -9,6 +9,7 @@ import { ConfirmModal, ErrorBox, Field, Modal, SelectField, Spinner, TextArea, T
 import { useAllCountries } from "../useAllCountries";
 import { MultiSelect, Select } from "../../../components/Select";
 import DeliveryCard from "./DeliveryCard";
+import DeliveryCalendarCard from "./DeliveryCalendarCard";
 
 const METHODS = ["flat_rate", "free_shipping", "local_pickup"];
 const isYes = (v) => v === true || v === "yes";
@@ -318,6 +319,7 @@ const ShippingTab = () => {
   return (
     <div className="stack-lg">
       <DeliveryCard />
+      <DeliveryCalendarCard />
       <section className="card stack">
         <div className="section-head">
           <h2>{t("shipping.zones")}</h2>

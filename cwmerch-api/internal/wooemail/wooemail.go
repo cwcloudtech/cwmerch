@@ -348,6 +348,9 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 	if o.CustomerNote != "" {
 		b.WriteString("<p><strong>" + t("Note:", "Note :", "ملاحظة:") + "</strong> " + nl2br(o.CustomerNote) + "</p>")
 	}
+	if d, err := time.Parse("2006-01-02", o.DeliveryDate); err == nil {
+		b.WriteString("<p><strong>" + t("Delivery date:", "Date de livraison :", "تاريخ التوصيل:") + "</strong> " + d.Format("02/01/2006") + "</p>")
+	}
 	for _, f := range o.Fields {
 		b.WriteString("<p><strong>" + template.HTMLEscapeString(f.Label) + t(":", " :", ":") + "</strong><br>" + nl2br(f.Value) + "</p>")
 	}
