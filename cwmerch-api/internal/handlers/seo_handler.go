@@ -362,10 +362,12 @@ func (h *SEOHandler) Settings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"settings": h.svc.woo.SEOSettings(r.Context()), "separators": seps, "variables": woo.SEOVarNames})
 }
 
-// UpdateSettings is PUT /v1/admin/seo/settings.
+// UpdateSettings is PUT /v1/admin/seo/settings: the fields given (flat, or
+// wrapped in "settings" as the GET returns them); the others keep their value.
+// A body with none of the settings' fields is refused instead of wiping them.
 func (h *SEOHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
-	var in woo.SEOSettings
-	if !decodeJSON(w, r, &in) {
+	in := h.svc.woo.SEOSettings(r.Context())
+	if !decodeOnto(w, r, &in, "settings") {
 		return
 	}
 	saved, err := h.svc.woo.SaveSEOSettings(r.Context(), in)

@@ -178,7 +178,8 @@
     "productFieldUnitInvalid": "L'unité d'un champ doit être un autre champ de la liste, sans unité lui-même.",
     "imageAltTooLong": "Un texte alternatif est limité à 300 caractères.",
     "tooManyImages": "500 images au maximum à la fois.",
-    "imageNotFound": "Cette image n'est pas dans la médiathèque."
+    "imageNotFound": "Cette image n'est pas dans la médiathèque.",
+    "noKnownField": "La requête ne contient aucun des champs modifiables ici."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",

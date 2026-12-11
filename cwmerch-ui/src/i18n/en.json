@@ -178,7 +178,8 @@
     "productFieldUnitInvalid": "A field's unit must be another field of the list, with no unit itself.",
     "imageAltTooLong": "An alternative text is limited to 300 characters.",
     "tooManyImages": "500 images at most at once.",
-    "imageNotFound": "This image is not in the media library."
+    "imageNotFound": "This image is not in the media library.",
+    "noKnownField": "The request has none of the fields this screen can change."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
