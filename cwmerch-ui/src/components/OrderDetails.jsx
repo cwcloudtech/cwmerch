@@ -72,31 +72,35 @@ export const OrderTotals = ({ order }) => {
   );
 };
 
-const OrderDetails = ({ order }) => {
+// overview=false hides the number / date / status / total line (the "Order
+// received" page shows them in its own summary).
+const OrderDetails = ({ order, overview = true }) => {
   const { money, cartIncl } = useShop();
   const { t, formatDate } = useI18n();
   if (!order) return null;
   return (
     <div className="order-details">
-      <ul className="order-overview">
-        <li>
-          {t("order.number")} <strong>#{order.number || order.id}</strong>
-        </li>
-        <li>
-          {t("order.date")} <strong>{formatDate(order.createdAt)}</strong>
-        </li>
-        {order.deliveryDate && (
+      {overview && (
+        <ul className="order-overview">
           <li>
-            {t("order.deliveryDate")} <strong>{formatDate(`${order.deliveryDate}T00:00:00`)}</strong>
+            {t("order.number")} <strong>#{order.number || order.id}</strong>
           </li>
-        )}
-        <li>
-          {t("order.status")} <StatusBadge status={order.status} label={t(`status.${order.status}`)} />
-        </li>
-        <li>
-          {t("cart.total")} <strong>{money(order.total)}</strong>
-        </li>
-      </ul>
+          <li>
+            {t("order.date")} <strong>{formatDate(order.createdAt)}</strong>
+          </li>
+          {order.deliveryDate && (
+            <li>
+              {t("order.deliveryDate")} <strong>{formatDate(`${order.deliveryDate}T00:00:00`)}</strong>
+            </li>
+          )}
+          <li>
+            {t("order.status")} <StatusBadge status={order.status} label={t(`status.${order.status}`)} />
+          </li>
+          <li>
+            {t("cart.total")} <strong>{money(order.total)}</strong>
+          </li>
+        </ul>
+      )}
       <h2>{t("order.details")}</h2>
       <table className="table">
         <thead>

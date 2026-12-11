@@ -9,7 +9,7 @@ import { useSeo } from "../../lib/seo";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import OrderDetails from "../../components/OrderDetails";
-import { ErrorBox, Spinner } from "../../components/ui";
+import { ErrorBox, Spinner, StatusBadge } from "../../components/ui";
 import { PayNowButton } from "./Payment";
 
 // PaymentInstructions renders the gateway's instructions: plain text, or an
@@ -128,6 +128,14 @@ const OrderSummary = ({ order }) => {
           <dd>{formatDate(`${order.deliveryDate}T00:00:00`)}</dd>
         </div>
       )}
+      {order.status && (
+        <div>
+          <dt>{t("order.status")}</dt>
+          <dd>
+            <StatusBadge status={order.status} label={t(`status.${order.status}`)} />
+          </dd>
+        </div>
+      )}
       <div>
         <dt>{t("orderSummary.total")}</dt>
         <dd>{money(Number(order.total || 0))}</dd>
@@ -197,7 +205,7 @@ const OrderReceived = () => {
               )}
               <PayNowButton order={order} />
               <PaymentInstructions value={instructions} />
-              <OrderDetails order={order} />
+              <OrderDetails order={order} overview={false} />
             </>
           )}
         </>
