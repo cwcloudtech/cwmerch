@@ -728,13 +728,16 @@ func (s *Store) UseDownload(ctx context.Context, userID uint64, email string, pr
 
 // OrderUpdate is an admin edit of an order (status handled by SetStatus).
 type OrderUpdate struct {
-	Status        *string  `json:"status"`
-	Billing       *Address `json:"billing"`
-	Shipping      *Address `json:"shipping"`
-	CustomerNote  *string  `json:"customerNote"`
-	TransactionID *string  `json:"transactionId"`
-	CustomerID    *uint64  `json:"customerId"`
-	PaymentMethod *string  `json:"paymentMethod"`
+	Status *string `json:"status"`
+	// NotifyCustomer false: the status change sends no email to the customer
+	// (orders updated late); omitted = true. The shop's own emails still go.
+	NotifyCustomer *bool    `json:"notifyCustomer,omitempty"`
+	Billing        *Address `json:"billing"`
+	Shipping       *Address `json:"shipping"`
+	CustomerNote   *string  `json:"customerNote"`
+	TransactionID  *string  `json:"transactionId"`
+	CustomerID     *uint64  `json:"customerId"`
+	PaymentMethod  *string  `json:"paymentMethod"`
 	// DeliveryDate: "2026-12-24", "" = none.
 	DeliveryDate *string `json:"deliveryDate"`
 	// Fields: checkout fields to change (key → value, "" = cleared); the
@@ -1138,4 +1141,18 @@ func (s *Store) MarkNewOrderEmailSent(ctx context.Context, id uint64) error {
 		return s.setPostMeta(ctx, s.DB, id, "_new_order_email_sent", "true")
 	}
 	return nil
+}
+
+type noCustomerEmailsKey struct{}
+
+// WithoutCustomerEmails marks a context: the order events it carries send no
+// email to the customer.
+func WithoutCustomerEmails(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noCustomerEmailsKey{}, true)
+}
+
+// CustomerEmailsMuted: the context was marked by WithoutCustomerEmails.
+func CustomerEmailsMuted(ctx context.Context) bool {
+	v, _ := ctx.Value(noCustomerEmailsKey{}).(bool)
+	return v
 }

@@ -116,6 +116,10 @@ func (m *Mailer) Send(ctx context.Context, emailID string, o woo.Order, note str
 	}
 	to := es.Recipient
 	if def.Customer {
+		if woo.CustomerEmailsMuted(ctx) {
+			slog.InfoContext(ctx, "customer email not sent (status changed without notifying the customer)", "email", emailID, "order", o.ID)
+			return false
+		}
 		to = o.Billing.Email
 	}
 	if strings.TrimSpace(to) == "" {

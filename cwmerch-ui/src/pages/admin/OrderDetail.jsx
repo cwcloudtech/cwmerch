@@ -16,6 +16,7 @@ import { useAllCountries } from "./useAllCountries";
 import { InvoiceActions, NumberModal, useInvoiceActions } from "./Invoices";
 import { ConfirmModal, ErrorBox, Modal, Spinner, StatusBadge, TextArea, TextField, Toggle } from "../../components/ui";
 import GeoTag from "../../components/GeoTag";
+import { PauseStatusEmailsToggle } from "./PauseStatusEmails";
 import { Select } from "../../components/Select";
 
 const EMAIL_TYPES = ["customer_invoice", "new_order", "customer_processing_order", "customer_completed_order"];
@@ -336,6 +337,7 @@ const OrderDetail = () => {
                     <FiSave aria-hidden="true" /> {t("common.update")}
                   </button>
                 </div>
+                <PauseStatusEmailsToggle />
               </div>
               <div className="field">
                 <span className="field-label">{t("admin.orders.customer")}</span>

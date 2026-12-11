@@ -43,6 +43,11 @@ type ShopConfig struct {
 	// {phone}); it replaces "We will call you…" when the order is confirmed by
 	// phone. "" = the usual texts. Omitted in an update: unchanged.
 	OrderReceivedMessage *string `json:"orderReceivedMessage"`
+	// PauseStatusEmails: a status changed in the back office (or the API)
+	// sends no email to the customer — to use temporarily while updating late
+	// orders. Checkout and payments still send theirs. Omitted in an update:
+	// unchanged.
+	PauseStatusEmails *bool `json:"pauseStatusEmails"`
 }
 
 // orderReceivedMessageMax bounds the "Order received" text.
@@ -157,6 +162,9 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.OrderReceivedMessage == nil {
 		c.OrderReceivedMessage = new(string)
 	}
+	if c.PauseStatusEmails == nil {
+		c.PauseStatusEmails = new(bool)
+	}
 
 	if v := s.socialWhatsApp(ctx); v != "" || c.WhatsApp == nil {
 		c.WhatsApp = &v // else one saved by 1.4.67, before it was shared
@@ -207,6 +215,9 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 			}
 		}
 		c.CurrencySymbol = &v
+	}
+	if c.PauseStatusEmails == nil {
+		c.PauseStatusEmails = cur.PauseStatusEmails
 	}
 	if c.OrderReceivedMessage == nil {
 		c.OrderReceivedMessage = cur.OrderReceivedMessage

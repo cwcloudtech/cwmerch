@@ -459,13 +459,27 @@ func (h *ShopAdminHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 		writeWooError(w, err)
 		return
 	}
-	o, err := h.woo.UpdateOrder(r.Context(), id, u)
+	ctx := r.Context()
+	// no email to the customer: asked for this change, or paused in the shop
+	// (unless this change asks for it)
+	muted := u.NotifyCustomer != nil && !*u.NotifyCustomer
+	if u.NotifyCustomer == nil && *h.woo.ShopConfig(r.Context()).PauseStatusEmails {
+		muted = true
+	}
+	if muted {
+		ctx = woo.WithoutCustomerEmails(ctx)
+	}
+	o, err := h.woo.UpdateOrder(ctx, id, u)
 	if err != nil {
 		writeWooError(w, err)
 		return
 	}
 	if before.Status != o.Status {
-		h.record(r, models.AuditOrderStatusChanged, models.AuditSubjectOrder, sid(id), map[string]any{"from": before.Status, "to": o.Status})
+		details := map[string]any{"from": before.Status, "to": o.Status}
+		if muted {
+			details["customerEmails"] = false
+		}
+		h.record(r, models.AuditOrderStatusChanged, models.AuditSubjectOrder, sid(id), details)
 	} else {
 		h.record(r, models.AuditOrderUpdated, models.AuditSubjectOrder, sid(id), nil)
 	}

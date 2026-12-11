@@ -2779,5 +2779,13 @@
     "title": "The shop will be back in a moment",
     "body": "We can't reach the shop right now (an update may be in progress). The page will reload by itself.",
     "retry": "Try again"
+  },
+  "pauseStatusEmails": {
+    "label": "Don't email the customer when I change an order's status",
+    "hint": "To use temporarily if you update late orders' statuses: while it's on, the customers get no email when you change a status (shipped, completed…). Order confirmations and payments still send theirs. Remember to turn it off afterwards.",
+    "on": "Customers won't be emailed on status changes",
+    "off": "Customers are emailed again on status changes",
+    "banner": "Customer emails on status changes are paused: changing a status sends no email to the customer.",
+    "resume": "Email customers again"
   }
 }

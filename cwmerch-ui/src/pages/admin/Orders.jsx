@@ -9,6 +9,7 @@ import { PageHead, SearchBox } from "../../components/admin";
 import { ErrorBox, Pagination, Spinner, Tabs } from "../../components/ui";
 import DatePicker from "../../components/DatePicker";
 import { OrdersTable } from "./Dashboard";
+import { PauseStatusEmailsBanner } from "./PauseStatusEmails";
 
 const DATES = ["from", "to", "deliveryFrom", "deliveryTo"];
 
@@ -35,6 +36,7 @@ const Orders = () => {
   return (
     <div className="stack">
       <PageHead title={t("admin.nav.orders")} />
+      <PauseStatusEmailsBanner />
       <div className="toolbar">
         <Tabs
           className="tabs-scroll"

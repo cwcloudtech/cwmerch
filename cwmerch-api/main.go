@@ -359,6 +359,9 @@ func (e orderEvents) OrderStatusChanged(ctx context.Context, o woo.Order, from, 
 	e.mailer.OrderStatusChanged(ctx, o, from, to)
 	if inv, created := e.invoices.AutoIssue(context.WithoutCancel(ctx), o, to); created {
 		e.notify(fmt.Sprintf("[INVOICE] :receipt: %s %s issued for order #%d", map[bool]string{true: "purchase order", false: "invoice"}[inv.Model.Document == invoicing.DocPurchaseOrder], inv.Number, o.ID))
+		if woo.CustomerEmailsMuted(ctx) {
+			return // issued, not emailed (status changed without notifying the customer)
+		}
 		if pdf, err := e.invoices.PDF(context.WithoutCancel(ctx), inv); err == nil {
 			e.mailer.SendInvoice(context.WithoutCancel(ctx), o, inv.Number, invoicing.Filename(inv), pdf,
 				wooemail.InvoiceMail{PurchaseOrder: inv.Model.Document == invoicing.DocPurchaseOrder, IssuedAt: inv.IssuedAt})

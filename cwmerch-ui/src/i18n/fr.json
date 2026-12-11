@@ -2779,5 +2779,13 @@
     "title": "La boutique revient dans un instant",
     "body": "Impossible de joindre la boutique pour le moment (une mise à jour est peut-être en cours). La page se rechargera toute seule.",
     "retry": "Réessayer"
+  },
+  "pauseStatusEmails": {
+    "label": "Ne pas envoyer d'e-mail au client quand je change le statut d'une commande",
+    "hint": "À utiliser temporairement si vous changez les statuts des commandes en retard : tant que c'est activé, le client ne reçoit aucun e-mail quand vous changez un statut (en livraison, terminée…). Les confirmations de commande et de paiement partent toujours. Pensez à le désactiver ensuite.",
+    "on": "Les clients ne recevront pas d'e-mail aux changements de statut",
+    "off": "Les clients reçoivent de nouveau les e-mails de changement de statut",
+    "banner": "Les e-mails aux clients sont suspendus : changer un statut n'envoie aucun e-mail au client.",
+    "resume": "Réactiver les e-mails aux clients"
   }
 }

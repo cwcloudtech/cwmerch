@@ -6090,3 +6090,8 @@ a.feature:hover .feature-title {
   text-align: center;
   max-width: 560px;
 }
+
+/* order screen: the switch pausing the customer's status emails */
+.pause-status-emails {
+  margin-top: 0.75rem;
+}
