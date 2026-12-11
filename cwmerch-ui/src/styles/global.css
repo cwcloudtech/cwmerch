@@ -277,8 +277,10 @@ code {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+/* revert = the element's own display (a cell stays a table cell, a button
+   inline-block); "initial" would make them all inline */
 .show-mobile {
-  display: initial;
+  display: revert;
 }
 .hide-mobile {
   display: none;
@@ -288,7 +290,7 @@ code {
     display: none !important;
   }
   .hide-mobile {
-    display: initial;
+    display: revert;
   }
 }
 
