@@ -6083,3 +6083,10 @@ a.feature:hover .feature-title {
 .order-received-document {
   margin: 0 0 1rem;
 }
+
+/* the shop's settings can't be read (API restarting): no page with the defaults */
+.shop-unavailable {
+  padding: 4rem 1rem;
+  text-align: center;
+  max-width: 560px;
+}

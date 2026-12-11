@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"html"
 	"sort"
 	"strconv"
 	"strings"
@@ -176,6 +177,9 @@ func scanPost(rows interface{ Scan(...any) error }) (postRow, error) {
 	err := rows.Scan(&r.ID, &r.Title, &r.Slug, &r.Status, &r.Content, &r.Excerpt, &r.MenuOrder,
 		&r.Comment, &r.Parent, &r.Type, &created, &modified, &r.CommentsCnt)
 	r.Created, r.Modified = created.Time, modified.Time
+	// WordPress stores titles HTML-escaped ("Romeo &amp; Juliet") and shows
+	// them as HTML: cwmerch shows text, so decode them.
+	r.Title = html.UnescapeString(r.Title)
 	return r, err
 }
 

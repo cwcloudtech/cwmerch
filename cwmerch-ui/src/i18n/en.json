@@ -2774,5 +2774,10 @@
     "payment": "Payment",
     "invoice": "View / download my invoice (PDF)",
     "purchaseOrder": "View / download my purchase order (PDF)"
+  },
+  "shopUnavailable": {
+    "title": "The shop will be back in a moment",
+    "body": "We can't reach the shop right now (an update may be in progress). The page will reload by itself.",
+    "retry": "Try again"
   }
 }

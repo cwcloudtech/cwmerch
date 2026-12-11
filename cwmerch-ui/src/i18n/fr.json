@@ -2774,5 +2774,10 @@
     "payment": "Paiement",
     "invoice": "Voir / télécharger ma facture (PDF)",
     "purchaseOrder": "Voir / télécharger mon bon de commande (PDF)"
+  },
+  "shopUnavailable": {
+    "title": "La boutique revient dans un instant",
+    "body": "Impossible de joindre la boutique pour le moment (une mise à jour est peut-être en cours). La page se rechargera toute seule.",
+    "retry": "Réessayer"
   }
 }

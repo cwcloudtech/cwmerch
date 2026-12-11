@@ -3,6 +3,7 @@ package woo
 import (
 	"context"
 	"database/sql"
+	"html"
 	"math"
 	"sort"
 	"strconv"
@@ -317,6 +318,7 @@ func (s *Store) loadReportLines(ctx context.Context, orderIDs []uint64) (map[uin
 				rows.Close()
 				return nil, err
 			}
+			l.Name = html.UnescapeString(l.Name)
 			refs[l.ID] = ref{orderID, len(out[orderID])}
 			out[orderID] = append(out[orderID], l)
 			itemIDs = append(itemIDs, l.ID)

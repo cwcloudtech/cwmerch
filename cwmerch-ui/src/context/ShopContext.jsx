@@ -3,6 +3,42 @@ import { api, asArray, SHOP_DISABLED_EVENT } from "../api/client";
 import { formatMoney } from "../lib/money";
 import { applyAppearance } from "../lib/appearance";
 import { useI18n } from "../i18n/I18nContext";
+import { Spinner } from "../components/ui";
+
+// The shop's settings (currency, names, theme…) are retried before giving up:
+// showing the defaults (€, "cwmerch") would show wrong prices, e.g. while the
+// API restarts during a deployment.
+const RETRY_DELAYS = [500, 1000, 2000, 3000, 5000];
+const RETRY_EVERY = 15000;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const retryable = (err) => !err?.response || err.response.status >= 500 || err.response.status === 429;
+
+const getWithRetry = async (url) => {
+  for (let i = 0; ; i++) {
+    try {
+      return await api.get(url);
+    } catch (err) {
+      if (i >= RETRY_DELAYS.length || !retryable(err)) throw err;
+      await wait(RETRY_DELAYS[i]);
+    }
+  }
+};
+
+// ShopUnavailable replaces the shop while its settings can't be read.
+const ShopUnavailable = ({ onRetry }) => {
+  const { t } = useI18n();
+  return (
+    <div className="container shop-unavailable stack" role="alert">
+      <h1>{t("shopUnavailable.title")}</h1>
+      <p>{t("shopUnavailable.body")}</p>
+      <p>
+        <button type="button" className="btn btn-primary" onClick={onRetry}>
+          {t("shopUnavailable.retry")}
+        </button>
+      </p>
+    </div>
+  );
+};
 
 const DEFAULT_SETTINGS = {
   name: "cwmerch",
@@ -35,6 +71,10 @@ export const ShopProvider = ({ children }) => {
   const { configureLanguages } = useI18n();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
+  // settingsReady: the shop's settings were read once (until then nothing is
+  // shown with the defaults); unavailable: they could not be read.
+  const [settingsReady, setSettingsReady] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
   const [categories, setCategories] = useState([]);
   const [countries, setCountries] = useState([]);
   const [appearance, setAppearance] = useState(null);
@@ -51,10 +91,10 @@ export const ShopProvider = ({ children }) => {
   const reload = useCallback(async () => {
     setForcedClosed(false);
     const [s, c, k, a] = await Promise.allSettled([
-      api.get("/v1/shop/settings"),
+      getWithRetry("/v1/shop/settings"),
       api.get("/v1/shop/categories"),
       api.get("/v1/shop/countries"),
-      api.get("/v1/shop/appearance"),
+      getWithRetry("/v1/shop/appearance"),
     ]);
     if (a.status === "fulfilled" && a.value.data) {
       setAppearance(a.value.data);
@@ -63,18 +103,28 @@ export const ShopProvider = ({ children }) => {
       applyAppearance(null);
     }
     if (s.status === "fulfilled") {
+      setSettingsReady(true);
+      setUnavailable(false);
       setSettings({ ...DEFAULT_SETTINGS, ...s.value.data });
       // Enabled UI languages + default come with the public settings.
       configureLanguages({ languages: s.value.data?.languages, defaultLanguage: s.value.data?.defaultLanguage });
     }
     if (c.status === "fulfilled") setCategories(asArray(c.value.data));
     if (k.status === "fulfilled") setCountries(asArray(k.value.data));
+    if (s.status === "rejected") setUnavailable(true);
     setLoaded(true);
   }, [configureLanguages]);
 
   useEffect(() => {
     reload();
   }, [reload]);
+
+  // never read: try again regularly
+  useEffect(() => {
+    if (!unavailable || settingsReady) return undefined;
+    const id = setInterval(reload, RETRY_EVERY);
+    return () => clearInterval(id);
+  }, [unavailable, settingsReady, reload]);
 
   const shopName = appearance?.name || settings.name || "cwmerch";
   const shopClosed = settings.shopEnabled === false || forcedClosed;
@@ -103,7 +153,9 @@ export const ShopProvider = ({ children }) => {
     [settings, appearance, shopName, loaded, shopClosed, registrationEnabled, categories, countries, reload]
   );
 
-  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
+  let content = children;
+  if (!settingsReady) content = unavailable ? <ShopUnavailable onRetry={reload} /> : <Spinner />;
+  return <ShopContext.Provider value={value}>{content}</ShopContext.Provider>;
 };
 
 export const useShop = () => useContext(ShopContext);

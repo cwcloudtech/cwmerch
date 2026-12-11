@@ -3,6 +3,7 @@ package woo
 import (
 	"context"
 	"database/sql"
+	"html"
 	"strconv"
 	"strings"
 	"time"
@@ -476,6 +477,7 @@ func (s *Store) loadItems(ctx context.Context, q db.Querier, orders map[uint64]*
 			rows.Close()
 			return err
 		}
+		it.name = html.UnescapeString(it.name) // stored HTML-escaped, like the product's title
 		items = append(items, it)
 		itemIDs = append(itemIDs, it.id)
 	}
