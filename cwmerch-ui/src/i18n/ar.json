@@ -175,7 +175,10 @@
     "currencyLabelDuplicate": "التسمية نفسها مكررة.",
     "currencyLabelUnknown": "اختر إحدى تسميات العملة (الإعدادات > العملات).",
     "orderReceivedMessageTooLong": "نص «تم استلام الطلب» محدود بـ 2000 حرف.",
-    "productFieldUnitInvalid": "يجب أن تكون وحدة الحقل حقلًا آخر من القائمة بلا وحدة."
+    "productFieldUnitInvalid": "يجب أن تكون وحدة الحقل حقلًا آخر من القائمة بلا وحدة.",
+    "imageAltTooLong": "النص البديل محدود بـ 300 حرف.",
+    "tooManyImages": "500 صورة كحد أقصى في المرة الواحدة.",
+    "imageNotFound": "هذه الصورة غير موجودة في مكتبة الوسائط."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",

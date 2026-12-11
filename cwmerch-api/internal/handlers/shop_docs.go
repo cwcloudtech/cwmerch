@@ -55,6 +55,12 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"POST /v1/admin/attributes/{id}/terms/":                body(woo.TermInput{}),
 		"PUT /v1/admin/attributes/{id}/terms/{termId}":         body(woo.TermInput{}),
 		"GET /v1/admin/media/":                                 with(),
+		"PUT /v1/admin/media/{id}": body(struct {
+			Alt string `json:"alt"`
+		}{}),
+		"PUT /v1/admin/media/alts": body(struct {
+			Images []woo.ImageAltUpdate `json:"images"`
+		}{}),
 
 		// --- orders ---
 		"GET /v1/admin/orders/":              with(p("status"), p("search"), n("customer"), p("from"), p("to"), p("deliveryFrom"), p("deliveryTo")),

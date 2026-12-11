@@ -330,6 +330,20 @@ func (s *Store) SaveProduct(ctx context.Context, id uint64, in ProductInput, aut
 				}
 				meta["_product_image_gallery"] = strings.Join(gallery, ",")
 			}
+			// an image given with an alternative text: write it (WordPress's
+			// _wp_attachment_image_alt); none given = unchanged
+			for _, img := range imgs {
+				if img.ID == 0 || strings.TrimSpace(img.Alt) == "" {
+					continue
+				}
+				alt, err := cleanAlt(img.Alt)
+				if err != nil {
+					return err
+				}
+				if err := s.setPostMeta(ctx, tx, img.ID, "_wp_attachment_image_alt", alt); err != nil {
+					return err
+				}
+			}
 		}
 		if in.DefaultAttributes != nil {
 			def := php.NewArray()

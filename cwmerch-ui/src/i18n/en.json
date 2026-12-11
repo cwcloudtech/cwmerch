@@ -175,7 +175,10 @@
     "currencyLabelDuplicate": "The same label is given twice.",
     "currencyLabelUnknown": "Pick one of the currency's labels (Settings > Currencies).",
     "orderReceivedMessageTooLong": "The \"Order received\" text is limited to 2000 characters.",
-    "productFieldUnitInvalid": "A field's unit must be another field of the list, with no unit itself."
+    "productFieldUnitInvalid": "A field's unit must be another field of the list, with no unit itself.",
+    "imageAltTooLong": "An alternative text is limited to 300 characters.",
+    "tooManyImages": "500 images at most at once.",
+    "imageNotFound": "This image is not in the media library."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",

@@ -175,7 +175,10 @@
     "currencyLabelDuplicate": "Le même libellé apparaît deux fois.",
     "currencyLabelUnknown": "Choisissez un des libellés de la devise (Réglages > Devises).",
     "orderReceivedMessageTooLong": "Le texte « Commande reçue » est limité à 2000 caractères.",
-    "productFieldUnitInvalid": "L'unité d'un champ doit être un autre champ de la liste, sans unité lui-même."
+    "productFieldUnitInvalid": "L'unité d'un champ doit être un autre champ de la liste, sans unité lui-même.",
+    "imageAltTooLong": "Un texte alternatif est limité à 300 caractères.",
+    "tooManyImages": "500 images au maximum à la fois.",
+    "imageNotFound": "Cette image n'est pas dans la médiathèque."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",

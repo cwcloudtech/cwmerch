@@ -292,6 +292,8 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/media", h.ShopAdmin.Media)
 				r.Post("/media/", h.ShopAdmin.UploadMedia)
 				r.Post("/media", h.ShopAdmin.UploadMedia)
+				r.Put("/media/alts", h.ShopAdmin.UpdateMediaAlts)
+				r.Put("/media/{id}", h.ShopAdmin.UpdateMediaAlt)
 				r.Route("/orders", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.Orders)
 					r.Post("/", h.ShopAdmin.CreateOrder)

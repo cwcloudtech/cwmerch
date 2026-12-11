@@ -349,6 +349,43 @@ func (h *ShopAdminHandler) Media(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+// UpdateMediaAlt is PUT /v1/admin/media/{id} {"alt":"…"}: an image's
+// alternative text ("" removes it).
+func (h *ShopAdminHandler) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
+	var p struct {
+		Alt string `json:"alt"`
+	}
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	id := idParam(r, "id")
+	imgs, err := h.woo.SetImageAlts(r.Context(), []woo.ImageAltUpdate{{ID: id, Alt: p.Alt}})
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditMediaAltUpdated, models.AuditSubjectMedia, sid(id), map[string]any{"alt": imgs[0].Alt})
+	writeJSON(w, http.StatusOK, imgs[0])
+}
+
+// UpdateMediaAlts is PUT /v1/admin/media/alts {"images":[{"id":1,"alt":"…"}]}:
+// the alternative text of up to 500 images at once.
+func (h *ShopAdminHandler) UpdateMediaAlts(w http.ResponseWriter, r *http.Request) {
+	var p struct {
+		Images []woo.ImageAltUpdate `json:"images"`
+	}
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	imgs, err := h.woo.SetImageAlts(r.Context(), p.Images)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditMediaAltUpdated, models.AuditSubjectMedia, "", map[string]any{"count": len(imgs)})
+	writeJSON(w, http.StatusOK, map[string]any{"images": imgs})
+}
+
 func (h *ShopAdminHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, h.maxUploadBytes+(1<<20))
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
