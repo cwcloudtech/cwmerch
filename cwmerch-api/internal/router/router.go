@@ -187,6 +187,7 @@ func New(h Handlers, c Config) http.Handler {
 			r.Get("/custom.css", h.Shop.CustomCSS)
 			// paying an order already placed keeps working when the shop closes
 			r.Get("/orders/{id}/payment", h.Commerce.PaymentStatus)
+			r.Get("/orders/{id}/document", h.Commerce.OrderDocument)
 			r.Post("/orders/{id}/pay", h.Commerce.Pay)
 			r.Group(func(r chi.Router) {
 				r.Use(h.Commerce.RequireShopOpen)

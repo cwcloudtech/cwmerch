@@ -184,6 +184,7 @@ func main() {
 		discordText(fmt.Sprintf("[PAYMENT] :moneybag: order #%d paid %.2f %s via %s (%s)", o.ID, o.Total, o.Currency, provider, reference))
 	}
 	invoices := invoicing.New(shop)
+	wooMailer.DocumentURL = invoices.CustomerDocumentURL
 	shop.SetFeeProvider(invoices.StampFee)
 	shop.SetEvents(orderEvents{mailer: wooMailer, invoices: invoices, notify: discordText})
 
@@ -268,7 +269,7 @@ func main() {
 		AIDownload: handlers.NewAIDownloadHandler(aiDownloads),
 		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo).WithUsers(users),
 		Shop: handlers.NewShopHandler(shop, users, wooMailer, renderer, audit, cfg.JWTSecret, cfg.ActivationMode, cfg.UIBaseURL,
-			providerNames, contactClient.Configured()).WithNotifier(discord),
+			providerNames, contactClient.Configured()).WithNotifier(discord).WithDocumentURL(invoices.CustomerDocumentURL),
 		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithGeo(geo).WithNotifier(discord),
 		Reports:   reports,
 		Reviews:   handlers.NewReviewsHandler(shop, audit).WithGeo(geo).WithIPLinks(sessions),

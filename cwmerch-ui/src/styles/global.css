@@ -6058,3 +6058,28 @@ a.feature:hover .feature-title {
 .currency-labels .input {
   flex: 1;
 }
+
+/* "Order received": the shop's text, the order's main information and its document */
+.order-received-message {
+  white-space: pre-line;
+}
+.order-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 1rem 0;
+}
+.order-summary dt {
+  font-size: 0.85rem;
+  color: var(--cwmerch-muted);
+}
+.order-summary dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+}
+.order-summary-delivery dd {
+  color: var(--cwmerch-primary);
+}
+.order-received-document {
+  margin: 0 0 1rem;
+}

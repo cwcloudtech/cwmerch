@@ -465,6 +465,32 @@ func (h *CommerceHandler) IssueOrderInvoice(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, status, inv)
 }
 
+// OrderDocument is GET /v1/shop/orders/{id}/document?key=…: the order's
+// invoice / purchase order for the customer (the link of the emails and of
+// the "Order received" page; the order key protects it). A purchase order is
+// issued on the first opening.
+func (h *CommerceHandler) OrderDocument(w http.ResponseWriter, r *http.Request) {
+	o, err := h.woo.OrderByKey(r.Context(), idParam(r, "id"), r.URL.Query().Get("key"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	inv, created, err := h.invoices.CustomerDocument(r.Context(), o)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	if created {
+		h.discord(fmt.Sprintf("[INVOICE] :receipt: %s %s issued for order #%d (opened by the customer)", docLabel(inv), inv.Number, inv.OrderID))
+	}
+	pdf, err := h.invoices.PDF(r.Context(), inv)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writePDF(w, invoicing.Filename(inv), pdf, r.URL.Query().Get("download") == "")
+}
+
 // MyInvoice is GET /v1/users/me/orders/{id}/invoice: the customer's PDF.
 func (h *CommerceHandler) MyInvoice(w http.ResponseWriter, r *http.Request) {
 	uid, _ := middleware.UserIDFromContext(r.Context())

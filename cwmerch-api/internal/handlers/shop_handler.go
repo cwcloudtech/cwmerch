@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -41,6 +42,15 @@ type ShopHandler struct {
 	contactEnabled bool
 	payments       *payments.Service
 	disc           *notify.Discord
+	// documentURL: the customer's link to the order's invoice / purchase order
+	documentURL func(ctx context.Context, o woo.Order) string
+}
+
+// WithDocumentURL sets the customer's link to the order's document (shown on
+// the "Order received" page).
+func (h *ShopHandler) WithDocumentURL(f func(ctx context.Context, o woo.Order) string) *ShopHandler {
+	h.documentURL = f
+	return h
 }
 
 // WithNotifier posts every placed order to Discord.
@@ -610,7 +620,15 @@ func (h *ShopHandler) OrderReceived(w http.ResponseWriter, r *http.Request) {
 	}
 	o.CustomerIPAddress, o.CustomerUserAgent = "", ""
 	o.PaymentInstructions = h.woo.PaymentInstructions(r.Context(), o.PaymentMethod)
-	writeJSON(w, http.StatusOK, o)
+	doc := ""
+	if h.documentURL != nil {
+		doc = h.documentURL(r.Context(), o)
+	}
+	writeJSON(w, http.StatusOK, struct {
+		woo.Order
+		// DocumentURL opens the order's invoice / purchase order (PDF), "" = none
+		DocumentURL string `json:"documentUrl,omitempty"`
+	}{o, doc})
 }
 
 // Appearance is GET /v1/shop/appearance.

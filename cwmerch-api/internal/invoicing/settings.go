@@ -62,6 +62,9 @@ type Seller struct {
 type Settings struct {
 	Enabled             bool    `json:"enabled"`
 	AutoGenerate        string  `json:"autoGenerate"` // none | processing | completed
+	// CustomerLink: a "View / download" link to the order's document in the
+	// customer's emails and on the "Order received" page (on by default).
+	CustomerLink bool `json:"customerLink"`
 	NumberPrefix        string  `json:"numberPrefix"`
 	NextNumber          int     `json:"nextNumber"`
 	NumberPadding       int     `json:"numberPadding"`
@@ -115,7 +118,7 @@ func New(w *woo.Store) *Service { return &Service{woo: w} }
 
 func (s *Service) defaults(ctx context.Context) Settings {
 	country, _ := splitCountry(s.woo.OptionOr(ctx, "woocommerce_default_country", "FR"))
-	set := Settings{Enabled: true, AutoGenerate: "none", NumberPrefix: "INV-", NextNumber: 1, NumberPadding: 5, ResetYearly: true,
+	set := Settings{Enabled: true, AutoGenerate: "none", CustomerLink: true, NumberPrefix: "INV-", NextNumber: 1, NumberPadding: 5, ResetYearly: true,
 		Country: country, Locale: "en", TaxMode: TaxVAT, VatLabel: "VAT"}
 	if row, err := s.CountryDefault(ctx, country); err == nil {
 		applyRow(&set, row)

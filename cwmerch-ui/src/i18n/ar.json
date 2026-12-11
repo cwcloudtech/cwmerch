@@ -173,7 +173,8 @@
     "invalidCurrency": "العملة رمز ISO 4217 من 3 أحرف (TND).",
     "currencyLabelInvalid": "تسمية العملة من 1 إلى 32 حرفًا (20 كحد أقصى لكل عملة).",
     "currencyLabelDuplicate": "التسمية نفسها مكررة.",
-    "currencyLabelUnknown": "اختر إحدى تسميات العملة (الإعدادات > العملات)."
+    "currencyLabelUnknown": "اختر إحدى تسميات العملة (الإعدادات > العملات).",
+    "orderReceivedMessageTooLong": "نص «تم استلام الطلب» محدود بـ 2000 حرف."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1256,7 +1257,7 @@
       "plain": "نص عادي",
       "multipart": "متعدد الأجزاء"
     },
-    "imagesHint": "المتغيرات: {site_title}، {order_number}، {order_date}، {site_logo} (شعار المتجر)، {product_images} (صور المنتجات المطلوبة)."
+    "imagesHint": "المتغيرات: {site_title}، {order_number}، {order_date}، {site_logo} (شعار المتجر)، {product_images} (صور المنتجات المطلوبة)، {document_link} (رابط المستند، رسائل العميل)."
   },
   "users": {
     "created": "تاريخ التسجيل",
@@ -1615,7 +1616,9 @@
     "shippingFirstHint": "يطلب نموذج الطلب عنوان التسليم أولاً ثم عنوان الفوترة (الذي يمكنه نسخه بنقرة واحدة).",
     "currencyDisplay": "عرض العملة",
     "currencyDisplayHint": "كيف تعرض المبالغ عملة المتجر في كل مكان: المنتجات، السلة، الشحن، الطلب، الرسائل، الفواتير، المحاسبة. أضف خيارات في الإعدادات > العملات.",
-    "currencyDisplayDefault": "الرمز المعتاد ({{symbol}})"
+    "currencyDisplayDefault": "الرمز المعتاد ({{symbol}})",
+    "orderReceivedMessage": "نص صفحة «تم استلام الطلب»",
+    "orderReceivedMessageHint": "يظهر في الصفحة بعد الطلب (يحلّ محلّ «سنتصل بك…»). العلامات: {order_number}، {delivery_date}، {customer_first_name}، {phone}. فارغ = النصوص المعتادة."
   },
   "onlinePayments": {
     "title": "الدفع الإلكتروني",
@@ -1739,7 +1742,8 @@
       "paymentTerms": "شروط الدفع",
       "footer": "التذييل",
       "purchaseOrders": "استبدال الفواتير بأوامر شراء",
-      "customMessage": "رسالة مخصصة"
+      "customMessage": "رسالة مخصصة",
+      "customerLink": "رابط المستند للعميل"
     },
     "sellerFields": {
       "name": "اسم الشركة",
@@ -1760,7 +1764,8 @@
     "purchaseOrdersHint": "تصبح المستندات أوامر شراء (العنوان، الرسائل، أسماء الملفات، القوائم) بالترقيم نفسه (قد يفيد تغيير البادئة). لا يوفّر WooCommerce هذا الخيار. تبقى المستندات الصادرة كما هي.",
     "templateCustom": "قالب مخصص.",
     "templateIsDefault": "القالب الافتراضي: عدّله لتخصيصه.",
-    "customMessageHint": "تظهر في متن المستند قبل التفاصيل. في قالب مخصص: {{ .Settings.CustomMessage }}."
+    "customMessageHint": "تظهر في متن المستند قبل التفاصيل. في قالب مخصص: {{ .Settings.CustomMessage }}.",
+    "customerLinkHint": "زر «عرض / تنزيل» في رسائل طلب العميل وفي صفحة «تم استلام الطلب» ({document_link} يضعه في المحتوى الإضافي للرسالة). يُصدر أمر الشراء عند أول فتح، والفاتورة بعد إصدارها."
   },
   "countryDefaults": {
     "title": "جدول قرارات الدول",
@@ -2756,5 +2761,14 @@
     "label": "التسمية",
     "add": "إضافة تسمية",
     "hint": "الترتيب هو ترتيب القائمة المنسدلة. إفراغ القائمة يعود إلى رمز ISO والرمز."
+  },
+  "orderSummary": {
+    "number": "رقم الطلب",
+    "date": "التاريخ",
+    "deliveryDate": "تاريخ التوصيل",
+    "total": "الإجمالي",
+    "payment": "الدفع",
+    "invoice": "عرض / تنزيل فاتورتي (PDF)",
+    "purchaseOrder": "عرض / تنزيل أمر الشراء (PDF)"
   }
 }

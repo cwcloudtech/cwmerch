@@ -38,7 +38,15 @@ type ShopConfig struct {
 	// currency's labels (cwmerch_currency_labels: "TND", "DT", "د.ت"); "" =
 	// its usual symbol. Omitted in an update: unchanged.
 	CurrencySymbol *string `json:"currencySymbol"`
+	// OrderReceivedMessage is the shop's text on the "Order received" page
+	// (placeholders {order_number}, {delivery_date}, {customer_first_name},
+	// {phone}); it replaces "We will call you…" when the order is confirmed by
+	// phone. "" = the usual texts. Omitted in an update: unchanged.
+	OrderReceivedMessage *string `json:"orderReceivedMessage"`
 }
+
+// orderReceivedMessageMax bounds the "Order received" text.
+const orderReceivedMessageMax = 2000
 
 var whatsAppRe = regexp.MustCompile(`^(?:\+|00)[\d .()-]+$`)
 
@@ -146,6 +154,9 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.CurrencySymbol == nil {
 		c.CurrencySymbol = new(string)
 	}
+	if c.OrderReceivedMessage == nil {
+		c.OrderReceivedMessage = new(string)
+	}
 
 	if v := s.socialWhatsApp(ctx); v != "" || c.WhatsApp == nil {
 		c.WhatsApp = &v // else one saved by 1.4.67, before it was shared
@@ -196,6 +207,15 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 			}
 		}
 		c.CurrencySymbol = &v
+	}
+	if c.OrderReceivedMessage == nil {
+		c.OrderReceivedMessage = cur.OrderReceivedMessage
+	} else {
+		v := strings.TrimSpace(*c.OrderReceivedMessage)
+		if len([]rune(v)) > orderReceivedMessageMax {
+			return ShopConfig{}, refuse(400, "errors.orderReceivedMessageTooLong", "The \"Order received\" text is limited to 2000 characters")
+		}
+		c.OrderReceivedMessage = &v
 	}
 	if c.WhatsApp == nil {
 		c.WhatsApp = cur.WhatsApp

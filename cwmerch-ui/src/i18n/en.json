@@ -173,7 +173,8 @@
     "invalidCurrency": "A currency is a 3-letter ISO 4217 code (TND).",
     "currencyLabelInvalid": "A currency label is 1 to 32 characters long (20 at most per currency).",
     "currencyLabelDuplicate": "The same label is given twice.",
-    "currencyLabelUnknown": "Pick one of the currency's labels (Settings > Currencies)."
+    "currencyLabelUnknown": "Pick one of the currency's labels (Settings > Currencies).",
+    "orderReceivedMessageTooLong": "The \"Order received\" text is limited to 2000 characters."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1256,7 +1257,7 @@
       "plain": "Plain text",
       "multipart": "Multipart"
     },
-    "imagesHint": "Variables: {site_title}, {order_number}, {order_date}, {site_logo} (the shop's logo), {product_images} (photos of the ordered products)."
+    "imagesHint": "Variables: {site_title}, {order_number}, {order_date}, {site_logo} (the shop's logo), {product_images} (photos of the ordered products), {document_link} (link to the purchase order / invoice, customer emails)."
   },
   "users": {
     "created": "Registered",
@@ -1615,7 +1616,9 @@
     "shippingFirstHint": "The checkout asks for the delivery address first, then the billing address (which can copy it in one click).",
     "currencyDisplay": "Currency display",
     "currencyDisplayHint": "How amounts show the shop currency, everywhere: products, cart, shipping, checkout, emails, invoices, accounting. Add choices in Settings > Currencies.",
-    "currencyDisplayDefault": "Usual symbol ({{symbol}})"
+    "currencyDisplayDefault": "Usual symbol ({{symbol}})",
+    "orderReceivedMessage": "\"Order received\" page text",
+    "orderReceivedMessageHint": "Shown on the page after the order (replaces \"We will call you…\"). Placeholders: {order_number}, {delivery_date}, {customer_first_name}, {phone}. Empty = the usual texts."
   },
   "onlinePayments": {
     "title": "Online payments",
@@ -1739,7 +1742,8 @@
       "paymentTerms": "Payment terms",
       "footer": "Footer",
       "purchaseOrders": "Replace invoices with purchase orders",
-      "customMessage": "Custom message"
+      "customMessage": "Custom message",
+      "customerLink": "Link to the document for the customer"
     },
     "sellerFields": {
       "name": "Company name",
@@ -1760,7 +1764,8 @@
     "purchaseOrdersHint": "The documents become purchase orders (title, emails, file names, menus), with the same numbering (you may want another prefix). WooCommerce has no such option. Documents already issued stay as they are.",
     "templateCustom": "Custom template.",
     "templateIsDefault": "Default template: edit it to make it yours.",
-    "customMessageHint": "Shown in the body of the document, before the details. In a custom template: {{ .Settings.CustomMessage }}."
+    "customMessageHint": "Shown in the body of the document, before the details. In a custom template: {{ .Settings.CustomMessage }}.",
+    "customerLinkHint": "A \"View / download\" button in the customer's order emails and on the \"Order received\" page ({document_link} places it in an email's additional content). A purchase order is issued when first opened; an invoice once issued."
   },
   "countryDefaults": {
     "title": "Country decision table",
@@ -2756,5 +2761,14 @@
     "label": "Label",
     "add": "Add a label",
     "hint": "The order is the dropdown's. Emptying the list goes back to the ISO code and the symbol."
+  },
+  "orderSummary": {
+    "number": "Order number",
+    "date": "Date",
+    "deliveryDate": "Delivery date",
+    "total": "Total",
+    "payment": "Payment",
+    "invoice": "View / download my invoice (PDF)",
+    "purchaseOrder": "View / download my purchase order (PDF)"
   }
 }

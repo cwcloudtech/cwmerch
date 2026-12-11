@@ -173,7 +173,8 @@
     "invalidCurrency": "Une devise est un code ISO 4217 de 3 lettres (TND).",
     "currencyLabelInvalid": "Un libellé de devise fait de 1 à 32 caractères (20 au plus par devise).",
     "currencyLabelDuplicate": "Le même libellé apparaît deux fois.",
-    "currencyLabelUnknown": "Choisissez un des libellés de la devise (Réglages > Devises)."
+    "currencyLabelUnknown": "Choisissez un des libellés de la devise (Réglages > Devises).",
+    "orderReceivedMessageTooLong": "Le texte « Commande reçue » est limité à 2000 caractères."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1256,7 +1257,7 @@
       "plain": "Texte brut",
       "multipart": "Multipart"
     },
-    "imagesHint": "Variables : {site_title}, {order_number}, {order_date}, {site_logo} (logo de la boutique), {product_images} (photos des produits commandés)."
+    "imagesHint": "Variables : {site_title}, {order_number}, {order_date}, {site_logo} (logo de la boutique), {product_images} (photos des produits commandés), {document_link} (lien vers le bon de commande / la facture, e-mails client)."
   },
   "users": {
     "created": "Inscrit le",
@@ -1615,7 +1616,9 @@
     "shippingFirstHint": "Le formulaire de commande demande d'abord l'adresse de livraison, puis l'adresse de facturation (qui peut la recopier en un clic).",
     "currencyDisplay": "Affichage de la devise",
     "currencyDisplayHint": "Comment les montants affichent la devise de la boutique, partout : produits, panier, livraison, commande, e-mails, factures, comptabilité. La liste se complète dans Réglages > Devises.",
-    "currencyDisplayDefault": "Symbole habituel ({{symbol}})"
+    "currencyDisplayDefault": "Symbole habituel ({{symbol}})",
+    "orderReceivedMessage": "Texte de la page « Commande reçue »",
+    "orderReceivedMessageHint": "Affiché sur la page après la commande (remplace « Nous vous appellerons… »). Marqueurs : {order_number}, {delivery_date}, {customer_first_name}, {phone}. Vide = les textes habituels."
   },
   "onlinePayments": {
     "title": "Paiements en ligne",
@@ -1739,7 +1742,8 @@
       "paymentTerms": "Conditions de paiement",
       "footer": "Pied de page",
       "purchaseOrders": "Remplacer les factures par des bons de commande",
-      "customMessage": "Message personnalisé"
+      "customMessage": "Message personnalisé",
+      "customerLink": "Lien vers le document pour le client"
     },
     "sellerFields": {
       "name": "Raison sociale",
@@ -1760,7 +1764,8 @@
     "purchaseOrdersHint": "Les documents deviennent des bons de commande (titre, e-mails, noms de fichiers, menus), avec la même numérotation (un autre préfixe peut être utile). WooCommerce n'a pas cette option. Les documents déjà émis restent tels quels.",
     "templateCustom": "Modèle personnalisé.",
     "templateIsDefault": "Modèle par défaut : modifiez-le pour le personnaliser.",
-    "customMessageHint": "Affiché dans le corps du document, avant le détail. Dans un modèle personnalisé : {{ .Settings.CustomMessage }}."
+    "customMessageHint": "Affiché dans le corps du document, avant le détail. Dans un modèle personnalisé : {{ .Settings.CustomMessage }}.",
+    "customerLinkHint": "Un bouton « Voir / télécharger » dans les e-mails de commande du client et sur la page « Commande reçue » ({document_link} le place dans le contenu additionnel d'un e-mail). Un bon de commande est émis à la première ouverture ; une facture une fois émise."
   },
   "countryDefaults": {
     "title": "Table de décision par pays",
@@ -2756,5 +2761,14 @@
     "label": "Libellé",
     "add": "Ajouter un libellé",
     "hint": "L'ordre est celui de la liste déroulante. Vider la liste revient au code ISO et au symbole."
+  },
+  "orderSummary": {
+    "number": "Numéro de commande",
+    "date": "Date",
+    "deliveryDate": "Date de livraison",
+    "total": "Total",
+    "payment": "Paiement",
+    "invoice": "Voir / télécharger ma facture (PDF)",
+    "purchaseOrder": "Voir / télécharger mon bon de commande (PDF)"
   }
 }

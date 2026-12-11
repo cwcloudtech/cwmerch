@@ -29,6 +29,30 @@ type Mailer struct {
 	// OnInvoice is called after each invoice / purchase order email (Discord),
 	// optional (else Notify).
 	OnInvoice func(ctx context.Context, n InvoiceNotice)
+	// DocumentURL gives the customer's link to the order's invoice / purchase
+	// order ("" = none), optional.
+	DocumentURL func(ctx context.Context, o woo.Order) string
+}
+
+// documentButton: the "View / download" button of the order's document in the
+// customer's emails ("" when there is no document).
+func (m *Mailer) documentURL(ctx context.Context, def woo.EmailDef, o woo.Order) string {
+	if m.DocumentURL == nil || !def.Customer || strings.Contains(def.ID, "refunded") || def.ID == "customer_note" {
+		return ""
+	}
+	return m.DocumentURL(ctx, o)
+}
+
+// documentLabel is the button's label: invoice or purchase order.
+func documentLabel(lang string, purchaseOrder bool) string {
+	labels := map[bool]map[string]string{
+		false: {"en": "View / download my invoice (PDF)", "fr": "Voir / télécharger ma facture (PDF)", "ar": "عرض / تنزيل فاتورتي (PDF)"},
+		true:  {"en": "View / download my purchase order (PDF)", "fr": "Voir / télécharger mon bon de commande (PDF)", "ar": "عرض / تنزيل أمر الشراء (PDF)"},
+	}
+	if l, ok := labels[purchaseOrder][lang]; ok {
+		return l
+	}
+	return labels[purchaseOrder]["en"]
 }
 
 func New(w *woo.Store, sender *email.Sender) *Mailer { return &Mailer{woo: w, sender: sender} }
@@ -354,6 +378,15 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 	for _, f := range o.Fields {
 		b.WriteString("<p><strong>" + template.HTMLEscapeString(f.Label) + t(":", " :", ":") + "</strong><br>" + nl2br(f.Value) + "</p>")
 	}
+	docURL := m.documentURL(ctx, def, o)
+	docLink := ""
+	if docURL != "" {
+		docLink = fmt.Sprintf(`<a href="%s" style="color:%s;font-weight:bold">%s</a>`, esc(docURL), base,
+			esc(documentLabel(lang, m.woo.ShopSettings(ctx).InvoiceDocument == "purchase_order")))
+		if !strings.Contains(es.AdditionalContent, "{document_link}") {
+			b.WriteString(`<p style="margin:16px 0">` + strings.Replace(docLink, `style="`, `style="display:inline-block;padding:10px 16px;border:2px solid `+base+`;border-radius:4px;text-decoration:none;`, 1) + `</p>`)
+		}
+	}
 	// addresses
 	addr := func(a woo.Address) string {
 		parts := []string{strings.TrimSpace(a.FirstName + " " + a.LastName), a.Company, a.Address1, a.Address2,
@@ -375,7 +408,7 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 	}
 	b.WriteString(`</tr></table>`)
 	if es.AdditionalContent != "" {
-		b.WriteString("<p>" + m.withImages(ctx, nl2br(fill(es.AdditionalContent, values)), o) + "</p>")
+		b.WriteString("<p>" + strings.ReplaceAll(m.withImages(ctx, nl2br(fill(es.AdditionalContent, values)), o), "{document_link}", docLink) + "</p>")
 	} else if def.Customer {
 		b.WriteString("<p>" + esc(t("Thanks for using "+values["site_title"]+"!", "Merci d'avoir choisi "+values["site_title"]+" !", "شكرًا لاختيارك "+values["site_title"]+"!")) + "</p>")
 	}

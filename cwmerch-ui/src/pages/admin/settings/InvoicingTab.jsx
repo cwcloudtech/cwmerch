@@ -32,6 +32,7 @@ const SELLER_FIELDS = [
 const EMPTY = {
   enabled: false,
   autoGenerate: "none",
+  customerLink: true,
   documentType: "invoice",
   numberPrefix: "FAC-",
   nextNumber: 1,
@@ -272,6 +273,7 @@ const InvoiceSettingsForm = () => {
           />
           <SelectField label={t("invoicing.fields.locale")} value={s.locale} onChange={set("locale")} options={LOCALES.map((v) => ({ value: v, label: v }))} />
         </div>
+        <Toggle checked={s.customerLink !== false} onChange={set("customerLink")} label={t("invoicing.fields.customerLink")} hint={t("invoicing.customerLinkHint")} />
       </section>
 
       <section className="card stack settings-section">

@@ -27,7 +27,7 @@ const ShopTab = () => {
   useEffect(() => {
     api
       .get("/v1/admin/shop-config")
-      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", currencySymbol: "", ...data, ...normalizeConfig(data) }))
+      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", currencySymbol: "", orderReceivedMessage: "", ...data, ...normalizeConfig(data) }))
       .catch(setError);
   }, []);
 
@@ -56,6 +56,7 @@ const ShopTab = () => {
         shippingAddressFirst: !!config.shippingAddressFirst,
         whatsapp: (config.whatsapp || "").trim(),
         currencySymbol: (config.currencySymbol || "").trim(),
+        orderReceivedMessage: (config.orderReceivedMessage || "").trim(),
       });
       if (data && typeof data === "object") setConfig((c) => ({ ...c, ...data, ...normalizeConfig({ ...c, ...data }) }));
       toast.success(t("admin.saved"));
@@ -98,6 +99,7 @@ const ShopTab = () => {
           ]}
         />
         <TextField label={t("shopConfig.whatsapp")} hint={t("shopConfig.whatsappHint")} type="tel" value={config.whatsapp} onChange={set("whatsapp")} placeholder="+216 12 345 678" dir="ltr" maxLength={30} />
+        <TextArea label={t("shopConfig.orderReceivedMessage")} hint={t("shopConfig.orderReceivedMessageHint")} value={config.orderReceivedMessage || ""} onChange={set("orderReceivedMessage")} rows={3} maxLength={2000} />
       </section>
       <section className="card stack settings-section">
         <h2>{t("shopConfig.languages")}</h2>

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"math"
 	"regexp"
 	"sort"
@@ -738,6 +739,48 @@ func Filename(inv Invoice) string {
 }
 
 // AutoIssue is called on status changes: issues the invoice when configured.
+// CustomerDocumentAvailable: can the customer open the order's document
+// (the link of the emails and of the "Order received" page)? A purchase order
+// is issued on the first opening; an invoice must be issued already.
+func (s *Service) CustomerDocumentAvailable(ctx context.Context, o woo.Order) bool {
+	set := s.Settings(ctx)
+	if !set.Enabled || !set.CustomerLink || o.OrderKey == "" || noDocumentStatus(o.Status) {
+		return false
+	}
+	if set.DocumentType == DocPurchaseOrder {
+		return true
+	}
+	_, err := s.ByOrder(ctx, o.ID)
+	return err == nil
+}
+
+// noDocumentStatus: no document for the customer of a cancelled or failed order.
+func noDocumentStatus(status string) bool {
+	return status == "cancelled" || status == "failed" || status == "checkout-draft" || status == "trash"
+}
+
+// CustomerDocumentURL is the address of the order's document for the
+// customer (the order key protects it, like the "Order received" page), ""
+// when there is none.
+func (s *Service) CustomerDocumentURL(ctx context.Context, o woo.Order) string {
+	if s.woo.APIBase == "" || !s.CustomerDocumentAvailable(ctx, o) {
+		return ""
+	}
+	return strings.TrimRight(s.woo.APIBase, "/") + fmt.Sprintf("/v1/shop/orders/%d/document?key=%s", o.ID, url.QueryEscape(o.OrderKey))
+}
+
+// CustomerDocument is the order's document for the customer: the issued one,
+// else (purchase orders) issued now (created is then true).
+func (s *Service) CustomerDocument(ctx context.Context, o woo.Order) (Invoice, bool, error) {
+	if !s.CustomerDocumentAvailable(ctx, o) {
+		return Invoice{}, false, woo.ErrNotFound
+	}
+	if inv, err := s.ByOrder(ctx, o.ID); err == nil {
+		return inv, false, nil
+	}
+	return s.Issue(ctx, o.ID)
+}
+
 func (s *Service) AutoIssue(ctx context.Context, o woo.Order, to string) (Invoice, bool) {
 	set := s.Settings(ctx)
 	if !set.Enabled || set.AutoGenerate == "none" {
