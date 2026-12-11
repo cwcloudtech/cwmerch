@@ -60,7 +60,7 @@ var children = map[string][2]string{ // child table → parent table, child colu
 // wholeLists are cwmerch tables holding ONE ordered list (not rows of their
 // own): with Overwrite, when the source has rows, the destination's list is
 // replaced by the source's, never mixed with it.
-var wholeLists = map[string]bool{"cwmerch_product_fields": true}
+var wholeLists = map[string]bool{"cwmerch_product_fields": true, "cwmerch_states": true}
 
 // Remote is the other database.
 type Remote struct {

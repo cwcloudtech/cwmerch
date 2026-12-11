@@ -300,6 +300,9 @@ func (s *Store) MatchZone(ctx context.Context, dest Location) (ShippingZone, err
 		return ShippingZone{}, err
 	}
 	country := strings.ToUpper(dest.Country)
+	if dest.State == "" {
+		dest.State = StateFromPostcode(country, dest.Postcode)
+	}
 	for _, z := range zones {
 		if z.ID == 0 {
 			continue

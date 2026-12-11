@@ -159,7 +159,14 @@
     "checkoutFieldKey": "Clé invalide pour un champ de commande (lettres, chiffres, - et _).",
     "checkoutFieldDuplicate": "Deux champs de commande ont la même clé.",
     "checkoutFieldRequired": "Un champ obligatoire de la commande n'est pas rempli.",
-    "checkoutFieldTooLong": "Un champ de la commande est trop long."
+    "checkoutFieldTooLong": "Un champ de la commande est trop long.",
+    "statesTooMany": "500 régions au maximum par pays.",
+    "stateInvalid": "Chaque région doit avoir un code (64 caractères au plus) et un nom.",
+    "stateDuplicate": "Deux régions ont le même code.",
+    "statePostcode": "Préfixe de code postal invalide.",
+    "deliveryNoticeTooLong": "La mention de livraison est trop longue (500 caractères au plus).",
+    "deliveryStateUnknown": "Région inconnue.",
+    "deliveryStateNotServed": "Nous ne livrons pas à cette adresse : choisissez une région desservie ou le retrait en boutique."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -377,7 +384,8 @@
     "postcode": "Code postal",
     "selectCountry": "Choisir un pays…",
     "selectState": "Choisir une région…",
-    "state": "Région / département"
+    "state": "Région / département",
+    "otherStates": "Autres"
   },
   "contact": {
     "firstname": "Prénom",
@@ -1115,7 +1123,8 @@
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
       "productFields": "Champs produit",
-      "checkoutFields": "Champs de commande"
+      "checkoutFields": "Champs de commande",
+      "states": "Régions"
     },
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
@@ -2674,5 +2683,27 @@
     "invoiceHint": "Facture / bon de commande : le modèle par défaut affiche ces champs ; dans un modèle personnalisé, utilisez {{range .Fields}}**{{.Label}}** : {{.Value}}{{end}} (et {{.Invoice.CustomerNote}} pour les notes de commande).",
     "empty": "(vide)",
     "edit": "Modifier les champs de commande"
+  },
+  "states": {
+    "intro": "Table des régions de chaque pays (régions, départements, gouvernorats, provinces…). Elle remplit la liste « Région » des adresses, sert à restreindre la livraison (Réglages > Livraison) et déduit la région depuis le code postal. Pré-remplie avec la liste de WooCommerce, les départements français et les gouvernorats tunisiens : complétez-la pour un pays qui n'y est pas.",
+    "country": "Pays",
+    "pickCountry": "Choisir un pays…",
+    "none": "Aucune région pour ce pays : les adresses affichent un champ libre.",
+    "code": "Code",
+    "name": "Nom",
+    "region": "Groupe (région)",
+    "postcodes": "Préfixes de code postal",
+    "add": "Ajouter une région",
+    "hint": "Le code est ce qui est enregistré dans l'adresse (gardez les codes WooCommerce pour que les commandes se lisent pareil dans WordPress). Préfixes de code postal séparés par des virgules (75, 77…) : le plus long l'emporte. Vider la liste supprime les régions du pays."
+  },
+  "delivery": {
+    "title": "Zone de livraison",
+    "intro": "Limitez la livraison à certaines régions (par ex. le Grand Tunis : Tunis, Ariana, Ben Arous, La Manouba) et affichez une mention sous l'adresse de livraison. Le retrait en boutique reste possible partout. Réglage propre à cwmerch : un WordPress sur la même base n'est pas concerné.",
+    "notice": "Mention sous « Adresse de livraison »",
+    "noticeHint": "Par ex. « Livraison uniquement dans le Grand Tunis ». Vide : aucune mention.",
+    "country": "Pays",
+    "noStates": "Aucun pays de vente n'a de régions (Réglages > Régions).",
+    "restricted": "Livraison limitée à {{count}} région(s) de ce pays.",
+    "unrestricted": "Livraison dans tout le pays (cochez des régions pour la limiter)."
   }
 }

@@ -98,6 +98,11 @@ type ShopSettings struct {
 	RequireShippingAddress bool `json:"requireShippingAddress"`
 	// ShippingAddressFirst: that delivery address comes before the billing one.
 	ShippingAddressFirst bool `json:"shippingAddressFirst"`
+	// DeliveryStates: the shop delivers to these states only ("TN:Tunis"; a
+	// country with none listed is not restricted). DeliveryNotice is shown
+	// under the checkout's delivery address.
+	DeliveryStates []string `json:"deliveryStates"`
+	DeliveryNotice string   `json:"deliveryNotice"`
 	// CheckoutFields are the extra fields of the checkout form.
 	CheckoutFields []CheckoutField `json:"checkoutFields"`
 	// Analytics are the enabled trackers.
@@ -228,6 +233,9 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.ShippingAddressFirst = set.RequireShippingAddress && sc.ShippingFirst != nil && *sc.ShippingFirst
 	set.Permalinks = s.Permalinks(ctx)
 	set.CheckoutFields = s.CheckoutFields(ctx)
+	s.EnsureStates(ctx)
+	dl := s.DeliveryConfig(ctx)
+	set.DeliveryStates, set.DeliveryNotice = dl.States, dl.Notice
 	if !calc {
 		set.TaxDisplayShop, set.TaxDisplayCart = "excl", "excl"
 	}

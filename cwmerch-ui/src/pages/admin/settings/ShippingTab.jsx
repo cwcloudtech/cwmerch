@@ -8,6 +8,7 @@ import { useI18n } from "../../../i18n/I18nContext";
 import { ConfirmModal, ErrorBox, Field, Modal, SelectField, Spinner, TextArea, TextField, Toggle } from "../../../components/ui";
 import { useAllCountries } from "../useAllCountries";
 import { MultiSelect, Select } from "../../../components/Select";
+import DeliveryCard from "./DeliveryCard";
 
 const METHODS = ["flat_rate", "free_shipping", "local_pickup"];
 const isYes = (v) => v === true || v === "yes";
@@ -316,6 +317,7 @@ const ShippingTab = () => {
 
   return (
     <div className="stack-lg">
+      <DeliveryCard />
       <section className="card stack">
         <div className="section-head">
           <h2>{t("shipping.zones")}</h2>

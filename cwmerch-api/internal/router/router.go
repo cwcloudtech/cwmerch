@@ -383,6 +383,13 @@ func New(h Handlers, c Config) http.Handler {
 					r.Put("/{id}", h.ShopAdmin.UpdateAnnouncement)
 					r.Delete("/{id}", h.ShopAdmin.DeleteAnnouncement)
 				})
+				r.Route("/states", func(r chi.Router) {
+					r.Get("/", h.ShopAdmin.StateCountries)
+					r.Get("/{country}", h.ShopAdmin.CountryStates)
+					r.Put("/{country}", h.ShopAdmin.SaveCountryStates)
+				})
+				r.Get("/delivery", h.ShopAdmin.Delivery)
+				r.Put("/delivery", h.ShopAdmin.SaveDelivery)
 				r.Route("/checkout-fields", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.CheckoutFields)
 					r.Put("/", h.ShopAdmin.SaveCheckoutFields)

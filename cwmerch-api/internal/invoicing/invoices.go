@@ -193,6 +193,7 @@ func round(v float64, d int) float64 {
 // BuildModel computes an invoice's content from an order and the settings.
 func (s *Service) BuildModel(ctx context.Context, o woo.Order, set Settings, number string, issued time.Time) Model {
 	dec := s.woo.Decimals(ctx)
+	s.woo.EnsureStates(ctx)
 	cur := o.Currency
 	m := func(v float64) string { return s.money(ctx, v, cur) }
 	lang := set.Locale

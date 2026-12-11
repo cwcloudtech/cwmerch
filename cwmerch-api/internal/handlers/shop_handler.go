@@ -141,6 +141,7 @@ func (h *ShopHandler) Settings(w http.ResponseWriter, r *http.Request) {
 
 // Countries is GET /v1/shop/countries: where the shop sells, with states.
 func (h *ShopHandler) Countries(w http.ResponseWriter, r *http.Request) {
+	h.woo.EnsureStates(r.Context())
 	allowed := map[string]bool{}
 	for _, c := range h.woo.AllowedCountries(r.Context()) {
 		allowed[c] = true
@@ -156,6 +157,7 @@ func (h *ShopHandler) Countries(w http.ResponseWriter, r *http.Request) {
 
 // AllCountries is GET /v1/countries: every country ({iso, name}).
 func (h *ShopHandler) AllCountries(w http.ResponseWriter, r *http.Request) {
+	h.woo.EnsureStates(r.Context())
 	type row struct {
 		ISO       string      `json:"iso"`
 		Code      string      `json:"code"`
@@ -447,6 +449,14 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "You must be logged in to checkout.", "errors.loginRequiredForCheckout")
 		return
 	}
+	// A state left empty is deduced from the postcode when the country's
+	// states say how (French departments...).
+	h.woo.EnsureStates(ctx)
+	for _, a := range []*woo.Address{&p.Billing, &p.Shipping} {
+		if strings.TrimSpace(a.State) == "" {
+			a.State = woo.StateFromPostcode(a.Country, a.Postcode)
+		}
+	}
 	billingLoc := woo.Location{Country: p.Billing.Country, State: p.Billing.State, Postcode: p.Billing.Postcode, City: p.Billing.City}
 	cart, err := h.woo.ComputeCart(ctx, woo.CartRequest{Items: p.Items, Coupons: p.Coupons, ShippingMethod: p.ShippingMethod,
 		Customer: woo.Location{Country: p.Shipping.Country, State: p.Shipping.State, Postcode: p.Shipping.Postcode, City: p.Shipping.City},
@@ -462,6 +472,14 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 	if cart.NeedsShipping && cart.ChosenShipping == nil {
 		writeError(w, http.StatusBadRequest, "Please choose a shipping method", "errors.shippingRequired")
 		return
+	}
+	// The shop may deliver to some states only (a pickup in the shop is not
+	// a delivery).
+	if cart.NeedsShipping && cart.ChosenShipping.MethodID != "local_pickup" && cart.ChosenShipping.MethodID != "pickup_location" {
+		if d := h.woo.DeliveryConfig(ctx); !d.DeliveryAllowed(p.Shipping) {
+			writeError(w, http.StatusBadRequest, "We only deliver to: "+strings.Join(d.DeliveryStateNames(p.Shipping.Country), ", "), "errors.deliveryStateNotServed")
+			return
+		}
 	}
 	// With phone confirmation and no method chosen: the first offline method
 	// when the shop has one (a page loaded before 1.4.112 still offered "pay

@@ -5939,3 +5939,39 @@ a.feature:hover .feature-title {
 .order-actions-row .link-btn {
   white-space: nowrap;
 }
+
+/* the notice under the checkout's delivery address ("Delivery in Greater Tunis only") */
+.checkout-delivery-notice {
+  margin: 0.25rem 0 0;
+  color: var(--cwmerch-muted);
+  font-size: 0.95rem;
+}
+
+/* Settings > Shipping: delivery restricted to some states */
+.delivery-regions {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.delivery-region {
+  border: 1px solid var(--cwmerch-border);
+  border-radius: var(--cwmerch-radius, 8px);
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}
+.delivery-states {
+  display: grid;
+  gap: 0.15rem;
+  margin-top: 0.35rem;
+}
+.delivery-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+/* Settings > Regions: the table scrolls instead of squeezing the inputs */
+.states-table input.input {
+  min-width: 9rem;
+}

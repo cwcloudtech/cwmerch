@@ -84,6 +84,7 @@ func (m *Mailer) Send(ctx context.Context, emailID string, o woo.Order, note str
 	if emailID == "customer_partially_refunded_order" {
 		settingsID = "customer_refunded_order"
 	}
+	m.woo.EnsureStates(ctx)
 	es := m.woo.EmailSetting(ctx, settingsID)
 	if !es.Enabled && emailID != "customer_invoice" {
 		slog.InfoContext(ctx, "woocommerce email disabled in the shop", "email", emailID, "order", o.ID)

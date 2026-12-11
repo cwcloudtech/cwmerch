@@ -1162,6 +1162,67 @@ func (h *ShopAdminHandler) SaveProductFields(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, map[string]any{"fields": fields})
 }
 
+// StateCountries is GET /v1/admin/states/: the countries the states table
+// (cwmerch_states) has states for, with their count.
+func (h *ShopAdminHandler) StateCountries(w http.ResponseWriter, r *http.Request) {
+	out, err := h.woo.StateCountries(r.Context(), h.woo.Lang(r.Context()))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"countries": out})
+}
+
+// CountryStates is GET /v1/admin/states/{country}: a country's states.
+func (h *ShopAdminHandler) CountryStates(w http.ResponseWriter, r *http.Request) {
+	out, err := h.woo.CountryStates(r.Context(), chi.URLParam(r, "country"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"country": strings.ToUpper(chi.URLParam(r, "country")), "states": out})
+}
+
+// SaveCountryStates is PUT /v1/admin/states/{country} {"states": [...]}: the
+// whole ordered list of a country's states ([] removes them).
+func (h *ShopAdminHandler) SaveCountryStates(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		States []woo.State `json:"states"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	country := strings.ToUpper(chi.URLParam(r, "country"))
+	out, err := h.woo.SaveCountryStates(r.Context(), country, in.States)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditStatesSaved, models.AuditSubjectSetting, "states", map[string]any{"country": country, "count": len(out)})
+	writeJSON(w, http.StatusOK, map[string]any{"country": country, "states": out})
+}
+
+// Delivery is GET /v1/admin/delivery: the delivery restriction by state and
+// the notice under the checkout's delivery address.
+func (h *ShopAdminHandler) Delivery(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, h.woo.DeliveryConfig(r.Context()))
+}
+
+// SaveDelivery is PUT /v1/admin/delivery {"states": ["TN:Tunis"], "notice": "..."}.
+func (h *ShopAdminHandler) SaveDelivery(w http.ResponseWriter, r *http.Request) {
+	var in woo.Delivery
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	out, err := h.woo.SaveDeliveryConfig(r.Context(), in, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditDeliverySaved, models.AuditSubjectSetting, "delivery", map[string]any{"states": out.States})
+	writeJSON(w, http.StatusOK, out)
+}
+
 // CheckoutFields is GET /v1/admin/checkout-fields/: the extra fields of the
 // checkout form.
 func (h *ShopAdminHandler) CheckoutFields(w http.ResponseWriter, r *http.Request) {

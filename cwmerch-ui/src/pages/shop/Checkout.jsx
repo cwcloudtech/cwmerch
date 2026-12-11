@@ -198,6 +198,7 @@ const Checkout = () => {
         }}
         withEmail
         idPrefix="billing"
+        allowedStates={shipToDifferent ? undefined : settings.deliveryStates}
         phoneRequired={phoneConfirmation}
         phoneHint={phoneConfirmation ? t("phoneConfirm.phoneHint") : undefined}
         phoneError={phoneError}
@@ -205,7 +206,7 @@ const Checkout = () => {
     </section>
   );
   const shippingSection = cart?.needsShipping !== false && (
-    <section className="card">
+    <section className="card checkout-shipping">
       {askShipping ? (
         <div className="section-head">
           <h2>{t("checkout.shippingDetails")}</h2>
@@ -218,9 +219,10 @@ const Checkout = () => {
       ) : (
         <Toggle checked={shipToDifferent} onChange={setShipToDifferent} label={t("checkout.shipToDifferent")} />
       )}
+      {settings.deliveryNotice && <p className="checkout-delivery-notice">{settings.deliveryNotice}</p>}
       {shipToDifferent && (
         <div className="mt">
-          <AddressForm value={shipping} onChange={setShipping} idPrefix="shipping" />
+          <AddressForm value={shipping} onChange={setShipping} idPrefix="shipping" allowedStates={settings.deliveryStates} />
         </div>
       )}
     </section>

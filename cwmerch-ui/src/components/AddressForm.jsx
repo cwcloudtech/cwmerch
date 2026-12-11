@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useShop } from "../context/ShopContext";
 import { useI18n } from "../i18n/I18nContext";
 import { Field, TextField } from "./ui";
@@ -21,13 +22,40 @@ export const EMPTY_ADDRESS = {
 // countries ([{code, name, states}]); the state becomes a select when the
 // country has states.
 // phoneRequired / phoneHint / phoneError: checkout with phone confirmation.
-const AddressForm = ({ value, onChange, withEmail = false, countries: countriesProp, required = true, idPrefix = "addr", phoneRequired = false, phoneHint, phoneError }) => {
+// allowedStates: "<country>:<code>" the shop delivers to (the delivery
+// address of the checkout); a country with none listed is not restricted.
+const AddressForm = ({ value, onChange, withEmail = false, countries: countriesProp, required = true, idPrefix = "addr", phoneRequired = false, phoneHint, phoneError, allowedStates }) => {
   const { t } = useI18n();
   const shop = useShop();
   const countries = countriesProp || shop.countries;
   const a = { ...EMPTY_ADDRESS, ...(value || {}) };
-  const set = (key) => (v) => onChange({ ...a, [key]: v, ...(key === "country" ? { state: "" } : {}) });
-  const states = countries.find((c) => c.code === a.country)?.states || [];
+  const country = countries.find((c) => c.code === a.country);
+  const restricted = (allowedStates || []).filter((v) => v.startsWith(`${a.country}:`)).map((v) => v.slice(a.country.length + 1));
+  const allStates = country?.states || [];
+  const states = restricted.length > 0 ? allStates.filter((s) => restricted.includes(s.code)) : allStates;
+  // only one country: it is set and cannot be changed
+  const single = countries.length === 1 ? countries[0].code : "";
+  useEffect(() => {
+    if (single && a.country !== single) onChange({ ...a, country: single, state: "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [single, a.country]);
+  const set = (key) => (v) => {
+    const next = { ...a, [key]: v, ...(key === "country" ? { state: "" } : {}) };
+    // the state follows the postcode when the country's states say how
+    // (French departments...), unless it was chosen by hand
+    if (key === "postcode") {
+      const before = stateFromPostcode(allStates, a.postcode);
+      const now = stateFromPostcode(allStates, v);
+      if (now && (!a.state || a.state === before)) next.state = now;
+    }
+    onChange(next);
+  };
+  const regions = [...new Set(states.map((s) => s.region || ""))];
+  const stateOption = (s) => (
+    <option key={s.code} value={s.code}>
+      {s.name}
+    </option>
+  );
 
   return (
     <div className="form-grid">
@@ -36,7 +64,7 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
       <TextField className="span-2" label={t("address.company")} value={a.company} onChange={set("company")} autoComplete={`${idPrefix} organization`} />
       <Field className="span-2" label={t("address.country")} required={required}>
         {(id) => (
-          <Select id={id} className="input" value={a.country} onChange={(v) => set("country")(v)} required={required} autoComplete={`${idPrefix} country`}>
+          <Select id={id} className="input" value={a.country} onChange={(v) => set("country")(v)} required={required} disabled={!!single} autoComplete={`${idPrefix} country`}>
             <option value="">{t("address.selectCountry")}</option>
             {countries.map((c) => (
               <option key={c.code} value={c.code}>
@@ -51,20 +79,22 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
       <TextField label={t("address.postcode")} value={a.postcode} onChange={set("postcode")} required={required} autoComplete={`${idPrefix} postal-code`} />
       <TextField label={t("address.city")} value={a.city} onChange={set("city")} required={required} autoComplete={`${idPrefix} address-level2`} />
       {states.length > 0 ? (
-        <Field className="span-2" label={t("address.state")}>
+        <Field className="span-2" label={t("address.state")} required={restricted.length > 0}>
           {(id) => (
-            <Select id={id} className="input" value={a.state} onChange={(v) => set("state")(v)}>
+            <Select id={id} className="input" value={a.state} onChange={(v) => set("state")(v)} required={restricted.length > 0}>
               <option value="">{t("address.selectState")}</option>
-              {states.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.name}
-                </option>
-              ))}
+              {regions.length > 1 || regions[0]
+                ? regions.map((r) => (
+                    <optgroup key={r || "-"} label={r || t("address.otherStates")}>
+                      {states.filter((s) => (s.region || "") === r).map(stateOption)}
+                    </optgroup>
+                  ))
+                : states.map(stateOption)}
             </Select>
           )}
         </Field>
       ) : (
-        <TextField className="span-2" label={t("address.state")} value={a.state} onChange={set("state")} />
+        !country?.hideState && <TextField className="span-2" label={t("address.state")} value={a.state} onChange={set("state")} />
       )}
       {withEmail && (
         <>
@@ -90,6 +120,23 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
       {!withEmail && <TextField className="span-2" label={t("address.phone")} type="tel" value={a.phone} onChange={set("phone")} autoComplete={`${idPrefix} tel`} />}
     </div>
   );
+};
+
+// stateFromPostcode is the state whose postcode prefix is the longest match.
+export const stateFromPostcode = (states, postcode) => {
+  const pc = (postcode || "").replace(/\s/g, "").toUpperCase();
+  let best = "";
+  let len = 0;
+  if (!pc) return "";
+  for (const s of states || []) {
+    for (const p of s.postcodes || []) {
+      if (p.length > len && pc.startsWith(p)) {
+        best = s.code;
+        len = p.length;
+      }
+    }
+  }
+  return best;
 };
 
 export const AddressView = ({ address }) => {

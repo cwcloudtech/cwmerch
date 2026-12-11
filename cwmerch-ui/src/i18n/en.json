@@ -159,7 +159,14 @@
     "checkoutFieldKey": "Invalid key for a checkout field (letters, digits, - and _).",
     "checkoutFieldDuplicate": "Two checkout fields have the same key.",
     "checkoutFieldRequired": "A required checkout field is empty.",
-    "checkoutFieldTooLong": "A checkout field is too long."
+    "checkoutFieldTooLong": "A checkout field is too long.",
+    "statesTooMany": "500 states at most per country.",
+    "stateInvalid": "Each state needs a code (64 characters at most) and a name.",
+    "stateDuplicate": "Two states have the same code.",
+    "statePostcode": "Invalid postcode prefix.",
+    "deliveryNoticeTooLong": "The delivery notice is too long (500 characters at most).",
+    "deliveryStateUnknown": "Unknown state.",
+    "deliveryStateNotServed": "We don't deliver to this address: pick a served state or the pickup in the shop."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -377,7 +384,8 @@
     "postcode": "Postcode / ZIP",
     "selectCountry": "Select a country…",
     "selectState": "Select a state…",
-    "state": "State / County"
+    "state": "State / County",
+    "otherStates": "Others"
   },
   "contact": {
     "firstname": "First name",
@@ -1115,7 +1123,8 @@
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
       "productFields": "Product fields",
-      "checkoutFields": "Checkout fields"
+      "checkoutFields": "Checkout fields",
+      "states": "Regions"
     },
     "fieldHints": {
       "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings).",
@@ -2674,5 +2683,27 @@
     "invoiceHint": "Invoice / purchase order: the default template shows these fields; in a custom template, use {{range .Fields}}**{{.Label}}** : {{.Value}}{{end}} (and {{.Invoice.CustomerNote}} for the order notes).",
     "empty": "(empty)",
     "edit": "Edit the checkout fields"
+  },
+  "states": {
+    "intro": "The states of each country (regions, departments, governorates, provinces…). They fill the addresses' “State” select, restrict the delivery (Settings > Shipping) and are deduced from the postcode. Seeded with WooCommerce's list, the French departments and the Tunisian governorates: complete it for a country that is missing.",
+    "country": "Country",
+    "pickCountry": "Pick a country…",
+    "none": "No state for this country: addresses show a free text.",
+    "code": "Code",
+    "name": "Name",
+    "region": "Group (region)",
+    "postcodes": "Postcode prefixes",
+    "add": "Add a state",
+    "hint": "The code is what the address saves (keep WooCommerce's codes so that orders read the same in WordPress). Postcode prefixes separated by commas (75, 77…): the longest wins. Emptying the list removes the country's states."
+  },
+  "delivery": {
+    "title": "Delivery area",
+    "intro": "Deliver to some states only (e.g. Greater Tunis: Tunis, Ariana, Ben Arous, La Manouba) and show a notice under the delivery address. Pickup in the shop stays possible everywhere. A cwmerch setting: a WordPress on the same database is not affected.",
+    "notice": "Notice under “Delivery address”",
+    "noticeHint": "E.g. “Delivery in Greater Tunis only”. Empty: no notice.",
+    "country": "Country",
+    "noStates": "No selling country has states (Settings > Regions).",
+    "restricted": "Delivery restricted to {{count}} state(s) of this country.",
+    "unrestricted": "Delivery to the whole country (tick states to restrict it)."
   }
 }
