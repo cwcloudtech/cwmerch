@@ -36,3 +36,22 @@ func TestVisibleCategories(t *testing.T) {
 		t.Errorf("hiding the only non-empty child empties the parent: %v", got)
 	}
 }
+
+func TestVisibleCategoriesWithText(t *testing.T) {
+	terms := []Term{
+		{ID: 1, Name: "Moquettes", Description: "<p>Nos moquettes sur mesure…</p>"},
+		{ID: 2, Name: "Baroque"},
+		{ID: 3, Name: "Vide", Description: "<p> &nbsp; </p>"},
+		{ID: 4, Name: "Galerie", Description: `<img src="https://a.test/x.jpg">`},
+	}
+	var got []uint64
+	for _, c := range visibleCategories(terms, nil) {
+		got = append(got, c.ID)
+	}
+	if !reflect.DeepEqual(got, []uint64{1, 4}) {
+		t.Fatalf("got %v", got)
+	}
+	if len(visibleCategories(terms, []uint64{1})) != 1 {
+		t.Fatal("a hidden category stays hidden, text or not")
+	}
+}

@@ -25,7 +25,7 @@ const CategoryTree = ({ categories, active, parent = 0, depth = 0 }) => {
       {children.map((c) => (
         <li key={c.id}>
           <Link to={links.category(c)} className={active === c.slug ? "is-active" : ""} aria-current={active === c.slug ? "page" : undefined}>
-            {c.name} <small className="muted">({c.count || 0})</small>
+            {c.name} {c.count > 0 && <small className="muted">({c.count})</small>}
           </Link>
           <CategoryTree categories={categories} active={active} parent={c.id} depth={depth + 1} />
         </li>
@@ -59,6 +59,9 @@ const Catalogue = ({ mode = "shop", slug }) => {
 
   const currentCategory = categories.find((c) => c.slug === category);
   const currentTag = tags.find((x) => x.slug === tag);
+  // a category with a text but no products is a presentation page (no "No
+  // products found" under its text)
+  const presentation = !!currentCategory?.description && !(currentCategory.count > 0);
   // a tag's page also lists the pages and blog posts carrying it
   const { data: tagged } = useAsync(async () => (tag ? asArray((await api.get(`/v1/shop/tags/${encodeURIComponent(tag)}/contents`)).data) : []), [tag], []);
 
@@ -224,7 +227,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
           )}
           {loading ? (
             <Spinner />
-          ) : data.items.length === 0 && tagged.length > 0 ? null : data.items.length === 0 ? (
+          ) : data.items.length === 0 && (tagged.length > 0 || (presentation && !search && !minPrice && !maxPrice && !onSale)) ? null : data.items.length === 0 ? (
             <Empty title={t("shop.noProducts")} body={t("shop.noProductsBody")}>
               <Link to={links.shop} className="btn btn-secondary">
                 <FiShoppingBag aria-hidden="true" /> {t("shop.allProducts")}

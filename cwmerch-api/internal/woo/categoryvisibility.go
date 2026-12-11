@@ -81,14 +81,16 @@ func visibleCategories(terms []Term, hiddenIDs []uint64) []Term {
 	for _, id := range hiddenIDs {
 		hide(id)
 	}
-	// A category is shown when it has products itself or a shown subcategory does.
+	// A category is shown when it has products itself or a shown subcategory
+	// does — or a text (a presentation page with no products: "Moquettes",
+	// "Stores" of a former site).
 	shown := map[uint64]bool{}
 	var visit func(id uint64, depth int) bool
 	visit = func(id uint64, depth int) bool {
 		if depth > 64 || hidden[id] {
 			return false
 		}
-		ok := byID[id].Count > 0
+		ok := byID[id].Count > 0 || !isBlankHTML(byID[id].Description)
 		for _, c := range children[id] {
 			if visit(c, depth+1) {
 				ok = true
