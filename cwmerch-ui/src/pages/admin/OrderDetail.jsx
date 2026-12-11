@@ -397,6 +397,7 @@ const OrderDetail = () => {
                 <strong>{t("checkout.orderNotes")}:</strong> {order.customerNote}
               </p>
             )}
+            <OrderFields order={order} save={save} busy={busy} />
           </section>
 
           <section className="card">
@@ -504,6 +505,59 @@ const OrderDetail = () => {
         }}
       />
       <ConfirmModal show={deleting} title={t("admin.orders.delete")} body={t("admin.orders.deleteBody")} onConfirm={remove} onCancel={() => setDeleting(false)} confirmLabel={t("common.delete")} />
+    </div>
+  );
+};
+
+// OrderFields shows (and edits) the shop's extra checkout fields of an order
+// ("Message to go with the bouquet"...), the defined ones first.
+const OrderFields = ({ order, save, busy }) => {
+  const { t } = useI18n();
+  const { settings } = useShop();
+  const [draft, setDraft] = useState(null);
+  const values = Object.fromEntries((order.fields || []).map((f) => [f.key, f.value]));
+  const defs = settings?.checkoutFields || [];
+  const shown = [...defs, ...(order.fields || []).filter((f) => !defs.some((d) => d.key === f.key))];
+  if (shown.length === 0) return null;
+  const submit = async (e) => {
+    e.preventDefault();
+    await save({ fields: draft });
+    setDraft(null);
+  };
+  if (draft) {
+    return (
+      <form className="order-fields mt" onSubmit={submit}>
+        {defs.map((f) =>
+          f.type === "textarea" ? (
+            <TextArea key={f.key} label={f.label} value={draft[f.key] || ""} rows={4} maxLength={f.maxLength || undefined} onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))} />
+          ) : (
+            <TextField key={f.key} label={f.label} value={draft[f.key] || ""} maxLength={f.maxLength || undefined} onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))} />
+          )
+        )}
+        <div className="row">
+          <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+            <FiSave aria-hidden="true" /> {t("common.save")}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDraft(null)}>
+            <FiX aria-hidden="true" /> {t("common.cancel")}
+          </button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <div className="order-fields mt">
+      {shown.map((f) => (
+        <div key={f.key} className={`order-field order-field-${f.key}`}>
+          <strong>{f.label}:</strong>{" "}
+          {values[f.key] ? <span className="order-field-value">{values[f.key]}</span> : <span className="muted">{t("checkoutFields.empty")}</span>}
+        </div>
+      ))}
+      {defs.length > 0 && (
+        <button type="button" className="btn btn-secondary btn-sm mt" onClick={() => setDraft(Object.fromEntries(defs.map((f) => [f.key, values[f.key] || ""])))}>
+          <FiEdit2 aria-hidden="true" /> {t("checkoutFields.edit")}
+        </button>
+      )}
     </div>
   );
 };

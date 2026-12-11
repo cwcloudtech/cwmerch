@@ -149,8 +149,11 @@ type Order struct {
 	TotalRefunded      float64        `json:"totalRefunded"`
 	CreatedVia         string         `json:"createdVia"`
 	// DeliveryDate is the day the order is (to be) delivered ("2026-12-24").
-	DeliveryDate      string `json:"deliveryDate"`
-	CustomerIPAddress string `json:"customerIpAddress"`
+	DeliveryDate string `json:"deliveryDate"`
+	// Fields are the shop's extra checkout fields the customer filled in
+	// ("Message to go with the bouquet"...).
+	Fields            []OrderField `json:"fields,omitempty"`
+	CustomerIPAddress string       `json:"customerIpAddress"`
 	// CustomerIPGeo: where that address is (back office only, when located).
 	CustomerIPGeo       map[string]string `json:"customerIpGeo,omitempty"`
 	CustomerUserAgent   string            `json:"customerUserAgent"`
@@ -325,8 +328,10 @@ func (s *Store) loadOrders(ctx context.Context, q db.Querier, ids []uint64) (map
 	if err != nil {
 		return nil, err
 	}
+	defs := s.CheckoutFields(ctx)
 	for _, o := range orders {
 		o.DeliveryDate = deliveryDay(o.Meta[metaDeliveryDate])
+		o.Fields = orderFields(defs, o.Meta)
 	}
 	if err := s.loadItems(ctx, q, orders); err != nil {
 		return nil, err

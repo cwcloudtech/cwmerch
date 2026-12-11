@@ -288,8 +288,10 @@ type checkoutPayload struct {
 	ShipToDifferentAddress bool           `json:"shipToDifferentAddress"`
 	PaymentMethod          string         `json:"paymentMethod"`
 	CustomerNote           string         `json:"customerNote"`
-	CreateAccount          bool           `json:"createAccount"`
-	AccountPassword        string         `json:"accountPassword"`
+	// Fields: the shop's extra checkout fields (key → value).
+	Fields          map[string]string `json:"fields"`
+	CreateAccount   bool              `json:"createAccount"`
+	AccountPassword string            `json:"accountPassword"`
 }
 
 type checkoutResponse struct {
@@ -380,6 +382,11 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 	phoneConfirm := onlineCount == 0
 	if phoneConfirm && !validPhone(strings.TrimSpace(p.Billing.Phone)) {
 		writeError(w, http.StatusBadRequest, "A valid phone number is required to confirm your order", "errors.phoneRequired")
+		return
+	}
+	fields, err := woo.CheckoutFieldValues(set.CheckoutFields, p.Fields, false)
+	if err != nil {
+		writeWooError(w, err)
 		return
 	}
 	uid := callerID(r)
@@ -491,7 +498,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	order, err := h.woo.CreateOrder(ctx, woo.NewOrderInput{Cart: cart, Billing: p.Billing, Shipping: p.Shipping, PaymentMethod: p.PaymentMethod,
-		PaymentTitle: paymentTitle, CustomerID: uid, CustomerNote: p.CustomerNote, CreatedVia: "checkout", IPAddress: clientIP(r), UserAgent: r.UserAgent()})
+		PaymentTitle: paymentTitle, CustomerID: uid, CustomerNote: p.CustomerNote, Fields: fields, CreatedVia: "checkout", IPAddress: clientIP(r), UserAgent: r.UserAgent()})
 	if err != nil {
 		writeWooError(w, err)
 		return

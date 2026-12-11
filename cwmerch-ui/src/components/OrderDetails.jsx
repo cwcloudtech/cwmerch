@@ -133,6 +133,11 @@ const OrderDetails = ({ order }) => {
           <strong>{t("checkout.orderNotes")}:</strong> {order.customerNote}
         </p>
       )}
+      {(order.fields || []).map((f) => (
+        <p key={f.key} className={`order-field order-field-${f.key}`}>
+          <strong>{f.label}:</strong> <span className="order-field-value">{f.value}</span>
+        </p>
+      ))}
       <div className="two-col">
         <section>
           <h3>{t("address.billing")}</h3>

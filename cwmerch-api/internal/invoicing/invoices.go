@@ -84,6 +84,16 @@ type Header struct {
 	PaymentMethod string `json:"paymentMethod"`
 	DeliveryDate  string `json:"deliveryDate,omitempty"`
 	Currency      string `json:"currency"`
+	// CustomerNote is the order notes the customer wrote at checkout.
+	CustomerNote string `json:"customerNote,omitempty"`
+}
+
+// Field is one of the shop's extra checkout fields the customer filled in
+// ("Message to go with the bouquet"...).
+type Field struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	Value string `json:"value"`
 }
 
 // Model is everything a template sees (and the frozen snapshot).
@@ -93,6 +103,7 @@ type Model struct {
 	Seller   SellerView        `json:"seller"`
 	Buyer    Buyer             `json:"buyer"`
 	Lines    []Line            `json:"lines"`
+	Fields   []Field           `json:"fields,omitempty"`
 	Taxes    []Tax             `json:"taxes"`
 	Totals   Totals            `json:"totals"`
 	HasVAT   bool              `json:"hasVat"`
@@ -206,6 +217,11 @@ func (s *Service) BuildModel(ctx context.Context, o woo.Order, set Settings, num
 	}
 	if day, err := time.Parse("2006-01-02", o.DeliveryDate); err == nil {
 		model.Invoice.DeliveryDate = day.Format(dateFmt)
+	}
+	model.Invoice.CustomerNote = strings.TrimSpace(o.CustomerNote)
+	model.Fields = []Field{}
+	for _, f := range o.Fields {
+		model.Fields = append(model.Fields, Field{Key: f.Key, Label: f.Label, Value: f.Value})
 	}
 	sellerCountry := set.Seller.Country
 	if c, ok := woo.CountryByCode(sellerCountry); ok {

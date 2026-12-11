@@ -98,6 +98,8 @@ type ShopSettings struct {
 	RequireShippingAddress bool `json:"requireShippingAddress"`
 	// ShippingAddressFirst: that delivery address comes before the billing one.
 	ShippingAddressFirst bool `json:"shippingAddressFirst"`
+	// CheckoutFields are the extra fields of the checkout form.
+	CheckoutFields []CheckoutField `json:"checkoutFields"`
 	// Analytics are the enabled trackers.
 	Analytics PublicAnalytics `json:"analytics"`
 	// WhatsApp is the number behind the storefront's WhatsApp button ("" = none).
@@ -225,6 +227,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
 	set.ShippingAddressFirst = set.RequireShippingAddress && sc.ShippingFirst != nil && *sc.ShippingFirst
 	set.Permalinks = s.Permalinks(ctx)
+	set.CheckoutFields = s.CheckoutFields(ctx)
 	if !calc {
 		set.TaxDisplayShop, set.TaxDisplayCart = "excl", "excl"
 	}

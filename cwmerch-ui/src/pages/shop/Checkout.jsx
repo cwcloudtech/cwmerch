@@ -40,6 +40,9 @@ const Checkout = () => {
   const shippingFirst = askShipping && !!settings.shippingAddressFirst;
   const [paymentMethod, setPaymentMethod] = useState("");
   const [customerNote, setCustomerNote] = useState("");
+  // the shop's extra checkout fields ("Message to go with the bouquet"...)
+  const checkoutFields = settings.checkoutFields || [];
+  const [fields, setFields] = useState({});
   const [createAccount, setCreateAccount] = useState(false);
   const [accountPassword, setAccountPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -125,6 +128,7 @@ const Checkout = () => {
         shipToDifferentAddress: shipToDifferent,
         paymentMethod,
         customerNote,
+        fields,
         createAccount: !user && createAccount,
         accountPassword: !user && createAccount ? accountPassword : "",
       };
@@ -248,6 +252,22 @@ const Checkout = () => {
             <p className="notice notice-error" role="alert">
               {t("checkout.loginRequired")} <Link to="/my-account?redirect=/checkout">{t("nav.signIn")}</Link>
             </p>
+          )}
+          {checkoutFields.length > 0 && (
+            <section className="card checkout-fields">
+              {checkoutFields.map((f) => {
+                const props = {
+                  label: f.label,
+                  required: f.required,
+                  value: fields[f.key] || "",
+                  onChange: (v) => setFields((o) => ({ ...o, [f.key]: v })),
+                  placeholder: f.placeholder || undefined,
+                  maxLength: f.maxLength || undefined,
+                  className: `checkout-field checkout-field-${f.key}`,
+                };
+                return f.type === "textarea" ? <TextArea key={f.key} {...props} rows={4} /> : <TextField key={f.key} {...props} />;
+              })}
+            </section>
           )}
           <section className="card">
             <TextArea label={t("checkout.orderNotes")} value={customerNote} onChange={setCustomerNote} rows={3} placeholder={t("checkout.orderNotesPlaceholder")} />

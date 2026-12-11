@@ -45,6 +45,14 @@ const DefaultTemplate = `# {{.T.Invoice}} {{.Invoice.Number}}
 {{- with .Settings.CustomMessage}}
 
 {{.}}{{end}}
+{{- with .Invoice.CustomerNote}}
+
+**{{$.T.CustomerNote}}** :
+{{.}}{{end}}
+{{- range .Fields}}
+
+**{{.Label}}** :
+{{.Value}}{{end}}
 
 ## {{.T.Details}}
 
@@ -94,6 +102,8 @@ var Variables = []Variable{
 	{".Invoice.DeliveryDate", "Delivery date of the order (empty when none)"},
 	{".Logo", "Address of the shop's logo, as an image: ![]({{.Logo}})"},
 	{".Invoice.Currency", "Currency code"},
+	{".Invoice.CustomerNote", "Order notes written by the customer at checkout (empty when none)"},
+	{".Fields (list): .Key, .Label, .Value", "Extra checkout fields the customer filled in (Settings > Checkout fields), e.g. {{range .Fields}}**{{.Label}}** : {{.Value}}{{end}}"},
 	{".Seller.Name, .Address, .Postcode, .City, .CountryName, .Email, .Phone, .Website", "Issuer"},
 	{".Seller.RegistrationLabel / .RegistrationNumber", "e.g. SIRET / Matricule fiscal"},
 	{".Seller.VatNumberLabel / .VatNumber, .IBAN, .BIC", "VAT number and bank details"},
@@ -134,11 +144,11 @@ var labels = map[string]map[string]string{
 	"en": {"Invoice": "Invoice", "InvoiceDate": "Invoice date", "Order": "Order", "OrderDate": "Order date", "PaymentMethod": "Payment",
 		"BilledTo": "Billed to", "Details": "Details", "Item": "Item", "Quantity": "Qty", "UnitPrice": "Unit price excl. tax",
 		"TotalHT": "Total excl. tax", "TotalTTC": "Total incl. tax", "Base": "on", "Refunded": "Refunded", "PaymentTerms": "Payment terms",
-		"Shipping": "Shipping", "Discount": "Discount"},
+		"Shipping": "Shipping", "Discount": "Discount", "CustomerNote": "Order notes"},
 	"fr": {"Invoice": "Facture", "InvoiceDate": "Date de facture", "Order": "Commande", "OrderDate": "Date de commande", "PaymentMethod": "Paiement",
 		"BilledTo": "Facturé à", "Details": "Détail", "Item": "Désignation", "Quantity": "Qté", "UnitPrice": "P.U. HT",
 		"TotalHT": "Total HT", "TotalTTC": "Total TTC", "Base": "sur", "Refunded": "Remboursé", "PaymentTerms": "Conditions de paiement",
-		"Shipping": "Livraison", "Discount": "Remise"},
+		"Shipping": "Livraison", "Discount": "Remise", "CustomerNote": "Notes de commande"},
 }
 
 func parseTemplate(text string) (*template.Template, error) {

@@ -153,7 +153,13 @@
     "productFieldUnknown": "Champ produit inconnu.",
     "productFieldNumber": "Ce champ doit être un nombre.",
     "productFieldChoice": "Cette valeur ne fait pas partie des choix du champ.",
-    "productFieldsNoDivi": "Aucun champ ACF ni aucune mise en page Divi de fiche produit n'a été trouvé : rien à reprendre."
+    "productFieldsNoDivi": "Aucun champ ACF ni aucune mise en page Divi de fiche produit n'a été trouvé : rien à reprendre.",
+    "checkoutFieldsTooMany": "20 champs de commande au maximum.",
+    "checkoutFieldLabel": "Chaque champ de commande doit avoir un titre.",
+    "checkoutFieldKey": "Clé invalide pour un champ de commande (lettres, chiffres, - et _).",
+    "checkoutFieldDuplicate": "Deux champs de commande ont la même clé.",
+    "checkoutFieldRequired": "Un champ obligatoire de la commande n'est pas rempli.",
+    "checkoutFieldTooLong": "Un champ de la commande est trop long."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1108,7 +1114,8 @@
       "permalinks": "Permaliens",
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
-      "productFields": "Champs produit"
+      "productFields": "Champs produit",
+      "checkoutFields": "Champs de commande"
     },
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
@@ -2648,5 +2655,24 @@
       "divi": "Divi",
       "manual": "cwmerch"
     }
+  },
+  "checkoutFields": {
+    "intro": "Champs supplémentaires du formulaire de commande (par ex. « Message à joindre au bouquet »), en plus des adresses et des notes de commande. La valeur est enregistrée avec la commande et apparaît dans le détail de la commande, les e-mails et la facture / le bon de commande.",
+    "none": "Aucun champ supplémentaire.",
+    "add": "Ajouter un champ",
+    "label": "Titre",
+    "placeholder": "Texte indicatif",
+    "type": "Type",
+    "types": {
+      "textarea": "Plusieurs lignes",
+      "text": "Une ligne"
+    },
+    "maxLength": "Longueur maximale (caractères)",
+    "key": "Clé",
+    "keyHint": "Méta de la commande (lettres, chiffres, - et _), visible aussi dans WordPress.",
+    "required": "Obligatoire",
+    "invoiceHint": "Facture / bon de commande : le modèle par défaut affiche ces champs ; dans un modèle personnalisé, utilisez {{range .Fields}}**{{.Label}}** : {{.Value}}{{end}} (et {{.Invoice.CustomerNote}} pour les notes de commande).",
+    "empty": "(vide)",
+    "edit": "Modifier les champs de commande"
   }
 }

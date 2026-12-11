@@ -5922,3 +5922,11 @@ a.feature:hover .feature-title {
     padding-top: 0;
   }
 }
+
+/* extra checkout fields of an order ("Message to go with the bouquet"...) */
+.order-field-value {
+  white-space: pre-line;
+}
+.order-fields .order-field + .order-field {
+  margin-top: 0.35rem;
+}

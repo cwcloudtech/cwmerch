@@ -10,13 +10,14 @@ import ShippingTab from "./ShippingTab";
 import PaymentsTab from "./PaymentsTab";
 import EmailsTab from "./EmailsTab";
 import ProductFieldsTab from "./ProductFieldsTab";
+import CheckoutFieldsTab from "./CheckoutFieldsTab";
 import ShopTab from "./ShopTab";
 import InvoicingTab from "./InvoicingTab";
 import InfrastructureTab from "./InfrastructureTab";
 import { useAuth } from "../../../context/AuthContext";
 
 export const OPTION_TABS = ["general", "products", "accounts", "advanced"];
-const TABS = [OPTION_TABS[0], "shop", OPTION_TABS[1], "productFields", "tax", "shipping", "payments", "invoicing", OPTION_TABS[2], "emails", "cwcloud", "analytics", "permalinks", OPTION_TABS[3]];
+const TABS = [OPTION_TABS[0], "shop", OPTION_TABS[1], "productFields", "tax", "shipping", "payments", "checkoutFields", "invoicing", OPTION_TABS[2], "emails", "cwcloud", "analytics", "permalinks", OPTION_TABS[3]];
 
 const Settings = () => {
   const { tab: rawTab } = useParams();
@@ -37,6 +38,7 @@ const Settings = () => {
       </nav>
       {OPTION_TABS.includes(tab) && <OptionsTab group={tab} />}
       {tab === "productFields" && <ProductFieldsTab />}
+      {tab === "checkoutFields" && <CheckoutFieldsTab />}
       {tab === "tax" && <TaxTab />}
       {tab === "shipping" && <ShippingTab />}
       {tab === "payments" && <PaymentsTab />}

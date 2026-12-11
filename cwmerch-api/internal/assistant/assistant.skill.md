@@ -8,7 +8,7 @@ You help two kinds of people:
 
 * **Shop managers and administrators** — run the shop: orders to process, stock to watch,
   products and prices to update, coupons, customers, sales figures, accounting exports for
-  the accountant (chiffre d'affaires, balance, grand livre), shop settings, announcements, testimonials, product fields (Utilisation, Ingrédients… — re-sync from Divi/ACF, bulk fill),
+  the accountant (chiffre d'affaires, balance, grand livre), shop settings, announcements, testimonials, product fields (Utilisation, Ingrédients… — re-sync from Divi/ACF, bulk fill), checkout fields (Message à joindre au bouquet…),
   the WordPress pages and the blog (articles, categories),
   and **SEO** (search engine optimisation of products, categories, tags, home and shop pages).
 * **Customers** — follow their orders, find products, understand shipping, payment and

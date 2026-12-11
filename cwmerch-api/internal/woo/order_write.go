@@ -256,6 +256,9 @@ type NewOrderInput struct {
 	// PaymentTitle names an online gateway (stripe, konnect, flouci, clictopay) that is
 	// not one of WooCommerce's offline gateways.
 	PaymentTitle string
+	// Fields are the validated checkout fields (CheckoutFieldValues), saved
+	// in the order's meta.
+	Fields map[string]string
 }
 
 // CreateOrder writes an order (status "pending") from a priced cart.
@@ -281,6 +284,11 @@ func (s *Store) CreateOrder(ctx context.Context, in NewOrderInput) (Order, error
 		ShippingTotal: cart.ShippingTotal, ShippingTax: cart.ShippingTax, TotalTax: cart.TaxTotal, Total: cart.Total,
 		CartHash: randomKey(32), Meta: map[string]string{"_cwmerch_source": "cwmerch"}}
 	o.Shipping.Email = ""
+	for k, v := range in.Fields {
+		if v != "" {
+			o.Meta[k] = v
+		}
+	}
 	err := s.DB.InTx(ctx, func(tx *sql.Tx) error {
 		id, err := s.allocateOrderID(ctx, tx, "shop_order", 0, o.Status)
 		if err != nil {
@@ -714,6 +722,9 @@ type OrderUpdate struct {
 	PaymentMethod *string  `json:"paymentMethod"`
 	// DeliveryDate: "2026-12-24", "" = none.
 	DeliveryDate *string `json:"deliveryDate"`
+	// Fields: checkout fields to change (key → value, "" = cleared); the
+	// others stay.
+	Fields map[string]string `json:"fields"`
 }
 
 // UpdateOrder applies an admin edit.
@@ -735,6 +746,21 @@ func (s *Store) UpdateOrder(ctx context.Context, id uint64, u OrderUpdate) (Orde
 				return Order{}, err
 			}
 			o.Meta[metaDeliveryDate] = v
+		}
+	}
+	if len(u.Fields) > 0 {
+		vals, err := CheckoutFieldValues(s.CheckoutFields(ctx), u.Fields, true)
+		if err != nil {
+			return Order{}, err
+		}
+		for k, v := range vals {
+			if v == strings.TrimSpace(o.Meta[k]) {
+				continue
+			}
+			if err := s.SetOrderMeta(ctx, id, k, v); err != nil {
+				return Order{}, err
+			}
+			o.Meta[k] = v
 		}
 	}
 	if u.Billing != nil {

@@ -1162,6 +1162,35 @@ func (h *ShopAdminHandler) SaveProductFields(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, map[string]any{"fields": fields})
 }
 
+// CheckoutFields is GET /v1/admin/checkout-fields/: the extra fields of the
+// checkout form.
+func (h *ShopAdminHandler) CheckoutFields(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"fields": h.woo.CheckoutFields(r.Context())})
+}
+
+// SaveCheckoutFields is PUT /v1/admin/checkout-fields/ {"fields": [...]}: the
+// whole list, in order (a field left out is no longer asked; the values
+// saved in orders stay).
+func (h *ShopAdminHandler) SaveCheckoutFields(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Fields []woo.CheckoutField `json:"fields"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	fields, err := h.woo.SaveCheckoutFields(r.Context(), in.Fields, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	keys := []string{}
+	for _, f := range fields {
+		keys = append(keys, f.Key)
+	}
+	h.record(r, models.AuditCheckoutFieldsSaved, models.AuditSubjectSetting, "checkoutFields", map[string]any{"keys": keys})
+	writeJSON(w, http.StatusOK, map[string]any{"fields": fields})
+}
+
 // SyncProductFieldsFromDivi is POST /v1/admin/product-fields/sync-divi:
 // replaces the definitions by the shop's ACF fields as its Divi product page
 // layout shows them (404 when it has neither).

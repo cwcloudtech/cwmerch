@@ -347,6 +347,9 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 	if o.CustomerNote != "" {
 		b.WriteString("<p><strong>" + t("Note:", "Note :", "ملاحظة:") + "</strong> " + nl2br(o.CustomerNote) + "</p>")
 	}
+	for _, f := range o.Fields {
+		b.WriteString("<p><strong>" + template.HTMLEscapeString(f.Label) + t(":", " :", ":") + "</strong><br>" + nl2br(f.Value) + "</p>")
+	}
 	// addresses
 	addr := func(a woo.Address) string {
 		parts := []string{strings.TrimSpace(a.FirstName + " " + a.LastName), a.Company, a.Address1, a.Address2,

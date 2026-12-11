@@ -153,7 +153,13 @@
     "productFieldUnknown": "Unknown product field.",
     "productFieldNumber": "This field must be a number.",
     "productFieldChoice": "This value is not one of the field's choices.",
-    "productFieldsNoDivi": "No ACF field nor Divi product page layout was found: nothing to take over."
+    "productFieldsNoDivi": "No ACF field nor Divi product page layout was found: nothing to take over.",
+    "checkoutFieldsTooMany": "20 checkout fields at most.",
+    "checkoutFieldLabel": "Each checkout field needs a title.",
+    "checkoutFieldKey": "Invalid key for a checkout field (letters, digits, - and _).",
+    "checkoutFieldDuplicate": "Two checkout fields have the same key.",
+    "checkoutFieldRequired": "A required checkout field is empty.",
+    "checkoutFieldTooLong": "A checkout field is too long."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1108,7 +1114,8 @@
       "permalinks": "Permalinks",
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
-      "productFields": "Product fields"
+      "productFields": "Product fields",
+      "checkoutFields": "Checkout fields"
     },
     "fieldHints": {
       "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings).",
@@ -2648,5 +2655,24 @@
       "divi": "Divi",
       "manual": "cwmerch"
     }
+  },
+  "checkoutFields": {
+    "intro": "Extra fields of the checkout form (e.g. “Message to go with the bouquet”), on top of the addresses and order notes. The value is saved with the order and shown in the order details, the emails and the invoice / purchase order.",
+    "none": "No extra field.",
+    "add": "Add a field",
+    "label": "Title",
+    "placeholder": "Placeholder",
+    "type": "Type",
+    "types": {
+      "textarea": "Several lines",
+      "text": "One line"
+    },
+    "maxLength": "Maximum length (characters)",
+    "key": "Key",
+    "keyHint": "Order meta (letters, digits, - and _), also visible in WordPress.",
+    "required": "Required",
+    "invoiceHint": "Invoice / purchase order: the default template shows these fields; in a custom template, use {{range .Fields}}**{{.Label}}** : {{.Value}}{{end}} (and {{.Invoice.CustomerNote}} for the order notes).",
+    "empty": "(empty)",
+    "edit": "Edit the checkout fields"
   }
 }

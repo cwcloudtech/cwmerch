@@ -1,0 +1,122 @@
+import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+import { FiArrowDown, FiArrowUp, FiPlus, FiSave, FiTrash2 } from "react-icons/fi";
+import { api } from "../../../api/client";
+import { useAsync } from "../../../lib/useAsync";
+import { useI18n } from "../../../i18n/I18nContext";
+import { useShop } from "../../../context/ShopContext";
+import { ErrorBox, SelectField, Spinner, TextField, Toggle } from "../../../components/ui";
+
+let seq = 0;
+const withKeys = (fields) => (fields || []).map((f) => ({ ...f, _id: `c${++seq}`, _auto: false }));
+const withoutKeys = (fields) => fields.map(({ _id, _auto, ...f }) => ({ ...f, maxLength: Number(f.maxLength) || 0 }));
+
+// keyOf turns a title into a meta key ("Message à joindre" -> message_a_joindre).
+const keyOf = (label) =>
+  label
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40);
+
+// Settings > Checkout fields: extra fields of the checkout form ("Message to
+// go with the bouquet"…), saved with the order and shown in the back office,
+// the customer's order, the emails and the invoice / purchase order.
+const CheckoutFieldsTab = () => {
+  const { t, errMsg } = useI18n();
+  const { reload } = useShop();
+  const { data, loading, error } = useAsync(async () => (await api.get("/v1/admin/checkout-fields/")).data, [], null);
+  const [fields, setFields] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (data) setFields(withKeys(data.fields));
+  }, [data]);
+
+  if (loading) return <Spinner />;
+
+  const set = (i, k) => (v) =>
+    setFields((fs) =>
+      fs.map((f, j) => {
+        if (j !== i) return f;
+        const out = { ...f, [k]: v };
+        // a new field's key follows its title until it is typed by hand
+        if (k === "label" && f._auto) out.key = keyOf(v);
+        if (k === "key") out._auto = false;
+        return out;
+      })
+    );
+  const move = (i, d) =>
+    setFields((fs) => {
+      const out = [...fs];
+      [out[i], out[i + d]] = [out[i + d], out[i]];
+      return out;
+    });
+  const add = () => setFields((fs) => [...fs, { _id: `c${++seq}`, _auto: true, key: "", label: "", placeholder: "", type: "textarea", required: false, maxLength: 500 }]);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const res = await api.put("/v1/admin/checkout-fields/", { fields: withoutKeys(fields) });
+      setFields(withKeys(res.data.fields));
+      reload?.();
+      toast.success(t("admin.saved"));
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="stack checkout-fields-admin">
+      <p className="muted">{t("checkoutFields.intro")}</p>
+      <ErrorBox error={error} />
+      {fields.length === 0 && <p className="muted">{t("checkoutFields.none")}</p>}
+      <ul className="plain-list stack">
+        {fields.map((f, i) => (
+          <li key={f._id} className="card checkout-field-row">
+            <div className="form-grid">
+              <TextField label={t("checkoutFields.label")} value={f.label} onChange={set(i, "label")} maxLength={120} required />
+              <TextField label={t("checkoutFields.placeholder")} value={f.placeholder || ""} onChange={set(i, "placeholder")} maxLength={200} />
+              <SelectField
+                label={t("checkoutFields.type")}
+                value={f.type}
+                onChange={set(i, "type")}
+                options={["textarea", "text"].map((x) => ({ value: x, label: t(`checkoutFields.types.${x}`) }))}
+              />
+              <TextField label={t("checkoutFields.maxLength")} type="number" min={1} max={2000} value={String(f.maxLength || "")} onChange={set(i, "maxLength")} />
+              <TextField label={t("checkoutFields.key")} hint={t("checkoutFields.keyHint")} value={f.key} onChange={set(i, "key")} maxLength={64} required />
+            </div>
+            <div className="row wrap">
+              <Toggle checked={!!f.required} onChange={set(i, "required")} label={t("checkoutFields.required")} />
+              <span className="spacer" />
+              <button type="button" className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t("common.moveUp")}>
+                <FiArrowUp aria-hidden="true" />
+              </button>
+              <button type="button" className="icon-btn" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={t("common.moveDown")}>
+                <FiArrowDown aria-hidden="true" />
+              </button>
+              <button type="button" className="icon-btn danger" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} aria-label={t("common.delete")}>
+                <FiTrash2 aria-hidden="true" />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="row wrap">
+        <button type="button" className="btn btn-secondary" onClick={add} disabled={busy}>
+          <FiPlus aria-hidden="true" /> {t("checkoutFields.add")}
+        </button>
+        <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>
+          <FiSave aria-hidden="true" /> {t("common.saveChanges")}
+        </button>
+      </div>
+      <p className="muted small">{t("checkoutFields.invoiceHint")}</p>
+    </div>
+  );
+};
+
+export default CheckoutFieldsTab;
