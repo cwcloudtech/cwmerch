@@ -60,11 +60,11 @@ type Seller struct {
 
 // Settings is the shop's invoicing configuration (setting "invoicing", JSON).
 type Settings struct {
-	Enabled             bool    `json:"enabled"`
-	AutoGenerate        string  `json:"autoGenerate"` // none | processing | completed
+	Enabled      bool   `json:"enabled"`
+	AutoGenerate string `json:"autoGenerate"` // none | processing | completed
 	// CustomerLink: a "View / download" link to the order's document in the
 	// customer's emails and on the "Order received" page (on by default).
-	CustomerLink bool `json:"customerLink"`
+	CustomerLink        bool    `json:"customerLink"`
 	NumberPrefix        string  `json:"numberPrefix"`
 	NextNumber          int     `json:"nextNumber"`
 	NumberPadding       int     `json:"numberPadding"`

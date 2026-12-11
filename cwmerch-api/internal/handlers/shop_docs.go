@@ -134,7 +134,7 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"PUT /v1/admin/shop-config":                      body(woo.ShopConfig{}),
 		"PUT /v1/admin/payment-providers/{id}":           body(payments.ProviderUpdate{}),
 		"GET /v1/shop/orders/{id}/payment":               q(openapi.Param{Name: "key", Required: true}),
-		"GET /v1/shop/orders/{id}/document": q(openapi.Param{Name: "key", Required: true}, openapi.Param{Name: "download"}),
+		"GET /v1/shop/orders/{id}/document":              q(openapi.Param{Name: "key", Required: true}, openapi.Param{Name: "download"}),
 		"POST /v1/shop/orders/{id}/pay":                  q(openapi.Param{Name: "key", Required: true}),
 		"GET /v1/payments/{provider}/webhook":            q(p("payment_ref"), p("payment_id"), p("success")),
 		"PUT /v1/admin/invoicing/settings":               body(invoicing.Settings{}),
