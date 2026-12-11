@@ -7,7 +7,8 @@ import (
 
 // The storefront's main menu (Appearance > Main menu). Empty: the automatic
 // menu (home, shop, the visible top-level categories, contact). Otherwise its
-// entries, in order, each with at most one level of sub-entries.
+// entries, in order, on three levels at most: an entry, its sub-entries and
+// theirs (e.g. Cosmétiques naturels > Visage > Sérums).
 
 // MenuItem is an entry of the main menu.
 type MenuItem struct {
@@ -26,7 +27,10 @@ type MenuItem struct {
 const (
 	menuMaxItems    = 20
 	menuMaxChildren = 30
+	menuMaxTotal    = 300
 	menuMaxLabel    = 80
+	// menuMaxDepth: the levels below the top one (2 = three levels).
+	menuMaxDepth = 2
 )
 
 // menuURL accepts a path of the shop ("/…", not "//…") or an http(s) address.
@@ -38,7 +42,8 @@ func menuURL(u string) bool {
 	return (strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://")) && len(u) > 8 && !strings.ContainsAny(u, " \t\n\"<>")
 }
 
-func cleanMenuItem(it *MenuItem, child bool) error {
+func cleanMenuItem(it *MenuItem, depth int, total *int) error {
+	*total++
 	it.Label = strings.TrimSpace(it.Label)
 	it.Type = strings.TrimSpace(it.Type)
 	it.Slug = strings.TrimSpace(it.Slug)
@@ -67,8 +72,8 @@ func cleanMenuItem(it *MenuItem, child bool) error {
 		it.Slug = ""
 	case "":
 		it.ID, it.Slug, it.URL = 0, "", ""
-		if child {
-			return refuse(400, "errors.menuTargetRequired", "Each sub-entry opens a category, a tag, a page or a link")
+		if depth == menuMaxDepth {
+			return refuse(400, "errors.menuTargetRequired", "Each last-level entry opens a category, a tag, a page or a link")
 		}
 	default:
 		return refuse(400, "errors.menuTypeInvalid", "A menu entry opens a category, a tag, a page or a link")
@@ -76,17 +81,17 @@ func cleanMenuItem(it *MenuItem, child bool) error {
 	if it.Label == "" && it.Type != "category" {
 		return refuse(400, "errors.menuLabelRequired", "Each menu entry needs a label")
 	}
-	if child && len(it.Children) > 0 {
-		return refuse(400, "errors.menuTooDeep", "The menu has one level of sub-entries")
+	if depth >= menuMaxDepth && len(it.Children) > 0 {
+		return refuse(400, "errors.menuTooDeep", "The menu has three levels at most")
 	}
-	if !child && it.Type == "" && len(it.Children) == 0 {
+	if it.Type == "" && len(it.Children) == 0 {
 		return refuse(400, "errors.menuTargetRequired", "An entry without a link needs sub-entries")
 	}
 	if len(it.Children) > menuMaxChildren {
 		return refuse(400, "errors.menuTooLarge", "A menu entry has 30 sub-entries at most")
 	}
 	for i := range it.Children {
-		if err := cleanMenuItem(&it.Children[i], true); err != nil {
+		if err := cleanMenuItem(&it.Children[i], depth+1, total); err != nil {
 			return err
 		}
 	}
@@ -101,10 +106,14 @@ func cleanMenu(menu []MenuItem) ([]MenuItem, error) {
 	if len(menu) > menuMaxItems {
 		return nil, refuse(400, "errors.menuTooLarge", "The menu has 20 entries at most")
 	}
+	total := 0
 	for i := range menu {
-		if err := cleanMenuItem(&menu[i], false); err != nil {
+		if err := cleanMenuItem(&menu[i], 0, &total); err != nil {
 			return nil, err
 		}
+	}
+	if total > menuMaxTotal {
+		return nil, refuse(400, "errors.menuTooLarge", "The menu has 300 entries at most, every level included")
 	}
 	if menu == nil {
 		menu = []MenuItem{}

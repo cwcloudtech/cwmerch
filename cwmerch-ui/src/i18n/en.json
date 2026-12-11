@@ -144,7 +144,7 @@
     "menuTargetRequired": "Each sub-entry opens a category, a tag, a page or a link; an entry without a link needs sub-entries.",
     "menuTypeInvalid": "A menu entry opens a category, a tag, a page or a link.",
     "menuLabelRequired": "Each menu entry needs a label.",
-    "menuTooDeep": "The menu has one level of sub-entries.",
+    "menuTooDeep": "The menu has three levels at most.",
     "menuTooLarge": "The menu has 20 entries at most, 30 sub-entries each.",
     "productFieldKeyInvalid": "A field key may only hold letters, digits, - and _ (64 characters max, not starting with _).",
     "productFieldTypeInvalid": "Unknown field type.",
@@ -2573,7 +2573,7 @@
   "menu": {
     "title": "Main menu",
     "automaticHint": "No menu configured: the storefront shows the automatic menu (Home, Shop, the visible top-level categories, Contact). Build your own menu to choose its entries, their labels, their order and their sub-menus.",
-    "hint": "The entries of the storefront's main menu, in this order. An entry with sub-entries opens its sub-menu (on hover on a computer, on touch on a phone), which starts with “See all” when the entry has its own link. Remove every entry to go back to the automatic menu.",
+    "hint": "The entries of the storefront's main menu, in this order. An entry with sub-entries opens its sub-menu (on hover on a computer, on touch on a phone), which starts with “See all” when the entry has its own link. Remove every entry to go back to the automatic menu. Three levels at most: a sub-entry may have its own sub-entries, shown in columns (mega-menu) on a computer and as an accordion on a phone.",
     "fromAutomatic": "Start from the current menu",
     "reset": "Back to the automatic menu",
     "add": "Add an entry",
@@ -2602,7 +2602,10 @@
       "page": "A page",
       "link": "A link",
       "none": "Only its sub-menu"
-    }
+    },
+    "grandChildren": "Sub-sub-menu (3rd level)",
+    "noGrandChildren": "No 3rd-level sub-entry.",
+    "addGrandChild": "Add a 3rd-level sub-entry"
   },
   "productFields": {
     "title": "Additional information",

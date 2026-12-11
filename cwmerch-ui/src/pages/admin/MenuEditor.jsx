@@ -7,20 +7,22 @@ import RefPicker from "../../components/RefPicker";
 import { SelectField, TextField } from "../../components/ui";
 
 // The main menu editor (Appearance > Main menu): entries in order, each
-// opening a category, a tag, a page or a link, with one level of
-// sub-entries. An empty menu is the automatic one.
+// opening a category, a tag, a page or a link, on three levels at most (an
+// entry, its sub-entries and theirs). An empty menu is the automatic one.
 
 let menuSeq = 0;
 const newKey = () => `m${++menuSeq}`;
 
 // keys of the form's own (_key, never sent) follow an entry that moves
-export const menuWithKeys = (menu) =>
-  (menu || []).map((it) => ({ ...it, _key: newKey(), children: (it.children || []).map((c) => ({ ...c, _key: newKey() })) }));
+export const menuWithKeys = (menu) => (menu || []).map((it) => ({ ...it, _key: newKey(), children: menuWithKeys(it.children) }));
 export const menuWithoutKeys = (menu) =>
   (menu || []).map(({ _key, children, ...it }) => ({
     ...it,
-    ...(children?.length ? { children: children.map(({ _key: _k, children: _c, ...c }) => c) } : {}),
+    ...(children?.length ? { children: menuWithoutKeys(children) } : {}),
   }));
+
+// the last level (the third one) always opens something
+const LAST_DEPTH = 2;
 
 const move = (list, i, d) => {
   const j = i + d;
@@ -30,10 +32,10 @@ const move = (list, i, d) => {
   return next;
 };
 
-const EntryFields = ({ item, child, catOptions, tagOptions, onChange }) => {
+const EntryFields = ({ item, depth = 0, catOptions, tagOptions, onChange }) => {
   const { t } = useI18n();
   const [picking, setPicking] = useState(false);
-  const types = ["category", "tag", "page", "link", ...(child ? [] : [""])];
+  const types = ["category", "tag", "page", "link", ...(depth < LAST_DEPTH ? [""] : [])];
   // the storefront shows the category's own name (not its path)
   const catName = catOptions.find((o) => o.value === String(item.id))?.name?.split(" › ").pop();
   const setType = (type) => onChange({ type, id: 0, slug: "", url: type === "link" ? "/" : "" });
@@ -90,7 +92,7 @@ const EntryFields = ({ item, child, catOptions, tagOptions, onChange }) => {
           )}
         </div>
       )}
-      {!child && !item.type && <p className="muted small menu-entry-hint">{t("menu.noneHint")}</p>}
+      {depth < LAST_DEPTH && !item.type && <p className="muted small menu-entry-hint">{t("menu.noneHint")}</p>}
     </div>
   );
 };
@@ -99,6 +101,47 @@ const entrySummary = (item, catOptions, t) => {
   if (item.label) return item.label;
   if (item.type === "category") return catOptions.find((o) => o.value === String(item.id))?.name?.split(" › ").pop() || t("menu.types.category");
   return t(`menu.types.${item.type || "none"}`);
+};
+
+// ChildList edits the sub-entries of an entry (depth 1) or of a sub-entry
+// (depth 2, the third and last level).
+const ChildList = ({ items, depth, catOptions, tagOptions, onChange }) => {
+  const { t } = useI18n();
+  const set = (k, patch) => onChange(items.map((x, j) => (j === k ? { ...x, ...patch } : x)));
+  return (
+    <div className={`stack menu-children menu-depth-${depth}`}>
+      <h3 className="small">{t(depth === 1 ? "menu.children" : "menu.grandChildren")}</h3>
+      {items.length === 0 && <p className="muted small">{t(depth === 1 ? "menu.noChildren" : "menu.noGrandChildren")}</p>}
+      {items.map((c, k) => (
+        <div key={c._key} className="menu-child">
+          <EntryFields item={c} depth={depth} catOptions={catOptions} tagOptions={tagOptions} onChange={(p) => set(k, p)} />
+          <span className="row menu-child-actions">
+            <button type="button" className="icon-btn" onClick={() => onChange(move(items, k, -1))} disabled={k === 0} aria-label={t("menu.up")}>
+              <FiArrowUp aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-btn" onClick={() => onChange(move(items, k, 1))} disabled={k === items.length - 1} aria-label={t("menu.down")}>
+              <FiArrowDown aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-btn danger" onClick={() => onChange(items.filter((_, j) => j !== k))} aria-label={t("menu.remove")}>
+              <FiTrash2 aria-hidden="true" />
+            </button>
+          </span>
+          {depth < LAST_DEPTH && (
+            <ChildList items={c.children || []} depth={depth + 1} catOptions={catOptions} tagOptions={tagOptions} onChange={(children) => set(k, { children })} />
+          )}
+        </div>
+      ))}
+      <div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => onChange([...items, { type: "category", id: 0, label: "", children: [], _key: newKey() }])}
+        >
+          <FiPlus aria-hidden="true" /> {t(depth === 1 ? "menu.addChild" : "menu.addGrandChild")}
+        </button>
+      </div>
+    </div>
+  );
 };
 
 const MenuEditor = ({ menu, onChange, catOptions, productCats }) => {
@@ -122,7 +165,7 @@ const MenuEditor = ({ menu, onChange, catOptions, productCats }) => {
     setOpen((o) => new Set(o).add(it._key));
   };
   // the automatic menu as a starting point: home, shop, the top-level
-  // categories with their sub-categories, contact
+  // categories with their sub-categories (and theirs), contact
   const fromAutomatic = () => {
     const cats = (productCats || []).filter((c) => c.slug !== "uncategorized" && Number(c.count || 0) > 0);
     const top = cats.filter((c) => !Number(c.parent));
@@ -134,7 +177,14 @@ const MenuEditor = ({ menu, onChange, catOptions, productCats }) => {
           type: "category",
           id: c.id,
           label: "",
-          children: cats.filter((x) => Number(x.parent) === Number(c.id)).map((x) => ({ type: "category", id: x.id, label: "" })),
+          children: cats
+            .filter((x) => Number(x.parent) === Number(c.id))
+            .map((x) => ({
+              type: "category",
+              id: x.id,
+              label: "",
+              children: cats.filter((y) => Number(y.parent) === Number(x.id)).map((y) => ({ type: "category", id: y.id, label: "" })),
+            })),
         })),
         { type: "link", label: t("nav.contact"), url: "/contact" },
       ])
@@ -187,41 +237,7 @@ const MenuEditor = ({ menu, onChange, catOptions, productCats }) => {
             {isOpen && (
               <>
                 <EntryFields item={it} catOptions={catOptions} tagOptions={tagOptions} onChange={(p) => setItem(i, p)} />
-                <div className="stack menu-children">
-                  <h3 className="small">{t("menu.children")}</h3>
-                  {children.length === 0 && <p className="muted small">{t("menu.noChildren")}</p>}
-                  {children.map((c, k) => (
-                    <div key={c._key} className="menu-child">
-                      <EntryFields
-                        item={c}
-                        child
-                        catOptions={catOptions}
-                        tagOptions={tagOptions}
-                        onChange={(p) => setChildren(i, children.map((x, j) => (j === k ? { ...x, ...p } : x)))}
-                      />
-                      <span className="row menu-child-actions">
-                        <button type="button" className="icon-btn" onClick={() => setChildren(i, move(children, k, -1))} disabled={k === 0} aria-label={t("menu.up")}>
-                          <FiArrowUp aria-hidden="true" />
-                        </button>
-                        <button type="button" className="icon-btn" onClick={() => setChildren(i, move(children, k, 1))} disabled={k === children.length - 1} aria-label={t("menu.down")}>
-                          <FiArrowDown aria-hidden="true" />
-                        </button>
-                        <button type="button" className="icon-btn danger" onClick={() => setChildren(i, children.filter((_, j) => j !== k))} aria-label={t("menu.remove")}>
-                          <FiTrash2 aria-hidden="true" />
-                        </button>
-                      </span>
-                    </div>
-                  ))}
-                  <div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => setChildren(i, [...children, { type: "category", id: 0, label: "", _key: newKey() }])}
-                    >
-                      <FiPlus aria-hidden="true" /> {t("menu.addChild")}
-                    </button>
-                  </div>
-                </div>
+                <ChildList items={children} depth={1} catOptions={catOptions} tagOptions={tagOptions} onChange={(next) => setChildren(i, next)} />
               </>
             )}
           </div>

@@ -144,7 +144,7 @@
     "menuTargetRequired": "Chaque sous-entrée ouvre une catégorie, une étiquette, une page ou un lien ; une entrée sans lien doit avoir des sous-entrées.",
     "menuTypeInvalid": "Une entrée de menu ouvre une catégorie, une étiquette, une page ou un lien.",
     "menuLabelRequired": "Chaque entrée de menu a besoin d'un intitulé.",
-    "menuTooDeep": "Le menu a un seul niveau de sous-entrées.",
+    "menuTooDeep": "Le menu a trois niveaux au maximum.",
     "menuTooLarge": "Le menu a 20 entrées au plus, et 30 sous-entrées chacune.",
     "productFieldKeyInvalid": "La clé d'un champ ne peut contenir que des lettres, chiffres, - et _ (64 caractères max, sans _ au début).",
     "productFieldTypeInvalid": "Type de champ inconnu.",
@@ -2573,7 +2573,7 @@
   "menu": {
     "title": "Menu principal",
     "automaticHint": "Aucun menu configuré : la boutique affiche le menu automatique (Accueil, Boutique, les catégories de premier niveau visibles, Contact). Créez votre propre menu pour choisir ses entrées, leurs intitulés, leur ordre et leurs sous-menus.",
-    "hint": "Les entrées du menu principal de la boutique, dans cet ordre. Une entrée avec des sous-entrées ouvre son sous-menu (au survol sur ordinateur, au toucher sur mobile), qui commence par « Tout voir » quand l'entrée a son propre lien. Supprimez toutes les entrées pour revenir au menu automatique.",
+    "hint": "Les entrées du menu principal de la boutique, dans cet ordre. Une entrée avec des sous-entrées ouvre son sous-menu (au survol sur ordinateur, au toucher sur mobile), qui commence par « Tout voir » quand l'entrée a son propre lien. Supprimez toutes les entrées pour revenir au menu automatique. Trois niveaux au maximum : une sous-entrée peut avoir ses propres sous-entrées, affichées en colonnes (méga-menu) sur ordinateur et en accordéon sur mobile.",
     "fromAutomatic": "Partir du menu actuel",
     "reset": "Revenir au menu automatique",
     "add": "Ajouter une entrée",
@@ -2602,7 +2602,10 @@
       "page": "Une page",
       "link": "Un lien",
       "none": "Seulement son sous-menu"
-    }
+    },
+    "grandChildren": "Sous-sous-menu (3ᵉ niveau)",
+    "noGrandChildren": "Aucune sous-entrée de 3ᵉ niveau.",
+    "addGrandChild": "Ajouter une sous-entrée de 3ᵉ niveau"
   },
   "productFields": {
     "title": "Informations complémentaires",

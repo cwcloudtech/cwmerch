@@ -1236,6 +1236,76 @@ td.row-actions > * + * {
   border-radius: var(--cwmerch-radius, 8px) var(--cwmerch-radius, 8px) 0 0;
   margin-bottom: 4px;
 }
+/* Three levels: on a computer a mega-menu (one column per sub-entry, its
+   own sub-entries under its title), on a phone (.is-full) an accordion. */
+.main-menu-panel.is-mega {
+  max-height: min(80vh, 640px);
+  padding: 10px;
+}
+.main-menu-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 14px;
+}
+.main-menu-group-head {
+  display: flex;
+  align-items: center;
+}
+.main-menu-panel .main-menu-group-title {
+  display: block;
+  flex: 1;
+  font-weight: 700;
+  padding: 10px 14px;
+}
+.main-menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: var(--cwmerch-radius, 8px);
+  cursor: pointer;
+}
+.main-menu-toggle:hover,
+.main-menu-toggle:focus-visible {
+  background: color-mix(in srgb, var(--cwmerch-primary) 10%, transparent);
+}
+.main-menu-panel .main-menu-subsub {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 0.95em;
+}
+.main-menu-panel.is-full .main-menu-groups {
+  display: block;
+}
+.main-menu-panel.is-full .main-menu-group + .main-menu-group {
+  border-top: 1px solid color-mix(in srgb, var(--cwmerch-header-text) 8%, transparent);
+}
+.main-menu-panel.is-full .main-menu-group-title {
+  padding: 13px 16px;
+}
+.main-menu-panel.is-full .main-menu-toggle {
+  display: inline-flex;
+}
+.main-menu-panel.is-full .main-menu-level3 {
+  display: none;
+  padding-inline-start: 14px;
+  padding-bottom: 6px;
+}
+.main-menu-panel.is-full .is-unfolded .main-menu-level3 {
+  display: block;
+}
+.main-menu-panel.is-full .main-menu-subsub {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
 @keyframes main-menu-in {
   from {
     opacity: 0;
@@ -5835,6 +5905,11 @@ a.feature:hover .feature-title {
 }
 .menu-child-actions {
   padding-top: 24px;
+}
+/* the third level, under its sub-entry */
+.menu-child > .menu-children {
+  grid-column: 1 / -1;
+  margin-top: 4px;
 }
 .menu-entry-hint {
   grid-column: 1 / -1;
