@@ -139,8 +139,11 @@ type Product struct {
 	CrossSellIDs      []uint64           `json:"crossSellIds"`
 	GroupedProducts   []uint64           `json:"groupedProducts"`
 	Related           []uint64           `json:"related,omitempty"`
-	CreatedAt         time.Time          `json:"createdAt"`
-	UpdatedAt         time.Time          `json:"updatedAt"`
+	// Fields is the product page's extra fields (see ProductField): only on
+	// the storefront's product page, visible and filled ones.
+	Fields    []ProductFieldValue `json:"fields,omitempty"`
+	CreatedAt time.Time           `json:"createdAt"`
+	UpdatedAt time.Time           `json:"updatedAt"`
 	// The last SEO analysis scores (0-100) and focus keyphrase, for the
 	// back office's product list; nil = never analysed.
 	SEOScore         *int   `json:"seoScore,omitempty"`
@@ -911,7 +914,11 @@ func (s *Store) PublicProduct(ctx context.Context, ref string) (Product, error) 
 	if p.CatalogVisibility == "hidden" {
 		// Hidden products stay reachable by direct link in WooCommerce.
 		p.Related = []uint64{}
-		return p, nil
+		p.Fields, err = s.PublicProductFields(ctx, p.ID)
+		return p, err
+	}
+	if p.Fields, err = s.PublicProductFields(ctx, p.ID); err != nil {
+		return Product{}, err
 	}
 	p.Related, err = s.relatedIDs(ctx, p, 4)
 	return p, err

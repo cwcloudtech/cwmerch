@@ -252,6 +252,8 @@ func New(h Handlers, c Config) http.Handler {
 					r.Put("/{id}", h.ShopAdmin.UpdateProduct)
 					r.Delete("/{id}", h.ShopAdmin.DeleteProduct)
 					r.Post("/{id}/restore", h.ShopAdmin.RestoreProduct)
+					r.Get("/{id}/fields", h.ShopAdmin.ProductFieldValues)
+					r.Put("/{id}/fields", h.ShopAdmin.SaveProductFieldValues)
 					r.Post("/{id}/duplicate", h.ShopAdmin.DuplicateProduct)
 					r.Get("/{id}/variations/", h.ShopAdmin.Variations)
 					r.Get("/{id}/variations", h.ShopAdmin.Variations)
@@ -380,6 +382,11 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/{id}", h.ShopAdmin.Announcement)
 					r.Put("/{id}", h.ShopAdmin.UpdateAnnouncement)
 					r.Delete("/{id}", h.ShopAdmin.DeleteAnnouncement)
+				})
+				r.Route("/product-fields", func(r chi.Router) {
+					r.Get("/", h.ShopAdmin.ProductFields)
+					r.Put("/", h.ShopAdmin.SaveProductFields)
+					r.Post("/sync-divi", h.ShopAdmin.SyncProductFieldsFromDivi)
 				})
 				r.Route("/testimonials", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.Testimonials)

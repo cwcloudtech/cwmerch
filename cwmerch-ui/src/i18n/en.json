@@ -145,7 +145,15 @@
     "menuTypeInvalid": "A menu entry opens a category, a tag, a page or a link.",
     "menuLabelRequired": "Each menu entry needs a label.",
     "menuTooDeep": "The menu has one level of sub-entries.",
-    "menuTooLarge": "The menu has 20 entries at most, 30 sub-entries each."
+    "menuTooLarge": "The menu has 20 entries at most, 30 sub-entries each.",
+    "productFieldKeyInvalid": "A field key may only hold letters, digits, - and _ (64 characters max, not starting with _).",
+    "productFieldTypeInvalid": "Unknown field type.",
+    "productFieldsTooMany": "Too many fields (40 max).",
+    "productFieldKeyDuplicate": "Two fields have the same key.",
+    "productFieldUnknown": "Unknown product field.",
+    "productFieldNumber": "This field must be a number.",
+    "productFieldChoice": "This value is not one of the field's choices.",
+    "productFieldsNoDivi": "No ACF field nor Divi product page layout was found: nothing to take over."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1099,7 +1107,8 @@
       "cwcloud": "Emails & contact (CWCloud)",
       "permalinks": "Permalinks",
       "analytics": "Analytics",
-      "infrastructure": "Infrastructure"
+      "infrastructure": "Infrastructure",
+      "productFields": "Product fields"
     },
     "fieldHints": {
       "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings).",
@@ -2593,6 +2602,48 @@
       "page": "A page",
       "link": "A link",
       "none": "Only its sub-menu"
+    }
+  },
+  "productFields": {
+    "title": "Additional information",
+    "manage": "Manage the fields",
+    "intro": "The sections shown in addition to the description on product pages (Usage, Ingredients, Volume…). Fill them in on each product; an empty one is not shown. Values are stored where WordPress (ACF) keeps them: a WordPress site on the same database sees them too.",
+    "add": "Add a field",
+    "addThis": "Add this field",
+    "syncDivi": "Re-sync from Divi",
+    "syncConfirm": "cwmerch's fields will be replaced by WordPress' ones (ACF plugin), with the titles, order and placement of the Divi product page. The values entered on products are not changed. Continue?",
+    "synced": "{{count}} field(s) recreated from Divi / ACF",
+    "reportLayout": "Divi layout read: “{{layout}}”.",
+    "reportNoLayout": "No Divi product page layout found: the ACF fields are taken as they are.",
+    "reportAcf": "ACF fields found: {{count}}.",
+    "reportValues": "filled on {{count}} product(s)",
+    "otherKeys": "Other data present on products but shown by no field (former fields…):",
+    "empty": "No field yet.",
+    "label": "Title shown",
+    "key": "Key",
+    "keyHint": "The data's name in the database (e.g. p_ingredients): letters, digits, - and _.",
+    "type": "Type",
+    "placement": "Placement",
+    "choices": "Choices",
+    "choicesHint": "Comma-separated (e.g. ml, g)",
+    "visible": "Shown on the product page",
+    "hidden": "hidden",
+    "deleteHint": "Removing a field does not remove the products' values: adding it back with the same key shows them again.",
+    "types": {
+      "text": "Short text",
+      "textarea": "Long text",
+      "html": "Formatted text",
+      "number": "Number",
+      "choice": "Choice"
+    },
+    "placements": {
+      "details": "Titled section under the description",
+      "summary": "Next to the price, no title (e.g. 50 ml)"
+    },
+    "sources": {
+      "acf": "ACF",
+      "divi": "Divi",
+      "manual": "cwmerch"
     }
   }
 }

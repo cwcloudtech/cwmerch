@@ -57,6 +57,11 @@ var children = map[string][2]string{ // child table → parent table, child colu
 	"woocommerce_tax_rate_locations": {"woocommerce_tax_rates", "tax_rate_id"},
 }
 
+// wholeLists are cwmerch tables holding ONE ordered list (not rows of their
+// own): with Overwrite, when the source has rows, the destination's list is
+// replaced by the source's, never mixed with it.
+var wholeLists = map[string]bool{"cwmerch_product_fields": true}
+
 // Remote is the other database.
 type Remote struct {
 	Type     string `json:"type"`
@@ -453,6 +458,12 @@ func (s *Service) run(src, dst *side, st, dt map[string]string, order []string, 
 		if conflict == Overwrite {
 			if rel, ok := children[key]; ok && st[rel[0]] != "" && dt[rel[0]] != "" {
 				tp.Replaced, err = syncChildren(ctx, src, dst, conn, st[rel[0]], dt[key], rel[1])
+			}
+			if wholeLists[key] && src.count(ctx, src.conn, st[key]) > 0 {
+				var res sql.Result
+				if res, err = conn.ExecContext(ctx, `DELETE FROM `+dst.quote(dt[key])); err == nil {
+					tp.Replaced, _ = res.RowsAffected()
+				}
 			}
 		}
 		replacedChildren := tp.Replaced

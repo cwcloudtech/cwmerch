@@ -145,7 +145,15 @@
     "menuTypeInvalid": "Une entrée de menu ouvre une catégorie, une étiquette, une page ou un lien.",
     "menuLabelRequired": "Chaque entrée de menu a besoin d'un intitulé.",
     "menuTooDeep": "Le menu a un seul niveau de sous-entrées.",
-    "menuTooLarge": "Le menu a 20 entrées au plus, et 30 sous-entrées chacune."
+    "menuTooLarge": "Le menu a 20 entrées au plus, et 30 sous-entrées chacune.",
+    "productFieldKeyInvalid": "La clé d'un champ ne peut contenir que des lettres, chiffres, - et _ (64 caractères max, sans _ au début).",
+    "productFieldTypeInvalid": "Type de champ inconnu.",
+    "productFieldsTooMany": "Trop de champs (40 max).",
+    "productFieldKeyDuplicate": "Deux champs ont la même clé.",
+    "productFieldUnknown": "Champ produit inconnu.",
+    "productFieldNumber": "Ce champ doit être un nombre.",
+    "productFieldChoice": "Cette valeur ne fait pas partie des choix du champ.",
+    "productFieldsNoDivi": "Aucun champ ACF ni aucune mise en page Divi de fiche produit n'a été trouvé : rien à reprendre."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1099,7 +1107,8 @@
       "cwcloud": "E-mails & contact (CWCloud)",
       "permalinks": "Permaliens",
       "analytics": "Analytics",
-      "infrastructure": "Infrastructure"
+      "infrastructure": "Infrastructure",
+      "productFields": "Champs produit"
     },
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
@@ -2593,6 +2602,48 @@
       "page": "Une page",
       "link": "Un lien",
       "none": "Seulement son sous-menu"
+    }
+  },
+  "productFields": {
+    "title": "Informations complémentaires",
+    "manage": "Gérer les champs",
+    "intro": "Les rubriques en plus de la description sur les fiches produits (Utilisation, Ingrédients, Contenance…). Vous les remplissez sur chaque produit ; une rubrique vide n'est pas affichée. Les valeurs sont enregistrées là où WordPress (ACF) les garde : un site WordPress sur la même base les voit aussi.",
+    "add": "Ajouter un champ",
+    "addThis": "Ajouter ce champ",
+    "syncDivi": "Ré-actualiser à partir de Divi",
+    "syncConfirm": "Les champs de cwmerch vont être remplacés par ceux de WordPress (extension ACF), avec les titres, l'ordre et l'emplacement de la fiche produit Divi. Les valeurs saisies sur les produits ne sont pas modifiées. Continuer ?",
+    "synced": "{{count}} champ(s) recréé(s) à partir de Divi / ACF",
+    "reportLayout": "Mise en page Divi lue : « {{layout}} ».",
+    "reportNoLayout": "Aucune mise en page Divi de fiche produit trouvée : les champs ACF sont repris tels quels.",
+    "reportAcf": "Champs ACF trouvés : {{count}}.",
+    "reportValues": "rempli sur {{count}} produit(s)",
+    "otherKeys": "Autres données présentes sur des produits mais affichées par aucun champ (anciens champs…) :",
+    "empty": "Aucun champ pour l'instant.",
+    "label": "Titre affiché",
+    "key": "Clé",
+    "keyHint": "Le nom de la donnée en base (ex. p_ingredients) : lettres, chiffres, - et _.",
+    "type": "Type",
+    "placement": "Emplacement",
+    "choices": "Choix possibles",
+    "choicesHint": "Séparés par des virgules (ex. ml, g)",
+    "visible": "Affiché sur la fiche produit",
+    "hidden": "masqué",
+    "deleteHint": "Supprimer un champ ne supprime pas les valeurs des produits : le rajouter avec la même clé les fait réapparaître.",
+    "types": {
+      "text": "Texte court",
+      "textarea": "Texte long",
+      "html": "Texte mis en forme",
+      "number": "Nombre",
+      "choice": "Choix"
+    },
+    "placements": {
+      "details": "Rubrique titrée sous la description",
+      "summary": "À côté du prix, sans titre (ex. 50 ml)"
+    },
+    "sources": {
+      "acf": "ACF",
+      "divi": "Divi",
+      "manual": "cwmerch"
     }
   }
 }

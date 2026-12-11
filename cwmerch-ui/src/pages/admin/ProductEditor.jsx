@@ -106,6 +106,10 @@ const ProductEditor = () => {
   const [uploading, setUploading] = useState(false);
   const [seo, setSeo] = useState(EMPTY_SEO);
   const [seoAnalysis, setSeoAnalysis] = useState(null);
+  // Extra fields (Settings > Product fields): definitions, values, edited keys.
+  const [fieldDefs, setFieldDefs] = useState([]);
+  const [fieldValues, setFieldValues] = useState({});
+  const [fieldsDirty, setFieldsDirty] = useState({});
 
   const { data: categories } = useAsync(async () => asArray((await api.get("/v1/admin/categories", { params: { perPage: 100 } })).data), [], []);
   const { data: shippingClasses } = useAsync(async () => asArray((await api.get("/v1/admin/shipping/classes")).data), [], []);
@@ -120,6 +124,21 @@ const ProductEditor = () => {
     api
       .get(`/v1/admin/seo/products/${id}`)
       .then(({ data }) => !cancelled && setSeo({ ...EMPTY_SEO, ...data.meta }))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isNew]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFieldsDirty({});
+    (isNew ? api.get("/v1/admin/product-fields/") : api.get(`/v1/admin/products/${id}/fields`))
+      .then(({ data }) => {
+        if (cancelled) return;
+        setFieldDefs(data.fields || []);
+        setFieldValues(data.values || {});
+      })
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -176,6 +195,12 @@ const ProductEditor = () => {
       if (data?.id) {
         const saved = await api.put(`/v1/admin/seo/products/${data.id}`, seo);
         setSeo({ ...EMPTY_SEO, ...saved.data.meta });
+        const edited = Object.fromEntries(Object.keys(fieldsDirty).map((k) => [k, fieldValues[k] ?? ""]));
+        if (Object.keys(edited).length > 0) {
+          const res = await api.put(`/v1/admin/products/${data.id}/fields`, { values: edited });
+          setFieldValues(res.data.values || {});
+          setFieldsDirty({});
+        }
       }
       toast.success(t("admin.products.saved"));
       if (data?.id) {
@@ -441,6 +466,17 @@ const ProductEditor = () => {
             <RichTextEditor label={t("admin.products.shortDescription")} value={p.shortDescription} onChange={set("shortDescription")} minHeight={120} />
           </section>
 
+          {fieldDefs.length > 0 && (
+            <ProductFieldsCard
+              defs={fieldDefs}
+              values={fieldValues}
+              onChange={(k, v) => {
+                setFieldValues((x) => ({ ...x, [k]: v }));
+                setFieldsDirty((x) => ({ ...x, [k]: true }));
+              }}
+            />
+          )}
+
           <SeoPanel
             kind="product"
             id={isNew ? 0 : p.id}
@@ -566,3 +602,36 @@ const ProductEditor = () => {
 };
 
 export default ProductEditor;
+
+// The product's extra fields (Settings > Product fields), saved with it.
+const ProductFieldsCard = ({ defs, values, onChange }) => {
+  const { t } = useI18n();
+  return (
+    <section className="card stack product-fields-card">
+      <div className="section-head">
+        <h2>{t("productFields.title")}</h2>
+        <Link to="/admin/settings/productFields" className="small">
+          {t("productFields.manage")}
+        </Link>
+      </div>
+      {defs.map((f) => {
+        const label = f.visible ? f.label : `${f.label} (${t("productFields.hidden")})`;
+        const value = values[f.key] ?? "";
+        const change = (v) => onChange(f.key, v);
+        if (f.type === "html") return <RichTextEditor key={f.key} label={label} value={value} onChange={change} minHeight={120} />;
+        if (f.type === "textarea") return <TextArea key={f.key} label={label} value={value} onChange={change} rows={3} />;
+        if (f.type === "choice" && f.choices?.length)
+          return (
+            <SelectField
+              key={f.key}
+              label={label}
+              value={value}
+              onChange={change}
+              options={[{ value: "", label: "—" }, ...(f.choices.includes(value) || !value ? [] : [{ value, label: value }]), ...f.choices.map((c) => ({ value: c, label: c }))]}
+            />
+          );
+        return <TextField key={f.key} label={label} value={value} onChange={change} type={f.type === "number" ? "number" : "text"} step="any" />;
+      })}
+    </section>
+  );
+};

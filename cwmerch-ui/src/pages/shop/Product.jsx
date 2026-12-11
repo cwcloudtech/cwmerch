@@ -282,7 +282,7 @@ const Product = ({ slug, fallback = null }) => {
     });
     setSelected(defaults);
     setQuantity(1);
-    setTab(product.description ? "description" : "additional");
+    setTab(product.description || product.fields?.some((f) => f.placement !== "summary") ? "description" : "additional");
   }, [product]);
 
   const shown = !loading && !error && product;
@@ -388,8 +388,13 @@ const Product = ({ slug, fallback = null }) => {
       })
     );
 
+  // Extra fields (Settings > Product fields): next to the price, or titled
+  // blocks under the description.
+  const summaryFields = (product.fields || []).filter((f) => f.placement === "summary");
+  const detailFields = (product.fields || []).filter((f) => f.placement !== "summary");
+
   const tabs = [
-    ...(product.description ? [{ id: "description", label: t("product.description") }] : []),
+    ...(product.description || detailFields.length > 0 ? [{ id: "description", label: t("product.description") }] : []),
     ...(showAdditional ? [{ id: "additional", label: t("product.additional") }] : []),
     ...(settings.enableReviews !== false && product.reviewsAllowed !== false ? [{ id: "reviews", label: t("product.reviewsTab", { count: product.ratingCount || 0 }) }] : []),
   ];
@@ -409,6 +414,16 @@ const Product = ({ slug, fallback = null }) => {
           <p className="product-price">
             <Price item={variation || product} range={!variation} />
           </p>
+          {summaryFields.length > 0 && (
+            <p className="product-fields-summary">
+              {summaryFields.map((f, i) => (
+                <span key={f.key} className={`product-field-value product-field-${f.key}`}>
+                  {i > 0 && " "}
+                  {f.value}
+                </span>
+              ))}
+            </p>
+          )}
           {product.shortDescription && <div className="short-description" dangerouslySetInnerHTML={{ __html: product.shortDescription }} />}
 
           {product.type === "external" ? (
@@ -508,7 +523,25 @@ const Product = ({ slug, fallback = null }) => {
         <div className="product-tabs">
           <Tabs tabs={tabs} active={tab} onChange={setTab} />
           <div className="tab-panel" role="tabpanel">
-            {tab === "description" && <div className="description" dangerouslySetInnerHTML={{ __html: product.description }} />}
+            {tab === "description" && (
+              <>
+                {product.description && <div className="description" dangerouslySetInnerHTML={{ __html: product.description }} />}
+                {detailFields.length > 0 && (
+                  <div className="product-fields">
+                    {detailFields.map((f) => (
+                      <section key={f.key} className={`product-field product-field-${f.key}`}>
+                        <h4 className="product-field-title">{f.label}</h4>
+                        {f.type === "html" ? (
+                          <div className="product-field-value" dangerouslySetInnerHTML={{ __html: f.value }} />
+                        ) : (
+                          <p className="product-field-value">{f.value}</p>
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
             {tab === "additional" && (
               <table className="table attributes-table">
                 <tbody>

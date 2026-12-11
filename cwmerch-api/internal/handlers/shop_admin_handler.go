@@ -1126,3 +1126,91 @@ func (h *ShopAdminHandler) SaveCategoryVisibility(w http.ResponseWriter, r *http
 	h.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "categoryVisibility", map[string]any{"hidden": hidden})
 	writeJSON(w, http.StatusOK, map[string]any{"hidden": hidden})
 }
+
+// ------------------------------------------------------------------ product fields
+
+// ProductFields is GET /v1/admin/product-fields/: the definitions of the
+// product pages' extra fields, in order.
+func (h *ShopAdminHandler) ProductFields(w http.ResponseWriter, r *http.Request) {
+	fields, err := h.woo.ProductFields(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"fields": fields})
+}
+
+// SaveProductFields is PUT /v1/admin/product-fields/ {"fields": [...]}: the
+// whole list, in order (a field left out is removed; its values stay).
+func (h *ShopAdminHandler) SaveProductFields(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Fields []woo.ProductField `json:"fields"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	fields, err := h.woo.SaveProductFields(r.Context(), in.Fields, callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	keys := []string{}
+	for _, f := range fields {
+		keys = append(keys, f.Key)
+	}
+	h.record(r, models.AuditProductFieldsSaved, models.AuditSubjectSetting, "productFields", map[string]any{"keys": keys})
+	writeJSON(w, http.StatusOK, map[string]any{"fields": fields})
+}
+
+// SyncProductFieldsFromDivi is POST /v1/admin/product-fields/sync-divi:
+// replaces the definitions by the shop's ACF fields as its Divi product page
+// layout shows them (404 when it has neither).
+func (h *ShopAdminHandler) SyncProductFieldsFromDivi(w http.ResponseWriter, r *http.Request) {
+	rep, err := h.woo.SyncProductFieldsFromDivi(r.Context(), callerID(r))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditProductFieldsSynced, models.AuditSubjectSetting, "productFields",
+		map[string]any{"fields": len(rep.Fields), "acfFields": rep.AcfFields, "diviLayout": rep.DiviLayout})
+	writeJSON(w, http.StatusOK, rep)
+}
+
+// ProductFieldValues is GET /v1/admin/products/{id}/fields: the definitions
+// and the product's values ({"fields": [...], "values": {"key": "value"}}).
+func (h *ShopAdminHandler) ProductFieldValues(w http.ResponseWriter, r *http.Request) {
+	fields, err := h.woo.ProductFields(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	values, err := h.woo.ProductFieldValues(r.Context(), idParam(r, "id"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"fields": fields, "values": values})
+}
+
+// SaveProductFieldValues is PUT /v1/admin/products/{id}/fields {"values":
+// {"key": "value"}}: the given fields only ("" empties one).
+func (h *ShopAdminHandler) SaveProductFieldValues(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Values map[string]string `json:"values"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	id := idParam(r, "id")
+	values, err := h.woo.SaveProductFieldValues(r.Context(), id, in.Values)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	keys := []string{}
+	for k := range in.Values {
+		keys = append(keys, k)
+	}
+	h.record(r, models.AuditProductUpdated, models.AuditSubjectProduct, sid(id), map[string]any{"fields": keys})
+	writeJSON(w, http.StatusOK, map[string]any{"values": values})
+}
