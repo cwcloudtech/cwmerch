@@ -525,8 +525,12 @@ textarea.mono {
 }
 
 /* Toggle switch on a real checkbox */
+/* a switch takes its own line (inline-flex put consecutive ones side by side
+   in every form); in a flex row it stays a flex item like before */
 .toggle {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
   align-items: center;
   gap: 10px;
   cursor: pointer;
@@ -6097,3 +6101,7 @@ a.feature:hover .feature-title {
 .pause-status-emails {
   margin-top: 0.75rem;
 }
+.pause-status-emails-bar {
+  padding: 12px 16px;
+}
+

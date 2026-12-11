@@ -48,17 +48,15 @@ export const PauseStatusEmailsToggle = () => {
   );
 };
 
-// PauseStatusEmailsBanner reminds that the customers get no status emails.
-export const PauseStatusEmailsBanner = () => {
+// PauseStatusEmailsBar sits above the orders list: the switch, highlighted
+// as a warning while the customers get no status emails.
+export const PauseStatusEmailsBar = () => {
   const { t } = useI18n();
   const { paused, busy, toggle } = usePauseStatusEmails();
-  if (!paused) return null;
+  if (paused === null) return null;
   return (
-    <p className="notice notice-warning row wrap">
-      <span>{t("pauseStatusEmails.banner")}</span>
-      <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => toggle(false)}>
-        {t("pauseStatusEmails.resume")}
-      </button>
-    </p>
+    <div className={`pause-status-emails-bar ${paused ? "notice notice-warning" : "card"}`}>
+      <Toggle checked={paused} onChange={toggle} disabled={busy} label={t("pauseStatusEmails.label")} hint={t(paused ? "pauseStatusEmails.banner" : "pauseStatusEmails.hint")} />
+    </div>
   );
 };
