@@ -509,13 +509,35 @@ func acfGroupOnProducts(group *php.Array) bool {
 // product pages: the published theme builder's template whose use_on is the
 // products (all of them first), else the layout of any such template.
 func (s *Store) diviProductLayout(ctx context.Context) (id uint64, title, content string, err error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT t.ID, COALESCE(MAX(CASE WHEN tbm.meta_key = '_et_template' THEN 1 ELSE 0 END), 0),
+	// The templates of the published theme builders. Matched here rather than
+	// in SQL: comparing meta_value with a CAST of the ID mixes the tables'
+	// collation with the connection's (MySQL 5.7 refuses it, error 1267).
+	active := map[uint64]bool{}
+	trows, err := s.DB.QueryContext(ctx, `SELECT tbm.meta_value FROM `+s.T("postmeta")+` tbm
+		JOIN `+s.T("posts")+` b ON b.ID = tbm.post_id AND b.post_type = 'et_theme_builder' AND b.post_status = 'publish'
+		WHERE tbm.meta_key = '_et_template'`)
+	if err != nil {
+		return 0, "", "", err
+	}
+	for trows.Next() {
+		var v sql.NullString
+		if err := trows.Scan(&v); err != nil {
+			trows.Close()
+			return 0, "", "", err
+		}
+		if tid := ParseID(v.String); tid != 0 {
+			active[tid] = true
+		}
+	}
+	trows.Close()
+	if err := trows.Err(); err != nil {
+		return 0, "", "", err
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT t.ID,
 			MAX(CASE WHEN u.meta_value = 'singular:post_type:product:all' THEN 1 ELSE 0 END), MAX(l.meta_value)
 		FROM `+s.T("posts")+` t
 		JOIN `+s.T("postmeta")+` u ON u.post_id = t.ID AND u.meta_key = '_et_use_on' AND u.meta_value LIKE 'singular:post_type:product:%'
 		JOIN `+s.T("postmeta")+` l ON l.post_id = t.ID AND l.meta_key = '_et_body_layout_id'
-		LEFT JOIN `+s.T("postmeta")+` tbm ON tbm.meta_key = '_et_template' AND tbm.meta_value = CAST(t.ID AS CHAR)
-			AND tbm.post_id IN (SELECT ID FROM `+s.T("posts")+` WHERE post_type = 'et_theme_builder' AND post_status = 'publish')
 		WHERE t.post_type = 'et_template' AND t.post_status = 'publish'
 		GROUP BY t.ID`)
 	if err != nil {
@@ -530,9 +552,12 @@ func (s *Store) diviProductLayout(ctx context.Context) (id uint64, title, conten
 	for rows.Next() {
 		var c cand
 		var layout sql.NullString
-		if err := rows.Scan(&c.templateID, &c.active, &c.all, &layout); err != nil {
+		if err := rows.Scan(&c.templateID, &c.all, &layout); err != nil {
 			rows.Close()
 			return 0, "", "", err
+		}
+		if active[c.templateID] {
+			c.active = 1
 		}
 		if c.layout = ParseID(layout.String); c.layout != 0 {
 			cands = append(cands, c)
