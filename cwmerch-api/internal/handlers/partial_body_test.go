@@ -39,3 +39,16 @@ func TestDecodeOnto(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeOntoMapMerges(t *testing.T) {
+	type look struct {
+		Theme  string            `json:"theme"`
+		Social map[string]string `json:"social"`
+	}
+	dst := look{Theme: "a", Social: map[string]string{"facebook": "fb", "instagram": ""}}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPut, "/", strings.NewReader(`{"social":{"instagram":"ig"},"detected":{}}`))
+	if !decodeOnto(w, r, &dst, "") || dst.Theme != "a" || dst.Social["facebook"] != "fb" || dst.Social["instagram"] != "ig" {
+		t.Fatalf("%+v %d", dst, w.Code)
+	}
+}

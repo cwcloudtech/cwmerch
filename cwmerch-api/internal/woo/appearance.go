@@ -322,6 +322,12 @@ type AdminAppearance struct {
 
 // AdminAppearance reads the overrides and the detected look. Nothing detected
 // is ever written to cwmerch's settings.
+// CurrentAppearance is the saved appearance (what a partial update starts from).
+func (s *Store) CurrentAppearance(ctx context.Context) (Appearance, error) {
+	a, _, err := s.storedAppearance(ctx)
+	return a, err
+}
+
 func (s *Store) AdminAppearance(ctx context.Context) (AdminAppearance, error) {
 	a, _, err := s.storedAppearance(ctx)
 	if err != nil {

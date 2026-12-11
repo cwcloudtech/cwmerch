@@ -1096,9 +1096,16 @@ func (h *ShopAdminHandler) Appearance(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, a)
 }
 
+// UpdateAppearance is PUT /v1/admin/appearance: the fields given; the others
+// keep their value (social/contact: only the networks given change). A body
+// with none of the appearance's fields is refused instead of resetting it.
 func (h *ShopAdminHandler) UpdateAppearance(w http.ResponseWriter, r *http.Request) {
-	var a woo.Appearance
-	if !decodeJSON(w, r, &a) {
+	a, err := h.woo.CurrentAppearance(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	if !decodeOnto(w, r, &a, "") {
 		return
 	}
 	saved, err := h.woo.SaveAppearance(r.Context(), a, callerID(r))
