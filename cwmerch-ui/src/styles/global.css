@@ -6053,10 +6053,18 @@ a.feature:hover .feature-title {
 }
 
 /* Settings > Currencies: the labels of a currency */
+/* the dropdown, the other code and its button on one baseline, the list below */
+.currency-pick {
+  align-items: flex-end;
+}
+.currency-pick .currency-other {
+  width: 6rem;
+  text-transform: uppercase;
+}
 .currency-labels {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 12px 0 0;
   display: grid;
   gap: 0.35rem;
   max-width: 28rem;

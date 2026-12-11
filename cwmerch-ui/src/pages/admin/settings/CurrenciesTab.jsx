@@ -64,7 +64,7 @@ const CurrenciesTab = () => {
     <div className="stack currencies-admin">
       <p className="muted">{t("currencies.intro")}</p>
       <ErrorBox error={error} />
-      <div className="row wrap">
+      <div className="row wrap currency-pick">
         <SelectField label={t("currencies.currency")} value={code} onChange={setCode} options={options} />
         <form
           className="row"
@@ -77,7 +77,7 @@ const CurrenciesTab = () => {
             }
           }}
         >
-          <input className="input" value={other} onChange={(e) => setOther(e.target.value)} maxLength={3} placeholder="XYZ" aria-label={t("currencies.otherCode")} />
+          <input className="input currency-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={3} placeholder="XYZ" aria-label={t("currencies.otherCode")} />
           <button type="submit" className="btn btn-secondary">
             {t("currencies.open")}
           </button>
