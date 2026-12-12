@@ -6143,3 +6143,9 @@ html[dir="rtl"]
   ) {
   unicode-bidi: plaintext;
 }
+
+/* Mega-menu: the sub-entries without sub-entries of their own share one
+   column; on a phone they stay separate rows. */
+.main-menu-panel.is-full .main-menu-group-leaves .main-menu-group-head + .main-menu-group-head {
+  border-top: 1px solid color-mix(in srgb, var(--cwmerch-header-text) 8%, transparent);
+}

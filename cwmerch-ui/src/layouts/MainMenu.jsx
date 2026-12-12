@@ -101,6 +101,17 @@ const MainMenu = ({ entries, open, setOpen }) => {
   const close = useCallback(() => setOpen(null), [setOpen]);
   useEffect(() => setUnfolded(null), [open]);
   const mega = open !== null && entries[open]?.children.some((c) => c.children.length > 0);
+  // mega-menu columns: one per sub-entry with its own sub-entries; those
+  // without any share a single column (where the first of them stands)
+  const columns = [];
+  if (mega) {
+    let leaves = null;
+    entries[open].children.forEach((c, j) => {
+      if (c.children.length > 0) columns.push({ entry: c, j });
+      else if (leaves) leaves.items.push(c);
+      else columns.push((leaves = { items: [c], j }));
+    });
+  }
 
   // a new page closes the sub-menu
   useEffect(() => close(), [location.pathname, location.search, close]);
@@ -233,7 +244,22 @@ const MainMenu = ({ entries, open, setOpen }) => {
             )}
             {mega ? (
               <ul className="main-menu-groups">
-                {current.children.map((c, j) => (
+                {columns.map(({ entry: c, items, j }) =>
+                  items ? (
+                    <li key={j} className="main-menu-group main-menu-group-leaves">
+                      {items.map((l, k) => (
+                        <div key={k} className="main-menu-group-head">
+                          {l.to ? (
+                            <MenuLink to={l.to} className="main-menu-group-title" onClick={close} end>
+                              {l.label}
+                            </MenuLink>
+                          ) : (
+                            <span className="main-menu-group-title">{l.label}</span>
+                          )}
+                        </div>
+                      ))}
+                    </li>
+                  ) : (
                   <li
                     key={j}
                     className={`main-menu-group ${c.children.length > 0 ? "has-children" : ""} ${unfolded === j ? "is-unfolded" : ""}`}
@@ -284,7 +310,8 @@ const MainMenu = ({ entries, open, setOpen }) => {
                       </ul>
                     )}
                   </li>
-                ))}
+                  ),
+                )}
               </ul>
             ) : (
               <ul className="main-menu-list">
