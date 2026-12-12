@@ -102,6 +102,11 @@ const OrderDetails = ({ order, overview = true }) => {
         </ul>
       )}
       <h2>{t("order.details")}</h2>
+      {order.priceOnRequest && (
+        <p className="notice notice-warning" role="note">
+          {t("priceOnRequest.orderNotice")}
+        </p>
+      )}
       <table className="table">
         <thead>
           <tr>
@@ -126,7 +131,13 @@ const OrderDetails = ({ order, overview = true }) => {
                   </ul>
                 )}
               </td>
-              <td className="num">{money(Number(l.subtotal || 0) + (cartIncl ? Number(l.subtotalTax || 0) : 0))}</td>
+              <td className="num">
+                {l.noPrice && !Number(l.subtotal) ? (
+                  <span className="muted small">{t("priceOnRequest.price")}</span>
+                ) : (
+                  money(Number(l.subtotal || 0) + (cartIncl ? Number(l.subtotalTax || 0) : 0))
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

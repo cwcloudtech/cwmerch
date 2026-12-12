@@ -64,6 +64,8 @@ type LineItem struct {
 	ReducedStock int64              `json:"-"`
 	Refunded     float64            `json:"refunded"`
 	RefundedQty  int64              `json:"refundedQuantity"`
+	// NoPrice: the product had no price when ordered (price on request).
+	NoPrice bool `json:"noPrice,omitempty"`
 }
 
 // ShippingLine is an order's shipping line.
@@ -159,6 +161,9 @@ type Order struct {
 	CustomerIPGeo       map[string]string `json:"customerIpGeo,omitempty"`
 	CustomerUserAgent   string            `json:"customerUserAgent"`
 	PaymentInstructions string            `json:"paymentInstructions,omitempty"`
+	// PriceOnRequest: a product had no price when ordered: the amount is
+	// agreed on the phone and the product's price is to be set.
+	PriceOnRequest bool `json:"priceOnRequest,omitempty"`
 	// flags (operational data)
 	StockReduced      bool              `json:"-"`
 	SalesRecorded     bool              `json:"-"`
@@ -518,7 +523,7 @@ func (s *Store) loadItems(ctx context.Context, q db.Querier, orders map[uint64]*
 				Quantity: int64(parseFloat(m["_qty"])), TaxClass: m["_tax_class"], Subtotal: parseFloat(m["_line_subtotal"]),
 				SubtotalTax: parseFloat(m["_line_subtotal_tax"]), Total: parseFloat(m["_line_total"]), TotalTax: parseFloat(m["_line_tax"]),
 				Taxes: taxData(m["_line_tax_data"], "total"), SubTaxes: taxData(m["_line_tax_data"], "subtotal"),
-				ReducedStock: int64(parseFloat(m["_reduced_stock"])), Meta: []MetaEntry{}}
+				ReducedStock: int64(parseFloat(m["_reduced_stock"])), Meta: []MetaEntry{}, NoPrice: m[ItemMetaNoPrice] == "yes"}
 			for _, e := range metas[it.id] {
 				if hiddenItemMeta[e.Key] {
 					continue
@@ -533,6 +538,7 @@ func (s *Store) loadItems(ctx context.Context, q db.Querier, orders map[uint64]*
 				li.Meta = append(li.Meta, e)
 			}
 			o.LineItems = append(o.LineItems, li)
+			o.PriceOnRequest = o.PriceOnRequest || li.NoPrice
 			productIDs = append(productIDs, li.ProductID, li.VariationID)
 		case "shipping":
 			o.ShippingLines = append(o.ShippingLines, ShippingLine{ID: it.id, MethodID: m["method_id"], InstanceID: ParseID(m["instance_id"]),

@@ -107,6 +107,7 @@ export const CartTotals = ({ cart, showShipping = true, onShippingChange, onRemo
           <th scope="row">{t("cart.total")}</th>
           <td>
             <strong>{money(cart.total)}</strong>
+            {cart.priceOnRequest && <small className="muted"> {t("priceOnRequest.totalNote")}</small>}
             {settings.calcTaxes && cartIncl && Number(cart.taxTotal) > 0 && <small className="muted"> {t("cart.includesTax", { tax: money(cart.taxTotal) })}</small>}
           </td>
         </tr>
@@ -242,7 +243,7 @@ const Cart = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="num hide-mobile">{money(unit)}</td>
+                      <td className="num hide-mobile">{line.noPrice ? <span className="muted small">{t("priceOnRequest.price")}</span> : money(unit)}</td>
                       <td>
                         <label className="sr-only" htmlFor={`qty-${line.key}`}>
                           {t("product.quantityFor", { name: line.name })}
@@ -257,7 +258,7 @@ const Cart = () => {
                           onChange={(e) => setQuantity(line.productId, line.variationId, e.target.value)}
                         />
                       </td>
-                      <td className="num">{money(lineTotal)}</td>
+                      <td className="num">{line.noPrice ? <span className="muted small">{t("priceOnRequest.price")}</span> : money(lineTotal)}</td>
                       <td>
                         <button type="button" className="icon-btn danger" onClick={() => removeItem(line.productId, line.variationId)} aria-label={t("cart.removeItem", { name: line.name })}>
                           <FiTrash2 />
@@ -292,10 +293,16 @@ const Cart = () => {
           <h2>{t("cart.totals")}</h2>
           <CartTotals cart={cart} onShippingChange={setShippingMethod} onRemoveCoupon={removeCoupon} />
           {cart?.needsShipping && <ShippingCalculator />}
-          {settings.phoneConfirmation && (
-            <p className="notice notice-info phone-confirm-notice" role="note">
-              {t("phoneConfirm.cartNotice")}
+          {cart?.priceOnRequest ? (
+            <p className="notice notice-warning phone-confirm-notice" role="note">
+              {t("priceOnRequest.cartNotice")}
             </p>
+          ) : (
+            settings.phoneConfirmation && (
+              <p className="notice notice-info phone-confirm-notice" role="note">
+                {t("phoneConfirm.cartNotice")}
+              </p>
+            )
           )}
           <Link to="/checkout" className="btn btn-primary btn-lg btn-block">
             <FiArrowRight aria-hidden="true" /> {t("cart.proceed")}

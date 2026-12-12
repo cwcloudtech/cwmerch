@@ -360,6 +360,10 @@ func (r *Renderer) productLD(ctx context.Context, p woo.Product) map[string]any 
 	}
 	ld := map[string]any{"@context": "https://schema.org", "@type": "Product", "name": p.Name, "url": url,
 		"description": PlainText(p.ShortDescription+" "+p.Description, 500), "image": images, "offers": offers}
+	if p.NoPrice {
+		// no price entered: no offer (a 0 price would be wrong in search results)
+		delete(ld, "offers")
+	}
 	if p.SKU != "" {
 		ld["sku"] = p.SKU
 	}

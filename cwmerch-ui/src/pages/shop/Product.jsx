@@ -322,8 +322,9 @@ const Product = ({ slug, fallback = null }) => {
             sku: product.sku || undefined,
             image: (product.images || []).map((i) => i.src),
             url: window.location.origin + links.product(product),
-            offers:
-              product.type === "variable" && Number(product.priceMin) !== Number(product.priceMax)
+            offers: product.noPrice
+              ? undefined
+              : product.type === "variable" && Number(product.priceMin) !== Number(product.priceMax)
                 ? { "@type": "AggregateOffer", lowPrice: product.priceMin, highPrice: product.priceMax, priceCurrency: settings.currency, availability: `https://schema.org/${availability}` }
                 : { "@type": "Offer", price: product.price, priceCurrency: settings.currency, availability: `https://schema.org/${availability}`, url: window.location.origin + links.product(product) },
             ...(Number(product.ratingCount) > 0

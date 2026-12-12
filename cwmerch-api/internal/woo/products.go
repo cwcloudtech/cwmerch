@@ -45,11 +45,14 @@ type Download struct {
 
 // Variation is a variable product's variation.
 type Variation struct {
-	ID             uint64           `json:"id"`
-	ParentID       uint64           `json:"parentId"`
-	SKU            string           `json:"sku"`
-	Description    string           `json:"description"`
-	Price          float64          `json:"price"`
+	ID          uint64  `json:"id"`
+	ParentID    uint64  `json:"parentId"`
+	SKU         string  `json:"sku"`
+	Description string  `json:"description"`
+	Price       float64 `json:"price"`
+	// NoPrice: no price entered (WooCommerce's empty price, not 0): ordered
+	// on request, the price agreed on the phone.
+	NoPrice        bool             `json:"noPrice,omitempty"`
 	RegularPrice   *float64         `json:"regularPrice"`
 	SalePrice      *float64         `json:"salePrice"`
 	OnSale         bool             `json:"onSale"`
@@ -86,15 +89,18 @@ type Product struct {
 	Slug      string `json:"slug"`
 	Permalink string `json:"permalink"`
 	// Path is the product page's path, following WooCommerce's permalinks.
-	Path              string             `json:"path"`
-	Type              string             `json:"type"`
-	Status            string             `json:"status"`
-	Featured          bool               `json:"featured"`
-	CatalogVisibility string             `json:"catalogVisibility"`
-	Description       string             `json:"description"`
-	ShortDescription  string             `json:"shortDescription"`
-	SKU               string             `json:"sku"`
-	Price             float64            `json:"price"`
+	Path              string  `json:"path"`
+	Type              string  `json:"type"`
+	Status            string  `json:"status"`
+	Featured          bool    `json:"featured"`
+	CatalogVisibility string  `json:"catalogVisibility"`
+	Description       string  `json:"description"`
+	ShortDescription  string  `json:"shortDescription"`
+	SKU               string  `json:"sku"`
+	Price             float64 `json:"price"`
+	// NoPrice: no price entered (every variation's, for a variable product):
+	// the storefront shows none and the order is taken by phone.
+	NoPrice           bool               `json:"noPrice,omitempty"`
 	RegularPrice      *float64           `json:"regularPrice"`
 	SalePrice         *float64           `json:"salePrice"`
 	DateOnSaleFrom    *time.Time         `json:"dateOnSaleFrom"`
@@ -378,6 +384,7 @@ func (s *Store) hydrate(ctx context.Context, rows []postRow, withVariations bool
 		p.Price, p.OnSale = activePrice(p.RegularPrice, p.SalePrice, p.DateOnSaleFrom, p.DateOnSaleTo, at)
 		if p.RegularPrice == nil && p.SalePrice == nil {
 			p.Price = m.Float("_price")
+			p.NoPrice = strings.TrimSpace(m["_price"]) == ""
 		}
 		p.PriceMin, p.PriceMax = p.Price, p.Price
 		p.Path = pl.productPath(p.Slug, p.Categories, catPaths)
@@ -410,8 +417,15 @@ func (s *Store) hydrate(ctx context.Context, rows []postRow, withVariations bool
 func applyVariationSummary(p *Product, vars []Variation) {
 	first := true
 	onSale := false
+	published, unpriced := 0, 0
 	for _, v := range vars {
 		if v.Status != "publish" {
+			continue
+		}
+		published++
+		if v.NoPrice {
+			// the range is the priced variations'
+			unpriced++
 			continue
 		}
 		if first || v.Price < p.PriceMin {
@@ -427,6 +441,10 @@ func applyVariationSummary(p *Product, vars []Variation) {
 		p.Price = p.PriceMin
 	}
 	p.OnSale = onSale
+	p.NoPrice = published > 0 && unpriced == published
+	if p.NoPrice {
+		p.Price, p.PriceMin, p.PriceMax = 0, 0, 0
+	}
 }
 
 func orDefault(v, def string) string {
@@ -619,6 +637,7 @@ func (s *Store) hydrateVariations(ctx context.Context, rows []postRow) ([]Variat
 			v.Attributes = append(v.Attributes, AttributeValue{Slug: slug, Name: name, Option: opt})
 		}
 		v.Price, v.OnSale = activePrice(v.RegularPrice, v.SalePrice, v.DateOnSaleFrom, v.DateOnSaleTo, at)
+		v.NoPrice = v.RegularPrice == nil && v.SalePrice == nil && strings.TrimSpace(m["_price"]) == ""
 		out = append(out, v)
 	}
 	vd := make([]*string, len(out))

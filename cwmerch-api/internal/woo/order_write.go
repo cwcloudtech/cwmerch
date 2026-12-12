@@ -204,6 +204,9 @@ func fmtDate(t *time.Time) string {
 	return t.UTC().Format("2006-01-02 15:04:05")
 }
 
+// ItemMetaNoPrice marks an order line whose product had no price (hidden: "_").
+const ItemMetaNoPrice = "_cwmerch_no_price"
+
 func (s *Store) addItem(ctx context.Context, q db.Querier, orderID uint64, name, typ string, meta [][2]string) (uint64, error) {
 	res, err := q.ExecContext(ctx, `INSERT INTO `+s.T("woocommerce_order_items")+` (order_item_name, order_item_type, order_id) VALUES (?, ?, ?)`, name, typ, orderID)
 	if err != nil {
@@ -321,6 +324,9 @@ func (s *Store) CreateOrder(ctx context.Context, in NewOrderInput) (Order, error
 				{"_line_tax_data", lineTaxData(it.TotalTaxes, it.SubtotalTaxes)}}
 			for _, a := range it.Attributes {
 				meta = append(meta, [2]string{a.Slug, s.attributeOptionSlug(ctx, a.Slug, a.Option)})
+			}
+			if it.NoPrice {
+				meta = append(meta, [2]string{ItemMetaNoPrice, "yes"})
 			}
 			name := it.Name
 			if it.variation != nil && len(it.Attributes) > 0 {

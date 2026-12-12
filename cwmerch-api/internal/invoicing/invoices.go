@@ -747,11 +747,12 @@ func (s *Service) CustomerDocumentAvailable(ctx context.Context, o woo.Order) bo
 	if !set.Enabled || !set.CustomerLink || o.OrderKey == "" || noDocumentStatus(o.Status) {
 		return false
 	}
-	if set.DocumentType == DocPurchaseOrder {
+	if _, err := s.ByOrder(ctx, o.ID); err == nil {
 		return true
 	}
-	_, err := s.ByOrder(ctx, o.ID)
-	return err == nil
+	// a purchase order issued on first open — not for an order whose price
+	// is still to agree (it would show 0)
+	return set.DocumentType == DocPurchaseOrder && !o.PriceOnRequest
 }
 
 // noDocumentStatus: no document for the customer of a cancelled or failed order.

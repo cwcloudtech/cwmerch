@@ -2791,5 +2791,16 @@
     "off": "Customers are emailed again on status changes",
     "banner": "Customer emails on status changes are paused: changing a status sends no email to the customer.",
     "resume": "Email customers again"
+  },
+  "priceOnRequest": {
+    "price": "Price to confirm",
+    "totalNote": "(without the items whose price is to confirm)",
+    "cartNotice": "Some items have no price yet: no payment will be asked. We will call you to give you the price and confirm your order.",
+    "checkoutNotice": "Some items have no price yet: no payment is asked now. The shipping costs are shown above; we will call you to give you the price and confirm your order.",
+    "orderNotice": "The price of some items will be confirmed by phone: we will call you.",
+    "adminTitle": "Products without a price",
+    "adminText": "no payment was taken: call the customer ({{phone}}) to agree on the price, then set a price on these products:",
+    "setPrice": "set the price",
+    "noPriceBadge": "No price"
   }
 }

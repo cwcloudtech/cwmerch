@@ -180,7 +180,15 @@ const Products = () => {
                   </td>
                   <td className="num">
                     {p.onSale && Number(p.regularPrice) > Number(p.price) && <del className="muted small">{money(p.regularPrice)} </del>}
-                    {p.type === "variable" && Number(p.priceMin) !== Number(p.priceMax) ? `${money(p.priceMin)} – ${money(p.priceMax)}` : p.price !== "" && p.price !== null ? money(p.price) : "—"}
+                    {p.noPrice ? (
+                      <span className="badge badge-hold small">{t("priceOnRequest.noPriceBadge")}</span>
+                    ) : p.type === "variable" && Number(p.priceMin) !== Number(p.priceMax) ? (
+                      `${money(p.priceMin)} – ${money(p.priceMax)}`
+                    ) : p.price !== "" && p.price !== null ? (
+                      money(p.price)
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="small">{(p.categories || []).map((c) => c.name).join(", ") || "—"}</td>
                   <td className="center">

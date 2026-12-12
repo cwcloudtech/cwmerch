@@ -404,6 +404,20 @@ const OrderDetail = () => {
 
           <section className="card">
             <h2>{t("admin.orders.items")}</h2>
+            {order.priceOnRequest && (
+              <div className="notice notice-warning stack" role="note">
+                <p>
+                  <strong>{t("priceOnRequest.adminTitle")}</strong> — {t("priceOnRequest.adminText", { phone: order.billing?.phone || "" })}
+                </p>
+                <ul>
+                  {[...new Map((order.lineItems || []).filter((l) => l.noPrice).map((l) => [l.productId, l])).values()].map((l) => (
+                    <li key={l.productId}>
+                      {l.name} — <Link to={`/admin/products/${l.productId}`}>{t("priceOnRequest.setPrice")}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="table-wrap">
               <table className="table">
                 <thead>
@@ -431,8 +445,14 @@ const OrderDetail = () => {
                       <td>{l.sku}</td>
                       <td className="num">{l.quantity}</td>
                       <td className="num">
-                        {Number(l.subtotal) !== Number(l.total) && <del className="muted small">{money(l.subtotal)} </del>}
-                        {money(l.total)}
+                        {l.noPrice && !Number(l.total) ? (
+                          <span className="badge badge-hold small">{t("priceOnRequest.noPriceBadge")}</span>
+                        ) : (
+                          <>
+                            {Number(l.subtotal) !== Number(l.total) && <del className="muted small">{money(l.subtotal)} </del>}
+                            {money(l.total)}
+                          </>
+                        )}
                       </td>
                       <td className="num">{money(l.totalTax)}</td>
                     </tr>

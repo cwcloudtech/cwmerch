@@ -2791,5 +2791,16 @@
     "off": "Les clients reçoivent de nouveau les e-mails de changement de statut",
     "banner": "Les e-mails aux clients sont suspendus : changer un statut n'envoie aucun e-mail au client.",
     "resume": "Réactiver les e-mails aux clients"
+  },
+  "priceOnRequest": {
+    "price": "Prix à confirmer",
+    "totalNote": "(hors articles au prix à confirmer)",
+    "cartNotice": "Certains articles n'ont pas encore de prix : aucun paiement ne sera demandé. Nous vous appellerons pour vous indiquer le prix et confirmer votre commande.",
+    "checkoutNotice": "Certains articles n'ont pas encore de prix : aucun paiement n'est demandé maintenant. Les frais de livraison sont indiqués ci-dessus ; nous vous appellerons pour vous indiquer le prix et confirmer votre commande.",
+    "orderNotice": "Le prix de certains articles vous sera confirmé par téléphone : nous vous appellerons.",
+    "adminTitle": "Produits sans prix",
+    "adminText": "aucun paiement n'a été demandé : appelez le client ({{phone}}) pour convenir du prix, puis fixez un prix à ces produits :",
+    "setPrice": "fixer le prix",
+    "noPriceBadge": "Sans prix"
   }
 }

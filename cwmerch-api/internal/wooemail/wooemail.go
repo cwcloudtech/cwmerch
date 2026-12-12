@@ -315,6 +315,9 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 			b.WriteString(`<div style="margin:0 0 16px;padding:12px 16px;border:1px solid #e5e5e5;border-radius:4px">` + nl2br(instr) + `</div>`)
 		}
 	}
+	if o.PriceOnRequest {
+		b.WriteString(priceOnRequestNotice(o, def.Customer, m.woo.SiteURL, t))
+	}
 	// order table
 	b.WriteString(fmt.Sprintf(`<h2 style="color:%s;font-size:18px;margin:16px 0 8px">%s</h2>`, base,
 		esc(fmt.Sprintf(t("[Order #%s] (%s)", "[Commande n°%s] (%s)", "[الطلب رقم %s] (%s)"), o.Number, values["order_date"]))))
@@ -342,7 +345,11 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 			}
 			meta += `<br><small>` + esc(key) + `: ` + esc(e.Value) + `</small>`
 		}
-		b.WriteString(fmt.Sprintf(`<tr><td %s>%s%s</td><td %s>%d</td><td %s>%s</td></tr>`, cell, esc(li.Name), meta, cell, li.Quantity, cell, esc(m.money(ctx, amount, o.Currency))))
+		price := m.money(ctx, amount, o.Currency)
+		if li.NoPrice && li.Total == 0 {
+			price = t("Price to confirm", "Prix à confirmer", "السعر يُؤكَّد")
+		}
+		b.WriteString(fmt.Sprintf(`<tr><td %s>%s%s</td><td %s>%d</td><td %s>%s</td></tr>`, cell, esc(li.Name), meta, cell, li.Quantity, cell, esc(price)))
 	}
 	b.WriteString(`</tbody><tfoot>`)
 	row := func(label, value string) {
@@ -371,7 +378,11 @@ func (m *Mailer) Render(ctx context.Context, def woo.EmailDef, es woo.EmailSetti
 	for _, r := range o.Refunds {
 		row(t("Refund:", "Remboursement :", "الاسترداد:"), "-"+m.money(ctx, r.Amount, o.Currency))
 	}
-	row(t("Total:", "Total :", "الإجمالي:"), m.money(ctx, o.Total-o.TotalRefunded, o.Currency))
+	total := m.money(ctx, o.Total-o.TotalRefunded, o.Currency)
+	if o.PriceOnRequest {
+		total += " " + t("(without the items whose price is to confirm)", "(hors articles au prix à confirmer)", "(دون المنتجات التي يُؤكَّد سعرها)")
+	}
+	row(t("Total:", "Total :", "الإجمالي:"), total)
 	b.WriteString(`</tfoot></table>`)
 	if o.CustomerNote != "" {
 		b.WriteString("<p><strong>" + t("Note:", "Note :", "ملاحظة:") + "</strong> " + nl2br(o.CustomerNote) + "</p>")
@@ -533,4 +544,42 @@ type InvoiceNotice struct {
 	To, Bcc string
 	Sent    bool
 	Mail    InvoiceMail
+}
+
+// priceOnRequestNotice explains an order with products without a price: to
+// the shop, which products need a price (links to their editor) and whom to
+// call; to the customer, that the price will be given on the phone.
+func priceOnRequestNotice(o woo.Order, customer bool, siteURL string, t func(en, fr, ar string) string) string {
+	esc := template.HTMLEscapeString
+	phone := strings.TrimSpace(o.Billing.Phone)
+	box := `<div style="margin:0 0 16px;padding:12px 16px;border:1px solid #f0b849;border-left:4px solid #f0b849;background:#fff8e5;border-radius:4px">`
+	if customer {
+		msg := t("The price of some items will be confirmed by phone", "Le prix de certains articles vous sera confirmé par téléphone", "سيتم تأكيد سعر بعض المنتجات عبر الهاتف")
+		if phone != "" {
+			msg += t(": we will call you at ", " : nous vous appellerons au ", ": سنتصل بك على الرقم ") + phone
+		}
+		return box + esc(msg+".") + `</div>`
+	}
+	var b strings.Builder
+	b.WriteString(box + "<p style=\"margin:0 0 8px\"><strong>" + esc(t("Products without a price", "Produits sans prix", "منتجات بدون سعر")) + "</strong> — " +
+		esc(t("no payment was taken: call the customer to agree on the price", "aucun paiement n'a été demandé : appelez le client pour convenir du prix",
+			"لم يُطلب أي دفع: اتصل بالعميل للاتفاق على السعر")))
+	if phone != "" {
+		b.WriteString(" (" + esc(phone) + ")")
+	}
+	b.WriteString(esc(t(", then set a price on these products:", ", puis fixez un prix à ces produits :", "، ثم حدّد سعرًا لهذه المنتجات:")) + "</p><ul style=\"margin:0;padding-inline-start:20px\">")
+	seen := map[uint64]bool{}
+	for _, li := range o.LineItems {
+		if !li.NoPrice || seen[li.ProductID] {
+			continue
+		}
+		seen[li.ProductID] = true
+		b.WriteString("<li>" + esc(li.Name))
+		if siteURL != "" && li.ProductID != 0 {
+			b.WriteString(fmt.Sprintf(` — <a href="%s/admin/products/%d">%s</a>`, esc(siteURL), li.ProductID, esc(t("set the price", "fixer le prix", "تحديد السعر"))))
+		}
+		b.WriteString("</li>")
+	}
+	b.WriteString("</ul></div>")
+	return b.String()
 }

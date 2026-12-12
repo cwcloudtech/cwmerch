@@ -6,7 +6,8 @@ import { useI18n } from "../i18n/I18nContext";
 const Price = ({ item, range = true, className = "" }) => {
   const { money, settings, shopIncl } = useShop();
   const { t } = useI18n();
-  if (!item) return null;
+  // no price entered: none shown (ordered on request, the price given on the phone)
+  if (!item || item.noPrice) return null;
   const suffix = settings.calcTaxes ? <small className="price-suffix">{shopIncl ? t("price.inclTax") : t("price.exclTax")}</small> : null;
   const min = Number(item.priceMin ?? item.price);
   const max = Number(item.priceMax ?? item.price);

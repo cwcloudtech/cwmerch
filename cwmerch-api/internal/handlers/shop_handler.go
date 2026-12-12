@@ -485,6 +485,21 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Please choose a shipping method", "errors.shippingRequired")
 		return
 	}
+	// A product without a price: no payment is taken, the shop calls the
+	// customer back with the price (the order waits on hold).
+	unpriced := []string{}
+	for _, it := range cart.Items {
+		if it.NoPrice {
+			unpriced = append(unpriced, it.Name)
+		}
+	}
+	if cart.PriceOnRequest {
+		if !validPhone(strings.TrimSpace(p.Billing.Phone)) {
+			writeError(w, http.StatusBadRequest, "A valid phone number is required to confirm your order", "errors.phoneRequired")
+			return
+		}
+		phoneConfirm, p.PaymentMethod = true, ""
+	}
 	// The shop may deliver to some states only (a pickup in the shop is not
 	// a delivery).
 	if cart.NeedsShipping && cart.ChosenShipping.MethodID != "local_pickup" && cart.ChosenShipping.MethodID != "pickup_location" {
@@ -535,6 +550,12 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		if paymentTitle == "" {
 			paymentTitle = "Confirmation by phone"
 		}
+		if cart.PriceOnRequest {
+			paymentTitle = map[string]string{"fr": "Prix à confirmer par téléphone", "ar": "السعر يُؤكَّد عبر الهاتف"}[h.woo.Lang(ctx)]
+			if paymentTitle == "" {
+				paymentTitle = "Price to confirm by phone"
+			}
+		}
 	}
 	order, err := h.woo.CreateOrder(ctx, woo.NewOrderInput{Cart: cart, Billing: p.Billing, Shipping: p.Shipping, PaymentMethod: p.PaymentMethod,
 		PaymentTitle: paymentTitle, CustomerID: uid, CustomerNote: p.CustomerNote, Fields: fields, DeliveryDate: deliveryDate, CreatedVia: "checkout", IPAddress: clientIP(r), UserAgent: r.UserAgent()})
@@ -570,6 +591,10 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 	if phoneConfirm {
 		// Placed on hold until the shop calls the customer back.
 		next, note = "on-hold", "To confirm by phone with the customer at "+strings.TrimSpace(p.Billing.Phone)+"."
+		if cart.PriceOnRequest {
+			note = "Price on request — no price in the shop for: " + strings.Join(unpriced, ", ") +
+				". Agree the price with the customer at " + strings.TrimSpace(p.Billing.Phone) + " and set the product's price."
+		}
 	}
 	if order, err = h.woo.SetStatus(ctx, order.ID, next, note, false); err != nil {
 		writeWooError(w, err)
@@ -590,6 +615,15 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 			msg = "Votre numéro de commande est %s. Nous vous appellerons au %s pour la confirmer."
 		case "ar":
 			msg = "رقم طلبك هو %s. سنتصل بك على الرقم %s لتأكيده."
+		}
+		if cart.PriceOnRequest {
+			msg = "Your order number is %s. We will call you at %s to give you the price and confirm it."
+			switch h.woo.Lang(ctx) {
+			case "fr":
+				msg = "Votre numéro de commande est %s. Nous vous appellerons au %s pour vous indiquer le prix et la confirmer."
+			case "ar":
+				msg = "رقم طلبك هو %s. سنتصل بك على الرقم %s لإعلامك بالسعر وتأكيده."
+			}
 		}
 		phone := strings.TrimSpace(p.Billing.Phone)
 		resp.Confirmation = &phoneConfirmation{OrderNumber: order.Number, Phone: phone, Message: fmt.Sprintf(msg, order.Number, phone)}

@@ -34,24 +34,26 @@ type CartRequest struct {
 
 // CartItem is a priced line.
 type CartItem struct {
-	Key          string           `json:"key"`
-	ProductID    uint64           `json:"productId"`
-	VariationID  uint64           `json:"variationId"`
-	Name         string           `json:"name"`
-	SKU          string           `json:"sku"`
-	Image        string           `json:"image"`
-	Permalink    string           `json:"permalink"`
-	Attributes   []AttributeValue `json:"attributes"`
-	Quantity     int64            `json:"quantity"`
-	Price        float64          `json:"price"`
-	Subtotal     float64          `json:"subtotal"`
-	SubtotalTax  float64          `json:"subtotalTax"`
-	Total        float64          `json:"total"`
-	TotalTax     float64          `json:"totalTax"`
-	MaxQuantity  *int64           `json:"maxQuantity"`
-	StockStatus  string           `json:"stockStatus"`
-	Virtual      bool             `json:"virtual"`
-	Downloadable bool             `json:"downloadable"`
+	Key         string           `json:"key"`
+	ProductID   uint64           `json:"productId"`
+	VariationID uint64           `json:"variationId"`
+	Name        string           `json:"name"`
+	SKU         string           `json:"sku"`
+	Image       string           `json:"image"`
+	Permalink   string           `json:"permalink"`
+	Attributes  []AttributeValue `json:"attributes"`
+	Quantity    int64            `json:"quantity"`
+	Price       float64          `json:"price"`
+	// NoPrice: the product has no price; the order is taken by phone.
+	NoPrice      bool    `json:"noPrice,omitempty"`
+	Subtotal     float64 `json:"subtotal"`
+	SubtotalTax  float64 `json:"subtotalTax"`
+	Total        float64 `json:"total"`
+	TotalTax     float64 `json:"totalTax"`
+	MaxQuantity  *int64  `json:"maxQuantity"`
+	StockStatus  string  `json:"stockStatus"`
+	Virtual      bool    `json:"virtual"`
+	Downloadable bool    `json:"downloadable"`
 
 	TaxClass      string             `json:"-"`
 	Taxable       bool               `json:"-"`
@@ -131,11 +133,14 @@ type Cart struct {
 	ChosenShipping       *ShippingRate  `json:"chosenShipping,omitempty"`
 	NeedsShipping        bool           `json:"needsShipping"`
 	NeedsPayment         bool           `json:"needsPayment"`
-	PricesIncludeTax     bool           `json:"pricesIncludeTax"`
-	Currency             string         `json:"currency"`
-	Notices              []Notice       `json:"notices"`
-	TaxLocation          Location       `json:"taxLocation"`
-	rates                map[uint64]TaxRate
+	// PriceOnRequest: an item has no price. No payment is taken: the order
+	// is placed on hold and the shop calls the customer back with the price.
+	PriceOnRequest   bool     `json:"priceOnRequest,omitempty"`
+	PricesIncludeTax bool     `json:"pricesIncludeTax"`
+	Currency         string   `json:"currency"`
+	Notices          []Notice `json:"notices"`
+	TaxLocation      Location `json:"taxLocation"`
+	rates            map[uint64]TaxRate
 }
 
 func (c *Cart) notice(typ, code, format string, args ...any) {
@@ -218,7 +223,7 @@ func (s *Store) ComputeCart(ctx context.Context, req CartRequest) (Cart, error) 
 			continue
 		}
 		item := CartItem{ProductID: p.ID, Name: p.Name, SKU: p.SKU, Permalink: p.Permalink, Quantity: l.Quantity, Attributes: []AttributeValue{},
-			Price: p.Price, StockStatus: p.StockStatus, Virtual: p.Virtual, Downloadable: p.Downloadable, TaxClass: p.TaxClass,
+			Price: p.Price, NoPrice: p.NoPrice, StockStatus: p.StockStatus, Virtual: p.Virtual, Downloadable: p.Downloadable, TaxClass: p.TaxClass,
 			Taxable: p.TaxStatus == "taxable", ShippingClass: p.ShippingClassID, OnSale: p.OnSale, product: p}
 		for _, c := range p.Categories {
 			item.CategoryIDs = append(item.CategoryIDs, c.ID)
@@ -235,6 +240,7 @@ func (s *Store) ComputeCart(ctx context.Context, req CartRequest) (Cart, error) 
 			}
 			item.VariationID, item.variation = v.ID, v
 			item.Price, item.SKU, item.StockStatus, item.OnSale = v.Price, orDefault(v.SKU, p.SKU), v.StockStatus, v.OnSale
+			item.NoPrice = v.NoPrice
 			item.Virtual, item.Downloadable = v.Virtual, v.Downloadable
 			if v.TaxClass != "" {
 				item.TaxClass = v.TaxClass
@@ -443,7 +449,10 @@ func (s *Store) ComputeCart(ctx context.Context, req CartRequest) (Cart, error) 
 			cart.Coupons[i].Discount = round(cart.DiscountTotal*share, dec)
 		}
 	}
-	cart.NeedsPayment = cart.Total > 0
+	for _, it := range cart.Items {
+		cart.PriceOnRequest = cart.PriceOnRequest || it.NoPrice
+	}
+	cart.NeedsPayment = cart.Total > 0 && !cart.PriceOnRequest
 	if len(cart.Items) == 0 && len(req.Items) > 0 && !cart.HasErrors() {
 		cart.notice("error", "cart.empty", "Your cart is empty.")
 	}

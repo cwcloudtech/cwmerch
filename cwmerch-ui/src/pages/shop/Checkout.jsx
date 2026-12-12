@@ -98,8 +98,10 @@ const Checkout = () => {
 
   if (items.length === 0) return <Navigate to="/cart" replace />;
 
-  const phoneConfirmation = !!settings.phoneConfirmation;
-  const gateways = settings.paymentGateways || [];
+  // a product without a price: no payment now, the shop calls back with the price
+  const priceOnRequest = !!cart?.priceOnRequest;
+  const phoneConfirmation = !!settings.phoneConfirmation || priceOnRequest;
+  const gateways = priceOnRequest ? [] : settings.paymentGateways || [];
   const signupAllowed = settings.signupAtCheckout && registrationEnabled;
   const guestBlocked = !user && !settings.guestCheckout && !(signupAllowed && createAccount);
 
@@ -135,7 +137,7 @@ const Checkout = () => {
         billing,
         shipping: shipToDifferent ? shipping : { ...billing, email: undefined },
         shipToDifferentAddress: shipToDifferent,
-        paymentMethod,
+        paymentMethod: priceOnRequest ? "" : paymentMethod,
         customerNote,
         fields,
         ...(askDate && deliveryDate ? { deliveryDate } : {}),
@@ -304,7 +306,9 @@ const Checkout = () => {
                     {l.name} <strong>× {l.quantity}</strong>
                     {(l.attributes || []).length > 0 && <div className="small muted">{l.attributes.map((a) => `${a.name}: ${a.option}`).join(", ")}</div>}
                   </td>
-                  <td className="num">{money(Number(l.subtotal || 0) + (cartIncl ? Number(l.subtotalTax || 0) : 0))}</td>
+                  <td className="num">
+                    {l.noPrice ? <span className="muted small">{t("priceOnRequest.price")}</span> : money(Number(l.subtotal || 0) + (cartIncl ? Number(l.subtotalTax || 0) : 0))}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -321,7 +325,13 @@ const Checkout = () => {
               {t("cart.shipping")}: {money(Number(cart.shippingTotal) + (cartIncl ? Number(cart.shippingTax || 0) : 0))}
             </p>
           )}
-          {phoneConfirmation && <p className="notice notice-info small">{t("phoneConfirm.checkoutNotice")}</p>}
+          {priceOnRequest ? (
+            <p className="notice notice-warning small" role="note">
+              {t("priceOnRequest.checkoutNotice")}
+            </p>
+          ) : (
+            phoneConfirmation && <p className="notice notice-info small">{t("phoneConfirm.checkoutNotice")}</p>
+          )}
           {!(phoneConfirmation && gateways.length === 0) && (
           <section>
             <h3>{t("checkout.paymentMethod")}</h3>
