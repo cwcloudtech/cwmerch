@@ -57,9 +57,46 @@ func decodeOnto(w http.ResponseWriter, r *http.Request, dst any, wrapper string)
 		writeError(w, http.StatusBadRequest, "The body has none of this endpoint's fields", CodeNoKnownField)
 		return false
 	}
+	resetLists(reflect.ValueOf(dst), obj)
 	if err := json.Unmarshal(raw, dst); err != nil {
 		writeError(w, http.StatusBadRequest, "Invalid request body", CodeInvalidRequestBody)
 		return false
 	}
 	return true
+}
+
+// resetLists empties, in dst, every list the body sends (at any depth of the
+// objects it sends), so that it is replaced, not decoded element by element
+// over the current one: encoding/json reuses a slice's elements in place, and
+// a field an element leaves out would keep the value of the element that
+// stood at the same position (a menu entry inheriting another one's
+// sub-entries). Objects are still merged field by field, maps key by key.
+func resetLists(v reflect.Value, obj map[string]json.RawMessage) {
+	for v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return
+		}
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return
+	}
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		raw, ok := obj[name]
+		if name == "" || name == "-" || !ok || !t.Field(i).IsExported() {
+			continue
+		}
+		f := v.Field(i)
+		switch f.Kind() {
+		case reflect.Slice:
+			f.SetZero()
+		case reflect.Struct, reflect.Pointer:
+			var inner map[string]json.RawMessage
+			if json.Unmarshal(raw, &inner) == nil && inner != nil {
+				resetLists(f, inner)
+			}
+		}
+	}
 }
