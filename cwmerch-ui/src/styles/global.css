@@ -6113,3 +6113,33 @@ a.feature:hover .feature-title {
   padding: 12px 16px;
 }
 
+
+/* Arabic (RTL) pages: the shop's own texts (product names and descriptions,
+   menu, footer, breadcrumbs, home sections…) are often in French/English.
+   Each takes the direction of its own text, so its punctuation stays where
+   it belongs ("Qui sommes nous ?", not "? Qui sommes nous"), without
+   changing the layout's direction. */
+html[dir="rtl"]
+  :where(
+    .main-menu-item,
+    .site-nav a,
+    .footer-links a,
+    .footer-contact,
+    .footer-muted,
+    .breadcrumbs a,
+    .breadcrumbs li > span,
+    .announcement span,
+    .product-card-title,
+    .product-page h1,
+    .short-description,
+    .description,
+    .term-description,
+    .product-field-value,
+    .section-title,
+    .feature-title,
+    .feature-text,
+    .image-text-body,
+    .order-received-message
+  ) {
+  unicode-bidi: plaintext;
+}
