@@ -240,7 +240,7 @@ func (h *AIHandler) mcpCall(r *http.Request, name string, raw json.RawMessage) (
 	switch name {
 	case toolSkillName:
 		return assistant.Skill, false, true
-	case toolCwclockAPIName, toolSEOName:
+	case toolCwclockAPIName, toolSEOName, toolUserCopyName:
 	default:
 		return "", false, false
 	}

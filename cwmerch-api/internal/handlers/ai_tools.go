@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -24,6 +25,8 @@ const (
 	toolCwclockAPIName = "cwmerch_api"
 	// toolSEOName runs the SEO and readability analysis of a page.
 	toolSEOName = "cwmerch_seo_analyze"
+	// toolUserCopyName copies an account (same password) to another instance.
+	toolUserCopyName = "cwmerch_user_copy"
 
 	// apiToolTimeout bounds one cwmerch_api call. Generous: a report over a long
 	// range, or an invoice render, takes a moment.
@@ -116,6 +119,27 @@ func (h *AIHandler) aiTools() []ai.Tool {
 				},
 			},
 		},
+		{
+			Name: toolUserCopyName,
+			Description: "Administrators only. Copy an account of this shop to another cwmerch instance with the same password: this " +
+				"instance sends the account (e-mail, names, role superuser/manager/customer, password hash) straight to the other " +
+				"instance's POST /v1/admin/users/import, so the password hash is never shown. Needs the other instance's API address " +
+				"(https://api.other-shop.tld) and the API key of one of ITS administrators, both given by the user — use that key for " +
+				"this call only, never repeat nor keep it, and tell the user to revoke it afterwards. The account's MFA is not copied. " +
+				"An account with this e-mail already there is refused (targetCode errors.duplicateEmail): ask the user, then retry with " +
+				"update=true to give it this password and role. Describe the copy (account, role, target) and get an explicit yes first.",
+			Parameters: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"email":     map[string]any{"type": "string", "description": "The account's e-mail on this instance."},
+					"targetApi": map[string]any{"type": "string", "description": "The other instance's API address, https only."},
+					"targetKey": map[string]any{"type": "string", "description": "An API key of an administrator of the other instance."},
+					"update":    map[string]any{"type": "boolean", "description": "true: an existing account there takes the password and role."},
+					"confirmed": map[string]any{"type": "boolean", "description": "true only when the user explicitly approved this copy."},
+				},
+				"required": []string{"email", "targetApi", "targetKey"},
+			},
+		},
 	}
 }
 
@@ -147,6 +171,21 @@ func (h *AIHandler) runTool(r *http.Request, toolKey string, call ai.ToolCall) s
 		_ = json.Unmarshal(call.Args, &args)
 		body, _ := json.Marshal(map[string]any{"kind": args.Kind, "id": args.ID, "path": args.Path})
 		return h.toolCwclockAPI(r, toolKey, http.MethodPost, "/v1/admin/seo/analyze", body)
+	case toolUserCopyName:
+		var args struct {
+			Email     string `json:"email"`
+			TargetAPI string `json:"targetApi"`
+			TargetKey string `json:"targetKey"`
+			Update    bool   `json:"update"`
+			Confirmed bool   `json:"confirmed"`
+		}
+		_ = json.Unmarshal(call.Args, &args)
+		if !args.Confirmed {
+			return aiToolJSON(map[string]any{"error": "copy refused: describe the account, its role and the target instance to the user, " +
+				"ask for their explicit agreement, and only then call again with confirmed=true"})
+		}
+		body, _ := json.Marshal(map[string]any{"email": args.Email, "targetApi": args.TargetAPI, "targetKey": args.TargetKey, "update": args.Update})
+		return h.toolCwclockAPI(r, toolKey, http.MethodPost, "/v1/admin/users/copy", body)
 	default:
 		return aiToolErrorJSON("unknown tool")
 	}
@@ -268,7 +307,7 @@ func (h *AIHandler) toolCwclockAPI(r *http.Request, toolKey, method, path string
 		return h.toolFileResult(r, method, resp.StatusCode, contentType, resp.Header.Get("Content-Disposition"), raw)
 	}
 
-	text, truncated := aiCapText(raw)
+	text, truncated := aiCapText(redactPasswordHashes(raw))
 	return aiToolJSON(map[string]any{
 		"status": resp.StatusCode, "contentType": contentType, "body": text, "truncated": truncated,
 	})
@@ -386,4 +425,14 @@ func readOnlyPost(path string) bool {
 		return true
 	}
 	return false
+}
+
+// passwordHashField matches a "passwordHash" JSON value (an account export).
+var passwordHashField = regexp.MustCompile(`("passwordHash"\s*:\s*)"(?:[^"\\]|\\.)*"`)
+
+// redactPasswordHashes hides password hashes from the model (an export read
+// with cwmerch_api): copying an account goes through cwmerch_user_copy,
+// server to server.
+func redactPasswordHashes(raw []byte) []byte {
+	return passwordHashField.ReplaceAll(raw, []byte(`$1"*******"`))
 }

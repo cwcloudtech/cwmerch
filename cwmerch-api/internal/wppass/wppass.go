@@ -41,6 +41,28 @@ func normalizeBcrypt(hash string) string {
 	return hash
 }
 
+// IsHash reports a value one of Check's formats can verify (WordPress
+// bcrypt "$wp$2y$…", bcrypt, phpass "$P$"/"$H$", legacy MD5): an account
+// copied from another instance keeps its password only with one of these.
+func IsHash(hash string) bool {
+	switch {
+	case strings.HasPrefix(hash, "$wp$2"):
+		return len(hash) == 63
+	case strings.HasPrefix(hash, "$2y$"), strings.HasPrefix(hash, "$2a$"), strings.HasPrefix(hash, "$2b$"):
+		return len(hash) == 60
+	case strings.HasPrefix(hash, "$P$"), strings.HasPrefix(hash, "$H$"):
+		return len(hash) == 34
+	case len(hash) == 32:
+		for _, c := range strings.ToLower(hash) {
+			if !strings.ContainsRune("0123456789abcdef", c) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
 // Check reports whether password matches the stored WordPress hash.
 func Check(password, hash string) bool {
 	switch {

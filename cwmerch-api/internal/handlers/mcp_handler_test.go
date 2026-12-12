@@ -37,7 +37,7 @@ func TestMCPProtocol(t *testing.T) {
 	for _, x := range out["result"].(map[string]any)["tools"].([]any) {
 		names += x.(map[string]any)["name"].(string) + " "
 	}
-	if names != "cwmerch_skill cwmerch_api cwmerch_seo_analyze " || out["id"] != "a" {
+	if names != "cwmerch_skill cwmerch_api cwmerch_seo_analyze cwmerch_user_copy " || out["id"] != "a" {
 		t.Errorf("tools: %s %v", names, out["id"])
 	}
 	for _, body := range []string{`{"jsonrpc":"2.0","id":1,"method":"nope"}`, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"x"}}`, `{"id":1,"method":"ping"}`, `{`} {

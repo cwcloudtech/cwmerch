@@ -713,3 +713,65 @@ func (s *UserStore) SearchByEmail(ctx context.Context, query string, limit int) 
 func likeEscape(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
+
+// wpRoleOf is the WordPress role a cwmerch role is stored as ("" = none).
+func wpRoleOf(role models.GlobalRole) string {
+	switch role {
+	case models.GlobalRoleSuperuser:
+		return WPRoleAdministrator
+	case models.GlobalRoleManager:
+		return WPRoleShopManager
+	case models.GlobalRoleConfirmed:
+		return WPRoleCustomer
+	}
+	return ""
+}
+
+// ImportedUser is an account copied from another cwmerch / WordPress
+// instance, its password hash kept as is (the same password works).
+type ImportedUser struct {
+	Email        string
+	Login        string
+	Name         string
+	Surname      string
+	DisplayName  string
+	Role         models.GlobalRole
+	PasswordHash string
+}
+
+// Import creates the account (its login when free, else one from the
+// e-mail). With update, an existing account with this e-mail takes the
+// password hash and the role instead (ErrDuplicateEmail without).
+func (s *UserStore) Import(ctx context.Context, in ImportedUser, update bool) (models.User, bool, error) {
+	wpRole := wpRoleOf(in.Role)
+	if wpRole == "" {
+		return models.User{}, false, ErrNotFound
+	}
+	if existing, err := s.FindByEmail(ctx, in.Email); err == nil {
+		if !update {
+			return models.User{}, false, ErrDuplicateEmail
+		}
+		if err := s.SetPasswordHash(ctx, existing.ID, in.PasswordHash); err != nil {
+			return models.User{}, false, err
+		}
+		role := in.Role
+		u, err := s.AdminUpdate(ctx, existing.ID, AdminUserFields{Role: &role})
+		return u, false, err
+	}
+	login := strings.TrimSpace(in.Login)
+	if login != "" {
+		if _, err := s.findOne(ctx, "u.user_login = ?", login); err == nil {
+			login = ""
+		}
+	}
+	u, err := s.createWP(ctx, login, in.Email, in.PasswordHash, in.Name, in.Surname, wpRole, "")
+	if err != nil {
+		return models.User{}, false, err
+	}
+	if d := strings.TrimSpace(in.DisplayName); d != "" && d != u.DisplayName {
+		if u, err = s.UpdateAccount(ctx, u.ID, u.Name, u.Surname, d, nil); err != nil {
+			return models.User{}, true, err
+		}
+	}
+	return u, true, nil
+}

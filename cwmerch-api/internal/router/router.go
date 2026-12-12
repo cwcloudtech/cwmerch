@@ -491,6 +491,10 @@ func New(h Handlers, c Config) http.Handler {
 				r.Use(superuser)
 				r.Route("/users", func(r chi.Router) {
 					r.Get("/", h.Admin.ListUsers)
+					// copy an account to another instance (password hash as is)
+					r.Get("/export", h.Admin.ExportUser)
+					r.Post("/import", h.Admin.ImportUser)
+					r.Post("/copy", h.Admin.CopyUser)
 					r.Put("/{id}", h.Admin.UpdateUser)
 					r.Delete("/{id}", h.Admin.DeleteUser)
 					r.Post("/{id}/disable-mfa", h.Admin.DisableMFA)

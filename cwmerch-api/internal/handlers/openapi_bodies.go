@@ -60,8 +60,15 @@ func EndpointDocs() map[string]openapi.EndpointDoc {
 		"POST /v1/users/me/mfa/webauthn/register/finish": body(mfaWebAuthnRegisterFinishPayload{}),
 
 		// --- admin (superuser) ---
-		"PUT /v1/admin/users/{id}": body(adminUpdateUserPayload{}),
-		"PUT /v1/admin/ip-bans/":   body(models.IpBanAction{}),
+		"PUT /v1/admin/users/{id}":    body(adminUpdateUserPayload{}),
+		"POST /v1/admin/users/import": body(importUserPayload{}),
+		"POST /v1/admin/users/copy": body(struct {
+			Email     string `json:"email"`
+			TargetAPI string `json:"targetApi"`
+			TargetKey string `json:"targetKey"`
+			Update    bool   `json:"update"`
+		}{}),
+		"PUT /v1/admin/ip-bans/": body(models.IpBanAction{}),
 
 		// --- AI assistant ---
 		"POST /v1/ai/connections/":      body(aiConnectionPayload{}),

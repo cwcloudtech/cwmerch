@@ -273,7 +273,7 @@ func maskForm(body string, secrets []string) string {
 	return maskSecrets(strings.Join(pairs, "&"), secrets)
 }
 
-const secretFieldNames = `(?:x[-_]?)?(?:api[-_]?key|goog[-_]?api[-_]?key|litellm[-_]?api[-_]?key|auth[-_]?token|access[-_]?token|refresh[-_]?token|id[-_]?token|api[-_]?token|bearer[-_]?token|session[-_]?token|mcp[-_]?token|client[-_]?secret|client[-_]?assertion|secret[-_]?key|private[-_]?key|p12[-_]?password|pkcs12[-_]?password|token|secret|password|passwd|authorization|bearer)`
+const secretFieldNames = `(?:x[-_]?)?(?:api[-_]?key|goog[-_]?api[-_]?key|litellm[-_]?api[-_]?key|auth[-_]?token|access[-_]?token|refresh[-_]?token|id[-_]?token|api[-_]?token|bearer[-_]?token|session[-_]?token|mcp[-_]?token|client[-_]?secret|client[-_]?assertion|secret[-_]?key|private[-_]?key|target[-_]?key|password[-_]?hash|p12[-_]?password|pkcs12[-_]?password|token|secret|password|passwd|authorization|bearer)`
 
 var (
 	// "name": "value", at the body's level or inside a JSON string (tool call

@@ -25,9 +25,12 @@ const (
 
 	AuditUserRoleChanged    = "user.roleChanged"
 	AuditUserUpdatedByAdmin = "user.updatedByAdmin"
-	AuditUserDeleted        = "user.deleted"
-	AuditUserMFACleared     = "user.mfaCleared"
-	AuditRootUserCreated    = "user.rootCreated"
+	// an account exported with its password hash / imported from another instance
+	AuditUserExported    = "user.exported"
+	AuditUserImported    = "user.imported"
+	AuditUserDeleted     = "user.deleted"
+	AuditUserMFACleared  = "user.mfaCleared"
+	AuditRootUserCreated = "user.rootCreated"
 
 	AuditMFATOTPEnabled        = "mfa.totpEnabled"
 	AuditMFATOTPDisabled       = "mfa.totpDisabled"
@@ -121,7 +124,7 @@ const (
 // AuditActions and AuditSubjectTypes feed the admin screen's filters.
 var AuditActions = []string{
 	AuditSignedIn, AuditSignedOut, AuditAccountRegistered, AuditAccountConfirmed, AuditAccountPasswordReset, AuditAccountUpdated,
-	AuditAddressesUpdated, AuditUserRoleChanged, AuditUserUpdatedByAdmin, AuditUserDeleted, AuditUserMFACleared,
+	AuditAddressesUpdated, AuditUserRoleChanged, AuditUserUpdatedByAdmin, AuditUserExported, AuditUserImported, AuditUserDeleted, AuditUserMFACleared,
 	AuditMFATOTPEnabled, AuditMFATOTPDisabled, AuditMFAWebAuthnRegistered, AuditMFAWebAuthnDeleted, AuditApiKeyCreated, AuditApiKeyDeleted,
 	AuditProductCreated, AuditProductUpdated, AuditProductDeleted, AuditProductDuplicated, AuditVariationSaved, AuditVariationDeleted,
 	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded, AuditMediaAltUpdated,
