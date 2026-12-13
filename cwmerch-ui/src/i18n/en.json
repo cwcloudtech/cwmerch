@@ -2647,7 +2647,9 @@
     },
     "grandChildren": "Sub-sub-menu (3rd level)",
     "noGrandChildren": "No 3rd-level sub-entry.",
-    "addGrandChild": "Add a 3rd-level sub-entry"
+    "addGrandChild": "Add a 3rd-level sub-entry",
+    "sameColumn": "In the same column as the previous sub-entry",
+    "sameColumnHint": "Mega-menu on a computer: this family stands under the previous one, in its column, instead of opening a new column. No effect on a phone."
   },
   "productFields": {
     "title": "Additional information",

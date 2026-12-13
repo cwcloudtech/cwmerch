@@ -4,7 +4,7 @@ import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useI18n } from "../../i18n/I18nContext";
 import RefPicker from "../../components/RefPicker";
-import { SelectField, TextField } from "../../components/ui";
+import { SelectField, TextField, Toggle } from "../../components/ui";
 
 // The main menu editor (Appearance > Main menu): entries in order, each
 // opening a category, a tag, a page or a link, on three levels at most (an
@@ -16,8 +16,9 @@ const newKey = () => `m${++menuSeq}`;
 // keys of the form's own (_key, never sent) follow an entry that moves
 export const menuWithKeys = (menu) => (menu || []).map((it) => ({ ...it, _key: newKey(), children: menuWithKeys(it.children) }));
 export const menuWithoutKeys = (menu) =>
-  (menu || []).map(({ _key, children, ...it }) => ({
+  (menu || []).map(({ _key, children, sameColumn, ...it }) => ({
     ...it,
+    ...(sameColumn ? { sameColumn: true } : {}),
     ...(children?.length ? { children: menuWithoutKeys(children) } : {}),
   }));
 
@@ -115,6 +116,14 @@ const ChildList = ({ items, depth, catOptions, tagOptions, onChange }) => {
       {items.map((c, k) => (
         <div key={c._key} className="menu-child">
           <EntryFields item={c} depth={depth} catOptions={catOptions} tagOptions={tagOptions} onChange={(p) => set(k, p)} />
+          {depth === 1 && k > 0 && (
+            <Toggle
+              checked={!!c.sameColumn}
+              onChange={(sameColumn) => set(k, { sameColumn })}
+              label={t("menu.sameColumn")}
+              hint={t("menu.sameColumnHint")}
+            />
+          )}
           <span className="row menu-child-actions">
             <button type="button" className="icon-btn" onClick={() => onChange(move(items, k, -1))} disabled={k === 0} aria-label={t("menu.up")}>
               <FiArrowUp aria-hidden="true" />

@@ -25,6 +25,15 @@ func TestCleanMenu(t *testing.T) {
 	if got, err := cleanMenu(three); err != nil || len(got[0].Children[0].Children) != 2 {
 		t.Fatalf("three levels: %+v %v", got, err)
 	}
+	// sameColumn stays on the sub-entries of a mega-menu only
+	cols := []MenuItem{{Label: "Salé", SameColumn: true, Children: []MenuItem{
+		{Label: "Plateaux", Type: "category", ID: 48, Children: []MenuItem{{Type: "category", ID: 59, SameColumn: true}}},
+		{Label: "Ingrédients", SameColumn: true, Children: []MenuItem{{Type: "category", ID: 23}}},
+	}}}
+	if got, err := cleanMenu(cols); err != nil || got[0].SameColumn || got[0].Children[0].SameColumn ||
+		!got[0].Children[1].SameColumn || got[0].Children[0].Children[0].SameColumn {
+		t.Fatalf("sameColumn: %+v %v", got, err)
+	}
 	big := []MenuItem{}
 	for i := 0; i < 11; i++ {
 		kids := []MenuItem{}

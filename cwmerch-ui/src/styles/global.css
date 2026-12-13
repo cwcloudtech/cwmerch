@@ -1248,13 +1248,23 @@ td.row-actions > * + * {
   max-height: min(80vh, 640px);
   padding: 10px;
 }
-.main-menu-groups {
+.main-menu-groups,
+.main-menu-column-groups {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+/* the panel is as wide as its columns (see MainMenu): one per column, or
+   fewer per row on a narrower window */
+.main-menu-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 6px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px 20px;
+  padding: 4px 2px 6px;
+}
+/* two groups in the same column: the second one under the first */
+.main-menu-column-groups > .main-menu-group + .main-menu-group {
+  margin-top: 18px;
 }
 .main-menu-group-head {
   display: flex;
@@ -1265,6 +1275,21 @@ td.row-actions > * + * {
   flex: 1;
   font-weight: 700;
   padding: 10px 14px;
+}
+/* on a computer, a family's title stands out of its sub-entries: the shop's
+   colour, a rule under it */
+.main-menu-panel.is-mega:not(.is-full) .has-children .main-menu-group-title {
+  color: var(--cwmerch-primary);
+  line-height: 1.3;
+  padding: 8px 12px 9px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cwmerch-primary) 25%, transparent);
+  border-radius: var(--cwmerch-radius, 8px) var(--cwmerch-radius, 8px) 0 0;
+}
+/* the families without sub-entries of their own, one list */
+.main-menu-panel.is-mega:not(.is-full) .main-menu-group-leaves .main-menu-group-title {
+  line-height: 1.3;
+  padding: 8px 12px;
 }
 .main-menu-toggle {
   display: none;
@@ -1284,15 +1309,27 @@ td.row-actions > * + * {
   background: color-mix(in srgb, var(--cwmerch-primary) 10%, transparent);
 }
 .main-menu-panel .main-menu-subsub {
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding: 7px 12px;
+  line-height: 1.35;
   font-size: 0.95em;
 }
 .main-menu-panel.is-full .main-menu-groups {
   display: block;
+  padding: 0;
 }
-.main-menu-panel.is-full .main-menu-group + .main-menu-group {
+/* on a phone the columns don't exist: one row per group, in order */
+.main-menu-panel.is-full .main-menu-column,
+.main-menu-panel.is-full .main-menu-column-groups {
+  display: contents;
+}
+.main-menu-panel.is-full .main-menu-group {
   border-top: 1px solid color-mix(in srgb, var(--cwmerch-header-text) 8%, transparent);
+}
+.main-menu-panel.is-full .main-menu-column:first-child .main-menu-group:first-child {
+  border-top: 0;
+}
+.main-menu-panel.is-full .main-menu-column-groups > .main-menu-group + .main-menu-group {
+  margin-top: 0;
 }
 .main-menu-panel.is-full .main-menu-group-title {
   padding: 13px 16px;
@@ -1309,8 +1346,7 @@ td.row-actions > * + * {
   display: block;
 }
 .main-menu-panel.is-full .main-menu-subsub {
-  padding-top: 11px;
-  padding-bottom: 11px;
+  padding: 11px 16px;
 }
 @keyframes main-menu-in {
   from {

@@ -2647,7 +2647,9 @@
     },
     "grandChildren": "Sous-sous-menu (3ᵉ niveau)",
     "noGrandChildren": "Aucune sous-entrée de 3ᵉ niveau.",
-    "addGrandChild": "Ajouter une sous-entrée de 3ᵉ niveau"
+    "addGrandChild": "Ajouter une sous-entrée de 3ᵉ niveau",
+    "sameColumn": "Dans la même colonne que la sous-entrée précédente",
+    "sameColumnHint": "Méga-menu sur ordinateur : cette famille s'affiche sous la précédente, dans sa colonne, au lieu d'ouvrir une nouvelle colonne. Sans effet sur mobile."
   },
   "productFields": {
     "title": "Informations complémentaires",

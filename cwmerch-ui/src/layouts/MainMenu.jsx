@@ -17,8 +17,9 @@ import { useI18n } from "../i18n/I18nContext";
 // entries in the scrolling nav row, and the open sub-menu in a panel drawn
 // outside of the row (so that the row's overflow never clips it), under its
 // entry. Three levels at most: when sub-entries have their own, the panel is
-// a mega-menu (one column per sub-entry) on a computer and an accordion on a
-// phone. An empty menu keeps the automatic one (see ShopLayout).
+// a mega-menu (one column per sub-entry, unless it is set in the column of
+// the previous one) on a computer and an accordion on a phone. An empty menu
+// keeps the automatic one (see ShopLayout).
 
 const isExternal = (url) => /^https?:\/\//i.test(url || "");
 
@@ -50,7 +51,7 @@ export const useMainMenu = () => {
         if (!own) return null;
         const children = depth < 2 ? tree(it.children, depth + 1) : [];
         if (!own.to && children.length === 0) return null;
-        return { ...own, children };
+        return { ...own, sameColumn: depth === 1 && !!it.sameColumn, children };
       })
       .filter(Boolean);
   return tree(menu, 0);
@@ -101,17 +102,25 @@ const MainMenu = ({ entries, open, setOpen }) => {
   const close = useCallback(() => setOpen(null), [setOpen]);
   useEffect(() => setUnfolded(null), [open]);
   const mega = open !== null && entries[open]?.children.some((c) => c.children.length > 0);
-  // mega-menu columns: one per sub-entry with its own sub-entries; those
-  // without any share a single column (where the first of them stands)
+  // mega-menu columns, each a list of groups: one column per sub-entry with
+  // its own sub-entries; those without any share a single group (in the
+  // column where the first of them stands). A sub-entry set "same column"
+  // goes under the previous one instead.
   const columns = [];
   if (mega) {
     let leaves = null;
     entries[open].children.forEach((c, j) => {
-      if (c.children.length > 0) columns.push({ entry: c, j });
+      const col = c.sameColumn ? columns[columns.length - 1] : null;
+      if (col) {
+        const last = col.groups[col.groups.length - 1];
+        if (c.children.length === 0 && last.items) last.items.push(c);
+        else col.groups.push(c.children.length > 0 ? { entry: c, j } : { items: [c], j });
+      } else if (c.children.length > 0) columns.push({ j, groups: [{ entry: c, j }] });
       else if (leaves) leaves.items.push(c);
-      else columns.push((leaves = { items: [c], j }));
+      else columns.push({ j, groups: [(leaves = { items: [c], j })] });
     });
   }
+  const cols = columns.length;
 
   // a new page closes the sub-menu
   useEffect(() => close(), [location.pathname, location.search, close]);
@@ -125,12 +134,16 @@ const MainMenu = ({ entries, open, setOpen }) => {
     const narrow = window.innerWidth < 600;
     if (narrow)
       return setPos({ top: (nav?.bottom ?? r.bottom) - 1, left: 0, right: 0 });
-    const width = Math.min(mega ? 880 : 320, window.innerWidth - 16);
+    // a mega-menu is as wide as its columns need (230px each), within the window
+    const width = Math.min(
+      mega ? Math.min(Math.max(cols * 230 + 24, 520), 1240) : 320,
+      window.innerWidth - 16,
+    );
     const rtl = getComputedStyle(b).direction === "rtl";
     let left = rtl ? r.right - width : r.left;
     left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
     setPos({ top: r.bottom + 6, left, width });
-  }, [open, mega]);
+  }, [open, mega, cols]);
 
   useLayoutEffect(() => {
     place();
@@ -180,6 +193,76 @@ const MainMenu = ({ entries, open, setOpen }) => {
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   const current = open === null ? null : entries[open];
+
+  // a group of the mega-menu: a sub-entry with its own sub-entries (title,
+  // then its list; an accordion row on a phone), or sub-entries without any
+  const renderGroup = ({ entry: c, items, j }) =>
+    items ? (
+      <li key={j} className="main-menu-group main-menu-group-leaves">
+        {items.map((l, k) => (
+          <div key={k} className="main-menu-group-head">
+            {l.to ? (
+              <MenuLink to={l.to} className="main-menu-group-title" onClick={close} end>
+                {l.label}
+              </MenuLink>
+            ) : (
+              <span className="main-menu-group-title">{l.label}</span>
+            )}
+          </div>
+        ))}
+      </li>
+    ) : (
+      <li
+        key={j}
+        className={`main-menu-group ${c.children.length > 0 ? "has-children" : ""} ${unfolded === j ? "is-unfolded" : ""}`}
+      >
+        <div className="main-menu-group-head">
+          {c.to ? (
+            <MenuLink
+              to={c.to}
+              className="main-menu-group-title"
+              onClick={close}
+              end
+            >
+              {c.label}
+            </MenuLink>
+          ) : (
+            <span className="main-menu-group-title">{c.label}</span>
+          )}
+          {c.children.length > 0 && (
+            <button
+              type="button"
+              className="main-menu-toggle"
+              aria-expanded={unfolded === j}
+              aria-label={c.label}
+              onClick={() => setUnfolded(unfolded === j ? null : j)}
+            >
+              {unfolded === j ? (
+                <FiMinus aria-hidden="true" />
+              ) : (
+                <FiPlus aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </div>
+        {c.children.length > 0 && (
+          <ul className="main-menu-list main-menu-level3">
+            {c.children.map((g, k) => (
+              <li key={k}>
+                <MenuLink
+                  to={g.to}
+                  className="main-menu-sub main-menu-subsub"
+                  onClick={close}
+                  end
+                >
+                  {g.label}
+                </MenuLink>
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    );
 
   return (
     <>
@@ -243,75 +326,23 @@ const MainMenu = ({ entries, open, setOpen }) => {
               </MenuLink>
             )}
             {mega ? (
-              <ul className="main-menu-groups">
-                {columns.map(({ entry: c, items, j }) =>
-                  items ? (
-                    <li key={j} className="main-menu-group main-menu-group-leaves">
-                      {items.map((l, k) => (
-                        <div key={k} className="main-menu-group-head">
-                          {l.to ? (
-                            <MenuLink to={l.to} className="main-menu-group-title" onClick={close} end>
-                              {l.label}
-                            </MenuLink>
-                          ) : (
-                            <span className="main-menu-group-title">{l.label}</span>
-                          )}
-                        </div>
-                      ))}
-                    </li>
-                  ) : (
-                  <li
-                    key={j}
-                    className={`main-menu-group ${c.children.length > 0 ? "has-children" : ""} ${unfolded === j ? "is-unfolded" : ""}`}
-                  >
-                    <div className="main-menu-group-head">
-                      {c.to ? (
-                        <MenuLink
-                          to={c.to}
-                          className="main-menu-group-title"
-                          onClick={close}
-                          end
-                        >
-                          {c.label}
-                        </MenuLink>
-                      ) : (
-                        <span className="main-menu-group-title">{c.label}</span>
-                      )}
-                      {c.children.length > 0 && (
-                        <button
-                          type="button"
-                          className="main-menu-toggle"
-                          aria-expanded={unfolded === j}
-                          aria-label={c.label}
-                          onClick={() => setUnfolded(unfolded === j ? null : j)}
-                        >
-                          {unfolded === j ? (
-                            <FiMinus aria-hidden="true" />
-                          ) : (
-                            <FiPlus aria-hidden="true" />
-                          )}
-                        </button>
-                      )}
-                    </div>
-                    {c.children.length > 0 && (
-                      <ul className="main-menu-list main-menu-level3">
-                        {c.children.map((g, k) => (
-                          <li key={k}>
-                            <MenuLink
-                              to={g.to}
-                              className="main-menu-sub main-menu-subsub"
-                              onClick={close}
-                              end
-                            >
-                              {g.label}
-                            </MenuLink>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+              <ul
+                className="main-menu-groups"
+                style={
+                  // all the columns on one row while each keeps 170px;
+                  // otherwise they wrap (see .main-menu-groups)
+                  pos.width && (pos.width - 24) / cols >= 170
+                    ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }
+                    : undefined
+                }
+              >
+                {columns.map((col) => (
+                  <li key={col.j} className="main-menu-column">
+                    <ul className="main-menu-column-groups">
+                      {col.groups.map((g) => renderGroup(g))}
+                    </ul>
                   </li>
-                  ),
-                )}
+                ))}
               </ul>
             ) : (
               <ul className="main-menu-list">

@@ -17,11 +17,14 @@ type MenuItem struct {
 	// (Slug), a page or article (ID, URL = its path), a link (URL: a path of
 	// the shop or an http(s) address), or nothing ("": an entry that only
 	// opens its sub-menu).
-	Type     string     `json:"type,omitempty"`
-	ID       uint64     `json:"id,omitempty"`
-	Slug     string     `json:"slug,omitempty"`
-	URL      string     `json:"url,omitempty"`
-	Children []MenuItem `json:"children,omitempty"`
+	Type string `json:"type,omitempty"`
+	ID   uint64 `json:"id,omitempty"`
+	Slug string `json:"slug,omitempty"`
+	URL  string `json:"url,omitempty"`
+	// SameColumn: in a mega-menu, this sub-entry (second level) stands in
+	// the column of the previous one, under it, instead of its own column.
+	SameColumn bool       `json:"sameColumn,omitempty"`
+	Children   []MenuItem `json:"children,omitempty"`
 }
 
 const (
@@ -89,6 +92,9 @@ func cleanMenuItem(it *MenuItem, depth int, total *int) error {
 	}
 	if len(it.Children) > menuMaxChildren {
 		return refuse(400, "errors.menuTooLarge", "A menu entry has 30 sub-entries at most")
+	}
+	if depth != 1 {
+		it.SameColumn = false // only the sub-entries of a mega-menu have columns
 	}
 	for i := range it.Children {
 		if err := cleanMenuItem(&it.Children[i], depth+1, total); err != nil {
