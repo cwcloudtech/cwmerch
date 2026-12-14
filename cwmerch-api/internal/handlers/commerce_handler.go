@@ -554,7 +554,7 @@ func (h *CommerceHandler) UpdateCWCloudSettings(w http.ResponseWriter, r *http.R
 	}
 	h.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "cwcloud",
 		map[string]any{"apiKeyChanged": in.ClearAPIKey || (in.APIKey != nil && strings.TrimSpace(*in.APIKey) != ""), "contactMode": set.ContactMode,
-			"smtpChanged": in.SMTP != nil, "transport": set.Transport})
+			"providersChanged": in.SMTP != nil, "transport": set.Transport})
 	writeJSON(w, http.StatusOK, set)
 }
 
@@ -648,9 +648,11 @@ func (h *CommerceHandler) TestEmail(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"sent": false})
 		return
 	}
-	body := "<p>This is a test email sent with your CWCloud API key.</p>"
-	if h.sender.Transport(r.Context()) == "smtp" {
-		body = "<p>This is a test email sent with your SMTP server.</p>"
+	body := map[string]string{"smtp": "<p>This is a test email sent with your SMTP server.</p>",
+		"brevo": "<p>This is a test email sent with your Brevo API key.</p>", "sendgrid": "<p>This is a test email sent with your SendGrid API key.</p>",
+	}[h.sender.Transport(r.Context())]
+	if body == "" {
+		body = "<p>This is a test email sent with your CWCloud API key.</p>"
 	}
 	html, _ := h.sender.RenderLayout("cwmerch", htmlSafe(body))
 	transport, err := h.sender.SendTest(r.Context(), h.woo.Option(r.Context(), "woocommerce_email_from_address"), p.To, "cwmerch test email", html)

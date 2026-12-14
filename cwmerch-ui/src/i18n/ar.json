@@ -1168,7 +1168,7 @@
       "advanced": "متقدم",
       "shop": "المتجر",
       "invoicing": "الفوترة",
-      "cwcloud": "البريد الإلكتروني والاتصال (CWCloud / SMTP)",
+      "cwcloud": "البريد الإلكتروني والاتصال",
       "permalinks": "الروابط الدائمة",
       "analytics": "التحليلات",
       "infrastructure": "البنية التحتية",
@@ -1854,7 +1854,7 @@
     "apiUrl": "عنوان واجهة CWCloud",
     "apiKey": "مفتاح واجهة CWCloud",
     "apiKeyStored": "•••••••• (محفوظ، اتركه فارغًا للإبقاء عليه)",
-    "apiKeyMissing": "لا يوجد مفتاح: تُرسل الرسائل عبر خادم SMTP إن وُجد، وإلا فلا تُرسل.",
+    "apiKeyMissing": "لا يوجد مفتاح: تُرسل الرسائل عبر Brevo أو SendGrid أو خادم SMTP إن وُجدت، وإلا فلا تُرسل.",
     "apiKeySource": {
       "wordpress": "محفوظ في ووردبريس (مشترك مع إضافة CWCloud).",
       "env": "من متغير البيئة CWCLOUD_API_KEY؛ حفظ مفتاح هنا يحل محله."
@@ -1870,7 +1870,7 @@
     "contactMode": {
       "contactreq": "تُرسل الرسائل إلى نموذج تواصل CWCloud أدناه.",
       "email": "لا يوجد نموذج تواصل CWCloud: تُرسل الرسائل بالبريد إلى المستلم أدناه.",
-      "disabled": "نموذج الاتصال معطّل: أدخل مفتاح API لـ CWCloud أو خادم SMTP أو معرّف النموذج."
+      "disabled": "نموذج الاتصال معطّل: أدخل مفتاح CWCloud أو Brevo أو SendGrid أو خادم SMTP أو معرّف النموذج."
     },
     "contactFormId": "معرّف نموذج تواصل CWCloud",
     "contactFormIdHint": "اختياري. إن كان فارغًا تُرسل الرسائل بالبريد إلى المستلم.",
@@ -1885,9 +1885,11 @@
     "testConnection": "اختبار الاتصال",
     "connectionOk": "تم الاتصال بـ CWCloud ‏{{who}}",
     "transport": {
-      "cwcloud": "تُرسل الرسائل عبر CWCloud (له الأولوية على خادم SMTP).",
-      "smtp": "لا يوجد مفتاح CWCloud: تُرسل الرسائل عبر خادم SMTP أدناه.",
-      "none": "لا مفتاح CWCloud ولا خادم SMTP: لا تُرسل الرسائل."
+      "brevo": "لا يوجد مفتاح CWCloud: تُرسل الرسائل عبر Brevo.",
+      "sendgrid": "لا يوجد مفتاح CWCloud ولا Brevo: تُرسل الرسائل عبر SendGrid.",
+      "smtp": "لا يوجد مفتاح CWCloud ولا Brevo ولا SendGrid: تُرسل الرسائل عبر خادم SMTP.",
+      "none": "لا CWCloud ولا Brevo ولا SendGrid ولا خادم SMTP: لا تُرسل الرسائل.",
+      "cwcloud": "تُرسل الرسائل عبر CWCloud (له الأولوية على Brevo وSendGrid وSMTP)."
     }
   },
   "clone": {
@@ -2915,7 +2917,7 @@
   },
   "smtp": {
     "title": "خادم SMTP",
-    "intro": "الخيار الثاني للإرسال، يُستخدم عند عدم وجود مفتاح CWCloud (لـ CWCloud الأولوية إذا وُجد الاثنان): نموذج الاتصال ورسائل الطلبات والحسابات. لا يوجد نموذج اتصال CWCloud مع SMTP: تُرسل الرسائل بالبريد إلى مستلم النموذج.",
+    "intro": "يُستخدم فقط عند عدم وجود مفتاح CWCloud أو Brevo أو SendGrid.",
     "fromEnv": "خادم محدد في البيئة (CWMERCH_SMTP_HOST = {{host}}): أدخل خادمًا هنا لاستبداله.",
     "host": "الخادم",
     "port": "المنفذ",
@@ -2929,7 +2931,12 @@
     "password": "كلمة المرور",
     "noSecretKey": "عيّن CWMERCH_SECRET_KEY في الواجهة البرمجية لحفظ كلمة مرور (لا تُخزَّن أبدًا كنص واضح).",
     "from": "عنوان المرسل المفروض",
-    "fromHint": "إذا كان الخادم لا يرسل إلا من عنوان الحساب. فارغ: عنوان مرسل المتجر.",
-    "clearPassword": "حذف كلمة المرور"
+    "fromHint": "عنوان موثّق لدى Brevo / SendGrid، أو عنوان حساب SMTP. فارغ: عنوان مرسل المتجر.",
+    "clearPassword": "حذف كلمة المرور",
+    "providersTitle": "مزودو إرسال آخرون",
+    "providersIntro": "بدون مفتاح CWCloud، تُرسل الرسائل (نموذج الاتصال، الطلبات، الحسابات) عبر أول مزود مُعدّ بهذا الترتيب: Brevo ثم SendGrid ثم خادم SMTP. بدون CWCloud لا يوجد نموذج اتصال CWCloud: تُرسل الرسائل بالبريد إلى مستلم النموذج.",
+    "apiKey": "مفتاح API لـ {{name}}",
+    "keyFromEnv": "مفتاح محدد في البيئة: أدخل مفتاحًا هنا لاستبداله.",
+    "clearKey": "حذف مفتاح {{name}}"
   }
 }

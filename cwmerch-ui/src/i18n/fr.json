@@ -1168,7 +1168,7 @@
       "advanced": "Avancé",
       "shop": "Boutique",
       "invoicing": "Facturation",
-      "cwcloud": "E-mails & contact (CWCloud / SMTP)",
+      "cwcloud": "E-mails & contact",
       "permalinks": "Permaliens",
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
@@ -1854,7 +1854,7 @@
     "apiUrl": "URL de l'API CWCloud",
     "apiKey": "Clé d'API CWCloud",
     "apiKeyStored": "•••••••• (enregistrée, laisser vide pour la garder)",
-    "apiKeyMissing": "Aucune clé : les e-mails passent par le serveur SMTP s'il est renseigné, sinon ils ne sont pas envoyés.",
+    "apiKeyMissing": "Aucune clé : les e-mails passent par Brevo, SendGrid ou le serveur SMTP s'ils sont renseignés, sinon ils ne sont pas envoyés.",
     "apiKeySource": {
       "wordpress": "Stockée dans WordPress (partagée avec le plugin CWCloud).",
       "env": "Issue de la variable d'environnement CWCLOUD_API_KEY ; enregistrer une clé ici la remplace."
@@ -1870,7 +1870,7 @@
     "contactMode": {
       "contactreq": "Les messages sont envoyés au formulaire de contact CWCloud ci-dessous.",
       "email": "Pas de formulaire de contact CWCloud : les messages sont envoyés par e-mail au destinataire ci-dessous.",
-      "disabled": "Le formulaire de contact est désactivé : renseignez une clé d'API CWCloud, un serveur SMTP ou un id de formulaire."
+      "disabled": "Le formulaire de contact est désactivé : renseignez une clé CWCloud, Brevo ou SendGrid, un serveur SMTP ou un id de formulaire."
     },
     "contactFormId": "Id du formulaire de contact CWCloud",
     "contactFormIdHint": "Facultatif. Vide : les messages sont envoyés par e-mail au destinataire.",
@@ -1885,9 +1885,11 @@
     "testConnection": "Tester la connexion",
     "connectionOk": "Connexion à CWCloud réussie {{who}}",
     "transport": {
-      "cwcloud": "Les e-mails partent par CWCloud (prioritaire sur le serveur SMTP).",
-      "smtp": "Pas de clé CWCloud : les e-mails partent par le serveur SMTP ci-dessous.",
-      "none": "Ni clé CWCloud ni serveur SMTP : les e-mails ne sont pas envoyés."
+      "brevo": "Pas de clé CWCloud : les e-mails partent par Brevo.",
+      "sendgrid": "Pas de clé CWCloud ni Brevo : les e-mails partent par SendGrid.",
+      "smtp": "Pas de clé CWCloud, Brevo ni SendGrid : les e-mails partent par le serveur SMTP.",
+      "none": "Ni CWCloud, ni Brevo, ni SendGrid, ni serveur SMTP : les e-mails ne sont pas envoyés.",
+      "cwcloud": "Les e-mails partent par CWCloud (prioritaire sur Brevo, SendGrid et SMTP)."
     }
   },
   "clone": {
@@ -2915,7 +2917,7 @@
   },
   "smtp": {
     "title": "Serveur SMTP",
-    "intro": "Deuxième option d'envoi, utilisée quand aucune clé CWCloud n'est renseignée (CWCloud reste prioritaire si les deux le sont) : formulaire de contact, e-mails de commande et de compte. Pas de formulaire de contact CWCloud avec le SMTP : les messages sont envoyés par e-mail au destinataire du formulaire.",
+    "intro": "Utilisé seulement sans clé CWCloud, Brevo ni SendGrid.",
     "fromEnv": "Serveur défini par l'environnement (CWMERCH_SMTP_HOST = {{host}}) : renseignez-en un ici pour le remplacer.",
     "host": "Serveur",
     "port": "Port",
@@ -2929,7 +2931,12 @@
     "password": "Mot de passe",
     "noSecretKey": "Définissez CWMERCH_SECRET_KEY sur l'API pour enregistrer un mot de passe (il n'est jamais stocké en clair).",
     "from": "Adresse d'expédition imposée",
-    "fromHint": "Si le serveur n'envoie que depuis l'adresse du compte. Vide : l'adresse d'expédition de la boutique.",
-    "clearPassword": "Supprimer le mot de passe"
+    "fromHint": "Une adresse vérifiée chez Brevo / SendGrid, ou celle du compte SMTP. Vide : l'adresse d'expédition de la boutique.",
+    "clearPassword": "Supprimer le mot de passe",
+    "providersTitle": "Autres fournisseurs d'envoi",
+    "providersIntro": "Sans clé CWCloud, les e-mails (formulaire de contact, commandes, comptes) partent par le premier fournisseur renseigné, dans cet ordre : Brevo, SendGrid, puis le serveur SMTP. Sans CWCloud, pas de formulaire de contact CWCloud : les messages sont envoyés par e-mail au destinataire du formulaire.",
+    "apiKey": "Clé d'API {{name}}",
+    "keyFromEnv": "Clé définie par l'environnement : renseignez-en une ici pour la remplacer.",
+    "clearKey": "Supprimer la clé {{name}}"
   }
 }

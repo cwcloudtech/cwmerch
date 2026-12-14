@@ -10,8 +10,9 @@ import ErrorConsole, { aiErrorText } from "../../../components/ErrorConsole";
 // CWCloudTab: the CWCloud email API key and the contact form
 // (GET/PUT /v1/admin/cwcloud-settings). Everything lives in WordPress' own
 // tables: the key in the CWCloud plugin's cwcloud-api-secret option, the
-// contact recipient in Contact Form 7's form (or the admin email). An SMTP
-// server is the second way out: used when no CWCloud key is set.
+// contact recipient in Contact Form 7's form (or the admin email). Without a
+// CWCloud key, the emails go out with the first one set of Brevo, SendGrid
+// and an SMTP server (cwcloud > brevo > sendgrid > smtp).
 const toForm = (d) => ({
   apiUrl: d.apiUrl || "",
   apiKey: "",
@@ -25,7 +26,9 @@ const toForm = (d) => ({
     username: d.smtp?.source === "settings" ? d.smtp.username || "" : "",
     password: "",
     security: d.smtp?.source === "settings" ? d.smtp.security || "starttls" : "starttls",
-    from: d.smtp?.source === "settings" ? d.smtp.from || "" : "",
+    from: d.smtp?.from || "",
+    brevoApiKey: "",
+    sendgridApiKey: "",
   },
 });
 
@@ -65,7 +68,7 @@ const CWCloudTab = () => {
       if (!body.apiKey) delete body.apiKey; // blank keeps the stored key
       const port = parseInt(body.smtp.port, 10);
       body.smtp = { ...body.smtp, port: Number.isFinite(port) ? port : 0 };
-      if (!body.smtp.password) delete body.smtp.password; // blank keeps the stored password
+      for (const k of ["password", "brevoApiKey", "sendgridApiKey"]) if (!body.smtp[k]) delete body.smtp[k]; // blank keeps the stored one
       const { data: d } = await api.put("/v1/admin/cwcloud-settings", body);
       setData(d);
       setForm(toForm(d));
@@ -78,10 +81,10 @@ const CWCloudTab = () => {
     }
   };
 
-  const clearSmtpPassword = async () => {
+  const clearSecret = (flag) => async () => {
     setBusy(true);
     try {
-      const { data: d } = await api.put("/v1/admin/cwcloud-settings", { smtp: { clearPassword: true } });
+      const { data: d } = await api.put("/v1/admin/cwcloud-settings", { smtp: { [flag]: true } });
       setData(d);
       toast.success(t("admin.saved"));
     } catch (err) {
@@ -169,6 +172,36 @@ const CWCloudTab = () => {
         </div>
       </section>
       <section className="card stack settings-section">
+        <h2>{t("smtp.providersTitle")}</h2>
+        <p className="muted small">{t("smtp.providersIntro")}</p>
+        {[
+          ["brevoApiKey", "brevoKey", "clearBrevoApiKey", "Brevo"],
+          ["sendgridApiKey", "sendgridKey", "clearSendgridApiKey", "SendGrid"],
+        ].map(([field, source, clear, name]) => (
+          <div key={field} className="stack-sm">
+            <TextField
+              label={t("smtp.apiKey", { name })}
+              dir="ltr"
+              type="password"
+              autoComplete="new-password"
+              value={form.smtp[field]}
+              onChange={setSmtp(field)}
+              placeholder={data.smtp?.[source] ? t("cwcloud.apiKeyStored") : ""}
+              hint={data.smtp?.[source] === "env" ? t("smtp.keyFromEnv") : data.smtp?.canStorePassword ? undefined : t("smtp.noSecretKey")}
+              disabled={!data.smtp?.canStorePassword}
+            />
+            {data.smtp?.[source] === "settings" && (
+              <div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={clearSecret(clear)} disabled={busy}>
+                  <FiTrash2 aria-hidden="true" /> {t("smtp.clearKey", { name })}
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+        <TextField label={t("smtp.from")} dir="ltr" type="email" value={form.smtp.from} onChange={setSmtp("from")} hint={t("smtp.fromHint")} />
+      </section>
+      <section className="card stack settings-section">
         <h2>{t("smtp.title")}</h2>
         <p className="muted small">{t("smtp.intro")}</p>
         {data.smtp?.source === "env" && <p className="muted small">{t("smtp.fromEnv", { host: data.smtp.host })}</p>}
@@ -194,11 +227,10 @@ const CWCloudTab = () => {
             hint={data.smtp?.canStorePassword ? undefined : t("smtp.noSecretKey")}
             disabled={!data.smtp?.canStorePassword}
           />
-          <TextField label={t("smtp.from")} dir="ltr" type="email" value={form.smtp.from} onChange={setSmtp("from")} hint={t("smtp.fromHint")} />
         </div>
         {data.smtp?.source === "settings" && data.smtp.passwordSet && (
           <div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={clearSmtpPassword} disabled={busy}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={clearSecret("clearPassword")} disabled={busy}>
               <FiTrash2 aria-hidden="true" /> {t("smtp.clearPassword")}
             </button>
           </div>

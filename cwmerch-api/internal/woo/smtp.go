@@ -6,10 +6,12 @@ import (
 	"strings"
 )
 
-// The SMTP server, the emails' second way out: used when no CWCloud API
-// key is set (CWCloud always wins when both are). Set in the shop settings
-// (cwmerch_settings "smtp", the password sealed with CWMERCH_SECRET_KEY),
-// else from the environment (CWMERCH_SMTP_*), field by field.
+// The emails' other ways out when no CWCloud API key is set, by priority:
+// Brevo, SendGrid, then an SMTP server (cwcloud > brevo > sendgrid > smtp:
+// the first one configured sends). Set in the shop settings
+// (cwmerch_settings "smtp", the password and API keys sealed with
+// CWMERCH_SECRET_KEY), else from the environment (CWMERCH_SMTP_*,
+// CWMERCH_BREVO_*, CWMERCH_SENDGRID_*).
 
 // SecretSealer seals and opens the secrets stored in the settings.
 type SecretSealer interface {
@@ -26,6 +28,12 @@ type SMTP struct {
 	Password string `json:"password,omitempty"` // sealed when stored
 	Security string `json:"security,omitempty"` // starttls (default), tls, none
 	From     string `json:"from,omitempty"`     // the sender address the server requires, if any
+	// Brevo and SendGrid: their API keys (sealed when stored) and, for the
+	// environment, their API addresses
+	BrevoAPIKey    string `json:"brevoApiKey,omitempty"`
+	SendgridAPIKey string `json:"sendgridApiKey,omitempty"`
+	BrevoAPIURL    string `json:"-"`
+	SendgridAPIURL string `json:"-"`
 }
 
 const smtpSettingName = "smtp"
@@ -39,7 +47,7 @@ func (s *Store) storedSMTP(ctx context.Context) SMTP {
 	return v
 }
 
-// SMTPServer is the effective server (the settings' fields over the
+// SMTPServer is the effective SMTP server (the settings' over the
 // environment's), its password in clear, and where it comes from
 // (settings, env or "").
 func (s *Store) SMTPServer(ctx context.Context) (SMTP, string) {
@@ -48,16 +56,52 @@ func (s *Store) SMTPServer(ctx context.Context) (SMTP, string) {
 		if strings.TrimSpace(env.Host) == "" {
 			return SMTP{}, ""
 		}
-		return env, "env"
+		return SMTP{Host: env.Host, Port: env.Port, Username: env.Username, Password: env.Password, Security: env.Security, From: env.From}, "env"
 	}
-	if st.Password != "" && s.sealer != nil {
-		plain, err := s.sealer.Open(st.Password)
-		if err != nil {
-			plain = ""
-		}
-		st.Password = plain
+	return SMTP{Host: st.Host, Port: st.Port, Username: st.Username, Password: s.open(st.Password), Security: st.Security, From: st.From}, "settings"
+}
+
+func (s *Store) open(sealed string) string {
+	if sealed == "" || s.sealer == nil {
+		return ""
 	}
-	return st, "settings"
+	plain, err := s.sealer.Open(sealed)
+	if err != nil {
+		return ""
+	}
+	return plain
+}
+
+// EmailProviders is everything the emails can go out with besides CWCloud:
+// the SMTP server, the Brevo and SendGrid keys (each the settings' over the
+// environment's, in clear) and their API addresses.
+func (s *Store) EmailProviders(ctx context.Context) SMTP {
+	out, _ := s.SMTPServer(ctx)
+	st, env := s.storedSMTP(ctx), s.smtpEnv
+	out.BrevoAPIKey = s.open(st.BrevoAPIKey)
+	if out.BrevoAPIKey == "" {
+		out.BrevoAPIKey = env.BrevoAPIKey
+	}
+	out.SendgridAPIKey = s.open(st.SendgridAPIKey)
+	if out.SendgridAPIKey == "" {
+		out.SendgridAPIKey = env.SendgridAPIKey
+	}
+	out.BrevoAPIURL, out.SendgridAPIURL = env.BrevoAPIURL, env.SendgridAPIURL
+	if out.From == "" {
+		out.From = st.From
+	}
+	return out
+}
+
+// keySource is where an API key comes from: settings, env or "".
+func keySource(stored, env string) string {
+	switch {
+	case stored != "":
+		return "settings"
+	case strings.TrimSpace(env) != "":
+		return "env"
+	}
+	return ""
 }
 
 // SMTPView is the server as the administration reads it (no password).
@@ -72,6 +116,10 @@ type SMTPView struct {
 	// CanStorePassword: CWMERCH_SECRET_KEY is set (a password is never
 	// stored in clear)
 	CanStorePassword bool `json:"canStorePassword"`
+	// BrevoKey and SendgridKey tell where each API key comes from
+	// (settings, env or "": none)
+	BrevoKey    string `json:"brevoKey"`
+	SendgridKey string `json:"sendgridKey"`
 }
 
 func (s *Store) smtpView(ctx context.Context) SMTPView {
@@ -80,8 +128,14 @@ func (s *Store) smtpView(ctx context.Context) SMTPView {
 	if sec == "" {
 		sec = "starttls"
 	}
-	return SMTPView{Host: c.Host, Port: c.Port, Username: c.Username, PasswordSet: c.Password != "", Security: sec, From: c.From,
-		Source: src, CanStorePassword: s.sealer != nil && s.sealer.Configured()}
+	st := s.storedSMTP(ctx)
+	from := c.From
+	if from == "" {
+		from = st.From
+	}
+	return SMTPView{Host: c.Host, Port: c.Port, Username: c.Username, PasswordSet: c.Password != "", Security: sec, From: from,
+		Source: src, CanStorePassword: s.sealer != nil && s.sealer.Configured(),
+		BrevoKey: keySource(st.BrevoAPIKey, s.smtpEnv.BrevoAPIKey), SendgridKey: keySource(st.SendgridAPIKey, s.smtpEnv.SendgridAPIKey)}
 }
 
 // SMTPInput edits the server (nil = unchanged; a blank password keeps the
@@ -94,6 +148,11 @@ type SMTPInput struct {
 	ClearPassword bool    `json:"clearPassword,omitempty"`
 	Security      *string `json:"security"`
 	From          *string `json:"from"`
+	// a blank key keeps the stored one; Clear... removes it
+	BrevoAPIKey         *string `json:"brevoApiKey"`
+	ClearBrevoAPIKey    bool    `json:"clearBrevoApiKey,omitempty"`
+	SendgridAPIKey      *string `json:"sendgridApiKey"`
+	ClearSendgridAPIKey bool    `json:"clearSendgridApiKey,omitempty"`
 }
 
 func (s *Store) saveSMTP(ctx context.Context, in SMTPInput) error {
@@ -131,20 +190,44 @@ func (s *Store) saveSMTP(ctx context.Context, in SMTPInput) error {
 		}
 		st.From = v
 	}
+	seal := func(v string) (string, error) {
+		if s.sealer == nil || !s.sealer.Configured() {
+			return "", refuse(400, "errors.secretKeyMissing", "Set CWMERCH_SECRET_KEY on the API to store secrets")
+		}
+		return s.sealer.Seal(v)
+	}
+	secret := func(dst *string, in *string, clear bool) error {
+		if clear {
+			*dst = ""
+			return nil
+		}
+		// a pasted key may carry spaces or line breaks (never part of a key)
+		if in != nil && strings.TrimSpace(*in) != "" {
+			sealed, err := seal(strings.TrimSpace(*in))
+			if err != nil {
+				return err
+			}
+			*dst = sealed
+		}
+		return nil
+	}
 	if in.ClearPassword {
 		st.Password = ""
 	} else if in.Password != nil && *in.Password != "" {
-		if s.sealer == nil || !s.sealer.Configured() {
-			return refuse(400, "errors.secretKeyMissing", "Set CWMERCH_SECRET_KEY on the API to store secrets")
-		}
-		sealed, err := s.sealer.Seal(*in.Password)
+		sealed, err := seal(*in.Password)
 		if err != nil {
 			return err
 		}
 		st.Password = sealed
 	}
-	if st.Host == "" {
-		st = SMTP{} // no server: nothing kept
+	if err := secret(&st.BrevoAPIKey, in.BrevoAPIKey, in.ClearBrevoAPIKey); err != nil {
+		return err
+	}
+	if err := secret(&st.SendgridAPIKey, in.SendgridAPIKey, in.ClearSendgridAPIKey); err != nil {
+		return err
+	}
+	if st.Host == "" { // no server: nothing of it kept
+		st.Port, st.Username, st.Password, st.Security = 0, "", "", ""
 	}
 	return s.SaveSetting(ctx, smtpSettingName, st, 0)
 }

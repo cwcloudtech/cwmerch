@@ -1168,7 +1168,7 @@
       "advanced": "Advanced",
       "shop": "Shop",
       "invoicing": "Invoicing",
-      "cwcloud": "Emails & contact (CWCloud / SMTP)",
+      "cwcloud": "Emails & contact",
       "permalinks": "Permalinks",
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
@@ -1854,7 +1854,7 @@
     "apiUrl": "CWCloud API URL",
     "apiKey": "CWCloud API key",
     "apiKeyStored": "•••••••• (stored, leave blank to keep)",
-    "apiKeyMissing": "No key: emails go through the SMTP server if one is set, otherwise they are not sent.",
+    "apiKeyMissing": "No key: emails go through Brevo, SendGrid or the SMTP server if set, otherwise they are not sent.",
     "apiKeySource": {
       "wordpress": "Stored in WordPress (shared with the CWCloud plugin).",
       "env": "From the CWCLOUD_API_KEY environment variable; saving a key here overrides it."
@@ -1870,7 +1870,7 @@
     "contactMode": {
       "contactreq": "Messages go to the CWCloud contact form below.",
       "email": "No CWCloud contact form: messages are emailed to the recipient below.",
-      "disabled": "The contact form is disabled: set a CWCloud API key, an SMTP server or a contact form id."
+      "disabled": "The contact form is disabled: set a CWCloud, Brevo or SendGrid key, an SMTP server or a contact form id."
     },
     "contactFormId": "CWCloud contact form id",
     "contactFormIdHint": "Optional. Empty: messages are emailed to the recipient.",
@@ -1885,9 +1885,11 @@
     "testConnection": "Test the connection",
     "connectionOk": "Connected to CWCloud {{who}}",
     "transport": {
-      "cwcloud": "Emails go out through CWCloud (it wins over the SMTP server).",
-      "smtp": "No CWCloud key: emails go out through the SMTP server below.",
-      "none": "Neither a CWCloud key nor an SMTP server: emails are not sent."
+      "brevo": "No CWCloud key: emails go out through Brevo.",
+      "sendgrid": "No CWCloud or Brevo key: emails go out through SendGrid.",
+      "smtp": "No CWCloud, Brevo or SendGrid key: emails go out through the SMTP server.",
+      "none": "Neither CWCloud, Brevo, SendGrid nor an SMTP server: emails are not sent.",
+      "cwcloud": "Emails go out through CWCloud (it wins over Brevo, SendGrid and SMTP)."
     }
   },
   "clone": {
@@ -2915,7 +2917,7 @@
   },
   "smtp": {
     "title": "SMTP server",
-    "intro": "The second way of sending, used when no CWCloud key is set (CWCloud wins when both are): contact form, order and account emails. No CWCloud contact form with SMTP: messages are emailed to the form's recipient.",
+    "intro": "Used only without a CWCloud, Brevo or SendGrid key.",
     "fromEnv": "Server set by the environment (CWMERCH_SMTP_HOST = {{host}}): set one here to replace it.",
     "host": "Server",
     "port": "Port",
@@ -2929,7 +2931,12 @@
     "password": "Password",
     "noSecretKey": "Set CWMERCH_SECRET_KEY on the API to store a password (it is never stored in clear).",
     "from": "Required sender address",
-    "fromHint": "When the server only sends from its account's address. Empty: the shop's sender address.",
-    "clearPassword": "Remove the password"
+    "fromHint": "An address verified at Brevo / SendGrid, or the SMTP account's. Empty: the shop's sender address.",
+    "clearPassword": "Remove the password",
+    "providersTitle": "Other email providers",
+    "providersIntro": "Without a CWCloud key, emails (contact form, orders, accounts) go out through the first provider set, in this order: Brevo, SendGrid, then the SMTP server. Without CWCloud there is no CWCloud contact form: messages are emailed to the form's recipient.",
+    "apiKey": "{{name}} API key",
+    "keyFromEnv": "Key set by the environment: set one here to replace it.",
+    "clearKey": "Remove the {{name}} key"
   }
 }

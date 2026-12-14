@@ -149,9 +149,10 @@ func main() {
 	// The key/URL saved in the shop settings (WordPress' cwcloud-api-secret
 	// option, shared with the CWCloud plugin) win over the environment.
 	mailer.Resolve = shop.CWCloudAPI
-	mailer.SMTP = func(ctx context.Context) email.SMTPConfig {
-		c, _ := shop.SMTPServer(ctx)
-		return email.SMTPConfig{Host: c.Host, Port: c.Port, Username: c.Username, Password: c.Password, Security: c.Security, From: c.From}
+	mailer.Fallback = func(ctx context.Context) email.Provider {
+		c := shop.EmailProviders(ctx)
+		return email.Provider{SMTP: email.SMTPConfig{Host: c.Host, Port: c.Port, Username: c.Username, Password: c.Password, Security: c.Security},
+			BrevoKey: c.BrevoAPIKey, BrevoURL: c.BrevoAPIURL, SendgridKey: c.SendgridAPIKey, SendgridURL: c.SendgridAPIURL, From: c.From}
 	}
 	mailer.ShopFrom = func(ctx context.Context) string { return shop.Option(ctx, "woocommerce_email_from_address") }
 	mailer.OnFailure = func(_ context.Context, to, subject, detail string) {
@@ -174,7 +175,8 @@ func main() {
 		os.Exit(1)
 	}
 	shop.SetSMTPDefaults(woo.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword,
-		Security: cfg.SMTPSecurity, From: cfg.SMTPFrom}, sealer)
+		Security: cfg.SMTPSecurity, From: cfg.SMTPFrom, BrevoAPIKey: cfg.BrevoAPIKey, BrevoAPIURL: cfg.BrevoAPIURL,
+		SendgridAPIKey: cfg.SendgridAPIKey, SendgridAPIURL: cfg.SendgridAPIURL}, sealer)
 	if !sealer.Configured() {
 		tel.Logger.Warn("no CWMERCH_SECRET_KEY: payment credentials can only come from the environment (STRIPE_SECRET_KEY, KONNECT_API_KEY, FLOUCI_PRIVATE_KEY...)")
 	}

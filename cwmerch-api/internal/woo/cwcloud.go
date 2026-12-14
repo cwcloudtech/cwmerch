@@ -42,8 +42,9 @@ type CWCloudSettings struct {
 	ContactForm7     string `json:"contactForm7,omitempty"`
 	EmailFrom        string `json:"emailFrom"`
 	ContactMode      string `json:"contactMode"` // contactreq | email | disabled
-	// SMTP is the mail server used when no CWCloud key is set; Transport
-	// how the emails go out: cwcloud (wins when both are set), smtp or ""
+	// SMTP is the other ways out (SMTP server, Brevo and SendGrid keys)
+	// used when no CWCloud key is set; Transport how the emails go out,
+	// the first one configured: cwcloud > brevo > sendgrid > smtp ("" = none)
 	SMTP      SMTPView `json:"smtp"`
 	Transport string   `json:"transport"`
 }
@@ -136,8 +137,16 @@ func (s *Store) CWCloudSettings(ctx context.Context) CWCloudSettings {
 	switch {
 	case key != "" && url != "":
 		out.Transport = "cwcloud"
-	case out.SMTP.Host != "":
-		out.Transport = "smtp"
+	default:
+		p := s.EmailProviders(ctx)
+		switch {
+		case p.BrevoAPIKey != "":
+			out.Transport = "brevo"
+		case p.SendgridAPIKey != "":
+			out.Transport = "sendgrid"
+		case p.Host != "":
+			out.Transport = "smtp"
+		}
 	}
 	switch {
 	case out.ContactFormID != "" && url != "":

@@ -1,6 +1,7 @@
 // Package email sends transactional emails through CWCloud's email API
-// (POST {CWCLOUD_API_URL}/v1/email, X-Auth-Token), else through an SMTP
-// server (smtp.go) when no CWCloud key is set: CWCloud wins when both are.
+// (POST {CWCLOUD_API_URL}/v1/email, X-Auth-Token), else through a second
+// provider when no CWCloud key is set: the first one configured by priority,
+// cwcloud > brevo > sendgrid > smtp (providers.go).
 package email
 
 import (
@@ -50,29 +51,31 @@ type Sender struct {
 	// Resolve reads the CWCloud URL and key at send time (the WordPress
 	// option shared with the CWCloud plugin, set from the administration).
 	Resolve func(ctx context.Context) (apiURL, apiKey string)
-	// SMTP reads the mail server at send time (the shop's settings, else
-	// the environment): used when no CWCloud key is set.
-	SMTP func(ctx context.Context) SMTPConfig
-	// ShopFrom is the shop's sender address (its settings): through SMTP,
+	// Fallback reads the second provider at send time (the shop's settings,
+	// else the environment): used when no CWCloud key is set.
+	Fallback func(ctx context.Context) Provider
+	// ShopFrom is the shop's sender address (its settings): through the
+	// second provider,
 	// the emails sent without one (contact form, account emails) go from
 	// it rather than the default address, which the server would refuse
 	ShopFrom func(ctx context.Context) string
 }
 
-func (s *Sender) smtp(ctx context.Context) SMTPConfig {
-	if s.SMTP == nil {
-		return SMTPConfig{}
+func (s *Sender) fallback(ctx context.Context) Provider {
+	if s.Fallback == nil {
+		return Provider{}
 	}
-	return s.SMTP(ctx)
+	return s.Fallback(ctx)
 }
 
-// Transport is how the emails go out: cwcloud, smtp or "" (not configured).
+// Transport is how the emails go out: cwcloud, smtp, brevo, sendgrid or ""
+// (not configured).
 func (s *Sender) Transport(ctx context.Context) string {
 	if url, key := s.creds(ctx); utils.IsNotBlank(url) && utils.IsNotBlank(key) {
 		return "cwcloud"
 	}
-	if s.smtp(ctx).Configured() {
-		return "smtp"
+	if p := s.fallback(ctx); p.Configured() {
+		return p.Kind()
 	}
 	return ""
 }
@@ -135,7 +138,7 @@ func (s *Sender) SendBcc(ctx context.Context, from, to, bcc, subject, htmlConten
 func (s *Sender) SendTest(ctx context.Context, from, to, subject, htmlContent string) (string, error) {
 	transport := s.Transport(ctx)
 	if transport == "" {
-		return "", errors.New("no email transport configured (CWCloud key or SMTP server)")
+		return "", errors.New("no email transport configured (CWCloud key, SMTP server, Brevo or SendGrid)")
 	}
 	var detail string
 	sent := s.send(ctx, request{From: from, To: to, Subject: subject, Content: htmlContent, onFail: func(d string) { detail = d }})
@@ -157,24 +160,25 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 	payload.From = from
 	apiURL, apiKey := s.creds(ctx)
 	if utils.IsBlank(apiURL) || utils.IsBlank(apiKey) {
-		if c := s.smtp(ctx); c.Configured() {
+		if p := s.fallback(ctx); p.Configured() {
 			if noFrom && s.ShopFrom != nil {
 				if f := s.ShopFrom(ctx); utils.IsNotBlank(f) {
 					payload.From = f
 				}
 			}
-			if err := sendSMTP(ctx, c, payload); err != nil {
-				slog.ErrorContext(ctx, "smtp server refused the email", "error", err, "to", to, "subject", subject)
-				s.fail(ctx, to, subject, "SMTP: "+err.Error())
+			if err := s.sendVia(ctx, p, payload); err != nil {
+				detail := p.Kind() + ": " + err.Error()
+				slog.ErrorContext(ctx, "the email provider refused the email", "provider", p.Kind(), "error", err, "to", to, "subject", subject)
+				s.fail(ctx, to, subject, detail)
 				if payload.onFail != nil {
-					payload.onFail("SMTP: " + err.Error())
+					payload.onFail(detail)
 				}
 				return false
 			}
-			slog.InfoContext(ctx, "email sent", "to", to, "subject", subject, "transport", "smtp")
+			slog.InfoContext(ctx, "email sent", "to", to, "subject", subject, "transport", p.Kind())
 			return true
 		}
-		slog.WarnContext(ctx, "no email transport configured (CWCloud key or SMTP server), skipping email", "to", to, "subject", subject)
+		slog.WarnContext(ctx, "no email transport configured (CWCloud key, SMTP, Brevo or SendGrid), skipping email", "to", to, "subject", subject)
 		return false
 	}
 	body, err := json.Marshal(payload)

@@ -88,10 +88,12 @@ type Config struct {
 	// SMTP server, used when no CWCloud key is set (the shop settings win)
 	SMTPHost, SMTPUsername, SMTPPassword, SMTPSecurity, SMTPFrom string
 	SMTPPort                                                     int
-	ConfirmationEmailTTL                                         time.Duration
-	ActivationMode                                               string
-	DiscordToken                                                 string
-	IPInfoToken                                                  string
+	// Brevo and SendGrid, by priority after CWCloud and before SMTP
+	BrevoAPIKey, BrevoAPIURL, SendgridAPIKey, SendgridAPIURL string
+	ConfirmationEmailTTL                                     time.Duration
+	ActivationMode                                           string
+	DiscordToken                                             string
+	IPInfoToken                                              string
 	// Visitor chatbot rate limit: at most VisitorChatMaxPrompts prompts per IP per
 	// VisitorChatWindow (shop managers and administrators aren't limited).
 	VisitorChatMaxPrompts int
@@ -213,6 +215,10 @@ func Load() Config {
 		SMTPPassword:             utils.GetEnv("CWMERCH_SMTP_PASSWORD", ""),
 		SMTPSecurity:             strings.ToLower(utils.GetEnv("CWMERCH_SMTP_SECURITY", "starttls")),
 		SMTPFrom:                 utils.GetEnv("CWMERCH_SMTP_FROM", ""),
+		BrevoAPIKey:              utils.GetEnv("CWMERCH_BREVO_API_KEY", ""),
+		BrevoAPIURL:              utils.GetEnv("CWMERCH_BREVO_API_URL", "https://api.brevo.com/v3"),
+		SendgridAPIKey:           utils.GetEnv("CWMERCH_SENDGRID_API_KEY", ""),
+		SendgridAPIURL:           utils.GetEnv("CWMERCH_SENDGRID_API_URL", "https://api.sendgrid.com/v3"),
 		ConfirmationEmailTTL:     time.Duration(envInt("CWMERCH_CONFIRMATION_EMAIL_EXPIRATION", 24)) * time.Hour,
 		ActivationMode:           activation,
 		DiscordToken:             os.Getenv("DISCORD_TOKEN"),

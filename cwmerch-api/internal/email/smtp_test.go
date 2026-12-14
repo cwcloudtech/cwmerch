@@ -127,7 +127,7 @@ func TestSendSMTP(t *testing.T) {
 
 func TestSenderPrefersCWCloud(t *testing.T) {
 	s := NewSender("", "", "noreply@example.test", "")
-	s.SMTP = func(context.Context) SMTPConfig { return SMTPConfig{Host: "smtp.example.test"} }
+	s.Fallback = func(context.Context) Provider { return Provider{SMTP: SMTPConfig{Host: "smtp.example.test"}} }
 	if got := s.Transport(context.Background()); got != "smtp" {
 		t.Fatalf("no CWCloud key: %s", got)
 	}
