@@ -795,13 +795,32 @@ func (s *Store) ShareFallbackImage(ctx context.Context) string {
 	if err != nil {
 		return ""
 	}
-	if app.Logo != nil && strings.TrimSpace(app.Logo.Src) != "" {
-		return strings.TrimSpace(app.Logo.Src)
+	cands := []string{}
+	if app.Logo != nil {
+		cands = append(cands, app.Logo.Src)
 	}
 	if len(app.Banner.Slides) > 0 {
-		return strings.TrimSpace(app.Banner.Slides[0].Image)
+		cands = append(cands, app.Banner.Slides[0].Image)
+	}
+	// the favicon last (WordPress' site icon by default): a square, small
+	// image, but better than none
+	cands = append(cands, app.Favicon)
+	for _, c := range cands {
+		if c = strings.TrimSpace(c); c != "" && SharableImage(c) {
+			return c
+		}
 	}
 	return ""
+}
+
+// SharableImage tells whether the social networks show an image: Facebook,
+// LinkedIn, X, WhatsApp... read JPEG, PNG, GIF and WebP, never SVG nor ICO.
+func SharableImage(src string) bool {
+	u := strings.ToLower(src)
+	if i := strings.IndexAny(u, "?#"); i >= 0 {
+		u = u[:i]
+	}
+	return !strings.HasSuffix(u, ".svg") && !strings.HasSuffix(u, ".ico")
 }
 
 func (s *Store) withShareFallback(ctx context.Context, h *SEOHead) {

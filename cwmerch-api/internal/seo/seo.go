@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -62,7 +63,17 @@ type Head struct {
 	NoIndex     bool
 	JSONLD      []any
 	Lang        string
-	Extra       map[string]string // og:price:amount...
+	// SiteName is the shop's name (og:site_name), Locales the shop's other
+	// languages (og:locale:alternate), TwitterSite its X account (without @).
+	SiteName    string
+	Locales     []string
+	TwitterSite string
+	// Favicon and ThemeColor replace the template's icon links and
+	// theme-color (the storefront sets them in the browser; crawlers and
+	// link previews - Discord's embed colour - only read the HTML).
+	Favicon    string
+	ThemeColor string
+	Extra      map[string]string // og:price:amount...
 	// Redirect is where the page moved (a former address of a WordPress page
 	// or post).
 	Redirect string
@@ -116,7 +127,13 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	}
 	// pages without an SEO head of their own (contact, cart, account...) are
 	// shared with the default sharing image, else the shop's logo
-	h := Head{Title: shop, Description: tagline, Canonical: r.publicUI + path, Image: r.woo.SharingImageCopy(ctx, firstOf(set.OGDefaultImage, r.woo.ShareFallbackImage(ctx))), Type: "website", Lang: lang}
+	h := Head{Title: shop, Description: tagline, Canonical: r.publicUI + path, Image: r.woo.SharingImageCopy(ctx, firstOf(set.OGDefaultImage, r.woo.ShareFallbackImage(ctx))), Type: "website", Lang: lang,
+		SiteName: shop, TwitterSite: strings.TrimPrefix(set.TwitterSite, "@"), Favicon: strings.TrimSpace(app.Favicon), ThemeColor: strings.TrimSpace(app.Colors.Primary)}
+	for _, l := range r.woo.ShopConfig(ctx).Languages {
+		if l != lang && ogLocales[l] != "" {
+			h.Locales = append(h.Locales, ogLocales[l])
+		}
+	}
 	org := map[string]any{"@context": "https://schema.org", "@type": "Organization", "name": firstOf(set.CompanyName, shop), "url": r.publicUI + "/"}
 	if l := firstOf(set.CompanyLogo, logo); l != "" {
 		org["logo"] = l
@@ -393,6 +410,23 @@ func SocialOf(h Head) (Social, Social) {
 	return og, tw
 }
 
+// ogLocales are Open Graph's locales of the shop's languages.
+var ogLocales = map[string]string{"fr": "fr_FR", "en": "en_US", "ar": "ar_AR"}
+
+// imageTypes are the MIME types of the shared images, by extension.
+var imageTypes = map[string]string{".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp"}
+
+func imageType(src string) string {
+	u := strings.ToLower(src)
+	if i := strings.IndexAny(u, "?#"); i >= 0 {
+		u = u[:i]
+	}
+	if i := strings.LastIndex(u, "."); i >= 0 && !strings.Contains(u[i:], "/") {
+		return imageTypes[u[i:]]
+	}
+	return ""
+}
+
 // RenderHead is the HTML of a head.
 func RenderHead(h Head) string {
 	e := html.EscapeString
@@ -421,24 +455,48 @@ func RenderHead(h Head) string {
 		meta("property", "og:title", og.Title)
 		meta("property", "og:description", og.Description)
 		meta("property", "og:url", h.Canonical)
-		meta("property", "og:image", og.Image)
-		meta("property", "og:locale", map[string]string{"fr": "fr_FR", "en": "en_US", "ar": "ar_AR"}[h.Lang])
+		meta("property", "og:site_name", h.SiteName)
+		if og.Image != "" {
+			meta("property", "og:image", og.Image)
+			if strings.HasPrefix(og.Image, "https://") {
+				meta("property", "og:image:secure_url", og.Image)
+			}
+			meta("property", "og:image:type", imageType(og.Image))
+			meta("property", "og:image:alt", og.Title)
+		}
+		meta("property", "og:locale", ogLocales[h.Lang])
+		for _, l := range h.Locales {
+			meta("property", "og:locale:alternate", l)
+		}
 	}
 	if tw.Enabled {
 		card := "summary"
-		if tw.Image != "" {
+		// a large card, but not for the favicon (small, square): its own card
+		if tw.Image != "" && tw.Image != h.Favicon {
 			card = "summary_large_image"
 		}
 		meta("name", "twitter:card", card)
 		meta("name", "twitter:title", tw.Title)
 		meta("name", "twitter:description", tw.Description)
 		meta("name", "twitter:image", tw.Image)
+		if tw.Image != "" {
+			meta("name", "twitter:image:alt", tw.Title)
+		}
+		site := h.TwitterSite
 		if h.SEO != nil && h.SEO.TwitterSite != "" {
-			meta("name", "twitter:site", "@"+h.SEO.TwitterSite)
+			site = h.SEO.TwitterSite
+		}
+		if site = strings.TrimPrefix(site, "@"); site != "" {
+			meta("name", "twitter:site", "@"+site)
 		}
 	}
-	for k, v := range h.Extra {
-		meta("property", k, v)
+	keys := make([]string, 0, len(h.Extra))
+	for k := range h.Extra {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		meta("property", k, h.Extra[k])
 	}
 	for _, ld := range h.JSONLD {
 		raw, err := json.Marshal(ld)
@@ -455,6 +513,11 @@ const startMarker, endMarker = "<!--cwmerch-seo-start-->", "<!--cwmerch-seo-end-
 
 var htmlLang = regexp.MustCompile(`<html([^>]*)\slang="[^"]*"`)
 
+// iconLink and themeColor are the template's favicon / touch icon links and
+// theme colour (their value between the two groups).
+var iconLink = regexp.MustCompile(`(<link rel="(?:icon|apple-touch-icon)" href=")[^"]*(")`)
+var themeColor = regexp.MustCompile(`(<meta name="theme-color" content=")[^"]*(")`)
+
 // Inject puts the head into the index.html template.
 func Inject(template string, h Head) string {
 	head := startMarker + "\n" + RenderHead(h) + endMarker
@@ -462,6 +525,13 @@ func Inject(template string, h Head) string {
 		template = template[:i] + head + template[j+len(endMarker):]
 	} else {
 		template = strings.Replace(template, "</head>", head+"\n</head>", 1)
+	}
+	e := html.EscapeString
+	if h.Favicon != "" {
+		template = iconLink.ReplaceAllString(template, `${1}`+e(h.Favicon)+`${2}`)
+	}
+	if h.ThemeColor != "" {
+		template = themeColor.ReplaceAllString(template, `${1}`+e(h.ThemeColor)+`${2}`)
 	}
 	if h.Lang != "" {
 		if htmlLang.MatchString(template) {
