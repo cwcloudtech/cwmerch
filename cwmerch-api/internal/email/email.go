@@ -1,11 +1,13 @@
 // Package email sends transactional emails through CWCloud's email API
-// (POST {CWCLOUD_API_URL}/v1/email, X-Auth-Token).
+// (POST {CWCLOUD_API_URL}/v1/email, X-Auth-Token), else through an SMTP
+// server (smtp.go) when no CWCloud key is set: CWCloud wins when both are.
 package email
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
@@ -32,6 +34,8 @@ type request struct {
 	Subject     string       `json:"subject"`
 	Content     string       `json:"content"`
 	Attachments []Attachment `json:"attachments,omitempty"`
+	// onFail is also told why the email could not be sent (a test)
+	onFail func(detail string)
 }
 
 // Sender posts emails to CWCloud's email API.
@@ -46,6 +50,31 @@ type Sender struct {
 	// Resolve reads the CWCloud URL and key at send time (the WordPress
 	// option shared with the CWCloud plugin, set from the administration).
 	Resolve func(ctx context.Context) (apiURL, apiKey string)
+	// SMTP reads the mail server at send time (the shop's settings, else
+	// the environment): used when no CWCloud key is set.
+	SMTP func(ctx context.Context) SMTPConfig
+	// ShopFrom is the shop's sender address (its settings): through SMTP,
+	// the emails sent without one (contact form, account emails) go from
+	// it rather than the default address, which the server would refuse
+	ShopFrom func(ctx context.Context) string
+}
+
+func (s *Sender) smtp(ctx context.Context) SMTPConfig {
+	if s.SMTP == nil {
+		return SMTPConfig{}
+	}
+	return s.SMTP(ctx)
+}
+
+// Transport is how the emails go out: cwcloud, smtp or "" (not configured).
+func (s *Sender) Transport(ctx context.Context) string {
+	if url, key := s.creds(ctx); utils.IsNotBlank(url) && utils.IsNotBlank(key) {
+		return "cwcloud"
+	}
+	if s.smtp(ctx).Configured() {
+		return "smtp"
+	}
+	return ""
 }
 
 func (s *Sender) creds(ctx context.Context) (string, string) {
@@ -64,8 +93,7 @@ func NewSender(apiURL, apiKey, from, selfBaseURL string) *Sender {
 
 // Configured reports whether emails can actually be sent.
 func (s *Sender) Configured() bool {
-	url, key := s.creds(context.Background())
-	return utils.IsNotBlank(url) && utils.IsNotBlank(key)
+	return s.Transport(context.Background()) != ""
 }
 
 // From is the default sender address.
@@ -102,15 +130,51 @@ func (s *Sender) SendBcc(ctx context.Context, from, to, bcc, subject, htmlConten
 	return s.send(ctx, request{From: from, To: to, Bcc: bcc, Subject: subject, Content: htmlContent, Attachments: attachments})
 }
 
+// SendTest sends a test email and answers the transport used and, on
+// failure, why (the administration shows it).
+func (s *Sender) SendTest(ctx context.Context, from, to, subject, htmlContent string) (string, error) {
+	transport := s.Transport(ctx)
+	if transport == "" {
+		return "", errors.New("no email transport configured (CWCloud key or SMTP server)")
+	}
+	var detail string
+	sent := s.send(ctx, request{From: from, To: to, Subject: subject, Content: htmlContent, onFail: func(d string) { detail = d }})
+	if !sent {
+		if detail == "" {
+			detail = "not sent"
+		}
+		return transport, errors.New(detail)
+	}
+	return transport, nil
+}
+
 func (s *Sender) send(ctx context.Context, payload request) bool {
 	from, to, subject := payload.From, payload.To, payload.Subject
+	noFrom := utils.IsBlank(from)
 	if utils.IsBlank(from) {
 		from = s.from
 	}
 	payload.From = from
 	apiURL, apiKey := s.creds(ctx)
 	if utils.IsBlank(apiURL) || utils.IsBlank(apiKey) {
-		slog.WarnContext(ctx, "cwcloud email api is not configured (shop settings or CWCLOUD_API_KEY), skipping email", "to", to, "subject", subject)
+		if c := s.smtp(ctx); c.Configured() {
+			if noFrom && s.ShopFrom != nil {
+				if f := s.ShopFrom(ctx); utils.IsNotBlank(f) {
+					payload.From = f
+				}
+			}
+			if err := sendSMTP(ctx, c, payload); err != nil {
+				slog.ErrorContext(ctx, "smtp server refused the email", "error", err, "to", to, "subject", subject)
+				s.fail(ctx, to, subject, "SMTP: "+err.Error())
+				if payload.onFail != nil {
+					payload.onFail("SMTP: " + err.Error())
+				}
+				return false
+			}
+			slog.InfoContext(ctx, "email sent", "to", to, "subject", subject, "transport", "smtp")
+			return true
+		}
+		slog.WarnContext(ctx, "no email transport configured (CWCloud key or SMTP server), skipping email", "to", to, "subject", subject)
 		return false
 	}
 	body, err := json.Marshal(payload)
@@ -130,12 +194,18 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 	if err != nil {
 		slog.ErrorContext(ctx, "cwcloud email api is not available", "error", err, "to", to, "subject", subject)
 		s.fail(ctx, to, subject, err.Error())
+		if payload.onFail != nil {
+			payload.onFail(err.Error())
+		}
 		return false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
 		slog.ErrorContext(ctx, "cwcloud email api returned an error", "status", resp.StatusCode, "to", to, "subject", subject)
 		s.fail(ctx, to, subject, fmt.Sprintf("HTTP %d", resp.StatusCode))
+		if payload.onFail != nil {
+			payload.onFail(fmt.Sprintf("CWCloud: HTTP %d", resp.StatusCode))
+		}
 		return false
 	}
 	slog.InfoContext(ctx, "email sent", "to", to, "subject", subject)

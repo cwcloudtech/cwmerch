@@ -42,6 +42,10 @@ type CWCloudSettings struct {
 	ContactForm7     string `json:"contactForm7,omitempty"`
 	EmailFrom        string `json:"emailFrom"`
 	ContactMode      string `json:"contactMode"` // contactreq | email | disabled
+	// SMTP is the mail server used when no CWCloud key is set; Transport
+	// how the emails go out: cwcloud (wins when both are set), smtp or ""
+	SMTP      SMTPView `json:"smtp"`
+	Transport string   `json:"transport"`
 }
 
 // CWCloudSettingsInput edits them (a blank apiKey keeps the stored one).
@@ -50,11 +54,12 @@ type CWCloudSettingsInput struct {
 	APIKey *string `json:"apiKey"`
 	// ClearAPIKey removes the key stored in WordPress (the environment's, if
 	// any, applies again).
-	ClearAPIKey      bool    `json:"clearApiKey,omitempty"`
-	ContactFormID    *string `json:"contactFormId"`
-	ContactRecipient *string `json:"contactRecipient"`
-	ContactSubject   *string `json:"contactSubject"`
-	EmailFrom        *string `json:"emailFrom"`
+	ClearAPIKey      bool       `json:"clearApiKey,omitempty"`
+	ContactFormID    *string    `json:"contactFormId"`
+	ContactRecipient *string    `json:"contactRecipient"`
+	ContactSubject   *string    `json:"contactSubject"`
+	EmailFrom        *string    `json:"emailFrom"`
+	SMTP             *SMTPInput `json:"smtp"`
 }
 
 // CWCloudAPI is the URL and key emails are sent with.
@@ -127,10 +132,17 @@ func (s *Store) CWCloudSettings(ctx context.Context) CWCloudSettings {
 	if id, title, _ := s.contactForm7(ctx); id != 0 {
 		out.ContactForm7ID, out.ContactForm7 = id, title
 	}
+	out.SMTP = s.smtpView(ctx)
+	switch {
+	case key != "" && url != "":
+		out.Transport = "cwcloud"
+	case out.SMTP.Host != "":
+		out.Transport = "smtp"
+	}
 	switch {
 	case out.ContactFormID != "" && url != "":
 		out.ContactMode = "contactreq"
-	case key != "" && url != "" && out.ContactRecipient != "":
+	case out.Transport != "" && out.ContactRecipient != "":
 		out.ContactMode = "email"
 	default:
 		out.ContactMode = "disabled"
@@ -156,6 +168,11 @@ func (s *Store) SaveCWCloudSettings(ctx context.Context, in CWCloudSettingsInput
 		}
 	} else if in.APIKey != nil && strings.TrimSpace(*in.APIKey) != "" {
 		if err := s.SetOption(ctx, OptCWCloudAPIKey, strings.TrimSpace(*in.APIKey)); err != nil {
+			return CWCloudSettings{}, err
+		}
+	}
+	if in.SMTP != nil {
+		if err := s.saveSMTP(ctx, *in.SMTP); err != nil {
 			return CWCloudSettings{}, err
 		}
 	}

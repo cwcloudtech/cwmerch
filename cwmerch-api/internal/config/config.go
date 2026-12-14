@@ -85,10 +85,13 @@ type Config struct {
 	CWCloudAPIKey        string
 	CWCloudContactFormID string
 	EmailFrom            string
-	ConfirmationEmailTTL time.Duration
-	ActivationMode       string
-	DiscordToken         string
-	IPInfoToken          string
+	// SMTP server, used when no CWCloud key is set (the shop settings win)
+	SMTPHost, SMTPUsername, SMTPPassword, SMTPSecurity, SMTPFrom string
+	SMTPPort                                                     int
+	ConfirmationEmailTTL                                         time.Duration
+	ActivationMode                                               string
+	DiscordToken                                                 string
+	IPInfoToken                                                  string
 	// Visitor chatbot rate limit: at most VisitorChatMaxPrompts prompts per IP per
 	// VisitorChatWindow (shop managers and administrators aren't limited).
 	VisitorChatMaxPrompts int
@@ -204,6 +207,12 @@ func Load() Config {
 		CWCloudAPIKey:            os.Getenv("CWCLOUD_API_KEY"),
 		CWCloudContactFormID:     os.Getenv("CWCLOUD_CONTACT_FORM_ID"),
 		EmailFrom:                utils.GetEnv("CWMERCH_MAIL_FROM", "noreply@cwcloud.tech"),
+		SMTPHost:                 utils.GetEnv("CWMERCH_SMTP_HOST", ""),
+		SMTPPort:                 envInt("CWMERCH_SMTP_PORT", 0),
+		SMTPUsername:             utils.GetEnv("CWMERCH_SMTP_USERNAME", ""),
+		SMTPPassword:             utils.GetEnv("CWMERCH_SMTP_PASSWORD", ""),
+		SMTPSecurity:             strings.ToLower(utils.GetEnv("CWMERCH_SMTP_SECURITY", "starttls")),
+		SMTPFrom:                 utils.GetEnv("CWMERCH_SMTP_FROM", ""),
 		ConfirmationEmailTTL:     time.Duration(envInt("CWMERCH_CONFIRMATION_EMAIL_EXPIRATION", 24)) * time.Hour,
 		ActivationMode:           activation,
 		DiscordToken:             os.Getenv("DISCORD_TOKEN"),

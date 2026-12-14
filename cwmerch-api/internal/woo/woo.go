@@ -75,6 +75,8 @@ type Store struct {
 	events  OrderEvents
 	fees    FeeProvider
 	cwcloud CWCloudDefaults
+	smtpEnv SMTP         // the environment's mail server (CWMERCH_SMTP_*)
+	sealer  SecretSealer // seals the SMTP password stored in the settings
 
 	menuMu sync.Mutex
 	menu   *contentMenu

@@ -189,7 +189,11 @@
     "prestashopSettings": "Invalid PrestaShop connection settings.",
     "prestashopNotFound": "No PrestaShop tables with this prefix in this database.",
     "prestashopConnection": "The PrestaShop database doesn't answer: check the host, port, credentials and that it accepts connections from this server.",
-    "invalidLanguageFlag": "This country code isn't valid for a flag (2 ISO letters)."
+    "invalidLanguageFlag": "This country code isn't valid for a flag (2 ISO letters).",
+    "smtpInvalidHost": "The SMTP server is a host name (smtp.example.com), without port or protocol",
+    "smtpInvalidPort": "Invalid SMTP port",
+    "smtpInvalidSecurity": "The SMTP security is starttls, tls or none",
+    "secretKeyMissing": "Set CWMERCH_SECRET_KEY on the API to store secrets"
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1164,7 +1168,7 @@
       "advanced": "Advanced",
       "shop": "Shop",
       "invoicing": "Invoicing",
-      "cwcloud": "Emails & contact (CWCloud)",
+      "cwcloud": "Emails & contact (CWCloud / SMTP)",
       "permalinks": "Permalinks",
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
@@ -1850,7 +1854,7 @@
     "apiUrl": "CWCloud API URL",
     "apiKey": "CWCloud API key",
     "apiKeyStored": "•••••••• (stored, leave blank to keep)",
-    "apiKeyMissing": "No key: emails are not sent.",
+    "apiKeyMissing": "No key: emails go through the SMTP server if one is set, otherwise they are not sent.",
     "apiKeySource": {
       "wordpress": "Stored in WordPress (shared with the CWCloud plugin).",
       "env": "From the CWCLOUD_API_KEY environment variable; saving a key here overrides it."
@@ -1866,7 +1870,7 @@
     "contactMode": {
       "contactreq": "Messages go to the CWCloud contact form below.",
       "email": "No CWCloud contact form: messages are emailed to the recipient below.",
-      "disabled": "The contact form is disabled: set a CWCloud API key or contact form id."
+      "disabled": "The contact form is disabled: set a CWCloud API key, an SMTP server or a contact form id."
     },
     "contactFormId": "CWCloud contact form id",
     "contactFormIdHint": "Optional. Empty: messages are emailed to the recipient.",
@@ -1879,7 +1883,12 @@
     },
     "openConsole": "Sign in to the CWCloud console",
     "testConnection": "Test the connection",
-    "connectionOk": "Connected to CWCloud {{who}}"
+    "connectionOk": "Connected to CWCloud {{who}}",
+    "transport": {
+      "cwcloud": "Emails go out through CWCloud (it wins over the SMTP server).",
+      "smtp": "No CWCloud key: emails go out through the SMTP server below.",
+      "none": "Neither a CWCloud key nor an SMTP server: emails are not sent."
+    }
   },
   "clone": {
     "title": "Clone data",
@@ -2903,5 +2912,24 @@
       "orders": "PrestaShop's order history, as it was: dates, amounts, taxes, vouchers, status and its changes (as notes). Linked to the imported customers and products. No email sent, no stock changed. An order already imported is updated with \"Update existing\", left as is otherwise.",
       "pages": "The CMS pages (Delivery, Legal notice…) and the posts of the blog module installed (smartblog, ph_simpleblog, prestablog, ybc_blog, everpsblog), with their SEO, cover and the content's images (with \"Images\"). A page or post already imported is updated with \"Update existing\". An existing page at the same address is never replaced."
     }
+  },
+  "smtp": {
+    "title": "SMTP server",
+    "intro": "The second way of sending, used when no CWCloud key is set (CWCloud wins when both are): contact form, order and account emails. No CWCloud contact form with SMTP: messages are emailed to the form's recipient.",
+    "fromEnv": "Server set by the environment (CWMERCH_SMTP_HOST = {{host}}): set one here to replace it.",
+    "host": "Server",
+    "port": "Port",
+    "security": "Security",
+    "securities": {
+      "starttls": "STARTTLS (587)",
+      "tls": "TLS / SSL (465)",
+      "none": "None (25)"
+    },
+    "username": "Username",
+    "password": "Password",
+    "noSecretKey": "Set CWMERCH_SECRET_KEY on the API to store a password (it is never stored in clear).",
+    "from": "Required sender address",
+    "fromHint": "When the server only sends from its account's address. Empty: the shop's sender address.",
+    "clearPassword": "Remove the password"
   }
 }

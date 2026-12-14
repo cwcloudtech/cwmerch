@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"io"
 	"net/http"
 	"net/url"
@@ -552,7 +553,8 @@ func (h *CommerceHandler) UpdateCWCloudSettings(w http.ResponseWriter, r *http.R
 		return
 	}
 	h.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "cwcloud",
-		map[string]any{"apiKeyChanged": in.ClearAPIKey || (in.APIKey != nil && strings.TrimSpace(*in.APIKey) != ""), "contactMode": set.ContactMode})
+		map[string]any{"apiKeyChanged": in.ClearAPIKey || (in.APIKey != nil && strings.TrimSpace(*in.APIKey) != ""), "contactMode": set.ContactMode,
+			"smtpChanged": in.SMTP != nil, "transport": set.Transport})
 	writeJSON(w, http.StatusOK, set)
 }
 
@@ -646,9 +648,17 @@ func (h *CommerceHandler) TestEmail(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"sent": false})
 		return
 	}
-	html, _ := h.sender.RenderLayout("cwmerch", "<p>This is a test email sent with your CWCloud API key.</p>")
-	sent := h.sender.Send(r.Context(), h.woo.Option(r.Context(), "woocommerce_email_from_address"), p.To, "", "", "cwmerch test email", html, nil)
-	writeJSON(w, http.StatusOK, map[string]any{"sent": sent})
+	body := "<p>This is a test email sent with your CWCloud API key.</p>"
+	if h.sender.Transport(r.Context()) == "smtp" {
+		body = "<p>This is a test email sent with your SMTP server.</p>"
+	}
+	html, _ := h.sender.RenderLayout("cwmerch", htmlSafe(body))
+	transport, err := h.sender.SendTest(r.Context(), h.woo.Option(r.Context(), "woocommerce_email_from_address"), p.To, "cwmerch test email", html)
+	out := map[string]any{"sent": err == nil, "transport": transport}
+	if err != nil {
+		out["error"] = err.Error()
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // Analytics is GET /v1/admin/analytics: Google Analytics, Matomo, CWCloud.
@@ -671,3 +681,6 @@ func (h *CommerceHandler) UpdateAnalytics(w http.ResponseWriter, r *http.Request
 		map[string]any{"google": out.Google.Enabled, "matomo": out.Matomo.Enabled, "cwcloud": out.CWCloud.Enabled})
 	writeJSON(w, http.StatusOK, out)
 }
+
+// htmlSafe marks a constant HTML snippet as safe for the email layout.
+func htmlSafe(s string) template.HTML { return template.HTML(s) } //nolint:gosec // constant snippets only
