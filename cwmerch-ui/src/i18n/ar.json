@@ -188,7 +188,8 @@
     "fileGone": "إحدى صور المظهر لم تعد موجودة: اخترها مرة أخرى (أعد تحميل الصفحة).",
     "prestashopSettings": "إعدادات اتصال PrestaShop غير صالحة.",
     "prestashopNotFound": "لا توجد جداول PrestaShop بهذه البادئة في قاعدة البيانات هذه.",
-    "prestashopConnection": "قاعدة بيانات PrestaShop لا تستجيب: تحقق من المضيف والمنفذ وبيانات الدخول وأنها تقبل الاتصالات من هذا الخادم."
+    "prestashopConnection": "قاعدة بيانات PrestaShop لا تستجيب: تحقق من المضيف والمنفذ وبيانات الدخول وأنها تقبل الاتصالات من هذا الخادم.",
+    "invalidLanguageFlag": "رمز البلد هذا غير صالح للعلم (حرفان ISO)."
   },
   "nav": {
     "scrollPrev": "تمرير القائمة إلى الخلف",
@@ -1650,7 +1651,9 @@
     "currencyDisplayHint": "كيف تعرض المبالغ عملة المتجر في كل مكان: المنتجات، السلة، الشحن، الطلب، الرسائل، الفواتير، المحاسبة. أضف خيارات في الإعدادات > العملات.",
     "currencyDisplayDefault": "الرمز المعتاد ({{symbol}})",
     "orderReceivedMessage": "نص صفحة «تم استلام الطلب»",
-    "orderReceivedMessageHint": "يظهر في الصفحة بعد الطلب (يحلّ محلّ «سنتصل بك…»). العلامات: {order_number}، {delivery_date}، {customer_first_name}، {phone}. فارغ = النصوص المعتادة."
+    "orderReceivedMessageHint": "يظهر في الصفحة بعد الطلب (يحلّ محلّ «سنتصل بك…»). العلامات: {order_number}، {delivery_date}، {customer_first_name}، {phone}. فارغ = النصوص المعتادة.",
+    "languageFlag": "العلم في قائمة اللغات",
+    "languageFlagDefault": "افتراضي"
   },
   "onlinePayments": {
     "title": "الدفع الإلكتروني",

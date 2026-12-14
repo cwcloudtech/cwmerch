@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { api } from "../../../api/client";
 import { useShop } from "../../../context/ShopContext";
-import { LANGUAGES, normalizeConfig, useI18n } from "../../../i18n/I18nContext";
+import { DEFAULT_FLAGS, LANGUAGES, flagEmoji, normalizeConfig, useI18n } from "../../../i18n/I18nContext";
+import { useAllCountries } from "../useAllCountries";
 import { ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../../components/ui";
 import { FiSave } from "react-icons/fi";
 
@@ -10,6 +11,7 @@ import { FiSave } from "react-icons/fi";
 // shop off, cwmerch runs as an internal information system (back office only).
 const ShopTab = () => {
   const { t, errMsg } = useI18n();
+  const countries = useAllCountries();
   const { reload: reloadShop, settings } = useShop();
   // the labels the shop currency may show (Settings > Currencies)
   const [currencyLabels, setCurrencyLabels] = useState({ symbol: "", labels: [] });
@@ -33,6 +35,17 @@ const ShopTab = () => {
 
   if (!config) return error ? <ErrorBox error={error} /> : <Spinner />;
   const set = (k) => (v) => setConfig((c) => ({ ...c, [k]: v }));
+  // flagOptions: every country with its flag, the language's default first.
+  const flagOptions = (code) => {
+    const def = DEFAULT_FLAGS[code];
+    const name = (cc) => countries.find((c) => c.code === cc)?.name || cc;
+    return [
+      { value: def, label: `${flagEmoji(def)} ${name(def)} (${def}) — ${t("shopConfig.languageFlagDefault")}` },
+      ...countries
+        .filter((c) => /^[A-Z]{2}$/.test(c.code || "") && c.code !== def)
+        .map((c) => ({ value: c.code, label: `${flagEmoji(c.code)} ${c.name} (${c.code})` })),
+    ];
+  };
   // toggleLanguage keeps at least one language on and the default among the enabled ones.
   const toggleLanguage = (code) => (on) =>
     setConfig((c) => {
@@ -51,6 +64,7 @@ const ShopTab = () => {
         closedMessage: config.closedMessage || "",
         languages: config.languages,
         defaultLanguage: config.defaultLanguage,
+        languageFlags: config.languageFlags,
         hidePoweredBy: !!config.hidePoweredBy,
         requireShippingAddress: !!config.requireShippingAddress,
         shippingAddressFirst: !!config.shippingAddressFirst,
@@ -119,6 +133,16 @@ const ShopTab = () => {
                   label={<span lang={l.code}>{l.label}</span>}
                   hint={last ? t("shopConfig.languagesAtLeastOne") : undefined}
                 />
+                {on && (
+                  <SelectField
+                    className="language-flag"
+                    label={t("shopConfig.languageFlag")}
+                    value={config.languageFlags?.[l.code] || DEFAULT_FLAGS[l.code]}
+                    onChange={(cc) => setConfig((c) => ({ ...c, languageFlags: { ...c.languageFlags, [l.code]: cc } }))}
+                    searchable
+                    options={flagOptions(l.code)}
+                  />
+                )}
               </div>
             );
           })}

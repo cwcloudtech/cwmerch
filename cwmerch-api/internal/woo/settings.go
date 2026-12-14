@@ -91,7 +91,9 @@ type ShopSettings struct {
 	Languages           []string   `json:"languages"`
 	Permalinks          Permalinks `json:"permalinks"`
 	DefaultLanguage     string     `json:"defaultLanguage"`
-	Version             string     `json:"version"`
+	// LanguageFlags: each language's flag in the language menu (ISO country).
+	LanguageFlags map[string]string `json:"languageFlags"`
+	Version       string            `json:"version"`
 	// PoweredBy: show "Powered by cwmerch <version>" in the storefront footer.
 	PoweredBy bool `json:"poweredBy"`
 	// RequireShippingAddress: the checkout always asks for a delivery address.
@@ -232,7 +234,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	}
 	sc := s.ShopConfig(ctx)
 	set.ShopEnabled, set.ClosedMessage, set.RegistrationEnabled = sc.ShopEnabled, sc.ClosedMessage, sc.RegistrationEnabled
-	set.Languages, set.DefaultLanguage = sc.Languages, sc.DefaultLanguage
+	set.Languages, set.DefaultLanguage, set.LanguageFlags = sc.Languages, sc.DefaultLanguage, sc.LanguageFlags
 	set.RequireShippingAddress, set.WhatsApp = *sc.RequireShipping, WhatsAppNumber(*sc.WhatsApp)
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
 	set.ShippingAddressFirst = set.RequireShippingAddress && sc.ShippingFirst != nil && *sc.ShippingFirst

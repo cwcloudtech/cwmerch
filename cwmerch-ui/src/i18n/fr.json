@@ -188,7 +188,8 @@
     "fileGone": "Une image de l'apparence n'existe plus : choisissez-la à nouveau (rechargez la page).",
     "prestashopSettings": "Paramètres de connexion PrestaShop invalides.",
     "prestashopNotFound": "Aucune table PrestaShop avec ce préfixe dans cette base.",
-    "prestashopConnection": "La base PrestaShop ne répond pas : vérifiez l'hôte, le port, les accès et que la base accepte les connexions depuis ce serveur."
+    "prestashopConnection": "La base PrestaShop ne répond pas : vérifiez l'hôte, le port, les accès et que la base accepte les connexions depuis ce serveur.",
+    "invalidLanguageFlag": "Ce code pays n'est pas valide pour un drapeau (2 lettres ISO)."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1650,7 +1651,9 @@
     "currencyDisplayHint": "Comment les montants affichent la devise de la boutique, partout : produits, panier, livraison, commande, e-mails, factures, comptabilité. La liste se complète dans Réglages > Devises.",
     "currencyDisplayDefault": "Symbole habituel ({{symbol}})",
     "orderReceivedMessage": "Texte de la page « Commande reçue »",
-    "orderReceivedMessageHint": "Affiché sur la page après la commande (remplace « Nous vous appellerons… »). Marqueurs : {order_number}, {delivery_date}, {customer_first_name}, {phone}. Vide = les textes habituels."
+    "orderReceivedMessageHint": "Affiché sur la page après la commande (remplace « Nous vous appellerons… »). Marqueurs : {order_number}, {delivery_date}, {customer_first_name}, {phone}. Vide = les textes habituels.",
+    "languageFlag": "Drapeau dans le menu des langues",
+    "languageFlagDefault": "par défaut"
   },
   "onlinePayments": {
     "title": "Paiements en ligne",

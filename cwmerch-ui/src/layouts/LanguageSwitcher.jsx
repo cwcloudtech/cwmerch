@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FiCheck, FiChevronDown, FiGlobe } from "react-icons/fi";
 import { useI18n } from "../i18n/I18nContext";
 
-// Like cwclock: each language with its flag.
-const FLAGS = { en: "🇬🇧", fr: "🇫🇷", ar: "🇹🇳" };
+// Like cwclock: each language with its flag (the shop's choice, Settings >
+// Shop > Languages; 🇬🇧 🇫🇷 🇹🇳 by default).
 
 const LanguageSwitcher = ({ className = "" }) => {
   const { locale, setLocale, languages, t } = useI18n();
@@ -40,7 +40,7 @@ const LanguageSwitcher = ({ className = "" }) => {
         onClick={() => setOpen((o) => !o)}
       >
         <span className="lang-flag" aria-hidden="true">
-          {FLAGS[current.code] || <FiGlobe />}
+          {current.flag || <FiGlobe />}
         </span>
         <span className="lang-code" aria-hidden="true">
           {current.code.toUpperCase()}
@@ -66,7 +66,7 @@ const LanguageSwitcher = ({ className = "" }) => {
                 }}
               >
                 <span className="lang-flag" aria-hidden="true">
-                  {FLAGS[l.code] || <FiGlobe />}
+                  {l.flag || <FiGlobe />}
                 </span>
                 <span className="lang-label">{l.label}</span>
                 {l.code === locale && <FiCheck className="lang-check" aria-hidden="true" />}

@@ -107,7 +107,7 @@ export const ShopProvider = ({ children }) => {
       setUnavailable(false);
       setSettings({ ...DEFAULT_SETTINGS, ...s.value.data });
       // Enabled UI languages + default come with the public settings.
-      configureLanguages({ languages: s.value.data?.languages, defaultLanguage: s.value.data?.defaultLanguage });
+      configureLanguages({ languages: s.value.data?.languages, defaultLanguage: s.value.data?.defaultLanguage, languageFlags: s.value.data?.languageFlags });
     }
     if (c.status === "fulfilled") setCategories(asArray(c.value.data));
     if (k.status === "fulfilled") setCountries(asArray(k.value.data));

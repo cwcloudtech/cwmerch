@@ -9,6 +9,12 @@ export const LANGUAGES = [
   { code: "fr", label: "Français" },
   { code: "ar", label: "العربية" },
 ];
+// The flag (ISO country) of each language in the language menu, unless the
+// shop picks another one (Settings > Shop > Languages).
+export const DEFAULT_FLAGS = { en: "GB", fr: "FR", ar: "TN" };
+// flagEmoji renders a country's flag (regional indicators) from its ISO code.
+export const flagEmoji = (code) =>
+  /^[A-Z]{2}$/.test(code || "") ? String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : "";
 const RTL_LOCALES = new Set(["ar"]);
 export const isRtl = (locale) => RTL_LOCALES.has(locale);
 export const dirFor = (locale) => (isRtl(locale) ? "rtl" : "ltr");
@@ -41,7 +47,14 @@ export const normalizeConfig = (cfg) => {
   let languages = Array.isArray(cfg?.languages) ? known.filter((c) => cfg.languages.includes(c)) : [];
   if (languages.length === 0) languages = known;
   const defaultLanguage = languages.includes(cfg?.defaultLanguage) ? cfg.defaultLanguage : languages.includes("en") ? "en" : languages[0];
-  return { languages, defaultLanguage };
+  const picked = cfg?.languageFlags && typeof cfg.languageFlags === "object" ? cfg.languageFlags : {};
+  const languageFlags = Object.fromEntries(
+    known.map((c) => {
+      const cc = String(picked[c] || "").toUpperCase();
+      return [c, /^[A-Z]{2}$/.test(cc) ? cc : DEFAULT_FLAGS[c]];
+    })
+  );
+  return { languages, defaultLanguage, languageFlags };
 };
 
 const cachedConfig = () => {
@@ -147,7 +160,11 @@ export const I18nProvider = ({ children }) => {
     const next = normalizeConfig(raw);
     writeStorage(CONFIG_KEY, JSON.stringify(next));
     setConfig((prev) =>
-      prev.defaultLanguage === next.defaultLanguage && prev.languages.join() === next.languages.join() ? prev : next
+      prev.defaultLanguage === next.defaultLanguage &&
+      prev.languages.join() === next.languages.join() &&
+      JSON.stringify(prev.languageFlags) === JSON.stringify(next.languageFlags)
+        ? prev
+        : next
     );
     setLocaleState((current) => pickLocale(next, current));
   }, []);
@@ -157,7 +174,7 @@ export const I18nProvider = ({ children }) => {
       locale,
       setLocale,
       dir: dirFor(locale),
-      languages: LANGUAGES.filter((l) => config.languages.includes(l.code)),
+      languages: LANGUAGES.filter((l) => config.languages.includes(l.code)).map((l) => ({ ...l, flag: flagEmoji(config.languageFlags?.[l.code] || DEFAULT_FLAGS[l.code]) })),
       defaultLanguage: config.defaultLanguage,
       configureLanguages,
       t: (key, vars) => translate(locale, key, vars),

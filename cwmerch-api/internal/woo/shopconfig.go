@@ -10,6 +10,12 @@ import (
 // PDF exports (invoices, accounting) stay in English or French.
 var SupportedLanguages = []string{"en", "fr", "ar"}
 
+// DefaultLanguageFlags is the flag (ISO country code) shown for each language
+// in the language menu unless the shop picks another one.
+var DefaultLanguageFlags = map[string]string{"en": "GB", "fr": "FR", "ar": "TN"}
+
+var countryCodeRe = regexp.MustCompile(`^[A-Z]{2}$`)
+
 // ShopConfig switches the public shop (cwmerch can run as an internal
 // information system only: back office, accounting, AI, no storefront) and
 // lists the languages the shop offers.
@@ -19,6 +25,11 @@ type ShopConfig struct {
 	RegistrationEnabled bool     `json:"registrationEnabled"`
 	Languages           []string `json:"languages"`
 	DefaultLanguage     string   `json:"defaultLanguage"`
+	// LanguageFlags is the flag of each language in the language menu (ISO
+	// country code: "fr": "BE"); read, every supported language has one (the
+	// default where none was picked); saved, only the ones differing from
+	// DefaultLanguageFlags are kept. Omitted in an update: unchanged.
+	LanguageFlags map[string]string `json:"languageFlags"`
 	// HidePoweredBy hides the storefront footer's "Powered by cwmerch <version>"
 	// (shown by default). Omitted in an update: unchanged.
 	HidePoweredBy *bool `json:"hidePoweredBy"`
@@ -146,6 +157,7 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if len(c.Languages) == 0 {
 		c.Languages = append([]string{}, SupportedLanguages...)
 	}
+	c.LanguageFlags = effectiveFlags(c.LanguageFlags)
 	if c.HidePoweredBy == nil {
 		hide := false
 		c.HidePoweredBy = &hide
@@ -237,6 +249,24 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 		}
 		c.WhatsApp = &v
 	}
+	if c.LanguageFlags == nil {
+		c.LanguageFlags = cur.LanguageFlags
+	}
+	flags := map[string]string{}
+	for l, cc := range c.LanguageFlags {
+		l, cc = strings.ToLower(strings.TrimSpace(l)), strings.ToUpper(strings.TrimSpace(cc))
+		if !supportedLanguage(l) {
+			return ShopConfig{}, refuse(400, "errors.unsupportedLanguage", "Unsupported language: "+l)
+		}
+		if cc == "" || cc == DefaultLanguageFlags[l] {
+			continue // the default flag
+		}
+		if !countryCodeRe.MatchString(cc) {
+			return ShopConfig{}, refuse(400, "errors.invalidLanguageFlag", "A language's flag is a country's ISO code (2 letters): "+cc)
+		}
+		flags[l] = cc
+	}
+	c.LanguageFlags = flags
 	seen := map[string]bool{}
 	langs := []string{}
 	for _, l := range c.Languages {
@@ -267,4 +297,17 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 		return ShopConfig{}, err
 	}
 	return s.ShopConfig(ctx), nil
+}
+
+// effectiveFlags is every supported language's flag: the one picked, else
+// the default.
+func effectiveFlags(picked map[string]string) map[string]string {
+	out := make(map[string]string, len(SupportedLanguages))
+	for _, l := range SupportedLanguages {
+		out[l] = DefaultLanguageFlags[l]
+		if cc := strings.ToUpper(strings.TrimSpace(picked[l])); countryCodeRe.MatchString(cc) {
+			out[l] = cc
+		}
+	}
+	return out
 }

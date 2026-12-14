@@ -188,7 +188,8 @@
     "fileGone": "An image of the appearance no longer exists: choose it again (reload the page).",
     "prestashopSettings": "Invalid PrestaShop connection settings.",
     "prestashopNotFound": "No PrestaShop tables with this prefix in this database.",
-    "prestashopConnection": "The PrestaShop database doesn't answer: check the host, port, credentials and that it accepts connections from this server."
+    "prestashopConnection": "The PrestaShop database doesn't answer: check the host, port, credentials and that it accepts connections from this server.",
+    "invalidLanguageFlag": "This country code isn't valid for a flag (2 ISO letters)."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1650,7 +1651,9 @@
     "currencyDisplayHint": "How amounts show the shop currency, everywhere: products, cart, shipping, checkout, emails, invoices, accounting. Add choices in Settings > Currencies.",
     "currencyDisplayDefault": "Usual symbol ({{symbol}})",
     "orderReceivedMessage": "\"Order received\" page text",
-    "orderReceivedMessageHint": "Shown on the page after the order (replaces \"We will call you…\"). Placeholders: {order_number}, {delivery_date}, {customer_first_name}, {phone}. Empty = the usual texts."
+    "orderReceivedMessageHint": "Shown on the page after the order (replaces \"We will call you…\"). Placeholders: {order_number}, {delivery_date}, {customer_first_name}, {phone}. Empty = the usual texts.",
+    "languageFlag": "Flag in the language menu",
+    "languageFlagDefault": "default"
   },
   "onlinePayments": {
     "title": "Online payments",
