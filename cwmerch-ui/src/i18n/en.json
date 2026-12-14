@@ -179,7 +179,13 @@
     "imageAltTooLong": "An alternative text is limited to 300 characters.",
     "tooManyImages": "500 images at most at once.",
     "imageNotFound": "This image is not in the media library.",
-    "noKnownField": "The request has none of the fields this screen can change."
+    "noKnownField": "The request has none of the fields this screen can change.",
+    "unsupportedModel": "Only 3D models in glTF binary format (.glb) are accepted.",
+    "modelTooLarge": "The 3D model is too large.",
+    "modelRequired": "Give the 3D model's address.",
+    "unknownModel": "This 3D model is not on this product.",
+    "duplicateModel": "A 3D model is listed twice.",
+    "fileGone": "An image of the appearance no longer exists: choose it again (reload the page)."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -290,7 +296,10 @@
     "sku": "SKU",
     "tags": "Tags",
     "viewProduct": "View product",
-    "weight": "Weight"
+    "weight": "Weight",
+    "model3d": "3D model of the product",
+    "showModel": "Show 3D model {{n}}",
+    "modelUnavailable": "The 3D model can't be shown on this device."
   },
   "reviews": {
     "add": "Add a review",
@@ -1021,6 +1030,19 @@
       "none": "No testimonials yet.",
       "deleteBody": "Delete the testimonial by {{author}}? This can't be undone.",
       "orderFiltered": "Clear the search and the filter to change the order"
+    },
+    "models": {
+      "title": "3D models",
+      "hint": "glTF binary files (.glb) shown after the photos, in an interactive viewer: turn them, zoom, and see them in augmented reality on a phone. Saved at once. A removed model is deleted from the storage when nothing else uses it.",
+      "upload": "Add a .glb file",
+      "choosePoster": "Preview image (optional)",
+      "posterChosen": "Preview: {{name}}",
+      "altPlaceholder": "Alternative text of the next model (optional)",
+      "importUrl": "Import from an address",
+      "added": "3D model added.",
+      "removed": "3D model removed.",
+      "removeTitle": "Remove this 3D model?",
+      "removeBody": "\"{{name}}\" will no longer show on the product page. Its file is deleted when nothing else uses it."
     }
   },
   "productStatus": {
@@ -2233,8 +2255,8 @@
       "products": "Products",
       "categories": "Categories",
       "categoriesHint": "From the collections (API), else from the product type or Shopify's category.",
-      "images": "Images",
-      "imagesHint": "Downloaded from Shopify and stored in the database.",
+      "images": "Images and 3D models",
+      "imagesHint": "Downloaded from Shopify and stored in the database: the photos, and the products' 3D models (.glb) with the API.",
       "updateExisting": "Update the products already imported",
       "updateExistingHint": "A product with the same handle (slug) or SKU is updated instead of skipped.",
       "customers": "Customers",

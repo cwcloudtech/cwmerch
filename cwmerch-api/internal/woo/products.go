@@ -148,9 +148,12 @@ type Product struct {
 	Related           []uint64           `json:"related,omitempty"`
 	// Fields is the product page's extra fields (see ProductField): only on
 	// the storefront's product page, visible and filled ones.
-	Fields    []ProductFieldValue `json:"fields,omitempty"`
-	CreatedAt time.Time           `json:"createdAt"`
-	UpdatedAt time.Time           `json:"updatedAt"`
+	Fields []ProductFieldValue `json:"fields,omitempty"`
+	// Models are the product page's 3D models (see ProductModel): only on
+	// the storefront's product page.
+	Models    []ProductModel `json:"models,omitempty"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
 	// The last SEO analysis scores (0-100) and focus keyphrase, for the
 	// back office's product list; nil = never analysed.
 	SEOScore         *int   `json:"seoScore,omitempty"`
@@ -937,10 +940,16 @@ func (s *Store) PublicProduct(ctx context.Context, ref string) (Product, error) 
 	if p.CatalogVisibility == "hidden" {
 		// Hidden products stay reachable by direct link in WooCommerce.
 		p.Related = []uint64{}
+		if p.Models, err = s.ProductModels(ctx, p.ID); err != nil {
+			return Product{}, err
+		}
 		p.Fields, err = s.PublicProductFields(ctx, p.ID)
 		return p, err
 	}
 	if p.Fields, err = s.PublicProductFields(ctx, p.ID); err != nil {
+		return Product{}, err
+	}
+	if p.Models, err = s.ProductModels(ctx, p.ID); err != nil {
 		return Product{}, err
 	}
 	p.Related, err = s.relatedIDs(ctx, p, 4)

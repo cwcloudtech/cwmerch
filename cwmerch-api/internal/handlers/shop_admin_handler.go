@@ -26,6 +26,7 @@ type ShopAdminHandler struct {
 	mailer         *wooemail.Mailer
 	reports        *ReportsHandler
 	maxUploadBytes int64
+	maxModelBytes  int64
 	geo            *geoip.Service
 	disc           *notify.Discord
 }
@@ -33,6 +34,14 @@ type ShopAdminHandler struct {
 // WithNotifier posts every order created from the back office to Discord.
 func (h *ShopAdminHandler) WithNotifier(disc *notify.Discord) *ShopAdminHandler {
 	h.disc = disc
+	return h
+}
+
+// WithModelLimit sets a 3D model's size limit (.glb).
+func (h *ShopAdminHandler) WithModelLimit(n int64) *ShopAdminHandler {
+	if n > 0 {
+		h.maxModelBytes = n
+	}
 	return h
 }
 

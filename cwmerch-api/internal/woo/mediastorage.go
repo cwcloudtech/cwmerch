@@ -85,8 +85,15 @@ func (s *Store) storeBytes(ctx context.Context, filename, contentType, hash stri
 
 // mediaObject is a file's object key ("" when its bytes are in the database).
 func (s *Store) mediaObject(ctx context.Context, id uint64) (string, error) {
+	return s.mediaObjectQ(ctx, s.DB, id)
+}
+
+// mediaObjectQ is mediaObject in a transaction.
+func (s *Store) mediaObjectQ(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, id uint64) (string, error) {
 	var key string
-	err := s.DB.QueryRowContext(ctx, `SELECT object_key FROM `+s.T("cwmerch_media_objects")+` WHERE media_id = ?`, id).Scan(&key)
+	err := q.QueryRowContext(ctx, `SELECT object_key FROM `+s.T("cwmerch_media_objects")+` WHERE media_id = ?`, id).Scan(&key)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}

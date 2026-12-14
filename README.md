@@ -32,7 +32,8 @@ The WooCommerce features, on WooCommerce's own storage:
 * **Products**: simple, variable (attributes, variation generation), grouped, external; sale prices and
   schedules, stock management and backorders, downloadable/virtual products, categories, tags, global
   attributes, shipping classes, images (shared `wp-content/uploads`), catalogue visibility, featured,
-  upsells and cross-sells, duplicate, trash/restore. `wc_product_meta_lookup` is kept in sync.
+  upsells and cross-sells, duplicate, trash/restore, 3D models (`.glb`, an interactive viewer on the product page:
+  turn, zoom, augmented reality on a phone; `cwmerch_product_models`). `wc_product_meta_lookup` is kept in sync.
 * **Orders**: HPOS tables (`wc_orders`…) or legacy `shop_order` posts (and both when WooCommerce's
   compatibility sync is on), statuses with WooCommerce's side effects (stock reduction/restoration, total
   sales, coupon usage, download permissions, paid/completed dates), notes (private or to the customer),
@@ -54,7 +55,7 @@ The WooCommerce features, on WooCommerce's own storage:
   `term_relationships`: no change to the WordPress tables.
 * **Back office**: dashboard, orders, products, categories, tags, attributes, coupons, customers, reviews
   moderation, reports (sales, top products/categories, stock, customers), settings (general, products,
-  tax, shipping, payments, accounts, emails, advanced), users, audit trail (with the caller's IP and location), IP management (addresses seen by visits, orders, reviews and the audit trail, with their users and location; ban/unban), Shopify import (products, categories, customers and stock levels from the CSV exports,
+  tax, shipping, payments, accounts, emails, advanced), users, audit trail (with the caller's IP and location), IP management (addresses seen by visits, orders, reviews and the audit trail, with their users and location; ban/unban), Shopify import (products, categories, customers and stock levels from the CSV exports — plus the products' 3D models from the API —
   recognised automatically, or from the Admin API with a Dev Dashboard app's client ID and secret (client credentials, else OAuth); customers get a random password and use "forgot password").
   Product descriptions (long and short) use a WYSIWYG editor (Quill, like comwork-cloud-ui's emails)
   with an HTML tab; HTML the visual editor can't keep (Divi blocks, classes, styles, shortcodes) opens in
@@ -247,7 +248,7 @@ left as is). The admin menu's "Re-import WordPress images" lists every image lef
 per image and "Re-import everything", lets you download from another WordPress address, and "Download the
 imported images again" re-downloads every image already copied from its source (WordPress, Shopify, any
 address) as many times as needed while that source is online: each file keeps its id, so the shop shows the
-new image. Its "Storage" panel moves every file to S3 or back into the database.
+new image. Its "Storage" panel moves every file to S3 or back into the database. Since 1.4.143 a file nothing shows any more is deleted (from the database or the bucket): a 3D model removed from its product, an appearance image replaced or removed (logo, favicon, background, slides, section images, with its media library entry). While the former WordPress still runs on the same database, a file stays as long as anything may show it, whoever wrote the reference: its address anywhere (contents, metadata, options, cwmerch's settings) or its attachment's id (featured image, product gallery, category thumbnail, ACF fields, site icon, theme logo, image blocks and galleries); a copy of a WordPress upload is never deleted.
 
 **Several instances**: the shop's data is in the database (or S3), so the API and the UI scale out behind a
 load balancer, with no other dependency. Settings > Infrastructure (administrators) sets the S3 bucket and
@@ -402,6 +403,7 @@ The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PA
 | `CWMERCH_WORDPRESS_URL` | WordPress' `siteurl` | Former WordPress, while online: serves the images not copied yet, and the re-import downloads from it |
 | `CWMERCH_UPLOADS_DIR`, `CWMERCH_UPLOADS_URL` | — | Legacy: a `wp-content/uploads` folder shared with a WordPress on the same host (served at `/v1/media`, only the files it has), or its public URL |
 | `CWMERCH_MAX_UPLOAD_SIZE` | `10485760` | Max image upload (bytes) |
+| `CWMERCH_MAX_MODEL_SIZE` | `52428800` | Max 3D model (`.glb`) upload or download (bytes) |
 | `CWMERCH_SHOPIFY_API_VERSION` | `2026-10` | Shopify Admin GraphQL API version of the Shopify import |
 | `CWMERCH_API_ONLY` | `false` | API-only mode (no storefront/back-office routes) |
 | `CWMERCH_OIDC_GOOGLE_CLIENT_ID`, `CWMERCH_OIDC_GOOGLE_CLIENT_SECRET` | — | Google sign-in (redirect URI `<API URL>/v1/oidc/google/callback`) |

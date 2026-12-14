@@ -14,6 +14,7 @@ import ProductAttributes from "./ProductAttributes";
 import RichTextEditor from "../../components/RichTextEditor";
 import SeoPanel, { EMPTY_SEO, ScoreBadges } from "../../components/seo/SeoPanel";
 import ProductVariations from "./ProductVariations";
+import ProductModels from "./ProductModels";
 import { Select } from "../../components/Select";
 
 const NEW_PRODUCT = {
@@ -574,6 +575,8 @@ const ProductEditor = () => {
             </ul>
             <UploadButton label={uploading ? t("common.loading") : t("admin.products.addImages")} multiple onFiles={upload} disabled={uploading} />
           </section>
+
+          {!isNew && p.id && <ProductModels productId={p.id} />}
 
           <section className="card stack">
             <h2>{t("product.categories")}</h2>

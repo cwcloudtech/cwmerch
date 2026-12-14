@@ -295,6 +295,15 @@ func (d *Data) Dedupe() (products, customers, stock int) {
 				cur.Images = append(cur.Images, im)
 			}
 		}
+		models := map[string]bool{}
+		for _, m := range cur.Models {
+			models[m.Src] = true
+		}
+		for _, m := range p.Models {
+			if !models[m.Src] {
+				cur.Models = append(cur.Models, m)
+			}
+		}
 	}
 	d.Products = merged
 	byEmail := map[string]bool{}

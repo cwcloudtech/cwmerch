@@ -11,6 +11,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@google/model-viewer": "^4.4.0",
     "@monaco-editor/react": "4.7.0",
     "axios": "^1.7.9",
     "monaco-editor": "0.57.0",

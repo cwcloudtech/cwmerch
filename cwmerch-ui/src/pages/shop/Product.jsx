@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiExternalLink, FiEye, FiSend, FiShoppingBag, FiX } from "react-icons/fi";
+import { FiBox, FiExternalLink, FiEye, FiSend, FiShoppingBag, FiX } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { trackAddToCart, trackProduct } from "../../lib/analytics";
@@ -17,6 +17,7 @@ import Price from "../../components/Price";
 import { ProductGrid } from "../../components/ProductCard";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import Img from "../../components/Img";
+import ModelViewer from "../../components/ModelViewer";
 import { Empty, ErrorBox, Spinner, StarInput, Stars, TagBadges, Tabs, TextArea, TextField } from "../../components/ui";
 import { Select } from "../../components/Select";
 
@@ -58,13 +59,16 @@ const QuantityInput = ({ value, onChange, max, id }) => {
   );
 };
 
-const Gallery = ({ images, override, name }) => {
+// Gallery shows the product's photos, then its 3D models (an interactive
+// viewer: turn, zoom, augmented reality on a phone); a variation's own photo
+// comes first while it is chosen.
+const Gallery = ({ images, models, override, name }) => {
   const { t } = useI18n();
   const list = useMemo(() => {
     const base = images || [];
-    if (override?.src && !base.some((i) => i.src === override.src)) return [override, ...base];
-    return base;
-  }, [images, override]);
+    const photos = override?.src && !base.some((i) => i.src === override.src) ? [override, ...base] : base;
+    return [...photos, ...(models || []).map((m) => ({ ...m, model: true }))];
+  }, [images, models, override]);
   const [active, setActive] = useState(0);
   useEffect(() => {
     if (override?.src) {
@@ -76,14 +80,23 @@ const Gallery = ({ images, override, name }) => {
   const main = list[Math.min(active, list.length - 1)];
   return (
     <div className="gallery">
-      <div className="gallery-main">
-        <Img src={main.src} alt={main.alt || name} />
+      <div className={`gallery-main ${main.model ? "is-model" : ""}`}>
+        {main.model ? <ModelViewer key={main.src} src={main.src} poster={main.poster} alt={main.alt || name} /> : <Img src={main.src} alt={main.alt || name} />}
       </div>
       {list.length > 1 && (
         <div className="gallery-thumbs" role="list">
           {list.map((img, i) => (
-            <button key={img.id || img.src} type="button" role="listitem" className={`thumb ${i === active ? "is-active" : ""}`} onClick={() => setActive(i)} aria-label={t("product.showImage", { n: i + 1 })} aria-pressed={i === active}>
-              <Img src={img.src} alt="" loading="lazy" />
+            <button
+              key={`${img.model ? "m" : "i"}-${img.id || img.src}`}
+              type="button"
+              role="listitem"
+              className={`thumb ${i === active ? "is-active" : ""} ${img.model ? "is-model" : ""}`}
+              onClick={() => setActive(i)}
+              aria-label={img.model ? t("product.showModel", { n: i + 1 }) : t("product.showImage", { n: i + 1 })}
+              aria-pressed={i === active}
+            >
+              {img.model && !img.poster ? <FiBox aria-hidden="true" /> : <Img src={img.model ? img.poster : img.src} alt="" loading="lazy" />}
+              {img.model && <span className="thumb-badge">3D</span>}
             </button>
           ))}
         </div>
@@ -404,7 +417,7 @@ const Product = ({ slug, fallback = null }) => {
     <div className="container product-page">
       <Breadcrumbs items={[{ label: t("nav.shop"), to: links.shop }, ...(fullCat ? [{ label: fullCat.name, to: links.category(fullCat) }] : []), { label: product.name }]} />
       <div className="product-main">
-        <Gallery images={product.images} override={variation?.image} name={product.name} />
+        <Gallery images={product.images} models={product.models} override={variation?.image} name={product.name} />
         <div className="product-summary">
           <h1>{product.name}</h1>
           {Number(product.ratingCount) > 0 && (

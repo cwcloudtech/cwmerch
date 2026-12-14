@@ -295,6 +295,16 @@ type gqlProduct struct {
 	Media struct {
 		Nodes []struct {
 			Image *gqlImage `json:"image"`
+			// a Model3d: its files (glb, usdz) and preview
+			Alt     string `json:"alt"`
+			Sources []struct {
+				URL      string `json:"url"`
+				Format   string `json:"format"`
+				MimeType string `json:"mimeType"`
+			} `json:"sources"`
+			Preview *struct {
+				Image *gqlImage `json:"image"`
+			} `json:"preview"`
 		} `json:"nodes"`
 	} `json:"media"`
 	Collections struct {
@@ -338,7 +348,7 @@ var productQueries = func() []string {
 	tpl := `query($after: String) { products(first: 5, after: $after) { pageInfo { hasNextPage endCursor } nodes {
   handle title descriptionHtml vendor productType tags status %s
   seo { title description } options { name }
-  media(first: 20) { nodes { ... on MediaImage { image { url altText } } } }
+  media(first: 20) { nodes { ... on MediaImage { image { url altText } } ... on Model3d { alt sources { url format mimeType } preview { image { url altText } } } } }
   collections(first: 10) { nodes { handle title } }
   variants(first: 100) { pageInfo { hasNextPage endCursor } nodes {
     sku price compareAtPrice barcode inventoryQuantity inventoryPolicy taxable
@@ -404,6 +414,16 @@ func fromGQLProduct(n gqlProduct) Product {
 		if m.Image != nil && m.Image.URL != "" && !seen[m.Image.URL] {
 			seen[m.Image.URL] = true
 			p.Images = append(p.Images, ImageRef{Src: m.Image.URL, Alt: m.Image.AltText})
+		}
+		for _, src := range m.Sources {
+			if src.URL != "" && (strings.EqualFold(src.Format, "glb") || strings.EqualFold(src.MimeType, "model/gltf-binary")) {
+				ref := ModelRef{Src: src.URL, Alt: m.Alt}
+				if m.Preview != nil && m.Preview.Image != nil {
+					ref.Poster = m.Preview.Image.URL
+				}
+				p.Models = append(p.Models, ref)
+				break
+			}
 		}
 	}
 	for _, col := range n.Collections.Nodes {

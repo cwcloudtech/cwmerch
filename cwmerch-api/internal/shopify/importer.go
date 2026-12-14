@@ -29,7 +29,8 @@ type Options struct {
 	Categories bool `json:"categories"`
 	Products   bool `json:"products"`
 	Customers  bool `json:"customers"`
-	Images     bool `json:"images"`
+	// Images: the photos, and the products' 3D models (.glb, from the API)
+	Images bool `json:"images"`
 	// UpdateExisting: a product already there (same handle = slug) is
 	// updated; otherwise it is left as is. Existing customer accounts are
 	// never modified.
@@ -394,7 +395,13 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 		return
 	}
 	if id != 0 && s.identical(ctx, id, p, cats, opts) {
-		s.count(st, "unchanged", nil, what) // already there, identical: nothing written
+		// already there, identical: nothing written, but the 3D models it
+		// lacks (an import before cwmerch read them)
+		if s.importModels(ctx, id, p, opts, by) > 0 {
+			s.count(st, "updated", nil, what)
+		} else {
+			s.count(st, "unchanged", nil, what)
+		}
 		return
 	}
 	status := "publish"
@@ -464,6 +471,7 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 	if variable {
 		s.importVariations(ctx, saved.ID, p, bySrc, unit, by)
 	}
+	s.importModels(ctx, saved.ID, p, opts, by)
 	if p.SEOTitle != "" || p.SEODescription != "" {
 		if meta, err := s.Woo.ProductSEO(ctx, saved.ID); err == nil {
 			if p.SEOTitle != "" {
@@ -662,4 +670,26 @@ func (s *Service) importCustomer(ctx context.Context, st *Step, c Customer) {
 		s.warn(what + ": address: " + err.Error())
 	}
 	s.count(st, "created", nil, what)
+}
+
+// importModels adds the product's 3D models it lacks (stored in cwmerch: no
+// file is downloaded twice, a model already on the product is not added
+// again, so an import run twice changes nothing) and answers how many it
+// added.
+func (s *Service) importModels(ctx context.Context, productID uint64, p Product, opts Options, by uint64) int {
+	if !opts.Images || len(p.Models) == 0 {
+		return 0
+	}
+	before, _ := s.Woo.ProductModels(ctx, productID)
+	im := s.Importer
+	if im.MaxModelBytes == 0 {
+		im.MaxModelBytes = 50 << 20
+	}
+	for _, m := range p.Models {
+		if _, err := s.Woo.ImportProductModel(ctx, im, productID, m.Src, m.Poster, m.Alt, by); err != nil {
+			s.warn(fmt.Sprintf("%s: 3D model %s: %v", p.Title, m.Src, err))
+		}
+	}
+	after, _ := s.Woo.ProductModels(ctx, productID)
+	return max(0, len(after)-len(before))
 }

@@ -41,8 +41,9 @@ const (
 	Skip      = "skip"      // the destination's rows are kept, only missing rows are added
 )
 
-// children are WordPress/WooCommerce child tables: with Overwrite, the rows
-// of an object the source has (a post's meta, an order's items...) are
+// children are WordPress/WooCommerce (and cwmerch) child tables: with
+// Overwrite, the rows of an object the source has (a post's meta, an order's
+// items, a product's 3D models...) are
 // replaced by the source's, never mixed with the destination's.
 var children = map[string][2]string{ // child table → parent table, child column
 	"postmeta":                       {"posts", "post_id"},
@@ -55,6 +56,9 @@ var children = map[string][2]string{ // child table → parent table, child colu
 	"woocommerce_order_items":        {"wc_orders", "order_id"},
 	"woocommerce_order_itemmeta":     {"woocommerce_order_items", "order_item_id"},
 	"woocommerce_tax_rate_locations": {"woocommerce_tax_rates", "tax_rate_id"},
+	// a product's 3D models (their files, cwmerch_media, are copied before:
+	// foreign keys)
+	"cwmerch_product_models": {"posts", "product_id"},
 }
 
 // wholeLists are cwmerch tables holding ONE ordered list (not rows of their

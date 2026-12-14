@@ -179,7 +179,13 @@
     "imageAltTooLong": "Un texte alternatif est limité à 300 caractères.",
     "tooManyImages": "500 images au maximum à la fois.",
     "imageNotFound": "Cette image n'est pas dans la médiathèque.",
-    "noKnownField": "La requête ne contient aucun des champs modifiables ici."
+    "noKnownField": "La requête ne contient aucun des champs modifiables ici.",
+    "unsupportedModel": "Seuls les modèles 3D au format glTF binaire (.glb) sont acceptés.",
+    "modelTooLarge": "Le modèle 3D est trop volumineux.",
+    "modelRequired": "Indiquez l'adresse du modèle 3D.",
+    "unknownModel": "Ce modèle 3D n'est pas sur ce produit.",
+    "duplicateModel": "Un modèle 3D est présent deux fois.",
+    "fileGone": "Une image de l'apparence n'existe plus : choisissez-la à nouveau (rechargez la page)."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -290,7 +296,10 @@
     "sku": "UGS",
     "tags": "Étiquettes",
     "viewProduct": "Voir le produit",
-    "weight": "Poids"
+    "weight": "Poids",
+    "model3d": "Modèle 3D du produit",
+    "showModel": "Afficher le modèle 3D {{n}}",
+    "modelUnavailable": "Le modèle 3D ne peut pas être affiché sur cet appareil."
   },
   "reviews": {
     "add": "Ajouter un avis",
@@ -1021,6 +1030,19 @@
       "none": "Aucun témoignage pour l'instant.",
       "deleteBody": "Supprimer le témoignage de {{author}} ? Cette action est définitive.",
       "orderFiltered": "Videz la recherche et le filtre pour changer l'ordre"
+    },
+    "models": {
+      "title": "Modèles 3D",
+      "hint": "Fichiers glTF binaires (.glb) affichés après les photos, dans une visionneuse interactive : on les fait tourner, on zoome, et on les voit en réalité augmentée sur mobile. Enregistrés immédiatement. Un modèle retiré est supprimé du stockage s'il ne sert plus ailleurs.",
+      "upload": "Ajouter un fichier .glb",
+      "choosePoster": "Image d'aperçu (facultatif)",
+      "posterChosen": "Aperçu : {{name}}",
+      "altPlaceholder": "Texte alternatif du prochain modèle (facultatif)",
+      "importUrl": "Importer depuis une adresse",
+      "added": "Modèle 3D ajouté.",
+      "removed": "Modèle 3D retiré.",
+      "removeTitle": "Retirer ce modèle 3D ?",
+      "removeBody": "« {{name}} » ne sera plus affiché sur la fiche produit. Son fichier est supprimé s'il ne sert plus ailleurs."
     }
   },
   "productStatus": {
@@ -2233,8 +2255,8 @@
       "products": "Produits",
       "categories": "Catégories",
       "categoriesHint": "Depuis les collections (API), sinon depuis le type de produit ou la catégorie Shopify.",
-      "images": "Images",
-      "imagesHint": "Téléchargées depuis Shopify et enregistrées en base.",
+      "images": "Images et modèles 3D",
+      "imagesHint": "Téléchargés depuis Shopify et enregistrés en base : les photos, et les modèles 3D (.glb) des produits avec l'API.",
       "updateExisting": "Mettre à jour les produits déjà importés",
       "updateExistingHint": "Un produit avec le même identifiant (slug) ou la même UGS est mis à jour au lieu d'être ignoré.",
       "customers": "Clients",

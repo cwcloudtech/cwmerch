@@ -34,6 +34,8 @@ type Config struct {
 	OtelProto          string
 	MaxImageSize       int64
 	MaxUploadSize      int64
+	// MaxModelSize is a 3D model's limit (.glb, CWMERCH_MAX_MODEL_SIZE).
+	MaxModelSize int64
 	// ShopifyAPIVersion is the Shopify Admin API version the importer asks for.
 	ShopifyAPIVersion string
 	APIBaseURL        string
@@ -170,6 +172,7 @@ func Load() Config {
 		OtelProto:                utils.GetEnv("CWMERCH_OTEL_PROTO", "otlp/grpc"),
 		MaxImageSize:             envInt64("CWMERCH_MAX_IMAGE_SIZE", 2<<20),
 		MaxUploadSize:            envInt64("CWMERCH_MAX_UPLOAD_SIZE", 10<<20),
+		MaxModelSize:             envInt64("CWMERCH_MAX_MODEL_SIZE", 50<<20),
 		ShopifyAPIVersion:        utils.GetEnv("CWMERCH_SHOPIFY_API_VERSION", "2026-10"),
 		APIBaseURL:               api,
 		UIBaseURL:                ui,

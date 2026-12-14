@@ -268,7 +268,9 @@ func (s *Store) externalImages(ctx context.Context, a Appearance, apiBase string
 type Importer struct {
 	APIBase  string
 	MaxBytes int64
-	Client   *http.Client
+	// MaxModelBytes is a 3D model's limit (0: MaxBytes).
+	MaxModelBytes int64
+	Client        *http.Client
 	// WordPress, when set, is where WordPress uploads are downloaded from
 	// (whatever host their address names): the former WordPress, still online.
 	WordPress string

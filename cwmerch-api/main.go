@@ -270,7 +270,7 @@ func main() {
 		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo).WithUsers(users),
 		Shop: handlers.NewShopHandler(shop, users, wooMailer, renderer, audit, cfg.JWTSecret, cfg.ActivationMode, cfg.UIBaseURL,
 			providerNames, contactClient.Configured()).WithNotifier(discord).WithDocumentURL(invoices.CustomerDocumentURL),
-		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithGeo(geo).WithNotifier(discord),
+		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithModelLimit(cfg.MaxModelSize).WithGeo(geo).WithNotifier(discord),
 		Reports:   reports,
 		Reviews:   handlers.NewReviewsHandler(shop, audit).WithGeo(geo).WithIPLinks(sessions),
 		Customers: handlers.NewCustomersHandler(shop, audit),

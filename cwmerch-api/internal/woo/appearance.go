@@ -452,9 +452,36 @@ func (s *Store) SaveAppearance(ctx context.Context, a Appearance, by uint64) (Ad
 	}
 	a.Fonts.Heading, a.Fonts.Body = strings.TrimSpace(a.Fonts.Heading), strings.TrimSpace(a.Fonts.Body)
 	a.UpdatedAt = time.Time{}
+	// the files the appearance shows (logo, favicon, banner slides, home
+	// sections...): a new one must exist (a page left open while its file was
+	// deleted would show nothing); the ones it no longer shows are deleted
+	// once saved, when nothing else shows them (see files_cleanup.go)
+	var old Appearance
+	if _, _, err := s.Setting(ctx, "appearance", &old); err != nil {
+		return AdminAppearance{}, err
+	}
+	before, after := s.fileIDs(old), s.fileIDs(a)
+	added := map[uint64]bool{}
+	for id := range after {
+		if !before[id] {
+			added[id] = true
+		}
+	}
+	if gone, err := s.missingFiles(ctx, sortedIDs(added)); err != nil {
+		return AdminAppearance{}, err
+	} else if len(gone) > 0 {
+		return AdminAppearance{}, refuse(409, "errors.fileGone", "An image of the appearance no longer exists: choose it again")
+	}
 	if err := s.SaveSetting(ctx, "appearance", a, by); err != nil {
 		return AdminAppearance{}, err
 	}
+	removed := map[uint64]bool{}
+	for id := range before {
+		if !after[id] {
+			removed[id] = true
+		}
+	}
+	s.cleanFiles(ctx, sortedIDs(removed)...)
 	if err := s.dropLegacyWhatsApp(ctx, by); err != nil {
 		return AdminAppearance{}, err
 	}

@@ -18,6 +18,7 @@ type Product struct {
 	Options        []string     `json:"options,omitempty"` // option names (Size, Color...)
 	Variants       []Variant    `json:"variants"`
 	Images         []ImageRef   `json:"images,omitempty"`
+	Models         []ModelRef   `json:"models,omitempty"`      // 3D models, from the API only
 	Collections    []Collection `json:"collections,omitempty"` // from the API only
 }
 
@@ -41,6 +42,14 @@ type Variant struct {
 type ImageRef struct {
 	Src string `json:"src"`
 	Alt string `json:"alt,omitempty"`
+}
+
+// ModelRef is a 3D model (Shopify's Model3d media): its glTF binary file
+// (.glb), its preview image and its alternative text.
+type ModelRef struct {
+	Src    string `json:"src"`
+	Poster string `json:"poster,omitempty"`
+	Alt    string `json:"alt,omitempty"`
 }
 
 // Collection is a Shopify collection (a category for WooCommerce).

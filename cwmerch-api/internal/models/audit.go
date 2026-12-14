@@ -39,18 +39,19 @@ const (
 	AuditApiKeyCreated         = "apiKey.created"
 	AuditApiKeyDeleted         = "apiKey.deleted"
 
-	AuditProductCreated    = "product.created"
-	AuditProductUpdated    = "product.updated"
-	AuditProductDeleted    = "product.deleted"
-	AuditProductDuplicated = "product.duplicated"
-	AuditVariationSaved    = "variation.saved"
-	AuditVariationDeleted  = "variation.deleted"
-	AuditTermSaved         = "term.saved"
-	AuditTermDeleted       = "term.deleted"
-	AuditAttributeSaved    = "attribute.saved"
-	AuditAttributeDeleted  = "attribute.deleted"
-	AuditMediaUploaded     = "media.uploaded"
-	AuditMediaAltUpdated   = "media.altUpdated"
+	AuditProductCreated     = "product.created"
+	AuditProductUpdated     = "product.updated"
+	AuditProductDeleted     = "product.deleted"
+	AuditProductDuplicated  = "product.duplicated"
+	AuditProductModelsSaved = "product.modelsSaved"
+	AuditVariationSaved     = "variation.saved"
+	AuditVariationDeleted   = "variation.deleted"
+	AuditTermSaved          = "term.saved"
+	AuditTermDeleted        = "term.deleted"
+	AuditAttributeSaved     = "attribute.saved"
+	AuditAttributeDeleted   = "attribute.deleted"
+	AuditMediaUploaded      = "media.uploaded"
+	AuditMediaAltUpdated    = "media.altUpdated"
 
 	AuditOrderPlaced        = "order.placed"
 	AuditOrderCreated       = "order.created"
@@ -126,7 +127,7 @@ var AuditActions = []string{
 	AuditSignedIn, AuditSignedOut, AuditAccountRegistered, AuditAccountConfirmed, AuditAccountPasswordReset, AuditAccountUpdated,
 	AuditAddressesUpdated, AuditUserRoleChanged, AuditUserUpdatedByAdmin, AuditUserExported, AuditUserImported, AuditUserDeleted, AuditUserMFACleared,
 	AuditMFATOTPEnabled, AuditMFATOTPDisabled, AuditMFAWebAuthnRegistered, AuditMFAWebAuthnDeleted, AuditApiKeyCreated, AuditApiKeyDeleted,
-	AuditProductCreated, AuditProductUpdated, AuditProductDeleted, AuditProductDuplicated, AuditVariationSaved, AuditVariationDeleted,
+	AuditProductCreated, AuditProductUpdated, AuditProductDeleted, AuditProductDuplicated, AuditProductModelsSaved, AuditVariationSaved, AuditVariationDeleted,
 	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded, AuditMediaAltUpdated,
 	AuditOrderPlaced, AuditOrderCreated, AuditOrderUpdated, AuditOrderStatusChanged, AuditOrderDeleted, AuditOrderNoteAdded,
 	AuditOrderNoteDeleted, AuditOrderRefunded, AuditOrderEmailSent, AuditCouponSaved, AuditCouponDeleted,
