@@ -116,14 +116,6 @@ const ChildList = ({ items, depth, catOptions, tagOptions, onChange }) => {
       {items.map((c, k) => (
         <div key={c._key} className="menu-child">
           <EntryFields item={c} depth={depth} catOptions={catOptions} tagOptions={tagOptions} onChange={(p) => set(k, p)} />
-          {depth === 1 && k > 0 && (
-            <Toggle
-              checked={!!c.sameColumn}
-              onChange={(sameColumn) => set(k, { sameColumn })}
-              label={t("menu.sameColumn")}
-              hint={t("menu.sameColumnHint")}
-            />
-          )}
           <span className="row menu-child-actions">
             <button type="button" className="icon-btn" onClick={() => onChange(move(items, k, -1))} disabled={k === 0} aria-label={t("menu.up")}>
               <FiArrowUp aria-hidden="true" />
@@ -135,6 +127,17 @@ const ChildList = ({ items, depth, catOptions, tagOptions, onChange }) => {
               <FiTrash2 aria-hidden="true" />
             </button>
           </span>
+          {/* on a row of its own: in the fields' column it would squeeze them */}
+          {depth === 1 && k > 0 && (
+            <div className="menu-child-column">
+              <Toggle
+                checked={!!c.sameColumn}
+                onChange={(sameColumn) => set(k, { sameColumn })}
+                label={t("menu.sameColumn")}
+                hint={t("menu.sameColumnHint")}
+              />
+            </div>
+          )}
           {depth < LAST_DEPTH && (
             <ChildList items={c.children || []} depth={depth + 1} catOptions={catOptions} tagOptions={tagOptions} onChange={(children) => set(k, { children })} />
           )}

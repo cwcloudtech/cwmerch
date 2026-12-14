@@ -5956,6 +5956,10 @@ a.feature:hover .feature-title {
 .menu-entry-hint {
   grid-column: 1 / -1;
 }
+/* "same column" (mega-menu), under the sub-entry's fields */
+.menu-child-column {
+  grid-column: 1 / -1;
+}
 @media (max-width: 600px) {
   .menu-child {
     grid-template-columns: minmax(0, 1fr);
