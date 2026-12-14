@@ -12,8 +12,10 @@ const (
 	AuditMediaImported  = "media.importedToDatabase"
 	// AuditShopifyImported: a Shopify import (CSV files or Admin API) started.
 	AuditShopifyImported = "shopify.imported"
-	AuditSignedIn        = "auth.signedIn"
-	AuditSignedOut       = "auth.signedOut"
+	// AuditPrestashopImported: a PrestaShop import (from its database) started.
+	AuditPrestashopImported = "prestashop.imported"
+	AuditSignedIn           = "auth.signedIn"
+	AuditSignedOut          = "auth.signedOut"
 
 	AuditAccountRegistered           = "account.registered"
 	AuditAccountConfirmed            = "account.confirmed"
@@ -131,7 +133,7 @@ var AuditActions = []string{
 	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded, AuditMediaAltUpdated,
 	AuditOrderPlaced, AuditOrderCreated, AuditOrderUpdated, AuditOrderStatusChanged, AuditOrderDeleted, AuditOrderNoteAdded,
 	AuditOrderNoteDeleted, AuditOrderRefunded, AuditOrderEmailSent, AuditCouponSaved, AuditCouponDeleted,
-	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditTestimonialSaved, AuditTestimonialDeleted, AuditProductFieldsSaved, AuditProductFieldsSynced, AuditCheckoutFieldsSaved, AuditStatesSaved, AuditDeliverySaved, AuditDeliveryCalendarSaved, AuditCurrencyLabelsSaved, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditRootUserCreated,
+	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditTestimonialSaved, AuditTestimonialDeleted, AuditProductFieldsSaved, AuditProductFieldsSynced, AuditCheckoutFieldsSaved, AuditStatesSaved, AuditDeliverySaved, AuditDeliveryCalendarSaved, AuditCurrencyLabelsSaved, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditPrestashopImported, AuditRootUserCreated,
 	AuditSettingsUpdated, AuditTaxSaved, AuditTaxDeleted, AuditShippingSaved, AuditShippingDeleted, AuditGatewayUpdated,
 	AuditEmailUpdated, AuditAppearanceUpdated, AuditReviewCreated, AuditReviewUpdated, AuditReviewDeleted, AuditReviewReplied,
 	AuditCustomerUpdate, AuditContactSent, AuditAICall,

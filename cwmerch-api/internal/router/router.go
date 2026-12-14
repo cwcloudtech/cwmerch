@@ -47,6 +47,8 @@ type Handlers struct {
 	Infra *handlers.InfraHandler
 	// Shopify imports a Shopify shop (CSV exports or Admin API).
 	Shopify *handlers.ShopifyHandler
+	// Prestashop imports a PrestaShop shop (from its database).
+	Prestashop *handlers.PrestashopHandler
 }
 
 // Config is what the router needs besides the handlers.
@@ -484,6 +486,12 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/shopify/test", h.Shopify.Test)
 				r.Post("/shopify/import-api", h.Shopify.ImportAPI)
 				r.Get("/shopify/job", h.Shopify.Job)
+				// import a PrestaShop shop: from its MySQL database
+				r.Get("/prestashop/config", h.Prestashop.Config)
+				r.Post("/prestashop/test", h.Prestashop.Test)
+				r.Post("/prestashop/import", h.Prestashop.Import)
+				r.Get("/prestashop/job", h.Prestashop.Job)
+				r.Delete("/prestashop/credentials", h.Prestashop.ForgetCredentials)
 				r.Get("/shopify/config", h.Shopify.Config)
 				r.Get("/shopify/resolve", h.Shopify.Resolve)
 				r.Delete("/shopify/credentials", h.Shopify.ForgetCredentials)

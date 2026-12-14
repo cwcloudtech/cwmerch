@@ -127,6 +127,12 @@ func (s *Store) EnsureCategoryPath(ctx context.Context, names []string) (uint64,
 // UpsertCategory finds a product category by slug and updates its name,
 // description and image, or creates it. created tells which.
 func (s *Store) UpsertCategory(ctx context.Context, slug, name, description string, image *Image) (Term, bool, error) {
+	return s.UpsertCategoryUnder(ctx, slug, name, description, image, nil)
+}
+
+// UpsertCategoryUnder is UpsertCategory under a parent category (nil: the
+// parent is left as is, a new category at the top).
+func (s *Store) UpsertCategoryUnder(ctx context.Context, slug, name, description string, image *Image, parent *uint64) (Term, bool, error) {
 	slug = Slugify(slug)
 	if slug == "" {
 		slug = Slugify(name)
@@ -139,11 +145,12 @@ func (s *Store) UpsertCategory(ctx context.Context, slug, name, description stri
 		in.ImageID = &image.ID
 	}
 	if t, err := s.TermBySlug(ctx, TaxCategory, slug); err == nil {
-		u, err := s.UpdateTerm(ctx, TaxCategory, t.ID, TermInput{Name: in.Name, Slug: t.Slug, Description: in.Description, ImageID: in.ImageID})
+		u, err := s.UpdateTerm(ctx, TaxCategory, t.ID, TermInput{Name: in.Name, Slug: t.Slug, Description: in.Description, ImageID: in.ImageID, Parent: parent})
 		return u, false, err
 	} else if !errors.Is(err, ErrNotFound) {
 		return Term{}, false, err
 	}
+	in.Parent = parent
 	t, err := s.CreateTerm(ctx, TaxCategory, in)
 	return t, err == nil, err
 }
@@ -170,4 +177,41 @@ func (s *Store) ProductIDsByTitle(ctx context.Context, title string) ([]uint64, 
 		out = append(out, id)
 	}
 	return out, rows.Err()
+}
+
+// ImportSourceKey is the postmeta naming where an imported product comes
+// from ("prestashop:<host>/<database>#<id>"): an import run again finds it
+// first by this mark, and never takes over a product another shop's import
+// made (a slug or SKU in common on a shop already filled).
+const ImportSourceKey = "_cwmerch_import_source"
+
+// ProductIDByImportSource is the product (not trashed) an import made from
+// this source, 0 if none.
+func (s *Store) ProductIDByImportSource(ctx context.Context, source string) (uint64, error) {
+	if strings.TrimSpace(source) == "" {
+		return 0, nil
+	}
+	var id uint64
+	err := s.DB.QueryRowContext(ctx, `SELECT p.ID FROM `+s.T("posts")+` p JOIN `+s.T("postmeta")+` m ON m.post_id = p.ID
+		WHERE m.meta_key = ? AND m.meta_value = ? AND p.post_type = 'product' AND p.post_status <> 'trash' ORDER BY p.ID LIMIT 1`,
+		ImportSourceKey, source).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
+}
+
+// SetProductImportSource marks where the product comes from.
+// ProductImportedFromSource tells whether product id carries a source mark
+// (brought by a PrestaShop import): an import from elsewhere leaves it alone.
+func (s *Store) ProductImportedFromSource(ctx context.Context, id uint64) bool {
+	var n int
+	_ = s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+s.T("postmeta")+` WHERE post_id = ? AND meta_key = ? AND meta_value <> ''`,
+		id, ImportSourceKey).Scan(&n)
+	return n > 0
+}
+
+// SetProductImportSource marks product id with its import source.
+func (s *Store) SetProductImportSource(ctx context.Context, id uint64, source string) error {
+	return s.setPostMeta(ctx, s.DB, id, ImportSourceKey, source)
 }

@@ -185,7 +185,10 @@
     "modelRequired": "Give the 3D model's address.",
     "unknownModel": "This 3D model is not on this product.",
     "duplicateModel": "A 3D model is listed twice.",
-    "fileGone": "An image of the appearance no longer exists: choose it again (reload the page)."
+    "fileGone": "An image of the appearance no longer exists: choose it again (reload the page).",
+    "prestashopSettings": "Invalid PrestaShop connection settings.",
+    "prestashopNotFound": "No PrestaShop tables with this prefix in this database.",
+    "prestashopConnection": "The PrestaShop database doesn't answer: check the host, port, credentials and that it accepts connections from this server."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -690,11 +693,13 @@
       "imageReimport": "Re-import WordPress images",
       "searchReplace": "Search and Replace",
       "categoryVisibility": "Category visibility",
-      "shopifyImport": "Import from Shopify",
+      "shopifyImport": "Shopify",
       "purchaseOrders": "Purchase orders",
       "pages": "Pages",
       "blog": "Blog",
-      "testimonials": "Testimonials"
+      "testimonials": "Testimonials",
+      "importShops": "Import other shops",
+      "prestashopImport": "PrestaShop"
     },
     "orders": {
       "actions": "Order actions",
@@ -2260,7 +2265,9 @@
       "updateExisting": "Update the products already imported",
       "updateExistingHint": "A product with the same handle (slug) or SKU is updated instead of skipped.",
       "customers": "Customers",
-      "customersHint": "Accounts are created with a random password (Shopify never exports passwords): customers choose theirs with \"Forgot password\". Existing accounts are left untouched."
+      "customersHint": "Accounts are created with a random password (Shopify never exports passwords): customers choose theirs with \"Forgot password\". Existing accounts are left untouched.",
+      "theme": "Theme",
+      "themeHint": "Logo, favicon, slider, colours, name and home SEO: where cwmerch has none set (everywhere with \"Update the products already imported\")."
     },
     "import": "Import",
     "progress": "Import",
@@ -2271,7 +2278,8 @@
       "categories": "Categories",
       "products": "Products",
       "customers": "Customers",
-      "stock": "Stock levels"
+      "stock": "Stock levels",
+      "theme": "Theme"
     },
     "stepCounts": "{{created}} created · {{updated}} updated · {{unchanged}} identical (untouched) · {{skipped}} skipped · {{failed}} failed",
     "problems": "{{n}} problem(s)",
@@ -2826,5 +2834,61 @@
     "adminText": "no payment was taken: call the customer ({{phone}}) to agree on the price, then set a price on these products:",
     "setPrice": "set the price",
     "noPriceBadge": "No price"
+  },
+  "prestashop": {
+    "title": "Import from PrestaShop",
+    "intro": "Brings a PrestaShop shop (1.6, 1.7, 8, 9) in straight from its MySQL / MariaDB database: categories (with their tree), products with their combinations, features, tags, images, stock and current promotions, customers with their address, and optionally the theme (logo, favicon, slider, colours, home SEO). The database is only read; the images are downloaded from the shop's address. A product imported before is found and updated, never a product another shop's import brought.",
+    "connection": "PrestaShop database",
+    "connectionHint": "The database's credentials (those of app/config/parameters.php, or config/settings.inc.php on 1.6). The database must be reachable from cwmerch's server.",
+    "host": "Host",
+    "port": "Port",
+    "database": "Database",
+    "prefix": "Tables prefix",
+    "prefixHint": "ps_ by default (_DB_PREFIX_)",
+    "user": "User",
+    "userHint": "A read-only user (SELECT) is enough.",
+    "password": "Password",
+    "passwordSaved": "(saved)",
+    "passwordHint": "Saved encrypted after a successful connection: leave empty to reuse the saved one.",
+    "passwordNotSaved": "Never saved (no CWMERCH_SECRET_KEY secret key): typed each time.",
+    "tls": "Encryption (TLS)",
+    "tlsNone": "None",
+    "tlsPreferred": "When the server offers it",
+    "tlsVerified": "Required (verified certificate)",
+    "tlsSkipVerify": "Required (certificate not verified)",
+    "imagesUrl": "Shop's address (images)",
+    "imagesUrlHint": "Where the images (img/p/…, img/c/…), the logo and the slider are downloaded from. Empty: nothing is downloaded.",
+    "test": "Test the connection",
+    "start": "Start the import",
+    "forget": "Forget the connection",
+    "forgetBody": "The saved host, database, user and password are erased.",
+    "forgotten": "Connection forgotten.",
+    "counts": {
+      "categories": "{{n}} categories",
+      "products": "{{n}} products, {{combinations}} combinations, {{images}} images",
+      "customers": "{{n}} customers, {{kept}} of whom keep their password"
+    },
+    "currencyDiffers": "The PrestaShop shop is in {{theirs}}, this one in {{ours}}: prices are taken as they are, not converted.",
+    "language": "Language imported",
+    "languageHint": "Names, descriptions and SEO in this language.",
+    "default": "default",
+    "shop": "Shop (multistore)",
+    "shopHint": "The id of the PrestaShop shop to import.",
+    "themeFound": "Theme found:",
+    "themeNothing": "nothing cwmerch can take",
+    "themeParts": {
+      "logo": "logo",
+      "favicon": "favicon",
+      "slides": "{{n}} slides",
+      "colors": "colours",
+      "homeSeo": "home SEO"
+    },
+    "passwordsNote": "PrestaShop 1.7+ customers keep their password; the others (1.6, guests) get a random one and choose theirs with \"Forgot password\".",
+    "hints": {
+      "categories": "PrestaShop's categories with their tree (Root and Home left out), their description and image.",
+      "images": "Downloaded from the shop's address (img/p/…) and saved in the database, with each combination's image.",
+      "updateExisting": "A product imported before from this database (found by its PrestaShop origin) is updated; otherwise it is left as it is. A product made by hand or by another import is never changed.",
+      "customers": "Accounts are created with their latest address; PrestaShop 1.7+ customers keep their password. Existing accounts (same e-mail) are not changed."
+    }
   }
 }

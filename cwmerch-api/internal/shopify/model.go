@@ -1,13 +1,17 @@
 // Package shopify reads a Shopify shop's catalogue and customers, from its
 // CSV exports (products, customers, inventory) or from its Admin API, into
-// one model the importer writes to WooCommerce.
+// one model the importer writes to WooCommerce. Other sources fill the same
+// model and go through the same importer (see Source): PrestaShop's database
+// (package prestashop).
 package shopify
 
 // Product is a Shopify product with its variants and images.
 type Product struct {
-	Handle         string       `json:"handle"`
-	Title          string       `json:"title"`
-	BodyHTML       string       `json:"-"`
+	Handle   string `json:"handle"`
+	Title    string `json:"title"`
+	BodyHTML string `json:"-"`
+	// ShortHTML is the short description (PrestaShop; empty: left as is)
+	ShortHTML      string       `json:"-"`
 	Vendor         string       `json:"vendor,omitempty"`
 	Type           string       `json:"type,omitempty"`
 	Category       []string     `json:"category,omitempty"` // Shopify's taxonomy path, root first
@@ -20,6 +24,18 @@ type Product struct {
 	Images         []ImageRef   `json:"images,omitempty"`
 	Models         []ModelRef   `json:"models,omitempty"`      // 3D models, from the API only
 	Collections    []Collection `json:"collections,omitempty"` // from the API only
+	// Features are the product's characteristics, shown as attributes (not
+	// variations): PrestaShop's features ("Composition: Coton")
+	Features []Feature `json:"features,omitempty"`
+	// SourceID marks where the product comes from (PrestaShop: the shop and
+	// the product's id, see woo.ImportSourceKey); empty: by slug / SKU only
+	SourceID string `json:"-"`
+}
+
+// Feature is one characteristic of a product with its values.
+type Feature struct {
+	Name   string   `json:"name"`
+	Values []string `json:"values"`
 }
 
 // Variant is one sellable combination of a product's options.
@@ -42,6 +58,9 @@ type Variant struct {
 type ImageRef struct {
 	Src string `json:"src"`
 	Alt string `json:"alt,omitempty"`
+	// Optional: may not exist (PrestaShop's category images): no warning
+	// when it can't be downloaded
+	Optional bool `json:"-"`
 }
 
 // ModelRef is a 3D model (Shopify's Model3d media): its glTF binary file
@@ -58,6 +77,9 @@ type Collection struct {
 	Title    string    `json:"title"`
 	BodyHTML string    `json:"-"`
 	Image    *ImageRef `json:"image,omitempty"`
+	// Parent is the parent collection's handle (a category tree: PrestaShop;
+	// listed after its parent), empty at the top
+	Parent string `json:"parent,omitempty"`
 }
 
 // Customer is a Shopify customer with its default address.
@@ -78,6 +100,9 @@ type Customer struct {
 	// Password is a plain password when the export has one (Shopify's own
 	// exports never do: the importer then generates a random one).
 	Password string `json:"-"`
+	// PasswordHash is a bcrypt hash cwmerch (and WordPress) can check
+	// (PrestaShop 1.7+): the customer keeps their password
+	PasswordHash string `json:"-"`
 }
 
 // StockLevel is an inventory export's quantity for one variant (summed over

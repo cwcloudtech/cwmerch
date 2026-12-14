@@ -70,7 +70,15 @@ const NAV = [
   { to: "/admin/pages", key: "admin.nav.pages", icon: FiBookOpen },
   { to: "/admin/blog", key: "admin.nav.blog", icon: FiEdit },
   { to: "/admin/image-reimport", key: "admin.nav.imageReimport", icon: FiDownloadCloud },
-  { to: "/admin/shopify-import", key: "admin.nav.shopifyImport", icon: FiShoppingBag },
+  {
+    to: "/admin/shopify-import",
+    key: "admin.nav.importShops",
+    icon: FiShoppingBag,
+    children: [
+      { to: "/admin/shopify-import", key: "admin.nav.shopifyImport" },
+      { to: "/admin/prestashop-import", key: "admin.nav.prestashopImport" },
+    ],
+  },
   { to: "/admin/seo", key: "admin.nav.seo", icon: FiTrendingUp },
   { to: "/admin/settings", key: "admin.nav.settings", icon: FiSettings },
   { to: "/admin/assistant", key: "admin.nav.assistant", icon: FiCpu },

@@ -48,6 +48,8 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		// JSON body downloads one from an address
 		"POST /v1/admin/products/{id}/models":          body(modelImport{}),
 		"PUT /v1/admin/products/{id}/models":           body([]woo.ModelOrder{}),
+		"POST /v1/admin/prestashop/test":               body(prestashopPayload{}),
+		"POST /v1/admin/prestashop/import":             body(prestashopPayload{}),
 		"POST /v1/admin/categories/":                   body(woo.TermInput{}),
 		"PUT /v1/admin/categories/{id}":                body(woo.TermInput{}),
 		"POST /v1/admin/tags/":                         body(woo.TermInput{}),

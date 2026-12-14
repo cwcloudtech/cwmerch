@@ -35,6 +35,10 @@ type Options struct {
 	// updated; otherwise it is left as is. Existing customer accounts are
 	// never modified.
 	UpdateExisting bool `json:"updateExisting"`
+	// Theme: the shop's look (PrestaShop: logo, favicon, home slider,
+	// colours, name, home SEO); set where cwmerch has none, everywhere with
+	// UpdateExisting
+	Theme bool `json:"theme"`
 }
 
 // Step is one part of an import's progress.
@@ -217,23 +221,55 @@ func (s *Service) StartFiles(d Data, opts Options, by uint64) (*Job, error) {
 
 // StartAPI imports from the shop's Admin API.
 func (s *Service) StartAPI(c *Client, info ShopInfo, opts Options, by uint64) (*Job, error) {
-	j, err := s.begin("api", c.Shop, opts, by)
-	if err != nil {
-		return nil, err
-	}
-	snapshot := *j
 	total := func(n *int64) int64 {
 		if n == nil {
 			return 0
 		}
 		return *n
 	}
+	return s.StartSource("api", c.Shop, c, total(info.Products), total(info.Customers), opts, by)
+}
+
+// ThemeSource is a source whose look can be brought too (logo, favicon,
+// banner, colours...): run first, when Options.Theme.
+type ThemeSource interface {
+	ImportTheme(ctx context.Context, s *Service, opts Options, by uint64)
+}
+
+// Step, Count and Warn report a source's own part of the job (see
+// ThemeSource).
+func (s *Service) Step(kind string, total int64) *Step { return s.step(kind, total) }
+func (s *Service) Count(st *Step, outcome string, err error, what string) {
+	s.count(st, outcome, err, what)
+}
+func (s *Service) Warn(msg string) { s.warn(msg) }
+
+// Source is a shop read live (Shopify's Admin API, PrestaShop's database):
+// its categories (parents first), then its products and customers, streamed.
+type Source interface {
+	Collections(ctx context.Context) ([]Collection, error)
+	Products(ctx context.Context, fn func(Product) error) error
+	Customers(ctx context.Context, fn func(Customer) error) error
+}
+
+// StartSource imports from a source (source names it in the job: api,
+// prestashop...; shop is its address), with its products' and customers'
+// totals for the progress.
+func (s *Service) StartSource(source, shop string, src Source, products, customers int64, opts Options, by uint64) (*Job, error) {
+	j, err := s.begin(source, shop, opts, by)
+	if err != nil {
+		return nil, err
+	}
+	snapshot := *j
 	s.run(func(ctx context.Context) error {
+		if ts, ok := src.(ThemeSource); ok && opts.Theme {
+			ts.ImportTheme(ctx, s, opts, by)
+		}
 		cats := map[string]uint64{}
 		if opts.Categories {
-			cols, err := c.Collections(ctx)
+			cols, err := src.Collections(ctx)
 			if err != nil {
-				s.warn("collections: " + err.Error())
+				s.warn("categories: " + err.Error())
 			} else {
 				st := s.step("categories", int64(len(cols)))
 				for _, col := range cols {
@@ -242,19 +278,19 @@ func (s *Service) StartAPI(c *Client, info ShopInfo, opts Options, by uint64) (*
 			}
 		}
 		if opts.Products {
-			st := s.step("products", total(info.Products))
-			if err := c.Products(ctx, func(p Product) error {
+			st := s.step("products", products)
+			if err := src.Products(ctx, func(p Product) error {
 				s.importProduct(ctx, st, p, cats, opts, by)
-				return nil
+				return ctx.Err()
 			}); err != nil {
 				s.warn("products: " + err.Error())
 			}
 		}
 		if opts.Customers {
-			st := s.step("customers", total(info.Customers))
-			if err := c.Customers(ctx, func(cu Customer) error {
+			st := s.step("customers", customers)
+			if err := src.Customers(ctx, func(cu Customer) error {
 				s.importCustomer(ctx, st, cu)
-				return nil
+				return ctx.Err()
 			}); err != nil {
 				s.warn("customers: " + err.Error())
 			}
@@ -295,11 +331,17 @@ func (s *Service) importCollection(ctx context.Context, st *Step, col Collection
 	if opts.Images && col.Image != nil {
 		if im, err := s.Woo.ImportImage(ctx, s.Importer, col.Image.Src, col.Image.Alt, by); err == nil {
 			img = &im
-		} else {
+		} else if !col.Image.Optional {
 			s.warn(fmt.Sprintf("%s: image %s: %v", col.Handle, col.Image.Src, err))
 		}
 	}
-	t, created, err := s.Woo.UpsertCategory(ctx, col.Handle, col.Title, col.BodyHTML, img)
+	var parent *uint64
+	if col.Parent != "" {
+		if id, ok := cats["col:"+col.Parent]; ok {
+			parent = &id
+		}
+	}
+	t, created, err := s.Woo.UpsertCategoryUnder(ctx, col.Handle, col.Title, col.BodyHTML, img, parent)
 	if err != nil {
 		s.count(st, "failed", err, col.Title)
 		return
@@ -370,6 +412,19 @@ func str(v string) *string { return &v }
 func boolp(v bool) *bool   { return &v }
 
 // skuFor keeps a SKU unless another product or variation already uses it.
+// skuKept is the SKU an import writes on post own (product parent, or the
+// variation itself): "" when another product already uses it.
+func (s *Service) skuKept(ctx context.Context, sku string, own, parent uint64) string {
+	sku = strings.TrimSpace(sku)
+	if sku == "" {
+		return ""
+	}
+	if t, found, err := s.Woo.PostBySKU(ctx, sku); err == nil && found && t.ID != own && (parent == 0 || t.ParentID != parent) && t.ID != parent {
+		return ""
+	}
+	return sku
+}
+
 func (s *Service) skuFor(ctx context.Context, sku string, own uint64, what string) *string {
 	sku = strings.TrimSpace(sku)
 	if sku == "" {
@@ -410,6 +465,9 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 	}
 	in := woo.ProductInput{Name: str(p.Title), Slug: str(p.Handle), Status: &status, Description: str(p.BodyHTML),
 		Type: str(map[bool]string{true: "variable", false: "simple"}[variable])}
+	if p.ShortHTML != "" {
+		in.ShortDescription = str(p.ShortHTML)
+	}
 	tags := []woo.TermRef{}
 	for _, t := range p.Tags {
 		tags = append(tags, woo.TermRef{Name: t})
@@ -439,6 +497,9 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 	if p.Vendor != "" {
 		attrs = append(attrs, woo.ProductAttribute{Name: "Brand", Visible: true, Options: []string{p.Vendor}})
 	}
+	for _, f := range p.Features {
+		attrs = append(attrs, woo.ProductAttribute{Name: f.Name, Visible: true, Options: f.Values})
+	}
 	if variable {
 		for i, name := range p.Options {
 			values, seen := []string{}, map[string]bool{}
@@ -467,6 +528,11 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 	if err != nil {
 		s.count(st, "failed", err, what)
 		return
+	}
+	if p.SourceID != "" {
+		if err := s.Woo.SetProductImportSource(ctx, saved.ID, p.SourceID); err != nil {
+			s.warn(fmt.Sprintf("%s: source mark: %v", what, err))
+		}
 	}
 	if variable {
 		s.importVariations(ctx, saved.ID, p, bySrc, unit, by)
@@ -530,6 +596,9 @@ func (s *Service) importVariations(ctx context.Context, parentID uint64, p Produ
 			existing[variationKey(v, p.Options)] = v.ID
 		}
 	}
+	// a variation found by its SKU is claimed once: combinations sharing a
+	// SKU are distinct variations, not one overwritten by each
+	claimed := map[uint64]bool{}
 	for i, v := range p.Variants {
 		what := fmt.Sprintf("%s (%s)", p.Title, strings.Join(v.Options, " / "))
 		attrs := []woo.AttributeValue{}
@@ -541,8 +610,8 @@ func (s *Service) importVariations(ctx context.Context, parentID uint64, p Produ
 			attrs = append(attrs, woo.AttributeValue{Slug: woo.Slugify(name), Name: name, Option: opt})
 		}
 		id := existing[optionKey(v.Options)]
-		if id == 0 {
-			if t, found, err := s.Woo.PostBySKU(ctx, v.SKU); err == nil && found && t.ParentID == parentID {
+		if id == 0 && strings.TrimSpace(v.SKU) != "" {
+			if t, found, err := s.Woo.PostBySKU(ctx, v.SKU); err == nil && found && t.ParentID == parentID && !claimed[t.ID] {
 				id = t.ID
 			}
 		}
@@ -555,9 +624,12 @@ func (s *Service) importVariations(ctx context.Context, parentID uint64, p Produ
 		if img, ok := bySrc[v.Image]; ok && v.Image != "" {
 			in.Image = &img
 		}
-		if _, err := s.Woo.SaveVariation(ctx, parentID, id, in, by); err != nil {
+		saved, err := s.Woo.SaveVariation(ctx, parentID, id, in, by)
+		if err != nil {
 			s.warn(what + ": " + err.Error())
+			continue
 		}
+		claimed[saved.ID] = true
 	}
 }
 
@@ -629,6 +701,11 @@ func (s *Service) byOptions(ctx context.Context, handle string, options []string
 
 // -------------------------------------------------------------- customers
 
+// isBcrypt tells a bcrypt hash cwmerch checks as is (see wppass).
+func isBcrypt(h string) bool {
+	return len(h) == 60 && (strings.HasPrefix(h, "$2y$") || strings.HasPrefix(h, "$2a$") || strings.HasPrefix(h, "$2b$"))
+}
+
 func randomPassword() string {
 	b := make([]byte, 24)
 	_, _ = rand.Read(b)
@@ -646,15 +723,18 @@ func (s *Service) importCustomer(ctx context.Context, st *Step, c Customer) {
 		return
 	}
 	// Shopify never exports passwords: a random one, the customer chooses
-	// theirs with "forgot password"
-	password := c.Password
-	if password == "" {
-		password = randomPassword()
-	}
-	hash, err := s.Hash(password)
-	if err != nil {
-		s.count(st, "failed", err, what)
-		return
+	// theirs with "forgot password"; a bcrypt hash (PrestaShop 1.7+) is kept
+	hash := c.PasswordHash
+	if !isBcrypt(hash) {
+		password := c.Password
+		if password == "" {
+			password = randomPassword()
+		}
+		var err error
+		if hash, err = s.Hash(password); err != nil {
+			s.count(st, "failed", err, what)
+			return
+		}
 	}
 	u, err := s.Users.CreateWP(ctx, c.Email, hash, c.FirstName, c.LastName, "customer", "")
 	if err != nil {

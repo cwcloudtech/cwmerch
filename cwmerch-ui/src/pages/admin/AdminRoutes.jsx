@@ -24,6 +24,7 @@ import CloneData from "./CloneData";
 import SearchReplace from "./SearchReplace";
 import ImageReimport from "./ImageReimport";
 import ShopifyImport from "./ShopifyImport";
+import PrestashopImport from "./PrestashopImport";
 import Pages from "./Pages";
 import Blog from "./Blog";
 import ContentEdit from "./ContentEdit";
@@ -59,6 +60,7 @@ const AdminRoutes = () => (
       <Route path="appearance" element={<Appearance />} />
       <Route path="image-reimport" element={<ImageReimport />} />
       <Route path="shopify-import" element={<ShopifyImport />} />
+      <Route path="prestashop-import" element={<PrestashopImport />} />
       <Route path="pages" element={<Pages />} />
       <Route path="blog" element={<Blog />} />
       <Route path="content/:id" element={<ContentEdit />} />

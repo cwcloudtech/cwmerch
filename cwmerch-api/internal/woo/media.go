@@ -117,6 +117,8 @@ func (s *Store) MediaList(ctx context.Context, page, perPage int) (Paged[Image],
 
 var allowedImageTypes = map[string]string{
 	"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp", "image/svg+xml": ".svg", "image/avif": ".avif",
+	// favicons (a PrestaShop or WordPress favicon.ico)
+	"image/x-icon": ".ico", "image/vnd.microsoft.icon": ".ico",
 }
 
 // UploadMedia stores an uploaded image in the database (cwmerch_media, served

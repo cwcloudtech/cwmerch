@@ -76,6 +76,27 @@ func variationOptions(v woo.Variation, options []string) []string {
 
 // findExisting is the shop's product an incoming one already is (0: none).
 func (s *Service) findExisting(ctx context.Context, p Product) (uint64, error) {
+	if p.SourceID != "" {
+		// a marked source (PrestaShop) only finds what it imported itself:
+		// on a shop already filled (by hand, Shopify, another PrestaShop), a
+		// product with the same slug or SKU is never taken over - a new one
+		// is made (its slug gets a suffix, a SKU already used is left out)
+		return s.Woo.ProductIDByImportSource(ctx, p.SourceID)
+	}
+	id, err := s.findSame(ctx, p)
+	if err != nil || id == 0 {
+		return id, err
+	}
+	if s.Woo.ProductImportedFromSource(ctx, id) {
+		// a PrestaShop import's product: never taken over by Shopify's
+		return 0, nil
+	}
+	return id, nil
+}
+
+// findSame finds the product by its slug, a variant's SKU, else its title and
+// content.
+func (s *Service) findSame(ctx context.Context, p Product) (uint64, error) {
 	id, err := s.Woo.ProductIDBySlug(ctx, p.Handle)
 	if err != nil || id != 0 {
 		return id, err
@@ -139,6 +160,9 @@ func (s *Service) identical(ctx context.Context, id uint64, p Product, cats map[
 	if p.Status != "" && p.Status != "active" {
 		status = "draft"
 	}
+	if p.ShortHTML != "" && normText(wp.ShortDescription) != normText(p.ShortHTML) {
+		return false
+	}
 	if normText(wp.Name) != normText(p.Title) || wp.Status != status || normText(wp.Description) != normText(p.BodyHTML) ||
 		wp.Type != map[bool]string{true: "variable", false: "simple"}[variable] {
 		return false
@@ -199,6 +223,9 @@ func (s *Service) identical(ctx context.Context, id uint64, p Product, cats map[
 	if p.Vendor != "" {
 		want = append(want, normText("Brand")+"="+normText(p.Vendor)+":false")
 	}
+	for _, f := range p.Features {
+		want = append(want, normText(f.Name)+"="+normText(strings.Join(f.Values, "|"))+":false")
+	}
 	if variable {
 		for i, name := range p.Options {
 			values, seen := []string{}, map[string]bool{}
@@ -217,14 +244,27 @@ func (s *Service) identical(ctx context.Context, id uint64, p Product, cats map[
 	// the variants (or the simple product's price, stock, weight...)
 	unit := s.Woo.OptionOr(ctx, "woocommerce_weight_unit", "kg")
 	want = []string{}
+	skuSeen := map[string]bool{}
 	for _, v := range p.Variants {
 		reg, sale := prices(v)
+		// the SKU the import writes: none when another product has it, or
+		// for a second variant with the same one
+		sku := ""
+		if variable {
+			sku = s.skuKept(ctx, v.SKU, 0, id)
+		} else {
+			sku = s.skuKept(ctx, v.SKU, id, 0)
+		}
+		if sku != "" && skuSeen[sku] {
+			sku = ""
+		}
+		skuSeen[sku] = sku != ""
 		backorders := map[bool]string{true: "notify", false: "no"}[v.Continue]
 		img := ""
 		if opts.Images && variable {
 			img = copies[v.Image]
 		}
-		want = append(want, itemOf(v.Options, strings.TrimSpace(v.SKU), reg, sale, v.Tracked, v.Qty, backorders, weightIn(unit, v.Grams),
+		want = append(want, itemOf(v.Options, sku, reg, sale, v.Tracked, v.Qty, backorders, weightIn(unit, v.Grams),
 			map[bool]string{true: "taxable", false: "none"}[v.Taxable], !v.Shipping, img))
 		if !variable {
 			break

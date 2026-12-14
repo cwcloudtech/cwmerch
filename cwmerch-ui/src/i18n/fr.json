@@ -185,7 +185,10 @@
     "modelRequired": "Indiquez l'adresse du modèle 3D.",
     "unknownModel": "Ce modèle 3D n'est pas sur ce produit.",
     "duplicateModel": "Un modèle 3D est présent deux fois.",
-    "fileGone": "Une image de l'apparence n'existe plus : choisissez-la à nouveau (rechargez la page)."
+    "fileGone": "Une image de l'apparence n'existe plus : choisissez-la à nouveau (rechargez la page).",
+    "prestashopSettings": "Paramètres de connexion PrestaShop invalides.",
+    "prestashopNotFound": "Aucune table PrestaShop avec ce préfixe dans cette base.",
+    "prestashopConnection": "La base PrestaShop ne répond pas : vérifiez l'hôte, le port, les accès et que la base accepte les connexions depuis ce serveur."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -690,11 +693,13 @@
       "imageReimport": "Ré-importer les images WordPress",
       "searchReplace": "Rechercher et remplacer",
       "categoryVisibility": "Visibilité des catégories",
-      "shopifyImport": "Importer depuis Shopify",
+      "shopifyImport": "Shopify",
       "purchaseOrders": "Bons de commande",
       "pages": "Pages",
       "blog": "Blog",
-      "testimonials": "Témoignages"
+      "testimonials": "Témoignages",
+      "importShops": "Importer d'autres boutiques",
+      "prestashopImport": "PrestaShop"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -2260,7 +2265,9 @@
       "updateExisting": "Mettre à jour les produits déjà importés",
       "updateExistingHint": "Un produit avec le même identifiant (slug) ou la même UGS est mis à jour au lieu d'être ignoré.",
       "customers": "Clients",
-      "customersHint": "Les comptes sont créés avec un mot de passe aléatoire (Shopify n'exporte jamais les mots de passe) : les clients choisissent le leur avec « Mot de passe oublié ». Les comptes existants ne sont pas modifiés."
+      "customersHint": "Les comptes sont créés avec un mot de passe aléatoire (Shopify n'exporte jamais les mots de passe) : les clients choisissent le leur avec « Mot de passe oublié ». Les comptes existants ne sont pas modifiés.",
+      "theme": "Thème",
+      "themeHint": "Logo, favicon, diaporama, couleurs, nom et SEO de l'accueil : là où cwmerch n'a rien de défini (partout avec « Mettre à jour les produits déjà importés »)."
     },
     "import": "Importer",
     "progress": "Import",
@@ -2271,7 +2278,8 @@
       "categories": "Catégories",
       "products": "Produits",
       "customers": "Clients",
-      "stock": "Niveaux de stock"
+      "stock": "Niveaux de stock",
+      "theme": "Thème"
     },
     "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{unchanged}} identique(s) (non modifiés) · {{skipped}} ignoré(s) · {{failed}} en échec",
     "problems": "{{n}} problème(s)",
@@ -2826,5 +2834,61 @@
     "adminText": "aucun paiement n'a été demandé : appelez le client ({{phone}}) pour convenir du prix, puis fixez un prix à ces produits :",
     "setPrice": "fixer le prix",
     "noPriceBadge": "Sans prix"
+  },
+  "prestashop": {
+    "title": "Importer depuis PrestaShop",
+    "intro": "Reprend une boutique PrestaShop (1.6, 1.7, 8, 9) directement depuis sa base de données MySQL / MariaDB : catégories (avec leur arborescence), produits avec leurs déclinaisons, caractéristiques, étiquettes, images, stock et promotions en cours, clients avec leur adresse, et en option le thème (logo, favicon, diaporama, couleurs, SEO de l'accueil). La base est seulement lue ; les images sont téléchargées depuis l'adresse de la boutique. Un produit déjà importé est retrouvé et mis à jour, jamais un produit venu d'une autre boutique.",
+    "connection": "Base de données PrestaShop",
+    "connectionHint": "Les accès de la base (ceux de app/config/parameters.php, ou config/settings.inc.php en 1.6). La base doit être joignable depuis le serveur de cwmerch.",
+    "host": "Hôte",
+    "port": "Port",
+    "database": "Base de données",
+    "prefix": "Préfixe des tables",
+    "prefixHint": "ps_ par défaut (_DB_PREFIX_)",
+    "user": "Utilisateur",
+    "userHint": "Un utilisateur en lecture seule (SELECT) suffit.",
+    "password": "Mot de passe",
+    "passwordSaved": "(enregistré)",
+    "passwordHint": "Enregistré chiffré après une connexion réussie : laissez vide pour réutiliser celui enregistré.",
+    "passwordNotSaved": "Jamais enregistré (aucune clé secrète CWMERCH_SECRET_KEY) : à saisir à chaque fois.",
+    "tls": "Chiffrement (TLS)",
+    "tlsNone": "Aucun",
+    "tlsPreferred": "Si le serveur le propose",
+    "tlsVerified": "Obligatoire (certificat vérifié)",
+    "tlsSkipVerify": "Obligatoire (certificat non vérifié)",
+    "imagesUrl": "Adresse de la boutique (images)",
+    "imagesUrlHint": "D'où télécharger les images (img/p/…, img/c/…), le logo et le diaporama. Vide : rien n'est téléchargé.",
+    "test": "Tester la connexion",
+    "start": "Lancer l'import",
+    "forget": "Oublier la connexion",
+    "forgetBody": "L'hôte, la base, l'utilisateur et le mot de passe enregistrés sont effacés.",
+    "forgotten": "Connexion oubliée.",
+    "counts": {
+      "categories": "{{n}} catégories",
+      "products": "{{n}} produits, {{combinations}} déclinaisons, {{images}} images",
+      "customers": "{{n}} clients, dont {{kept}} gardent leur mot de passe"
+    },
+    "currencyDiffers": "La boutique PrestaShop est en {{theirs}}, celle-ci en {{ours}} : les prix sont repris tels quels, sans conversion.",
+    "language": "Langue importée",
+    "languageHint": "Noms, descriptions et SEO dans cette langue.",
+    "default": "par défaut",
+    "shop": "Boutique (multiboutique)",
+    "shopHint": "L'id de la boutique PrestaShop à importer.",
+    "themeFound": "Thème trouvé :",
+    "themeNothing": "rien que cwmerch puisse reprendre",
+    "themeParts": {
+      "logo": "logo",
+      "favicon": "favicon",
+      "slides": "{{n}} diapositives",
+      "colors": "couleurs",
+      "homeSeo": "SEO de l'accueil"
+    },
+    "passwordsNote": "Les clients PrestaShop 1.7 et plus gardent leur mot de passe ; les autres (1.6, invités) en reçoivent un aléatoire et le choisissent avec « Mot de passe oublié ».",
+    "hints": {
+      "categories": "Les catégories PrestaShop avec leur arborescence (hors Racine et Accueil), leur description et leur image.",
+      "images": "Téléchargées depuis l'adresse de la boutique (img/p/…) et enregistrées en base, avec l'image de chaque déclinaison.",
+      "updateExisting": "Un produit déjà importé depuis cette base (retrouvé par son origine PrestaShop) est mis à jour ; sinon il est laissé tel quel. Un produit créé à la main ou par un autre import n'est jamais modifié.",
+      "customers": "Les comptes sont créés avec leur dernière adresse ; les clients PrestaShop 1.7 et plus gardent leur mot de passe. Les comptes existants (même e-mail) ne sont pas modifiés."
+    }
   }
 }

@@ -111,28 +111,31 @@ const FileSummary = ({ file, onRemove }) => {
   );
 };
 
-const Options = ({ options, setOptions, show }) => {
+// hints: per-option hint keys replacing Shopify's (another source's wording).
+export const Options = ({ options, setOptions, show, hints = {} }) => {
   const { t } = useI18n();
+  const hint = (k) => t(hints[k] || `shopify.options.${k}Hint`);
   const set = (k) => (v) => setOptions((o) => ({ ...o, [k]: v }));
   return (
     <div className="stack-sm">
       {show.includes("products") && <Toggle checked={options.products} onChange={set("products")} label={t("shopify.options.products")} />}
       {show.includes("categories") && (
-        <Toggle checked={options.categories} onChange={set("categories")} label={t("shopify.options.categories")} hint={t("shopify.options.categoriesHint")} />
+        <Toggle checked={options.categories} onChange={set("categories")} label={t("shopify.options.categories")} hint={hint("categories")} />
       )}
-      {show.includes("images") && <Toggle checked={options.images} onChange={set("images")} label={t("shopify.options.images")} hint={t("shopify.options.imagesHint")} />}
+      {show.includes("images") && <Toggle checked={options.images} onChange={set("images")} label={t("shopify.options.images")} hint={hint("images")} />}
       {show.includes("updateExisting") && (
-        <Toggle checked={options.updateExisting} onChange={set("updateExisting")} label={t("shopify.options.updateExisting")} hint={t("shopify.options.updateExistingHint")} />
+        <Toggle checked={options.updateExisting} onChange={set("updateExisting")} label={t("shopify.options.updateExisting")} hint={hint("updateExisting")} />
       )}
+      {show.includes("theme") && <Toggle checked={!!options.theme} onChange={set("theme")} label={t("shopify.options.theme")} hint={hint("theme")} />}
       {show.includes("customers") && (
-        <Toggle checked={options.customers} onChange={set("customers")} label={t("shopify.options.customers")} hint={t("shopify.options.customersHint")} />
+        <Toggle checked={options.customers} onChange={set("customers")} label={t("shopify.options.customers")} hint={hint("customers")} />
       )}
     </div>
   );
 };
 
 // Progress shows the running or last import.
-const Progress = ({ job }) => {
+export const Progress = ({ job, passwordsNote = "shopify.passwordsNote" }) => {
   const { t } = useI18n();
   if (!job) return null;
   return (
@@ -177,7 +180,7 @@ const Progress = ({ job }) => {
           </ul>
         </details>
       )}
-      {job.status === "done" && job.options?.customers && <p className="small muted">{t("shopify.passwordsNote")}</p>}
+      {job.status === "done" && job.options?.customers && <p className="small muted">{t(passwordsNote)}</p>}
     </section>
   );
 };

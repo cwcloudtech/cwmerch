@@ -56,7 +56,7 @@ The WooCommerce features, on WooCommerce's own storage:
 * **Back office**: dashboard, orders, products, categories, tags, attributes, coupons, customers, reviews
   moderation, reports (sales, top products/categories, stock, customers), settings (general, products,
   tax, shipping, payments, accounts, emails, advanced), users, audit trail (with the caller's IP and location), IP management (addresses seen by visits, orders, reviews and the audit trail, with their users and location; ban/unban), Shopify import (products, categories, customers and stock levels from the CSV exports — plus the products' 3D models from the API —
-  recognised automatically, or from the Admin API with a Dev Dashboard app's client ID and secret (client credentials, else OAuth); customers get a random password and use "forgot password").
+  recognised automatically, or from the Admin API with a Dev Dashboard app's client ID and secret (client credentials, else OAuth); customers get a random password and use "forgot password"), PrestaShop import (1.6 to 9, straight from its MySQL database: categories, products with combinations, images, customers keeping their 1.7+ password, theme; see below).
   Product descriptions (long and short) use a WYSIWYG editor (Quill, like comwork-cloud-ui's emails)
   with an HTML tab; HTML the visual editor can't keep (Divi blocks, classes, styles, shortcodes) opens in
   the HTML tab and is never rewritten unless edited. Superusers edit a user (email, names, role, password,
@@ -254,7 +254,7 @@ new image. Its "Storage" panel moves every file to S3 or back into the database.
 load balancer, with no other dependency. Settings > Infrastructure (administrators) sets the S3 bucket and
 where the AI assistant's files go (`disk` or `s3`); every field there wins over its environment variable.
 What the instances must agree on is in the database too: the locks of the long back-office tasks (image
-re-import, move to S3, WebP conversion, clone, Shopify import, search and replace) in `cwmerch_locks`, the
+re-import, move to S3, WebP conversion, clone, Shopify and PrestaShop imports, search and replace) in `cwmerch_locks`, the
 visitor chatbot's per-IP limit in `cwmerch_rate_limits`, and a payment is applied once: the order's row is
 locked (`SELECT ... FOR UPDATE`) while its status changes, so a webhook and the customer's return handled by
 two instances at the same time don't reduce the stock or send the emails twice. The progress of a long task
@@ -374,6 +374,22 @@ WooCommerce emails.
   variable, and can be previewed as PDF); an issued invoice is frozen (JSON snapshot + Markdown) and can
   be downloaded as PDF or Markdown, emailed with the PDF attached, and downloaded by the customer from
   their account; it can be issued automatically when an order is processing or completed.
+
+## PrestaShop import
+
+**Import other shops > PrestaShop** (admin menu, since 1.4.145) brings a PrestaShop shop (1.6, 1.7, 8 or 9) into cwmerch straight from its **MySQL / MariaDB database**: no module to install, no webservice key. Give the database's host, port, name, user (a read-only user, `SELECT` only, is enough), password and table prefix (`ps_` by default; they're in `app/config/parameters.php`, or `config/settings.inc.php` on 1.6), the TLS mode, and the shop's address, from which the files are downloaded. The database must be reachable from cwmerch's server. Everything is read from the database; only the files (product and category images, logo, favicon, slides) are downloaded.
+
+**Test the connection** shows the version, the shop's name and currency (with a warning when it isn't yours: prices are taken as they are), its languages (pick the one to import), the shop to import when it is a multistore, how many categories, products, combinations, images and customers it has, and the theme found. A connection that works is saved in the database (`cwmerch_settings`, the password sealed with `CWMERCH_SECRET_KEY`, never in clear; without that key nothing is saved), so a password left empty means the saved one; **Forget the connection** deletes it.
+
+What is imported, each part can be turned off:
+
+* **Theme**: the shop's name, logo, favicon, the image slider's slides (`ps_imageslider`, with their title, text and link), colours from the configuration and the home page's SEO title and description, each only where cwmerch has none set (everywhere with **Update the products already imported**)
+* **Categories**: the category tree (Root and Home left out), with descriptions, images and SEO
+* **Products**: name, descriptions (long and short), status, categories, manufacturer (as a *Brand* attribute), features (as attributes), tags, SEO, weight (converted to the shop's unit), stock and the current promotion for everybody (sale price); combinations become variations with their own price, reference, stock, weight and image. PrestaShop's prices are tax excluded: they are converted to WooCommerce's *prices entered with tax* setting with the default country's tax rate
+* **Images**: downloaded from the shop's address (`img/p/…`, `img/c/…`) into the database or S3
+* **Customers**: an account per email address with the latest address; customers of PrestaShop 1.7 and later keep their password (bcrypt hashes are read by cwmerch as they are), the others get a random one and choose theirs with **Forgot password**. Existing accounts (same email) are never modified
+
+**On a shop that already has products** (by hand, a WordPress, a Shopify import, another PrestaShop), ids never collide: every imported product is marked with its origin (`_cwmerch_import_source` = `prestashop:<host>/<database>#<id>`) and an import run again finds its products by that mark only. A product with the same slug or SKU that this import didn't make is never taken over: a new one is created (its slug gets a suffix, a SKU already used is left empty and listed in the problems), and a Shopify import never takes over a PrestaShop one either. Running it again writes nothing for a product that is already identical (**identical**). One import from another shop (Shopify or PrestaShop) runs at a time; the import runs in the background with its progress and problems, and is audited (`prestashop.imported`).
 
 ## Configuration
 
