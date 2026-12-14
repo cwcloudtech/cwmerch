@@ -1,7 +1,7 @@
 // Package prestashop reads a PrestaShop shop (1.6, 1.7, 8, 9) straight from
 // its MySQL / MariaDB database - categories, products with their
 // combinations, features, tags, images, stock and current promotions,
-// customers with their address - into the import model of package shopify,
+// customers with their address, past orders (orders.go) - into the import model of package shopify,
 // whose importer writes them to WooCommerce (the same rules as a Shopify
 // import: a product found again by its slug or SKU is updated, an identical
 // one left as is, an existing customer account never modified). The
@@ -265,6 +265,7 @@ type Info struct {
 	Customers    int64      `json:"customers"`
 	// BcryptPasswords: customers whose password cwmerch keeps (1.7+)
 	BcryptPasswords int64 `json:"bcryptPasswords"`
+	Orders          int64 `json:"orders"`
 }
 
 // Info reads the shop's name, version and counts.
@@ -300,6 +301,7 @@ func (r *Reader) Info(ctx context.Context) (Info, error) {
 		{&in.Images, `SELECT COUNT(*) FROM ` + r.t("image") + ` i JOIN ` + r.t("product_shop") + ` ps ON ps.id_product = i.id_product AND ps.id_shop = ?`, []any{r.shop}},
 		{&in.Customers, `SELECT COUNT(*) FROM ` + r.t("customer") + ` WHERE deleted = 0`, nil},
 		{&in.BcryptPasswords, `SELECT COUNT(*) FROM ` + r.t("customer") + ` WHERE deleted = 0 AND passwd LIKE '$2%'`, nil},
+		{&in.Orders, `SELECT COUNT(*) FROM ` + r.t("orders") + ` WHERE id_shop = ?`, []any{r.shop}},
 	}
 	for _, c := range counts {
 		if err := r.db.QueryRowContext(ctx, c.query, c.args...).Scan(c.dst); err != nil && !isMissingTable(err) {

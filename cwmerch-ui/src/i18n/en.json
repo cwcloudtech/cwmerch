@@ -2270,7 +2270,8 @@
       "customers": "Customers",
       "customersHint": "Accounts are created with a random password (Shopify never exports passwords): customers choose theirs with \"Forgot password\". Existing accounts are left untouched.",
       "theme": "Theme",
-      "themeHint": "Logo, favicon, slider, colours, name and home SEO: where cwmerch has none set (everywhere with \"Update the products already imported\")."
+      "themeHint": "Logo, favicon, slider, colours, name and home SEO: where cwmerch has none set (everywhere with \"Update the products already imported\").",
+      "orders": "Orders"
     },
     "import": "Import",
     "progress": "Import",
@@ -2282,7 +2283,8 @@
       "products": "Products",
       "customers": "Customers",
       "stock": "Stock levels",
-      "theme": "Theme"
+      "theme": "Theme",
+      "orders": "Orders"
     },
     "stepCounts": "{{created}} created · {{updated}} updated · {{unchanged}} identical (untouched) · {{skipped}} skipped · {{failed}} failed",
     "problems": "{{n}} problem(s)",
@@ -2869,7 +2871,8 @@
     "counts": {
       "categories": "{{n}} categories",
       "products": "{{n}} products, {{combinations}} combinations, {{images}} images",
-      "customers": "{{n}} customers, {{kept}} of whom keep their password"
+      "customers": "{{n}} customers, {{kept}} of whom keep their password",
+      "orders": "{{n}} orders"
     },
     "currencyDiffers": "The PrestaShop shop is in {{theirs}}, this one in {{ours}}: prices are taken as they are, not converted.",
     "language": "Language imported",
@@ -2891,7 +2894,8 @@
       "categories": "PrestaShop's categories with their tree (Root and Home left out), their description and image.",
       "images": "Downloaded from the shop's address (img/p/…) and saved in the database, with each combination's image.",
       "updateExisting": "A product imported before from this database (found by its PrestaShop origin) is updated; otherwise it is left as it is. A product made by hand or by another import is never changed.",
-      "customers": "Accounts are created with their latest address; PrestaShop 1.7+ customers keep their password. Existing accounts (same e-mail) are not changed."
+      "customers": "Accounts are created with their latest address; PrestaShop 1.7+ customers keep their password. Existing accounts (same e-mail) are not changed.",
+      "orders": "PrestaShop's order history, as it was: dates, amounts, taxes, vouchers, status and its changes (as notes). Linked to the imported customers and products. No email sent, no stock changed. An order already imported is updated with \"Update existing\", left as is otherwise."
     }
   }
 }

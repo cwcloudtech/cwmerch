@@ -5,6 +5,12 @@
 // (package prestashop).
 package shopify
 
+import (
+	"time"
+
+	"cwmerch-api/internal/woo"
+)
+
 // Product is a Shopify product with its variants and images.
 type Product struct {
 	Handle   string `json:"handle"`
@@ -138,3 +144,46 @@ const (
 	KindOrders    = "orders" // recognised, not imported
 	KindUnknown   = "unknown"
 )
+
+// Order is a past order of the source shop (PrestaShop), brought as it was:
+// amounts, status and dates already in WooCommerce's terms.
+type Order struct {
+	SourceID    string // its source mark (see woo.ImportSourceKey)
+	Reference   string // the source shop's own reference ("XKBKNABJK")
+	Status      string // WooCommerce's: pending, on-hold, processing, completed, cancelled, refunded, failed
+	StatusLabel string // the source shop's ("Livré")
+	Currency    string
+	CreatedAt   time.Time
+	PaidAt      *time.Time
+	CompletedAt *time.Time
+	Email       string // the customer's (their account, when imported)
+	Billing     woo.Address
+	Shipping    woo.Address
+	// PaymentMethod is a WooCommerce gateway id when known (bacs, cheque,
+	// cod), else the source's module; PaymentTitle what the customer chose
+	PaymentMethod, PaymentTitle string
+	TransactionID               string
+	CustomerNote                string
+	Lines                       []OrderLine
+	ShippingLabel               string
+	ShippingTotal, ShippingTax  float64
+	Discounts                   []woo.ImportedDiscount
+	DiscountTotal, DiscountTax  float64
+	Taxes                       []woo.ImportedTax
+	TotalTax, Total             float64
+	History                     []woo.ImportedNote
+}
+
+// OrderLine is an ordered product: found again by its product's source mark
+// and its combination's option values (else its SKU).
+type OrderLine struct {
+	ProductSource string
+	Options       []string
+	Name          string
+	SKU           string
+	Quantity      int64
+	Subtotal      float64 // without tax, before the order's discounts
+	SubtotalTax   float64
+	Total         float64 // without tax, after them
+	Tax           float64
+}

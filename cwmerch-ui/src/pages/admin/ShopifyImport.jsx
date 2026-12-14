@@ -130,6 +130,7 @@ export const Options = ({ options, setOptions, show, hints = {} }) => {
       {show.includes("customers") && (
         <Toggle checked={options.customers} onChange={set("customers")} label={t("shopify.options.customers")} hint={hint("customers")} />
       )}
+      {show.includes("orders") && <Toggle checked={!!options.orders} onChange={set("orders")} label={t("shopify.options.orders")} hint={hint("orders")} />}
     </div>
   );
 };

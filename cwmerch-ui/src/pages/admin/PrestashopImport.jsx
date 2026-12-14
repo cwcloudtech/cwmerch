@@ -7,14 +7,15 @@ import { PageHead } from "../../components/admin";
 import { ConfirmModal, ErrorBox, SelectField, TextField } from "../../components/ui";
 import { Options, Progress } from "./ShopifyImport";
 
-const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, images: true, theme: true, updateExisting: true };
+const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, images: true, theme: true, updateExisting: true, orders: false };
 const EMPTY = { host: "", port: 3306, database: "", user: "", password: "", prefix: "ps_", tls: "", imagesUrl: "", language: "", shop: 0 };
 
 // PrestashopImport brings a PrestaShop shop in (1.6, 1.7, 8, 9): read from
 // its MySQL / MariaDB database (only SELECT; a read-only user is enough),
 // its images downloaded from its address. A product found again (the same
 // PrestaShop product, else the same slug / SKU) is updated, never a product
-// another shop's import brought; customers keep their password (1.7+).
+// another shop's import brought; customers keep their password (1.7+); the
+// past orders come as they were, without any side effect (an option).
 const PrestashopImport = () => {
   const { t, errMsg } = useI18n();
   const [conn, setConn] = useState(EMPTY);
@@ -167,6 +168,7 @@ const PrestashopImport = () => {
             <li>{t("prestashop.counts.categories", { n: info.categories })}</li>
             <li>{t("prestashop.counts.products", { n: info.products, combinations: info.combinations, images: info.images })}</li>
             <li>{t("prestashop.counts.customers", { n: info.customers, kept: info.bcryptPasswords })}</li>
+            <li>{t("prestashop.counts.orders", { n: info.orders || 0 })}</li>
             {info.currency && info.localCurrency && info.currency !== info.localCurrency && (
               <li>
                 <strong>{t("prestashop.currencyDiffers", { theirs: info.currency, ours: info.localCurrency })}</strong>
@@ -206,12 +208,13 @@ const PrestashopImport = () => {
               )}
             </div>
           )}
-          <Options options={options} setOptions={setOptions} show={["products", "categories", "images", "theme", "updateExisting", "customers"]}
+          <Options options={options} setOptions={setOptions} show={["products", "categories", "images", "theme", "updateExisting", "customers", "orders"]}
             hints={{
               categories: "prestashop.hints.categories",
               images: "prestashop.hints.images",
               updateExisting: "prestashop.hints.updateExisting",
               customers: "prestashop.hints.customers",
+              orders: "prestashop.hints.orders",
             }}
           />
           <div>

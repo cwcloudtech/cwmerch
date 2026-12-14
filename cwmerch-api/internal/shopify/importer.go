@@ -39,6 +39,11 @@ type Options struct {
 	// colours, name, home SEO); set where cwmerch has none, everywhere with
 	// UpdateExisting
 	Theme bool `json:"theme"`
+	// Orders: the past orders (PrestaShop), as they were (dates, totals,
+	// status), without any side effect (no email, no stock change); their
+	// customers and products are found among those imported. An order
+	// already imported is updated with UpdateExisting, else left as is.
+	Orders bool `json:"orders"`
 }
 
 // Step is one part of an import's progress.
@@ -252,6 +257,13 @@ type Source interface {
 	Customers(ctx context.Context, fn func(Customer) error) error
 }
 
+// OrderSource is a source whose past orders can be brought too (after the
+// customers and products), with their total for the progress.
+type OrderSource interface {
+	Orders(ctx context.Context, fn func(Order) error) error
+	OrderCount(ctx context.Context) int64
+}
+
 // StartSource imports from a source (source names it in the job: api,
 // prestashop...; shop is its address), with its products' and customers'
 // totals for the progress.
@@ -293,6 +305,15 @@ func (s *Service) StartSource(source, shop string, src Source, products, custome
 				return ctx.Err()
 			}); err != nil {
 				s.warn("customers: " + err.Error())
+			}
+		}
+		if os, ok := src.(OrderSource); ok && opts.Orders {
+			st := s.step("orders", os.OrderCount(ctx))
+			if err := os.Orders(ctx, func(o Order) error {
+				s.importOrder(ctx, st, o, opts)
+				return ctx.Err()
+			}); err != nil {
+				s.warn("orders: " + err.Error())
 			}
 		}
 		return nil
@@ -674,6 +695,12 @@ func (s *Service) byOptions(ctx context.Context, handle string, options []string
 	if err != nil || id == 0 {
 		return woo.SKUTarget{}, false, err
 	}
+	return s.variationOf(ctx, id, options)
+}
+
+// variationOf is product id's variation with these option values (the
+// product itself without options).
+func (s *Service) variationOf(ctx context.Context, id uint64, options []string) (woo.SKUTarget, bool, error) {
 	if len(options) == 0 {
 		return woo.SKUTarget{ID: id}, true, nil
 	}
