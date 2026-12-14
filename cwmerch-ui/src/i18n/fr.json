@@ -2271,7 +2271,8 @@
       "customersHint": "Les comptes sont créés avec un mot de passe aléatoire (Shopify n'exporte jamais les mots de passe) : les clients choisissent le leur avec « Mot de passe oublié ». Les comptes existants ne sont pas modifiés.",
       "theme": "Thème",
       "themeHint": "Logo, favicon, diaporama, couleurs, nom et SEO de l'accueil : là où cwmerch n'a rien de défini (partout avec « Mettre à jour les produits déjà importés »).",
-      "orders": "Commandes"
+      "orders": "Commandes",
+      "pages": "Pages et articles de blog"
     },
     "import": "Importer",
     "progress": "Import",
@@ -2284,7 +2285,8 @@
       "customers": "Clients",
       "stock": "Niveaux de stock",
       "theme": "Thème",
-      "orders": "Commandes"
+      "orders": "Commandes",
+      "pages": "Pages et articles"
     },
     "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{unchanged}} identique(s) (non modifiés) · {{skipped}} ignoré(s) · {{failed}} en échec",
     "problems": "{{n}} problème(s)",
@@ -2872,7 +2874,10 @@
       "categories": "{{n}} catégories",
       "products": "{{n}} produits, {{combinations}} déclinaisons, {{images}} images",
       "customers": "{{n}} clients, dont {{kept}} gardent leur mot de passe",
-      "orders": "{{n}} commandes"
+      "orders": "{{n}} commandes",
+      "pages": "{{n}} pages et articles",
+      "blogs": "blog : {{names}}",
+      "noBlog": "aucun module de blog"
     },
     "currencyDiffers": "La boutique PrestaShop est en {{theirs}}, celle-ci en {{ours}} : les prix sont repris tels quels, sans conversion.",
     "language": "Langue importée",
@@ -2895,7 +2900,8 @@
       "images": "Téléchargées depuis l'adresse de la boutique (img/p/…) et enregistrées en base, avec l'image de chaque déclinaison.",
       "updateExisting": "Un produit déjà importé depuis cette base (retrouvé par son origine PrestaShop) est mis à jour ; sinon il est laissé tel quel. Un produit créé à la main ou par un autre import n'est jamais modifié.",
       "customers": "Les comptes sont créés avec leur dernière adresse ; les clients PrestaShop 1.7 et plus gardent leur mot de passe. Les comptes existants (même e-mail) ne sont pas modifiés.",
-      "orders": "L'historique des commandes PrestaShop, tel quel : dates, montants, taxes, bons de réduction, statut et ses changements (en notes). Rattachées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié. Une commande déjà importée est mise à jour avec « Mettre à jour l'existant », laissée telle quelle sinon."
+      "orders": "L'historique des commandes PrestaShop, tel quel : dates, montants, taxes, bons de réduction, statut et ses changements (en notes). Rattachées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié. Une commande déjà importée est mise à jour avec « Mettre à jour l'existant », laissée telle quelle sinon.",
+      "pages": "Les pages CMS (Livraison, Mentions légales…) et les articles du module de blog installé (smartblog, ph_simpleblog, prestablog, ybc_blog, everpsblog), avec leur SEO, leur image et les images du contenu (avec « Images »). Une page ou un article déjà importé est mis à jour avec « Mettre à jour l'existant ». Une page existante à la même adresse n'est jamais remplacée."
     }
   }
 }

@@ -44,6 +44,9 @@ type Options struct {
 	// customers and products are found among those imported. An order
 	// already imported is updated with UpdateExisting, else left as is.
 	Orders bool `json:"orders"`
+	// Pages: the pages and blog posts (PrestaShop's CMS pages, a blog
+	// module's posts), with their SEO and images (with Images)
+	Pages bool `json:"pages"`
 }
 
 // Step is one part of an import's progress.
@@ -264,6 +267,13 @@ type OrderSource interface {
 	OrderCount(ctx context.Context) int64
 }
 
+// PageSource is a source whose pages and blog posts can be brought too,
+// with their total for the progress.
+type PageSource interface {
+	Pages(ctx context.Context, fn func(Page) error) error
+	PageCount(ctx context.Context) int64
+}
+
 // StartSource imports from a source (source names it in the job: api,
 // prestashop...; shop is its address), with its products' and customers'
 // totals for the progress.
@@ -305,6 +315,16 @@ func (s *Service) StartSource(source, shop string, src Source, products, custome
 				return ctx.Err()
 			}); err != nil {
 				s.warn("customers: " + err.Error())
+			}
+		}
+		if ps, ok := src.(PageSource); ok && opts.Pages {
+			st := s.step("pages", ps.PageCount(ctx))
+			blogCats := map[string]uint64{}
+			if err := ps.Pages(ctx, func(p Page) error {
+				s.importPage(ctx, st, p, blogCats, opts, by)
+				return ctx.Err()
+			}); err != nil {
+				s.warn("pages: " + err.Error())
 			}
 		}
 		if os, ok := src.(OrderSource); ok && opts.Orders {

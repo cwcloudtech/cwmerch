@@ -187,3 +187,21 @@ type OrderLine struct {
 	Total         float64 // without tax, after them
 	Tax           float64
 }
+
+// Page is a page or blog post of the source shop (PrestaShop's CMS pages,
+// a blog module's posts).
+type Page struct {
+	SourceID       string // its source mark (see woo.ImportSourceKey)
+	Type           string // page, post
+	Title          string
+	Slug           string
+	HTML           string // images with absolute addresses
+	Excerpt        string
+	Published      bool
+	PublishedAt    *time.Time
+	SEOTitle       string
+	SEODescription string
+	Image          string   // the post's cover, an absolute address
+	Categories     []string // blog categories' names
+	MenuOrder      int
+}

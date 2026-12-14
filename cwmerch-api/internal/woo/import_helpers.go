@@ -215,3 +215,73 @@ func (s *Store) ProductImportedFromSource(ctx context.Context, id uint64) bool {
 func (s *Store) SetProductImportSource(ctx context.Context, id uint64, source string) error {
 	return s.setPostMeta(ctx, s.DB, id, ImportSourceKey, source)
 }
+
+// ContentIDByImportSource is the page or post (not trashed) an import made
+// from this source, 0 if none.
+func (s *Store) ContentIDByImportSource(ctx context.Context, source string) (uint64, error) {
+	if strings.TrimSpace(source) == "" {
+		return 0, nil
+	}
+	var id uint64
+	err := s.DB.QueryRowContext(ctx, `SELECT p.ID FROM `+s.T("posts")+` p JOIN `+s.T("postmeta")+` m ON m.post_id = p.ID
+		WHERE m.meta_key = ? AND m.meta_value = ? AND p.post_type IN ('page', 'post') AND p.post_status <> 'trash' ORDER BY p.ID LIMIT 1`,
+		ImportSourceKey, source).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
+}
+
+// SetContentImportSource marks page or post id with its import source.
+func (s *Store) SetContentImportSource(ctx context.Context, id uint64, source string) error {
+	return s.setPostMeta(ctx, s.DB, id, ImportSourceKey, source)
+}
+
+// SetContentSEO writes an imported page's or post's SEO title and
+// description (an empty value leaves the key as is).
+func (s *Store) SetContentSEO(ctx context.Context, id uint64, title, description string) error {
+	changed := false
+	for k, v := range map[string]string{"title": strings.TrimSpace(title), "metadesc": strings.TrimSpace(description)} {
+		if v == "" {
+			continue
+		}
+		if err := s.setPostMeta(ctx, s.DB, id, wpseoPrefix+k, v); err != nil {
+			return err
+		}
+		changed = true
+	}
+	if changed {
+		if m, err := s.postMeta(ctx, s.DB, id); err == nil {
+			s.syncSEOIndexable(ctx, "post", id, seoFromPostMeta(m))
+		}
+	}
+	return nil
+}
+
+// EnsureBlogCategory is the blog category with this name (created when
+// missing), its term id.
+func (s *Store) EnsureBlogCategory(ctx context.Context, name string) (uint64, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return 0, nil
+	}
+	id, _, err := s.ensureTerm(ctx, s.DB, TaxPostCategory, name, contentSlug(name))
+	return id, err
+}
+
+// importHashKey is the postmeta keeping a fingerprint of what an import
+// wrote to a page or post: run again with the same source data, it is left
+// as is.
+const importHashKey = "_cwmerch_import_hash"
+
+// ContentImportHash is that fingerprint ("" when none).
+func (s *Store) ContentImportHash(ctx context.Context, id uint64) string {
+	var v string
+	_ = s.DB.QueryRowContext(ctx, `SELECT meta_value FROM `+s.T("postmeta")+` WHERE post_id = ? AND meta_key = ? LIMIT 1`, id, importHashKey).Scan(&v)
+	return v
+}
+
+// SetContentImportHash records it.
+func (s *Store) SetContentImportHash(ctx context.Context, id uint64, hash string) error {
+	return s.setPostMeta(ctx, s.DB, id, importHashKey, hash)
+}

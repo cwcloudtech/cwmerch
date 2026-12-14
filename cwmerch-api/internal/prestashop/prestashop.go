@@ -1,7 +1,8 @@
 // Package prestashop reads a PrestaShop shop (1.6, 1.7, 8, 9) straight from
 // its MySQL / MariaDB database - categories, products with their
 // combinations, features, tags, images, stock and current promotions,
-// customers with their address, past orders (orders.go) - into the import model of package shopify,
+// customers with their address, past orders (orders.go), pages and blog
+// posts (pages.go) - into the import model of package shopify,
 // whose importer writes them to WooCommerce (the same rules as a Shopify
 // import: a product found again by its slug or SKU is updated, an identical
 // one left as is, an existing customer account never modified). The
@@ -266,6 +267,9 @@ type Info struct {
 	// BcryptPasswords: customers whose password cwmerch keeps (1.7+)
 	BcryptPasswords int64 `json:"bcryptPasswords"`
 	Orders          int64 `json:"orders"`
+	// Pages: the CMS pages and blog posts; Blogs the blog modules found
+	Pages int64    `json:"pages"`
+	Blogs []string `json:"blogs"`
 }
 
 // Info reads the shop's name, version and counts.
@@ -311,6 +315,7 @@ func (r *Reader) Info(ctx context.Context) (Info, error) {
 	if in.Shops == 0 {
 		in.Shops = 1
 	}
+	in.Pages, in.Blogs = r.PageCount(ctx), r.Blogs(ctx)
 	return in, nil
 }
 
