@@ -439,7 +439,7 @@ The former `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PA
 | `CWMERCH_OIDC_GOOGLE_CLIENT_ID`, `CWMERCH_OIDC_GOOGLE_CLIENT_SECRET` | — | Google sign-in (redirect URI `<API URL>/v1/oidc/google/callback`) |
 | `CWCLOUD_API_URL`, `CWCLOUD_API_KEY` | `https://api.cwcloud.tech`, — | CWCloud email API |
 | `CWCLOUD_CONTACT_FORM_ID` | — | CWCloud contact form (contact page) |
-| `CWMERCH_MAIL_FROM` | `noreply@cwcloud.tech` | Default sender (WooCommerce's "From" address wins when set) |
+| `CWMERCH_MAIL_FROM` | `noreply@cwcloud.tech` | Default sender, only when the shop's "From" address (WooCommerce's email settings) is empty, whatever the transport |
 | `CWMERCH_BREVO_API_KEY`, `CWMERCH_BREVO_API_URL` | —, `https://api.brevo.com/v3` | Brevo, when no CWCloud key is set (before SendGrid and SMTP; the shop settings' key wins) |
 | `CWMERCH_SENDGRID_API_KEY`, `CWMERCH_SENDGRID_API_URL` | —, `https://api.sendgrid.com/v3` | SendGrid, when no CWCloud or Brevo key is set (before SMTP; the shop settings' key wins) |
 | `CWMERCH_SMTP_HOST`, `CWMERCH_SMTP_PORT`, `CWMERCH_SMTP_SECURITY`, `CWMERCH_SMTP_USERNAME`, `CWMERCH_SMTP_PASSWORD`, `CWMERCH_SMTP_FROM` | —, `587` (`465` with `tls`), `starttls`, —, —, — | SMTP server, used when no CWCloud, Brevo or SendGrid key is set (the shop settings' server wins) |

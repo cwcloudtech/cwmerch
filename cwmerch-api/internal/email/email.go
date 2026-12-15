@@ -13,6 +13,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"cwmerch-api/internal/templates"
@@ -54,10 +55,9 @@ type Sender struct {
 	// Fallback reads the second provider at send time (the shop's settings,
 	// else the environment): used when no CWCloud key is set.
 	Fallback func(ctx context.Context) Provider
-	// ShopFrom is the shop's sender address (its settings): through the
-	// second provider,
-	// the emails sent without one (contact form, account emails) go from
-	// it rather than the default address, which the server would refuse
+	// ShopFrom is the shop's sender address (its "From" setting): whatever
+	// the transport, the emails sent without one (contact form, account
+	// emails) go from it rather than the default address (CWMERCH_MAIL_FROM)
 	ShopFrom func(ctx context.Context) string
 }
 
@@ -153,7 +153,11 @@ func (s *Sender) SendTest(ctx context.Context, from, to, subject, htmlContent st
 
 func (s *Sender) send(ctx context.Context, payload request) bool {
 	from, to, subject := payload.From, payload.To, payload.Subject
-	noFrom := utils.IsBlank(from)
+	// no sender: the shop's (its "From" address setting), else
+	// CWMERCH_MAIL_FROM — whatever the transport
+	if utils.IsBlank(from) && s.ShopFrom != nil {
+		from = strings.TrimSpace(s.ShopFrom(ctx))
+	}
 	if utils.IsBlank(from) {
 		from = s.from
 	}
@@ -161,11 +165,6 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 	apiURL, apiKey := s.creds(ctx)
 	if utils.IsBlank(apiURL) || utils.IsBlank(apiKey) {
 		if p := s.fallback(ctx); p.Configured() {
-			if noFrom && s.ShopFrom != nil {
-				if f := s.ShopFrom(ctx); utils.IsNotBlank(f) {
-					payload.From = f
-				}
-			}
 			if err := s.sendVia(ctx, p, payload); err != nil {
 				detail := p.Kind() + ": " + err.Error()
 				slog.ErrorContext(ctx, "the email provider refused the email", "provider", p.Kind(), "error", err, "to", to, "subject", subject)

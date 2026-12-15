@@ -138,3 +138,26 @@ func TestPriority(t *testing.T) {
 		t.Fatal("cwcloud first")
 	}
 }
+
+func TestShopFromOnEveryTransport(t *testing.T) {
+	var got captured
+	srv := fakeAPI(t, http.StatusCreated, "X-Auth-Token", &got)
+	s := NewSender("", "", "noreply@example.test", "")
+	shop := "boutique@example.test"
+	s.ShopFrom = func(context.Context) string { return shop }
+	s.Resolve = func(context.Context) (string, string) { return srv.URL, "cw-key" }
+	s.SendPasswordReset(context.Background(), "client@example.test", "https://shop.example.test/reset")
+	if got.path != "/v1/email" || got.body["from"] != "boutique@example.test" {
+		t.Fatalf("cwcloud from = %v (%s)", got.body["from"], got.path)
+	}
+	shop = "" // no shop address: the default one
+	s.SendPasswordReset(context.Background(), "client@example.test", "https://shop.example.test/reset")
+	if got.body["from"] != "noreply@example.test" {
+		t.Fatalf("default from = %v", got.body["from"])
+	}
+	// an explicit sender is kept
+	s.Send(context.Background(), "orders@example.test", "client@example.test", "", "", "t", "<p>t</p>", nil)
+	if got.body["from"] != "orders@example.test" {
+		t.Fatalf("explicit from = %v", got.body["from"])
+	}
+}
