@@ -5,7 +5,10 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
 	"testing"
+
+	"cwmerch-api/internal/db"
 )
 
 func TestMediaAddressLike(t *testing.T) {
@@ -49,5 +52,22 @@ func TestMediaTypeNameAndSize(t *testing.T) {
 	}
 	if w, h := imageSize([]byte("<svg/>")); w != 0 || h != 0 {
 		t.Fatal("svg has no decoded size")
+	}
+}
+
+func TestMediaWhereDates(t *testing.T) {
+	s := &Store{DB: &db.DB{Prefix: "wp_"}}
+	where, args, err := s.mediaWhere(MediaQuery{From: "2026-03-01", To: "2026-03-31"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(where, "p.post_date >= ?") || !strings.Contains(where, "p.post_date < ?") {
+		t.Fatalf("where = %s", where)
+	}
+	if len(args) != 2 || args[0] != "2026-03-01 00:00:00" || args[1] != "2026-04-01 00:00:00" {
+		t.Fatalf("args = %v", args)
+	}
+	if _, _, err := s.mediaWhere(MediaQuery{From: "03/01/2026"}); err == nil {
+		t.Fatal("a bad date must be refused")
 	}
 }

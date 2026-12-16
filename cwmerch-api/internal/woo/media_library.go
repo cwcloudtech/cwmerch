@@ -69,6 +69,8 @@ type MediaDetail struct {
 type MediaQuery struct {
 	Search string
 	Month  string // YYYY-MM
+	From   string // YYYY-MM-DD: added on or after that day (since 1.4.158)
+	To     string // YYYY-MM-DD: added on or before that day
 	Type   string // jpeg, png, gif, webp, svg, avif, ico
 	Folder string // a folder's id, "none" (in no folder), "" (all)
 	Models bool   // the 3D models too (the media library; not the image pickers)
@@ -122,6 +124,22 @@ func (s *Store) mediaWhere(q MediaQuery) (string, []any, error) {
 		start, _ := time.Parse("2006-01", q.Month)
 		where += ` AND p.post_date >= ? AND p.post_date < ?`
 		args = append(args, start.Format("2006-01-02 15:04:05"), start.AddDate(0, 1, 0).Format("2006-01-02 15:04:05"))
+	}
+	for i, v := range []string{strings.TrimSpace(q.From), strings.TrimSpace(q.To)} {
+		if v == "" {
+			continue
+		}
+		day, err := time.Parse("2006-01-02", v)
+		if err != nil {
+			return "", nil, refuse(http.StatusBadRequest, "errors.invalidDate", "dates must be YYYY-MM-DD")
+		}
+		if i == 0 {
+			where += ` AND p.post_date >= ?`
+		} else {
+			where += ` AND p.post_date < ?`
+			day = day.AddDate(0, 0, 1)
+		}
+		args = append(args, day.Format("2006-01-02 15:04:05"))
 	}
 	if q.Type != "" {
 		types, ok := mediaTypes[q.Type]

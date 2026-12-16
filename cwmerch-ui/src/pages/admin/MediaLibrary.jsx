@@ -5,7 +5,7 @@ import { FiCopy, FiEdit2, FiExternalLink, FiFolder, FiFolderPlus, FiSave, FiTras
 import { api, normalizePaged } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
-import { ConfirmModal, ErrorBox, FilterField, Modal, Pagination, SelectField, Spinner, TextField } from "../../components/ui";
+import { ConfirmModal, ErrorBox, Field, FilterField, Modal, Pagination, SelectField, Spinner, TextField } from "../../components/ui";
 import ModelViewer from "../../components/ModelViewer";
 import { MediaGrid, MediaThumb, UploadZone, folderOptions, formatBytes, useMediaFolders } from "../../components/MediaPicker";
 
@@ -31,11 +31,6 @@ const usageLink = (u) => {
     default:
       return null;
   }
-};
-
-const monthLabel = (formatDate, v) => {
-  const [y, m] = v.split("-").map(Number);
-  return formatDate(new Date(y, m - 1, 1), { month: "long", year: "numeric" }) || v;
 };
 
 // The type filter: PNG, JPEG/JPG, GIF, SVG and 3D models always offered
@@ -324,8 +319,8 @@ const FolderManager = ({ show, folders, onClose, onChanged }) => {
 // a WordPress still running): search, filters, folders, several uploads at
 // once, details, where each one is shown, deletion of the unused ones.
 const MediaLibrary = () => {
-  const { t, errMsg, formatDate } = useI18n();
-  const [q, setQ] = useState({ search: "", month: "", type: "", folder: "", sort: "newest", page: 1 });
+  const { t, errMsg } = useI18n();
+  const [q, setQ] = useState({ search: "", from: "", to: "", type: "", folder: "", sort: "newest", page: 1 });
   const [res, setRes] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -342,7 +337,7 @@ const MediaLibrary = () => {
     const id = ++seq.current;
     setLoading(true);
     api
-      .get("/v1/admin/media/", { params: { search: q.search, month: q.month, type: q.type, folder: q.folder, sort: q.sort, page: q.page, perPage: PER_PAGE, models: 1 } })
+      .get("/v1/admin/media/", { params: { search: q.search, from: q.from || undefined, to: q.to || undefined, type: q.type, folder: q.folder, sort: q.sort, page: q.page, perPage: PER_PAGE, models: 1 } })
       .then(({ data }) => {
         if (id !== seq.current) return;
         setRes(normalizePaged(data, q.page, PER_PAGE));
@@ -412,12 +407,17 @@ const MediaLibrary = () => {
             o.value === "none" ? { ...o, label: `${o.label} (${facets?.folders?.find((f) => f.value === "none")?.count ?? 0})` } : o,
           )}
         />
-        <SelectField
-          label={t("media.month")}
-          value={q.month}
-          onChange={set("month")}
-          options={[{ value: "", label: t("media.allDates") }, ...(facets?.months || []).map((m) => ({ value: m.value, label: `${monthLabel(formatDate, m.value)} (${m.count})` }))]}
-        />
+        <Field label={t("range.from")} className="media-date">
+          {(id) => <input id={id} className="input" type="date" value={q.from} max={q.to || undefined} onChange={(e) => set("from")(e.target.value)} />}
+        </Field>
+        <Field label={t("range.to")} className="media-date">
+          {(id) => <input id={id} className="input" type="date" value={q.to} min={q.from || undefined} onChange={(e) => set("to")(e.target.value)} />}
+        </Field>
+        {(q.from || q.to) && (
+          <button type="button" className="link-btn small media-dates-clear" onClick={() => setQ((x) => ({ ...x, from: "", to: "", page: 1 }))}>
+            {t("media.allDates")}
+          </button>
+        )}
         <SelectField
           label={t("media.type")}
           value={q.type}

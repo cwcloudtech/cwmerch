@@ -355,7 +355,7 @@ func (h *ShopAdminHandler) AttributeTerms(w http.ResponseWriter, r *http.Request
 func (h *ShopAdminHandler) Media(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	res, err := h.woo.MediaSearch(r.Context(), woo.MediaQuery{
-		Search: q.Get("search"), Month: q.Get("month"), Type: q.Get("type"), Folder: q.Get("folder"), Sort: q.Get("sort"),
+		Search: q.Get("search"), Month: q.Get("month"), From: q.Get("from"), To: q.Get("to"), Type: q.Get("type"), Folder: q.Get("folder"), Sort: q.Get("sort"),
 		Models: q.Get("models") == "1",
 		Page:   queryInt(r, "page", 1), Per: queryInt(r, "perPage", 40),
 	})
