@@ -199,7 +199,10 @@
     "invalidFolder": "Unknown folder",
     "invalidMonth": "Invalid month (YYYY-MM)",
     "invalidMediaType": "Unknown image type",
-    "nameTooLong": "200 characters at most"
+    "nameTooLong": "200 characters at most",
+    "invalidRelatedMode": "Unknown similar products mode.",
+    "invalidRelatedCategory": "The similar products' collection doesn't exist.",
+    "invalidRelatedCount": "Similar products shown: 2 to 8."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -772,7 +775,7 @@
       "backorders": "Allow backorders?",
       "buttonText": "Button text",
       "create": "Publish",
-      "crossSells": "Cross-sells (product ids)",
+      "crossSells": "Cross-sells",
       "data": "Product data",
       "description": "Description",
       "downloadExpiry": "Download expiry (days)",
@@ -835,7 +838,7 @@
       "untitled": "(no name)",
       "uploadFile": "Upload a file",
       "uploadImage": "Upload image",
-      "upsells": "Upsells (product ids)",
+      "upsells": "Upsells",
       "variablePriceHint": "Prices are set on each variation.",
       "view": "View product",
       "virtual": "Virtual",
@@ -843,7 +846,22 @@
       "weight": "Weight",
       "width": "Width",
       "trashBody": "Move “{{name}}” to the trash?",
-      "deleteBody": "Permanently delete “{{name}}”? This cannot be undone."
+      "deleteBody": "Permanently delete “{{name}}”? This cannot be undone.",
+      "related": "Similar products",
+      "relatedHint": "Shown at the bottom of the product page, without the product itself: the products picked below, then the collection's best sellers (and only them). When there are none, the products sharing the most categories and tags. How many are shown is set in Settings > Products.",
+      "relatedCategory": "Collection of the similar products",
+      "relatedCategoryHint": "By default, the product's most precise category (the one holding the fewest products). A product added to this collection shows up in the similar products by itself.",
+      "relatedAuto": "Automatic (most precise category)",
+      "relatedAutoNamed": "Automatic: {{name}}",
+      "relatedIds": "Similar products picked",
+      "relatedIdsHint": "Optional: search and add products, in the order they are shown.",
+      "relatedMode": "Products picked",
+      "relatedModes": {
+        "first": "Come first, the collection completes",
+        "replace": "Replace the automatic selection"
+      },
+      "upsellsHint": "Higher-end products offered instead of this one (WooCommerce).",
+      "crossSellsHint": "Complementary products offered with this one (WooCommerce)."
     },
     "variations": {
       "add": "Add variation",
@@ -1189,9 +1207,11 @@
     },
     "fieldHints": {
       "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings).",
-      "timezone": "Used for the dates of the orders, reports and accounting. Type a city to search."
+      "timezone": "Used for the dates of the orders, reports and accounting. Type a city to search.",
+      "relatedCount": "2 to 8 (4 by default). Their collection is set on each product, Linked products tab."
     },
-    "timezone": "Timezone"
+    "timezone": "Timezone",
+    "relatedCount": "Similar products shown on a product page"
   },
   "tax": {
     "addRate": "Insert row",

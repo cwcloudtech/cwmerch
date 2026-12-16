@@ -199,7 +199,10 @@
     "invalidFolder": "Dossier inconnu",
     "invalidMonth": "Mois invalide (AAAA-MM)",
     "invalidMediaType": "Type d'image inconnu",
-    "nameTooLong": "200 caractères au maximum"
+    "nameTooLong": "200 caractères au maximum",
+    "invalidRelatedMode": "Le mode des produits similaires est inconnu.",
+    "invalidRelatedCategory": "La collection des produits similaires est introuvable.",
+    "invalidRelatedCount": "Le nombre de produits similaires va de 2 à 8."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -772,7 +775,7 @@
       "backorders": "Autoriser les commandes en réapprovisionnement ?",
       "buttonText": "Texte du bouton",
       "create": "Publier",
-      "crossSells": "Ventes croisées (ids produits)",
+      "crossSells": "Ventes croisées",
       "data": "Données produit",
       "description": "Description",
       "downloadExpiry": "Expiration du téléchargement (jours)",
@@ -835,7 +838,7 @@
       "untitled": "(sans nom)",
       "uploadFile": "Téléverser un fichier",
       "uploadImage": "Téléverser une image",
-      "upsells": "Produits suggérés (ids)",
+      "upsells": "Ventes incitatives",
       "variablePriceHint": "Les prix se règlent sur chaque variation.",
       "view": "Voir le produit",
       "virtual": "Virtuel",
@@ -843,7 +846,22 @@
       "weight": "Poids",
       "width": "Largeur",
       "trashBody": "Mettre « {{name}} » à la corbeille ?",
-      "deleteBody": "Supprimer définitivement « {{name}} » ? Cette action est irréversible."
+      "deleteBody": "Supprimer définitivement « {{name}} » ? Cette action est irréversible.",
+      "related": "Produits similaires",
+      "relatedHint": "Affichés en bas de la fiche produit, sans le produit lui-même : les produits choisis ci-dessous, puis les meilleures ventes de la collection (et seulement elle). S'il n'y en a aucun, les produits qui partagent le plus de catégories et d'étiquettes. Le nombre affiché se règle dans Réglages > Produits.",
+      "relatedCategory": "Collection des produits similaires",
+      "relatedCategoryHint": "Par défaut, la catégorie la plus précise du produit (celle qui contient le moins de produits). Un produit ajouté à cette collection apparaît tout seul dans les produits similaires.",
+      "relatedAuto": "Automatique (catégorie la plus précise)",
+      "relatedAutoNamed": "Automatique : {{name}}",
+      "relatedIds": "Produits similaires choisis",
+      "relatedIdsHint": "Facultatif : recherchez et ajoutez des produits, dans l'ordre d'affichage.",
+      "relatedMode": "Produits choisis",
+      "relatedModes": {
+        "first": "Passent en premier, la collection complète",
+        "replace": "Remplacent la sélection automatique"
+      },
+      "upsellsHint": "Produits plus haut de gamme proposés à la place de celui-ci (WooCommerce).",
+      "crossSellsHint": "Produits complémentaires proposés avec celui-ci (WooCommerce)."
     },
     "variations": {
       "add": "Ajouter une variation",
@@ -1189,9 +1207,11 @@
     },
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
-      "timezone": "Utilisé pour les dates des commandes, des rapports et de la comptabilité. Tapez une ville pour chercher."
+      "timezone": "Utilisé pour les dates des commandes, des rapports et de la comptabilité. Tapez une ville pour chercher.",
+      "relatedCount": "De 2 à 8 (4 par défaut). Leur collection se règle sur chaque fiche produit, onglet Produits liés."
     },
-    "timezone": "Fuseau horaire"
+    "timezone": "Fuseau horaire",
+    "relatedCount": "Produits similaires affichés sur une fiche produit"
   },
   "tax": {
     "addRate": "Insérer une ligne",

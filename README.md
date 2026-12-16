@@ -34,6 +34,14 @@ The WooCommerce features, on WooCommerce's own storage:
   attributes, shipping classes, images (shared `wp-content/uploads`), catalogue visibility, featured,
   upsells and cross-sells, duplicate, trash/restore, 3D models (`.glb`, an interactive viewer on the product page:
   turn, zoom, augmented reality on a phone; `cwmerch_product_models`). `wc_product_meta_lookup` is kept in sync.
+  **Similar products** (since 1.4.156, product page's bottom): the products picked on the product (Linked
+  products tab, searched like the page editor's shop links; coming first or replacing the rest), then the best
+  sellers of its collection: a category chosen on the product, else its most precise one (the one holding the
+  fewest products: "Compact strollers" rather than "Strollers" or "New in"), and only it, so a product added to the
+  collection shows up by itself; the products sharing the most categories and tags only when neither gives any.
+  Never the product itself, a draft or a product hidden from the catalog; 2 to 8 shown (Settings > Products,
+  `cwmerch_related_count`, 4 by default). Stored in the product's meta (`_cwmerch_related_category`,
+  `_cwmerch_related_ids`, `_cwmerch_related_mode`). Upsells and cross-sells are picked the same way.
 * **Orders**: HPOS tables (`wc_orders`…) or legacy `shop_order` posts (and both when WooCommerce's
   compatibility sync is on), statuses with WooCommerce's side effects (stock reduction/restoration, total
   sales, coupon usage, download permissions, paid/completed dates), notes (private or to the customer),

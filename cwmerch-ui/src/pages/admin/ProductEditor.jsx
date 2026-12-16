@@ -17,6 +17,7 @@ import ProductVariations from "./ProductVariations";
 import ProductModels from "./ProductModels";
 import { Select } from "../../components/Select";
 import { MediaButton } from "../../components/MediaPicker";
+import { RefList } from "../../components/RefPicker";
 
 const NEW_PRODUCT = {
   id: 0,
@@ -64,6 +65,9 @@ const NEW_PRODUCT = {
   upsellIds: [],
   crossSellIds: [],
   groupedProducts: [],
+  relatedCategoryId: 0,
+  relatedIds: [],
+  relatedMode: "first",
 };
 
 // IdsField edits a list of product ids as comma-separated text.
@@ -71,6 +75,58 @@ const IdsField = ({ label, hint, value, onChange }) => {
   const [text, setText] = useState(idsToText(value));
   useEffect(() => setText(idsToText(value)), [value]);
   return <TextField label={label} hint={hint} value={text} onChange={setText} onBlur={() => onChange(textToIds(text))} />;
+};
+
+// preciseCategory is the product's category the similar products come from
+// by default: the one with the fewest other products (like the API).
+const preciseCategory = (product, categories) =>
+  (product.categories || [])
+    .map((c) => categories.find((x) => Number(x.id) === Number(c.id)))
+    .filter((c) => c && Number(c.count || 0) > 1)
+    .sort((a, b) => Number(a.count) - Number(b.count) || Number(a.id) - Number(b.id))[0];
+
+// RelatedProducts sets where the product page's "Similar products" come from.
+const RelatedProducts = ({ product, categories, onChange }) => {
+  const { t } = useI18n();
+  const auto = preciseCategory(product, categories);
+  const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name));
+  const chosen = Number(product.relatedCategoryId || 0);
+  const options = [
+    { value: "0", label: auto ? t("admin.products.relatedAutoNamed", { name: auto.name }) : t("admin.products.relatedAuto") },
+    ...sorted.map((c) => ({ value: String(c.id), label: `${c.name} (${c.count || 0})` })),
+  ];
+  if (chosen && !categories.some((c) => Number(c.id) === chosen)) options.push({ value: String(chosen), label: `#${chosen}` });
+  return (
+    <fieldset className="fieldset stack">
+      <legend>{t("admin.products.related")}</legend>
+      <p className="hint">{t("admin.products.relatedHint")}</p>
+      <SelectField
+        label={t("admin.products.relatedCategory")}
+        hint={t("admin.products.relatedCategoryHint")}
+        value={String(chosen)}
+        onChange={(v) => onChange({ relatedCategoryId: Number(v) })}
+        options={options}
+      />
+      <RefList
+        kind="product"
+        label={t("admin.products.relatedIds")}
+        hint={t("admin.products.relatedIdsHint")}
+        ids={(product.relatedIds || []).filter((id) => id !== product.id)}
+        onChange={(ids) => onChange({ relatedIds: ids })}
+      />
+      {(product.relatedIds || []).length > 0 && (
+        <SelectField
+          label={t("admin.products.relatedMode")}
+          value={product.relatedMode || "first"}
+          onChange={(v) => onChange({ relatedMode: v })}
+          options={[
+            { value: "first", label: t("admin.products.relatedModes.first") },
+            { value: "replace", label: t("admin.products.relatedModes.replace") },
+          ]}
+        />
+      )}
+    </fieldset>
+  );
 };
 
 const CategoryChecklist = ({ categories, value, onChange }) => {
@@ -412,8 +468,9 @@ const ProductEditor = () => {
                   {p.type === "grouped" && (
                     <IdsField label={t("admin.products.groupedProducts")} hint={t("admin.products.idsHint")} value={p.groupedProducts} onChange={set("groupedProducts")} />
                   )}
-                  <IdsField label={t("admin.products.upsells")} hint={t("admin.products.idsHint")} value={p.upsellIds} onChange={set("upsellIds")} />
-                  <IdsField label={t("admin.products.crossSells")} hint={t("admin.products.idsHint")} value={p.crossSellIds} onChange={set("crossSellIds")} />
+                  <RelatedProducts product={p} categories={categories} onChange={(patch) => setP((x) => ({ ...x, ...patch }))} />
+                  <RefList kind="product" label={t("admin.products.upsells")} hint={t("admin.products.upsellsHint")} ids={p.upsellIds || []} onChange={set("upsellIds")} />
+                  <RefList kind="product" label={t("admin.products.crossSells")} hint={t("admin.products.crossSellsHint")} ids={p.crossSellIds || []} onChange={set("crossSellIds")} />
                 </div>
               )}
               {tab === "attributes" && <ProductAttributes attributes={p.attributes} onChange={set("attributes")} isVariable={isVariable} />}

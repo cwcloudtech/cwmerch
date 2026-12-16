@@ -254,7 +254,7 @@ const GroupedChildren = ({ ids }) => {
 const Related = ({ ids }) => {
   const { t } = useI18n();
   const { data } = useAsync(
-    async () => (await Promise.allSettled(ids.slice(0, 4).map((id) => api.get(`/v1/shop/products/${id}`)))).filter((r) => r.status === "fulfilled").map((r) => r.value.data),
+    async () => (await Promise.allSettled(ids.slice(0, 8).map((id) => api.get(`/v1/shop/products/${id}`)))).filter((r) => r.status === "fulfilled").map((r) => r.value.data),
     [ids.join(",")],
     []
   );

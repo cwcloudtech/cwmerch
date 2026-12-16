@@ -146,6 +146,13 @@ type Product struct {
 	CrossSellIDs      []uint64           `json:"crossSellIds"`
 	GroupedProducts   []uint64           `json:"groupedProducts"`
 	Related           []uint64           `json:"related,omitempty"`
+	// The "Similar products" choices (since 1.4.156): RelatedCategoryID is
+	// the collection they come from (0 = the product's most precise
+	// category), RelatedIDs products picked by hand, RelatedMode "first"
+	// (they come first, the collection completes) or "replace" (only them).
+	RelatedCategoryID uint64   `json:"relatedCategoryId"`
+	RelatedIDs        []uint64 `json:"relatedIds"`
+	RelatedMode       string   `json:"relatedMode"`
 	// Fields is the product page's extra fields (see ProductField): only on
 	// the storefront's product page, visible and filled ones.
 	Fields []ProductFieldValue `json:"fields,omitempty"`
@@ -343,6 +350,8 @@ func (s *Store) hydrate(ctx context.Context, rows []postRow, withVariations bool
 			AverageRating: m.Float("_wc_average_rating"), RatingCount: m.Int("_wc_review_count"), TotalSales: m.Int("total_sales"),
 			Categories: orEmpty(t[TaxCategory]), Tags: orEmpty(t[TaxTag]), Images: []Image{},
 			UpsellIDs: idsFromSerialized(m["_upsell_ids"]), CrossSellIDs: idsFromSerialized(m["_crosssell_ids"]),
+			RelatedCategoryID: uint64(m.Int(metaRelatedCategory)), RelatedIDs: idsFromSerialized(m[metaRelatedIDs]),
+			RelatedMode:     orDefault(m[metaRelatedMode], RelatedFirst),
 			GroupedProducts: idsFromSerialized(m["_children"]), VariationIDs: orEmptyIDs(children[r.ID]),
 			Attributes: []ProductAttribute{}, DefaultAttributes: []AttributeValue{},
 		}
@@ -952,11 +961,80 @@ func (s *Store) PublicProduct(ctx context.Context, ref string) (Product, error) 
 	if p.Models, err = s.ProductModels(ctx, p.ID); err != nil {
 		return Product{}, err
 	}
-	p.Related, err = s.relatedIDs(ctx, p, 4)
+	p.Related, err = s.relatedIDs(ctx, p, s.RelatedCount(ctx))
 	return p, err
 }
 
+// relatedIDs are the product page's "Similar products": the products picked
+// by hand (alone with RelatedReplace), then its collection's best sellers
+// (the chosen category, else its most precise one: the one with the fewest
+// products); only when neither gives any, the products sharing the most
+// categories and tags with it.
+// Published products shown in the catalog only, never the product itself.
 func (s *Store) relatedIDs(ctx context.Context, p Product, limit int) ([]uint64, error) {
+	out := []uint64{}
+	seen := map[uint64]bool{p.ID: true}
+	add := func(ids []uint64) {
+		for _, id := range ids {
+			if len(out) < limit && !seen[id] {
+				seen[id] = true
+				out = append(out, id)
+			}
+		}
+	}
+	shown := func(alias string) string {
+		return alias + `.post_type = 'product' AND ` + alias + `.post_status = 'publish' AND ` + alias + `.ID NOT IN (SELECT tr2.object_id FROM ` +
+			s.T("term_relationships") + ` tr2 JOIN ` + s.T("term_taxonomy") + ` tt2 ON tt2.term_taxonomy_id = tr2.term_taxonomy_id JOIN ` +
+			s.T("terms") + ` t2 ON t2.term_id = tt2.term_id WHERE tt2.taxonomy = 'product_visibility' AND t2.slug = 'exclude-from-catalog')`
+	}
+	if manual := uniqueIDs(p.RelatedIDs); len(manual) > 0 {
+		ids, err := s.queryIDs(ctx, `SELECT p.ID FROM `+s.T("posts")+` p WHERE `+shown("p")+` AND p.ID IN (`+inList(manual)+`)`)
+		if err != nil {
+			return nil, err
+		}
+		ok := map[uint64]bool{}
+		for _, id := range ids {
+			ok[id] = true
+		}
+		for _, id := range manual {
+			if ok[id] {
+				add([]uint64{id})
+			}
+		}
+		if p.RelatedMode == RelatedReplace && len(out) > 0 {
+			return out, nil
+		}
+	}
+	if len(out) >= limit {
+		return out, nil
+	}
+	collection := p.RelatedCategoryID
+	if collection == 0 {
+		var err error
+		if collection, err = s.preciseCategory(ctx, p, shown("p")); err != nil {
+			return nil, err
+		}
+	}
+	if collection != 0 {
+		ids, err := s.queryIDs(ctx, `SELECT p.ID FROM `+s.T("posts")+` p
+			JOIN `+s.T("term_relationships")+` tr ON tr.object_id = p.ID
+			JOIN `+s.T("term_taxonomy")+` tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+			LEFT JOIN `+s.T("wc_product_meta_lookup")+` l ON l.product_id = p.ID
+			WHERE `+shown("p")+` AND tt.taxonomy = 'product_cat' AND tt.term_id = ?
+			GROUP BY p.ID ORDER BY MAX(COALESCE(l.total_sales, 0)) DESC, p.ID DESC LIMIT ?`, collection, limit+len(seen))
+		if err != nil {
+			return nil, err
+		}
+		before := len(out)
+		add(ids)
+		if len(out) > before {
+			// the collection decides: no unrelated product to fill up
+			return out, nil
+		}
+	}
+	if len(out) > 0 {
+		return out, nil
+	}
 	termIDs := []uint64{}
 	for _, c := range p.Categories {
 		termIDs = append(termIDs, c.ID)
@@ -964,21 +1042,52 @@ func (s *Store) relatedIDs(ctx context.Context, p Product, limit int) ([]uint64,
 	for _, t := range p.Tags {
 		termIDs = append(termIDs, t.ID)
 	}
-	out := []uint64{}
 	if len(termIDs) == 0 {
 		return out, nil
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT p.ID FROM `+s.T("posts")+` p
+	ids, err := s.queryIDs(ctx, `SELECT p.ID FROM `+s.T("posts")+` p
 		JOIN `+s.T("term_relationships")+` tr ON tr.object_id = p.ID
 		JOIN `+s.T("term_taxonomy")+` tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
 		LEFT JOIN `+s.T("wc_product_meta_lookup")+` l ON l.product_id = p.ID
-		WHERE p.post_type = 'product' AND p.post_status = 'publish' AND p.ID <> ?
-		AND tt.taxonomy IN ('product_cat', 'product_tag') AND tt.term_id IN (`+inList(termIDs)+`)
-		GROUP BY p.ID ORDER BY MAX(COALESCE(l.total_sales, 0)) DESC, p.ID DESC LIMIT ?`, p.ID, limit)
+		WHERE `+shown("p")+` AND tt.taxonomy IN ('product_cat', 'product_tag') AND tt.term_id IN (`+inList(termIDs)+`)
+		GROUP BY p.ID ORDER BY COUNT(DISTINCT tt.term_id) DESC, MAX(COALESCE(l.total_sales, 0)) DESC, p.ID DESC LIMIT ?`, limit+len(seen))
+	if err != nil {
+		return nil, err
+	}
+	add(ids)
+	return out, nil
+}
+
+// preciseCategory is the product's category holding the fewest other
+// products shown in the catalog (at least one): "Compact strollers" rather
+// than "Strollers" or "New in". 0 = none.
+func (s *Store) preciseCategory(ctx context.Context, p Product, shown string) (uint64, error) {
+	catIDs := []uint64{}
+	for _, c := range p.Categories {
+		catIDs = append(catIDs, c.ID)
+	}
+	if len(catIDs) == 0 {
+		return 0, nil
+	}
+	ids, err := s.queryIDs(ctx, `SELECT tt.term_id FROM `+s.T("term_taxonomy")+` tt
+		JOIN `+s.T("term_relationships")+` tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
+		JOIN `+s.T("posts")+` p ON p.ID = tr.object_id
+		WHERE tt.taxonomy = 'product_cat' AND tt.term_id IN (`+inList(catIDs)+`) AND `+shown+` AND p.ID <> ?
+		GROUP BY tt.term_id ORDER BY COUNT(DISTINCT p.ID) ASC, tt.term_id ASC LIMIT 1`, p.ID)
+	if err != nil || len(ids) == 0 {
+		return 0, err
+	}
+	return ids[0], nil
+}
+
+// queryIDs runs a query returning one id column.
+func (s *Store) queryIDs(ctx context.Context, query string, args ...any) ([]uint64, error) {
+	rows, err := s.DB.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	out := []uint64{}
 	for rows.Next() {
 		var id uint64
 		if err := rows.Scan(&id); err != nil {
@@ -987,6 +1096,22 @@ func (s *Store) relatedIDs(ctx context.Context, p Product, limit int) ([]uint64,
 		out = append(out, id)
 	}
 	return out, rows.Err()
+}
+
+// "Similar products" settings.
+const (
+	metaRelatedCategory = "_cwmerch_related_category"
+	metaRelatedIDs      = "_cwmerch_related_ids"
+	metaRelatedMode     = "_cwmerch_related_mode"
+	RelatedFirst        = "first"
+	RelatedReplace      = "replace"
+	optionRelatedCount  = "cwmerch_related_count"
+)
+
+// RelatedCount is how many similar products a product page shows (2-8, 4 by default).
+func (s *Store) RelatedCount(ctx context.Context) int {
+	n := s.OptionInt(ctx, optionRelatedCount, 4)
+	return min(max(n, 2), 8)
 }
 
 // ProductsByIDs hydrates products in the given order (missing ids skipped).

@@ -2,6 +2,7 @@ package woo
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -322,6 +323,7 @@ func SettingFields() []SettingField {
 		{Name: "woocommerce_notify_low_stock_amount", Group: "products", Type: "number", Label: "Low stock threshold"},
 		{Name: "woocommerce_notify_no_stock_amount", Group: "products", Type: "number", Label: "Out of stock threshold"},
 		{Name: "woocommerce_hide_out_of_stock_items", Group: "products", Type: yesNoField, Label: "Hide out of stock items from the catalog"},
+		{Name: optionRelatedCount, Group: "products", Type: "number", Label: "Similar products shown on a product page (2 to 8)", Default: "4"},
 		{Name: "woocommerce_stock_format", Group: "products", Type: "select", Label: "Stock display format",
 			Choices: map[string]string{"": "Always show quantity remaining in stock", "low_amount": "Only show quantity remaining in stock when low", "no_amount": "Never show quantity remaining in stock"}},
 		{Name: "woocommerce_downloads_require_login", Group: "products", Type: yesNoField, Label: "Downloads require login"},
@@ -415,6 +417,13 @@ func (s *Store) SaveAdminSettings(ctx context.Context, values map[string]any) ([
 			} else if f.Type == yesNoField && (value == "false" || value == "0" || value == "") {
 				value = "no"
 			}
+		}
+		if name == optionRelatedCount {
+			n, err := strconv.Atoi(strings.TrimSpace(value))
+			if err != nil || n < 2 || n > 8 {
+				return nil, refuse(400, "errors.invalidRelatedCount", "Similar products shown: 2 to 8")
+			}
+			value = strconv.Itoa(n)
 		}
 		if f.Type == "timezone" {
 			value = strings.TrimSpace(value)

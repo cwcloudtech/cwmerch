@@ -58,6 +58,9 @@ type ProductInput struct {
 	UpsellIDs         *[]uint64           `json:"upsellIds"`
 	CrossSellIDs      *[]uint64           `json:"crossSellIds"`
 	GroupedProducts   *[]uint64           `json:"groupedProducts"`
+	RelatedCategoryID *uint64             `json:"relatedCategoryId"`
+	RelatedIDs        *[]uint64           `json:"relatedIds"`
+	RelatedMode       *string             `json:"relatedMode"`
 }
 
 // VariationInput is a variation create/update.
@@ -209,6 +212,14 @@ func (s *Store) SaveProduct(ctx context.Context, id uint64, in ProductInput, aut
 			return Product{}, refuse(400, "errors.skuTaken", "This SKU is already used by another product")
 		}
 	}
+	if in.RelatedMode != nil && *in.RelatedMode != RelatedFirst && *in.RelatedMode != RelatedReplace {
+		return Product{}, refuse(400, "errors.invalidRelatedMode", "The similar products mode is first or replace")
+	}
+	if in.RelatedCategoryID != nil && *in.RelatedCategoryID != 0 {
+		if _, err := s.Term(ctx, TaxCategory, *in.RelatedCategoryID); err != nil {
+			return Product{}, refuse(400, "errors.invalidRelatedCategory", "Unknown category for the similar products")
+		}
+	}
 	err := s.DB.InTx(ctx, func(tx *sql.Tx) error {
 		name := str(in.Name, current.Name)
 		content := str(in.Description, current.Description)
@@ -317,6 +328,24 @@ func (s *Store) SaveProduct(ctx context.Context, id uint64, in ProductInput, aut
 		}
 		if in.GroupedProducts != nil {
 			meta["_children"] = serializeIDs(*in.GroupedProducts)
+		}
+		if in.RelatedCategoryID != nil {
+			meta[metaRelatedCategory] = ""
+			if *in.RelatedCategoryID != 0 {
+				meta[metaRelatedCategory] = strconv.FormatUint(*in.RelatedCategoryID, 10)
+			}
+		}
+		if in.RelatedIDs != nil {
+			ids := []uint64{}
+			for _, x := range uniqueIDs(*in.RelatedIDs) {
+				if x != id {
+					ids = append(ids, x)
+				}
+			}
+			meta[metaRelatedIDs] = serializeIDs(ids)
+		}
+		if in.RelatedMode != nil {
+			meta[metaRelatedMode] = *in.RelatedMode
 		}
 		if in.Images != nil {
 			imgs := *in.Images

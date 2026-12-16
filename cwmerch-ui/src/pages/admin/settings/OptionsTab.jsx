@@ -26,6 +26,7 @@ const toWire = (original, on) => (typeof original === "boolean" ? on : on ? "yes
 const TRANSLATED = {
   timezone_string: { label: "settings.timezone", hint: "settings.fieldHints.timezone" },
   blogdescription: { label: "seo.vars.sitedesc", hint: "settings.fieldHints.blogdescription" },
+  cwmerch_related_count: { label: "settings.relatedCount", hint: "settings.fieldHints.relatedCount" },
 };
 
 const OptionField = ({ field: raw, value, onChange, countries }) => {
