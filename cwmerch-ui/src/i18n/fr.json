@@ -207,7 +207,12 @@
     "invalidSort": "Option de tri inconnue.",
     "invalidPhoneValidation": "Vérification du téléphone : simple ou internationale.",
     "shippingPhoneRequired": "Un numéro de téléphone est obligatoire pour l'adresse de livraison.",
-    "invalidShippingPhone": "Le numéro de téléphone de l'adresse de livraison n'est pas valide. Depuis l'étranger, commencez par l'indicatif du pays (ex. +33)."
+    "invalidShippingPhone": "Le numéro de téléphone de l'adresse de livraison n'est pas valide. Depuis l'étranger, commencez par l'indicatif du pays (ex. +33).",
+    "odooSettings": "Paramètres de connexion Odoo invalides.",
+    "odooNotFound": "Aucune base Odoo ici (pas de tables Odoo dans cette base).",
+    "odooConnection": "Odoo ne répond pas : vérifiez l'adresse (ou l'hôte, le port et les accès de la base) et qu'il accepte les connexions depuis ce serveur.",
+    "odooAuth": "Odoo refuse l'identifiant ou la clé API.",
+    "odooVersion": "Cette version d'Odoo ne peut pas être lue depuis sa base (Odoo 16 ou plus) : utilisez l'onglet API."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -723,7 +728,8 @@
       "importShops": "Importer d'autres boutiques",
       "prestashopImport": "PrestaShop",
       "media": "Médiathèque",
-      "mediaLibrary": "Toutes les images"
+      "mediaLibrary": "Toutes les images",
+      "odooImport": "Odoo"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -3182,5 +3188,65 @@
     "chooseImage": "Choisir une image",
     "deleteModel": "Supprimer le modèle 3D",
     "altHintModel": "Décrit le modèle 3D pour les personnes malvoyantes et pour Google."
+  },
+  "odoo": {
+    "title": "Importer depuis Odoo",
+    "intro": "Reprend une boutique Odoo (eCommerce, Odoo 16 et plus) : catégories du site (avec leur arborescence), produits avec leurs variantes, attributs, étiquettes, images, stock et « prix barré », clients avec leur adresse, pages du site et articles de blog, et en option l'historique des commandes. Deux façons d'y accéder, au choix : la base de données (un Odoo installé sur votre serveur) ou l'API d'Odoo (marche aussi avec Odoo Online). Les deux lisent la même chose : on peut passer de l'une à l'autre sans créer de doublons. Un produit déjà importé est retrouvé et mis à jour, jamais un produit venu d'une autre boutique.",
+    "tabDb": "Base de données",
+    "tabApi": "API",
+    "dbTitle": "Base de données PostgreSQL d'Odoo",
+    "dbHint": "Les accès de la base PostgreSQL (ceux de odoo.conf : db_host, db_port, db_user, db_password). La base doit être joignable depuis le serveur de cwmerch. Odoo 16 ou plus ; pour une version plus ancienne ou Odoo Online, utilisez l'onglet API.",
+    "host": "Hôte",
+    "port": "Port",
+    "database": "Base de données",
+    "user": "Utilisateur",
+    "userHint": "Un utilisateur PostgreSQL en lecture seule (SELECT) suffit.",
+    "password": "Mot de passe",
+    "secretSaved": "(enregistré)",
+    "secretHint": "Enregistré chiffré après une connexion réussie : laissez vide pour réutiliser celui enregistré.",
+    "secretNotSaved": "Jamais enregistré (aucune clé secrète CWMERCH_SECRET_KEY) : à saisir à chaque fois.",
+    "tls": "Chiffrement (TLS)",
+    "tlsPrefer": "Si le serveur le propose",
+    "tlsDisable": "Aucun",
+    "tlsRequire": "Obligatoire",
+    "tlsVerify": "Obligatoire (certificat vérifié)",
+    "imagesUrl": "Adresse du site (images)",
+    "imagesUrlHint": "Le site Odoo, d'où télécharger les images (/web/image/…). Vide : rien n'est téléchargé.",
+    "apiTitle": "API d'Odoo",
+    "apiHint": "L'adresse d'Odoo, et l'identifiant et une clé API d'un utilisateur qui voit les produits, les clients et les ventes (un administrateur). Créez la clé dans Odoo : Paramètres → Utilisateurs → l'utilisateur → onglet Sécurité du compte → Nouvelle clé API (ou Mon profil → Sécurité du compte).",
+    "url": "Adresse d'Odoo",
+    "apiDatabaseHint": "Le nom de la base Odoo. Vide : trouvé seul si le serveur n'en a qu'une (sur Odoo Online, c'est en général le sous-domaine : ma-boutique pour ma-boutique.odoo.com).",
+    "login": "Identifiant",
+    "loginHint": "L'identifiant de connexion de l'utilisateur (souvent son e-mail).",
+    "apiKey": "Clé API",
+    "apiKeyHint": "Elle donne les droits de cet utilisateur : mettez-lui une durée et supprimez-la dans Odoo une fois la migration terminée.",
+    "apiImagesUrlHint": "D'où télécharger les images (/web/image/…). Vide : l'adresse d'Odoo.",
+    "test": "Tester la connexion",
+    "start": "Lancer l'import",
+    "forget": "Oublier la connexion",
+    "forgetBodyDb": "L'hôte, la base, l'utilisateur et le mot de passe enregistrés sont effacés.",
+    "forgetBodyApi": "L'adresse, la base, l'identifiant et la clé API enregistrés sont effacés.",
+    "forgotten": "Connexion oubliée.",
+    "counts": {
+      "categories": "{{n}} catégories",
+      "products": "{{n}} produits, {{variants}} variantes, {{images}} images",
+      "customers": "{{n}} clients",
+      "orders": "{{n}} commandes (bons de commande confirmés ou annulés ; les devis ne sont pas repris)",
+      "pages": "{{pages}} pages du site, {{posts}} articles de blog"
+    },
+    "noWebsite": "Le module eCommerce (website_sale) n'est pas installé : les catégories internes des produits sont reprises et tous les produits vendables sont publiés.",
+    "currencyDiffers": "La boutique Odoo est en {{theirs}}, celle-ci en {{ours}} : les prix sont repris tels quels, sans conversion.",
+    "language": "Langue importée",
+    "languageHint": "Noms, descriptions et SEO dans cette langue (les textes non traduits restent dans la langue d'origine).",
+    "default": "par défaut",
+    "passwordsNote": "Les mots de passe Odoo ne peuvent pas être repris : les clients en reçoivent un aléatoire et le choisissent avec « Mot de passe oublié ».",
+    "hints": {
+      "categories": "Les catégories du site (eCommerce) avec leur arborescence, leur description et leur image.",
+      "images": "Téléchargées depuis le site (/web/image/…) et enregistrées en base : l'image principale, les images supplémentaires et celle de chaque variante. Seules les images visibles des visiteurs du site (produits publiés) peuvent être téléchargées.",
+      "updateExisting": "Un produit déjà importé depuis cette base Odoo (retrouvé par son origine Odoo, avec l'un ou l'autre onglet) est mis à jour ; sinon il est laissé tel quel. Un produit créé à la main ou par un autre import n'est jamais modifié.",
+      "customers": "Les clients (avec une vente, inscrits sur le site ou marqués clients), avec leur adresse et leurs étiquettes, une fois par e-mail. Les comptes existants (même e-mail) ne sont pas modifiés.",
+      "orders": "Les bons de commande confirmés ou annulés, tels quels : dates, lignes, remises, livraison, taxes et montants. Terminée une fois facturée, en cours sinon. Rattachées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié. Une commande déjà importée est mise à jour avec « Mettre à jour l'existant », laissée telle quelle sinon.",
+      "pages": "Les pages du site (hors accueil, contact, boutique et blog) et les articles de blog, avec leur SEO, leur image de couverture et les images du contenu (avec « Images »). Leur mise en page Odoo n'est pas reprise, seulement leur contenu. Une page existante à la même adresse n'est jamais remplacée."
+    }
   }
 }

@@ -85,6 +85,7 @@ const NAV = [
     children: [
       { to: "/admin/shopify-import", key: "admin.nav.shopifyImport" },
       { to: "/admin/prestashop-import", key: "admin.nav.prestashopImport" },
+      { to: "/admin/odoo-import", key: "admin.nav.odooImport" },
     ],
   },
   { to: "/admin/seo", key: "admin.nav.seo", icon: FiTrendingUp },

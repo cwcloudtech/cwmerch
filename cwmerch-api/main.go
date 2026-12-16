@@ -297,7 +297,8 @@ func main() {
 	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL, sealer)
 	h.Infra = handlers.NewInfraHandler(infraSvc, audit)
 	h.Prestashop = handlers.NewPrestashopHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)
-	h.MediaImport.Infra, h.MediaStorage.Infra, h.Shopify.Infra, h.Prestashop.Infra = infraSvc, infraSvc, infraSvc, infraSvc
+	h.Odoo = handlers.NewOdooHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)
+	h.MediaImport.Infra, h.MediaStorage.Infra, h.Shopify.Infra, h.Prestashop.Infra, h.Odoo.Infra = infraSvc, infraSvc, infraSvc, infraSvc, infraSvc
 	h.Clone.Infra, h.SearchReplace.Infra, h.AI.Infra = infraSvc, infraSvc, infraSvc
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)

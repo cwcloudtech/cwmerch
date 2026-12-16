@@ -26,6 +26,7 @@ import ImageReimport from "./ImageReimport";
 import MediaLibrary from "./MediaLibrary";
 import ShopifyImport from "./ShopifyImport";
 import PrestashopImport from "./PrestashopImport";
+import OdooImport from "./OdooImport";
 import Pages from "./Pages";
 import Blog from "./Blog";
 import ContentEdit from "./ContentEdit";
@@ -64,6 +65,7 @@ const AdminRoutes = () => (
       <Route path="image-reimport" element={<Navigate to="/admin/media/reimport" replace />} />
       <Route path="shopify-import" element={<ShopifyImport />} />
       <Route path="prestashop-import" element={<PrestashopImport />} />
+      <Route path="odoo-import" element={<OdooImport />} />
       <Route path="pages" element={<Pages />} />
       <Route path="blog" element={<Blog />} />
       <Route path="content/:id" element={<ContentEdit />} />

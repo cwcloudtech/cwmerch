@@ -271,7 +271,7 @@ new image. Its "Storage" panel moves every file to S3 or back into the database.
 load balancer, with no other dependency. Settings > Infrastructure (administrators) sets the S3 bucket and
 where the AI assistant's files go (`disk` or `s3`); every field there wins over its environment variable.
 What the instances must agree on is in the database too: the locks of the long back-office tasks (image
-re-import, move to S3, WebP conversion, clone, Shopify and PrestaShop imports, search and replace) in `cwmerch_locks`, the
+re-import, move to S3, WebP conversion, clone, Shopify, PrestaShop and Odoo imports, search and replace) in `cwmerch_locks`, the
 visitor chatbot's per-IP limit in `cwmerch_rate_limits`, and a payment is applied once: the order's row is
 locked (`SELECT ... FOR UPDATE`) while its status changes, so a webhook and the customer's return handled by
 two instances at the same time don't reduce the stock or send the emails twice. The progress of a long task
@@ -443,6 +443,44 @@ What is imported, each part can be turned off:
 * **Orders** (since 1.4.147, off by default): the past orders as they were recorded, never recomputed: date (from the shop's time zone), currency, lines (linked to the imported product and its variation; a product deleted since keeps its name and reference), vouchers, shipping with its carrier, taxes by rate, totals, payment method (wire, cheque and cash on delivery become `bacs`, `cheque`, `cod`), transaction id, the customer's message, billing and delivery addresses, and the customer's account found by email (a guest otherwise). The status is translated (cancelled, refunded, payment error → failed, shipped or delivered → completed, paid → processing, awaiting payment → on hold) and its history added as dated notes, with the PrestaShop reference. Nothing else happens: no email, no stock change, no payment; WooCommerce's reports include them. Each order is marked with its origin (`prestashop:<host>/<database>#order<id>`): run again, it is updated with **Update the products already imported**, left as is otherwise. Credit slips (partial refunds) and PrestaShop's invoices are not imported
 
 **On a shop that already has products** (by hand, a WordPress, a Shopify import, another PrestaShop), ids never collide: every imported product is marked with its origin (`_cwmerch_import_source` = `prestashop:<host>/<database>#<id>`) and an import run again finds its products by that mark only. A product with the same slug or SKU that this import didn't make is never taken over: a new one is created (its slug gets a suffix, a SKU already used is left empty and listed in the problems), and a Shopify import never takes over a PrestaShop one either. Running it again writes nothing for a product that is already identical (**identical**). One import from another shop (Shopify or PrestaShop) runs at a time; the import runs in the background with its progress and problems, and is audited (`prestashop.imported`).
+
+## Odoo import
+
+**Import other shops > Odoo** (admin menu, since 1.4.163) brings an Odoo shop (eCommerce / `website_sale`, Odoo 16 and later)
+into cwmerch, two ways, in two tabs:
+
+* **Database**: an Odoo installed on the client's own server, read straight from its **PostgreSQL database** (`SELECT` only, in
+  read-only transactions; a read-only user is enough: the credentials are those of `odoo.conf`), plus the website's address the
+  images are downloaded from. Odoo 16 or later (translated fields are `jsonb`).
+* **API**: Odoo's external API (JSON-RPC `/jsonrpc`: `common.authenticate`, then `object.execute_kw` `search_read`) with the
+  login and an **API key** of an administrator (*Settings → Users → Account Security → New API Key*); it also works with
+  **Odoo Online** (odoo.com), where the database can't be reached. The database name may be left empty when the server lists a
+  single one.
+
+Both read the same rows (package `internal/odoo`: one reader, two backends) and mark what they import the same way
+(`odoo:<database>#<id>`, `#order<id>`, `#page<id>`, `#post<id>`), so one can switch from one tab to the other without
+duplicates. A connection that works is saved per mode (the password or API key sealed with `CWMERCH_SECRET_KEY`).
+
+* **Categories**: the website's categories (`product.public.category`) with their tree, description and image (without
+  `website_sale`, the internal product categories)
+* **Products** (sellable, active): name, eCommerce description, sale description (short), SEO, tags, published or draft, the
+  *compare to* price as the regular price, sale tax (a tax-included Odoo price is converted), weight (kg or lb), variants from
+  the attributes with several values (price extras, internal reference as SKU, barcode, stock of storable products in internal
+  locations, *continue selling* when out of stock, variant image); attributes with a single value or *never create variants*
+  become attributes (features). The product's slug is its SEO name, else its name; **Only these products** also takes Odoo
+  addresses (`/shop/desk-9`)
+* **Images**: the main one, the extra ones (`product.image`) and each variant's, from `/web/image/<model>/<id>/<field>`:
+  only those the website's visitors can see (published products)
+* **Customers**: partners with an email that bought, signed up on the website (portal users) or are marked as customers, not
+  the shop's own users or company; once per email, with their address and tags. Odoo passwords can't be kept: customers get a
+  random one and choose theirs with **Forgot password**
+* **Pages and blog posts**: the website's own pages (home, contact, shop, blog left out), the inside of their `#wrap` block
+  without QWeb's tags and attributes, and the blog posts with their cover, blog (as category), excerpt (subtitle) and SEO
+* **Orders** (off by default): the confirmed or cancelled sales orders as they were (lines with their discount, reward lines as
+  discounts, the delivery line as shipping, taxes by rate, totals, addresses, customer reference); completed once invoiced,
+  processing otherwise, cancelled; quotations left out. No email, no stock change
+
+The import runs in the background like the others (one import from another shop at a time) and is audited (`odoo.imported`).
 
 ## Configuration
 

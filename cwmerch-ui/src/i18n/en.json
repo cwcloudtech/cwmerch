@@ -207,7 +207,12 @@
     "invalidSort": "Unknown sort option.",
     "invalidPhoneValidation": "Phone check: basic or international.",
     "shippingPhoneRequired": "A phone number is required for the delivery address.",
-    "invalidShippingPhone": "The delivery address's phone number is not valid. From abroad, start with the country code (e.g. +33)."
+    "invalidShippingPhone": "The delivery address's phone number is not valid. From abroad, start with the country code (e.g. +33).",
+    "odooSettings": "Invalid Odoo connection settings.",
+    "odooNotFound": "No Odoo database here (no Odoo tables in this database).",
+    "odooConnection": "Odoo doesn't answer: check the address (or the database's host, port and credentials) and that it accepts connections from this server.",
+    "odooAuth": "Odoo refuses the login or API key.",
+    "odooVersion": "This Odoo version can't be read from its database (Odoo 16 or later): use the API tab."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -723,7 +728,8 @@
       "importShops": "Import other shops",
       "prestashopImport": "PrestaShop",
       "media": "Media library",
-      "mediaLibrary": "All images"
+      "mediaLibrary": "All images",
+      "odooImport": "Odoo"
     },
     "orders": {
       "actions": "Order actions",
@@ -3182,5 +3188,65 @@
     "chooseImage": "Choose an image",
     "deleteModel": "Delete the 3D model",
     "altHintModel": "Describes the 3D model for visually impaired people and for Google."
+  },
+  "odoo": {
+    "title": "Import from Odoo",
+    "intro": "Brings an Odoo shop in (eCommerce, Odoo 16 and later): the website's categories (with their tree), products with their variants, attributes, tags, images, stock and \"compare to\" price, customers with their address, website pages and blog posts, and optionally the order history. Two ways in, as you prefer: the database (an Odoo installed on your server) or Odoo's API (also works with Odoo Online). Both read the same things: you can switch from one to the other without creating duplicates. A product already imported is found again and updated, never a product another shop's import brought.",
+    "tabDb": "Database",
+    "tabApi": "API",
+    "dbTitle": "Odoo's PostgreSQL database",
+    "dbHint": "The PostgreSQL database's credentials (those of odoo.conf: db_host, db_port, db_user, db_password). The database must accept connections from cwmerch's server. Odoo 16 or later; for an older version or Odoo Online, use the API tab.",
+    "host": "Host",
+    "port": "Port",
+    "database": "Database",
+    "user": "User",
+    "userHint": "A read-only PostgreSQL user (SELECT) is enough.",
+    "password": "Password",
+    "secretSaved": "(saved)",
+    "secretHint": "Saved encrypted after a successful connection: leave empty to reuse the saved one.",
+    "secretNotSaved": "Never saved (no secret key CWMERCH_SECRET_KEY): to be typed each time.",
+    "tls": "Encryption (TLS)",
+    "tlsPrefer": "When the server offers it",
+    "tlsDisable": "None",
+    "tlsRequire": "Required",
+    "tlsVerify": "Required (verified certificate)",
+    "imagesUrl": "Website address (images)",
+    "imagesUrlHint": "The Odoo website, where the images are downloaded from (/web/image/…). Empty: nothing is downloaded.",
+    "apiTitle": "Odoo's API",
+    "apiHint": "Odoo's address, and the login and an API key of a user who sees the products, customers and sales (an administrator). Create the key in Odoo: Settings → Users → the user → Account Security tab → New API Key (or My Profile → Account Security).",
+    "url": "Odoo address",
+    "apiDatabaseHint": "The Odoo database's name. Empty: found alone when the server has only one (on Odoo Online it is usually the subdomain: my-shop for my-shop.odoo.com).",
+    "login": "Login",
+    "loginHint": "The user's login (often their email).",
+    "apiKey": "API key",
+    "apiKeyHint": "It gives this user's rights: give it a duration and delete it in Odoo once the migration is over.",
+    "apiImagesUrlHint": "Where the images are downloaded from (/web/image/…). Empty: Odoo's address.",
+    "test": "Test the connection",
+    "start": "Start the import",
+    "forget": "Forget the connection",
+    "forgetBodyDb": "The saved host, database, user and password are erased.",
+    "forgetBodyApi": "The saved address, database, login and API key are erased.",
+    "forgotten": "Connection forgotten.",
+    "counts": {
+      "categories": "{{n}} categories",
+      "products": "{{n}} products, {{variants}} variants, {{images}} images",
+      "customers": "{{n}} customers",
+      "orders": "{{n}} orders (confirmed or cancelled sales orders; quotations are not brought)",
+      "pages": "{{pages}} website pages, {{posts}} blog posts"
+    },
+    "noWebsite": "The eCommerce module (website_sale) is not installed: the products' internal categories are used and every product that can be sold is published.",
+    "currencyDiffers": "The Odoo shop is in {{theirs}}, this one in {{ours}}: prices are brought as they are, without conversion.",
+    "language": "Language imported",
+    "languageHint": "Names, descriptions and SEO in this language (untranslated texts stay in the original language).",
+    "default": "default",
+    "passwordsNote": "Odoo passwords can't be brought: customers get a random one and choose theirs with \"Forgot password\".",
+    "hints": {
+      "categories": "The website's (eCommerce) categories with their tree, description and image.",
+      "images": "Downloaded from the website (/web/image/…) and stored in the database: the main image, the extra images and each variant's. Only the images the website's visitors can see (published products) can be downloaded.",
+      "updateExisting": "A product already imported from this Odoo database (found by its Odoo origin, with either tab) is updated; otherwise it is left as is. A product created by hand or by another import is never modified.",
+      "customers": "The customers (with a sale, signed up on the website or marked as customers), with their address and tags, once per email. Existing accounts (same email) are not modified.",
+      "orders": "The confirmed or cancelled sales orders, as they were: dates, lines, discounts, shipping, taxes and amounts. Completed once invoiced, processing otherwise. Linked to the imported customers and products. No email sent, no stock changed. An order already imported is updated with \"Update existing\", left as is otherwise.",
+      "pages": "The website's pages (not the home, contact, shop and blog ones) and the blog posts, with their SEO, cover image and the content's images (with \"Images\"). Their Odoo layout is not brought, only their content. An existing page at the same address is never replaced."
+    }
   }
 }

@@ -49,6 +49,8 @@ type Handlers struct {
 	Shopify *handlers.ShopifyHandler
 	// Prestashop imports a PrestaShop shop (from its database).
 	Prestashop *handlers.PrestashopHandler
+	// Odoo imports an Odoo shop (its database or its API).
+	Odoo *handlers.OdooHandler
 }
 
 // Config is what the router needs besides the handlers.
@@ -505,6 +507,12 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/prestashop/import", h.Prestashop.Import)
 				r.Get("/prestashop/job", h.Prestashop.Job)
 				r.Delete("/prestashop/credentials", h.Prestashop.ForgetCredentials)
+				// import an Odoo shop: from its PostgreSQL database or its API
+				r.Get("/odoo/config", h.Odoo.Config)
+				r.Post("/odoo/test", h.Odoo.Test)
+				r.Post("/odoo/import", h.Odoo.Import)
+				r.Get("/odoo/job", h.Odoo.Job)
+				r.Delete("/odoo/credentials", h.Odoo.ForgetCredentials)
 				r.Get("/shopify/config", h.Shopify.Config)
 				r.Get("/shopify/resolve", h.Shopify.Resolve)
 				r.Delete("/shopify/credentials", h.Shopify.ForgetCredentials)
