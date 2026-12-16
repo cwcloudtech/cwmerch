@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"fmt"
 	"image"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -45,6 +46,9 @@ type MediaItem struct {
 	Size    int64     `json:"size,omitempty"` // bytes (0: unknown)
 	Date    time.Time `json:"date"`
 	Folders []uint64  `json:"folders"`
+	// Model: a 3D model (.glb, since 1.4.158), Poster its preview image.
+	Model  bool   `json:"model,omitempty"`
+	Poster string `json:"poster,omitempty"`
 }
 
 // MediaUse is a place an image is shown.
@@ -67,6 +71,7 @@ type MediaQuery struct {
 	Month  string // YYYY-MM
 	Type   string // jpeg, png, gif, webp, svg, avif, ico
 	Folder string // a folder's id, "none" (in no folder), "" (all)
+	Models bool   // the 3D models too (the media library; not the image pickers)
 	Sort   string // newest (default), oldest, name, name-desc
 	Page   int
 	Per    int
@@ -78,6 +83,15 @@ var monthRe = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)
 var mediaTypes = map[string][]string{
 	"jpeg": {"image/jpeg", "image/jpg", "image/pjpeg"}, "png": {"image/png"}, "gif": {"image/gif"}, "webp": {"image/webp"},
 	"svg": {"image/svg+xml"}, "avif": {"image/avif"}, "ico": {"image/x-icon", "image/vnd.microsoft.icon"},
+	"glb": {ModelContentType},
+}
+
+// mediaKinds is what a media list holds: images, and the 3D models too.
+func mediaKinds(models bool) string {
+	if models {
+		return `(p.post_mime_type LIKE 'image/%' OR p.post_mime_type = '` + ModelContentType + `')`
+	}
+	return `p.post_mime_type LIKE 'image/%'`
 }
 
 // mediaTypeName is a MIME type's filter value.
@@ -93,7 +107,7 @@ func mediaTypeName(mime string) string {
 }
 
 func (s *Store) mediaWhere(q MediaQuery) (string, []any, error) {
-	where := `p.post_type = 'attachment' AND p.post_mime_type LIKE 'image/%'`
+	where := `p.post_type = 'attachment' AND ` + mediaKinds(q.Models || q.Type == "glb")
 	args := []any{}
 	if v := strings.TrimSpace(q.Search); v != "" {
 		like := "%" + likeEscape(v) + "%"
@@ -138,6 +152,9 @@ func (s *Store) mediaWhere(q MediaQuery) (string, []any, error) {
 
 // MediaSearch pages through the media library.
 func (s *Store) MediaSearch(ctx context.Context, q MediaQuery) (Paged[MediaItem], error) {
+	if q.Models || q.Type == "glb" {
+		s.syncModelAttachments(ctx)
+	}
 	page, per, offset := Page(q.Page, q.Per)
 	where, args, err := s.mediaWhere(q)
 	if err != nil {
@@ -217,6 +234,18 @@ func (s *Store) mediaItems(ctx context.Context, ids []uint64) ([]MediaItem, erro
 	if err != nil {
 		return nil, err
 	}
+	modelFiles := map[uint64]uint64{}
+	for _, id := range ids {
+		if rowsBy[id].mime == ModelContentType {
+			if f := storedFileID(metas[id]["_wp_attached_file"]); f != 0 {
+				modelFiles[id] = f
+			}
+		}
+	}
+	posters, err := s.modelPosters(ctx, modelFiles)
+	if err != nil {
+		return nil, err
+	}
 	for _, id := range ids {
 		img, ok := imgs[id]
 		if !ok {
@@ -224,6 +253,9 @@ func (s *Store) mediaItems(ctx context.Context, ids []uint64) ([]MediaItem, erro
 		}
 		m := metas[id]
 		it := MediaItem{Image: img, Mime: rowsBy[id].mime, Date: rowsBy[id].date, Folders: folders[id]}
+		if it.Mime == ModelContentType {
+			it.Model, it.Poster = true, posters[id]
+		}
 		if it.Folders == nil {
 			it.Folders = []uint64{}
 		}
@@ -291,9 +323,12 @@ type MediaFacets struct {
 }
 
 // MediaLibraryFacets counts the images per month, type and folder.
-func (s *Store) MediaLibraryFacets(ctx context.Context) (MediaFacets, error) {
+func (s *Store) MediaLibraryFacets(ctx context.Context, models bool) (MediaFacets, error) {
 	out := MediaFacets{Months: []MediaFacet{}, Types: []MediaFacet{}, Folders: []MediaFacet{}}
-	base := ` FROM ` + s.T("posts") + ` p WHERE p.post_type = 'attachment' AND p.post_mime_type LIKE 'image/%'`
+	if models {
+		s.syncModelAttachments(ctx)
+	}
+	base := ` FROM ` + s.T("posts") + ` p WHERE p.post_type = 'attachment' AND ` + mediaKinds(models)
 	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*)`+base).Scan(&out.Total); err != nil {
 		return out, err
 	}
@@ -358,7 +393,7 @@ func (s *Store) MediaFolders(ctx context.Context) ([]Term, error) {
 	if err != nil {
 		return nil, err
 	}
-	facets, err := s.MediaLibraryFacets(ctx)
+	facets, err := s.MediaLibraryFacets(ctx, true)
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +413,7 @@ func (s *Store) MediaByID(ctx context.Context, id uint64) (MediaItem, error) {
 	if err != nil {
 		return MediaItem{}, err
 	}
-	if len(items) == 0 || !strings.HasPrefix(items[0].Mime, "image/") {
+	if len(items) == 0 || !(strings.HasPrefix(items[0].Mime, "image/") || items[0].Model) {
 		return MediaItem{}, ErrNotFound
 	}
 	return items[0], nil
@@ -463,6 +498,12 @@ func (s *Store) MediaUsage(ctx context.Context, q db.Querier, id uint64) ([]Medi
 	}
 	if err := posts(sel+`WHERE `+contentWhere+`)`+live, "content", contentArgs...); err != nil {
 		return nil, err
+	}
+	// a product's 3D model (or the preview image of one)
+	if f := storedFileID(m["_wp_attached_file"]); f != 0 {
+		if err := posts(sel+`JOIN `+s.modelsTable()+` pm ON pm.product_id = p.ID WHERE (pm.media_id = ? OR pm.poster_id = ?)`+live, "model", f, f); err != nil {
+			return nil, err
+		}
 	}
 	// a category's or tag's thumbnail
 	rows, err := q.QueryContext(ctx, `SELECT t.term_id, t.name, tt.taxonomy FROM `+s.T("termmeta")+` tm JOIN `+s.T("terms")+` t ON t.term_id = tm.term_id
@@ -705,4 +746,88 @@ func imageSize(data []byte) (int, int) {
 		return 0, 0
 	}
 	return cfg.Width, cfg.Height
+}
+
+// modelPosters are the preview images of 3D models (attachment → stored
+// file): the poster of a product showing the file.
+func (s *Store) modelPosters(ctx context.Context, files map[uint64]uint64) (map[uint64]string, error) {
+	out := map[uint64]string{}
+	if len(files) == 0 {
+		return out, nil
+	}
+	ids := []uint64{}
+	for _, f := range files {
+		ids = append(ids, f)
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT pm.media_id, pp.id, pp.filename FROM `+s.modelsTable()+` pm
+		JOIN `+s.T("cwmerch_media")+` pp ON pp.id = pm.poster_id WHERE pm.media_id IN (`+inList(ids)+`) ORDER BY pm.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	byFile := map[uint64]string{}
+	for rows.Next() {
+		var media, poster uint64
+		var name string
+		if err := rows.Scan(&media, &poster, &name); err != nil {
+			return nil, err
+		}
+		if _, ok := byFile[media]; !ok {
+			byFile[media] = DBMediaURL(s.APIBase, poster, name)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for att, f := range files {
+		if src, ok := byFile[f]; ok {
+			out[att] = src
+		}
+	}
+	return out, nil
+}
+
+// ensureModelAttachment lists a 3D model's file in the media library (a
+// WordPress attachment of type model/gltf-binary), once.
+func (s *Store) ensureModelAttachment(ctx context.Context, mediaID uint64, filename string, size int64, by uint64) error {
+	if s.APIBase == "" {
+		return nil
+	}
+	atts, err := s.fileAttachments(ctx, s.DB, mediaID)
+	if err != nil || len(atts) > 0 {
+		return err
+	}
+	_, err = s.insertAttachment(ctx, DBMediaURL(s.APIBase, mediaID, filename), strings.TrimSuffix(filename, ".glb"), ModelContentType, size, by, nil)
+	return err
+}
+
+// syncModelAttachments lists the 3D models stored before 1.4.158 in the
+// media library (once per process; the new ones are listed when added).
+func (s *Store) syncModelAttachments(ctx context.Context) {
+	s.modelSync.Do(func() {
+		rows, err := s.DB.QueryContext(ctx, `SELECT m.id, m.filename, m.size, COALESCE(MIN(pm.created_by), 0) FROM `+s.modelsTable()+` pm
+			JOIN `+s.T("cwmerch_media")+` m ON m.id = pm.media_id GROUP BY m.id, m.filename, m.size`)
+		if err != nil {
+			slog.WarnContext(ctx, "3D models: media library sync failed", "error", err)
+			return
+		}
+		type file struct {
+			id, by uint64
+			name   string
+			size   int64
+		}
+		files := []file{}
+		for rows.Next() {
+			var f file
+			if rows.Scan(&f.id, &f.name, &f.size, &f.by) == nil {
+				files = append(files, f)
+			}
+		}
+		rows.Close()
+		for _, f := range files {
+			if err := s.ensureModelAttachment(ctx, f.id, f.name, f.size, f.by); err != nil {
+				slog.WarnContext(ctx, "3D model left out of the media library", "media", f.id, "error", err)
+			}
+		}
+	})
 }

@@ -3060,7 +3060,7 @@
   },
   "media": {
     "title": "Médiathèque",
-    "total": "{{count}} image(s)",
+    "total": "{{count}} fichier(s)",
     "upload": "Téléverser",
     "uploadInto": "Les images téléversées iront dans le dossier « {{name}} ».",
     "uploaded": "{{count}} image(s) téléversée(s)",
@@ -3130,7 +3130,8 @@
       "content": "dans le texte",
       "thumbnail": "vignette",
       "logo": "logo du thème",
-      "icon": "icône du site"
+      "icon": "icône du site",
+      "model": "Modèle 3D"
     },
     "saved": "Image enregistrée",
     "delete": "Supprimer l'image",
@@ -3149,6 +3150,8 @@
     "pickMany": "Choisir des images",
     "insert": "Choisir",
     "insertMany": "Choisir ({{count}})",
-    "chooseImage": "Choisir une image"
+    "chooseImage": "Choisir une image",
+    "deleteModel": "Supprimer le modèle 3D",
+    "altHintModel": "Décrit le modèle 3D pour les personnes malvoyantes et pour Google."
   }
 }

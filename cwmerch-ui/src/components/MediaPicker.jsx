@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiCheck, FiImage, FiUploadCloud } from "react-icons/fi";
+import { FiBox, FiCheck, FiImage, FiUploadCloud } from "react-icons/fi";
 import { api, asArray, normalizePaged } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import { uploadMedia } from "./admin";
@@ -46,7 +46,21 @@ export const uploadFiles = async (files, { folder = 0, onItem } = {}) => {
 // MediaThumb is an image's square preview (an icon when it can't be loaded).
 export const MediaThumb = ({ item }) => {
   const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [item?.src]);
+  const src = item?.model ? item.poster : item?.src;
+  useEffect(() => setBroken(false), [src]);
+  if (item?.model) {
+    // a 3D model: its preview image (or a box) with the "3D" badge of the product pages
+    return (
+      <span className="media-thumb-model">
+        {src && !broken ? (
+          <img src={src} alt={item.alt || ""} loading="lazy" onError={() => setBroken(true)} />
+        ) : (
+          <FiBox aria-hidden="true" className="media-thumb-model-icon" />
+        )}
+        <span className="thumb-badge">3D</span>
+      </span>
+    );
+  }
   if (broken || !item?.src) {
     return (
       <span className="media-thumb-broken" role="img" aria-label={item?.name || ""}>

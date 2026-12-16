@@ -48,6 +48,9 @@ func refuse(status int, code, message string) error {
 // Store is the WooCommerce data access, shared by every handler.
 type Store struct {
 	DB *db.DB
+	// modelSync: the 3D models stored before 1.4.158 get their media
+	// library attachment once per process (see syncModelAttachments).
+	modelSync sync.Once
 
 	mu       sync.Mutex
 	opts     map[string]optionEntry

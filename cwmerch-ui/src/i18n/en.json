@@ -3060,7 +3060,7 @@
   },
   "media": {
     "title": "Media library",
-    "total": "{{count}} image(s)",
+    "total": "{{count}} file(s)",
     "upload": "Upload",
     "uploadInto": "Uploaded images go to the \"{{name}}\" folder.",
     "uploaded": "{{count}} image(s) uploaded",
@@ -3130,7 +3130,8 @@
       "content": "in the text",
       "thumbnail": "thumbnail",
       "logo": "theme's logo",
-      "icon": "site icon"
+      "icon": "site icon",
+      "model": "3D model"
     },
     "saved": "Image saved",
     "delete": "Delete the image",
@@ -3149,6 +3150,8 @@
     "pickMany": "Choose images",
     "insert": "Choose",
     "insertMany": "Choose ({{count}})",
-    "chooseImage": "Choose an image"
+    "chooseImage": "Choose an image",
+    "deleteModel": "Delete the 3D model",
+    "altHintModel": "Describes the 3D model for visually impaired people and for Google."
   }
 }

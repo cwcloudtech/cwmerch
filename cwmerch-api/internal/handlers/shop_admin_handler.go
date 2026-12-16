@@ -356,7 +356,8 @@ func (h *ShopAdminHandler) Media(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	res, err := h.woo.MediaSearch(r.Context(), woo.MediaQuery{
 		Search: q.Get("search"), Month: q.Get("month"), Type: q.Get("type"), Folder: q.Get("folder"), Sort: q.Get("sort"),
-		Page: queryInt(r, "page", 1), Per: queryInt(r, "perPage", 40),
+		Models: q.Get("models") == "1",
+		Page:   queryInt(r, "page", 1), Per: queryInt(r, "perPage", 40),
 	})
 	if err != nil {
 		writeWooError(w, err)
@@ -368,7 +369,7 @@ func (h *ShopAdminHandler) Media(w http.ResponseWriter, r *http.Request) {
 // MediaFacets is GET /v1/admin/media/facets: the number of images per month,
 // type and folder.
 func (h *ShopAdminHandler) MediaFacets(w http.ResponseWriter, r *http.Request) {
-	res, err := h.woo.MediaLibraryFacets(r.Context())
+	res, err := h.woo.MediaLibraryFacets(r.Context(), r.URL.Query().Get("models") == "1")
 	if err != nil {
 		writeWooError(w, err)
 		return

@@ -6,6 +6,7 @@ import { api, normalizePaged } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
 import { ConfirmModal, ErrorBox, FilterField, Modal, Pagination, SelectField, Spinner, TextField } from "../../components/ui";
+import ModelViewer from "../../components/ModelViewer";
 import { MediaGrid, MediaThumb, UploadZone, folderOptions, formatBytes, useMediaFolders } from "../../components/MediaPicker";
 
 const PER_PAGE = 40;
@@ -35,6 +36,24 @@ const usageLink = (u) => {
 const monthLabel = (formatDate, v) => {
   const [y, m] = v.split("-").map(Number);
   return formatDate(new Date(y, m - 1, 1), { month: "long", year: "numeric" }) || v;
+};
+
+// The type filter: PNG, JPEG/JPG, GIF, SVG and 3D models always offered
+// (with their MIME type), the other types found in the library after them.
+const MAIN_TYPES = [
+  { value: "png", label: "PNG", mime: "image/png" },
+  { value: "jpeg", label: "JPEG / JPG", mime: "image/jpeg" },
+  { value: "gif", label: "GIF", mime: "image/gif" },
+  { value: "svg", label: "SVG", mime: "image/svg+xml" },
+  { value: "glb", label: "GLB 3D", mime: "model/gltf-binary" },
+];
+const typeOptions = (t, found) => {
+  const count = (v) => found.find((f) => f.value === v)?.count ?? 0;
+  return [
+    { value: "", label: t("media.allTypes") },
+    ...MAIN_TYPES.map((m) => ({ value: m.value, label: `${m.label} — ${m.mime} (${count(m.value)})` })),
+    ...found.filter((f) => !MAIN_TYPES.some((m) => m.value === f.value)).map((f) => ({ value: f.value, label: `${f.value.toUpperCase()} (${f.count})` })),
+  ];
 };
 
 // MediaDetails is an image's window: preview, file, type, dimensions,
@@ -113,7 +132,7 @@ const MediaDetails = ({ id, folders, onClose, onChanged }) => {
               disabled={busy || used}
               title={used ? t("media.inUseHint") : undefined}
             >
-              <FiTrash2 aria-hidden="true" /> {t("media.delete")}
+              <FiTrash2 aria-hidden="true" /> {t(item?.model ? "media.deleteModel" : "media.delete")}
             </button>
             <span className="grow" />
             <button type="button" className="btn btn-secondary" onClick={onClose}>
@@ -130,8 +149,8 @@ const MediaDetails = ({ id, folders, onClose, onChanged }) => {
       {!item && !error && <Spinner />}
       {item && (
         <div className="media-details">
-          <div className="media-details-preview">
-            <MediaThumb item={item} />
+          <div className={`media-details-preview ${item.model ? "is-model" : ""}`}>
+            {item.model ? <ModelViewer src={item.src} poster={item.poster} alt={item.alt || item.name} ar={false} /> : <MediaThumb item={item} />}
           </div>
           <div className="media-details-info">
             <dl className="media-facts">
@@ -139,8 +158,12 @@ const MediaDetails = ({ id, folders, onClose, onChanged }) => {
               <dd className="break">{item.file || "—"}</dd>
               <dt>{t("media.type")}</dt>
               <dd>{item.mime}</dd>
-              <dt>{t("media.dimensions")}</dt>
-              <dd>{w && h ? `${w} × ${h} px` : "—"}</dd>
+              {!item.model && (
+                <>
+                  <dt>{t("media.dimensions")}</dt>
+                  <dd>{w && h ? `${w} × ${h} px` : "—"}</dd>
+                </>
+              )}
               <dt>{t("media.size")}</dt>
               <dd>{formatBytes(item.size) || "—"}</dd>
               <dt>{t("media.date")}</dt>
@@ -163,7 +186,7 @@ const MediaDetails = ({ id, folders, onClose, onChanged }) => {
               </dd>
             </dl>
             <TextField label={t("media.name")} value={form.title} onChange={(title) => setForm((f) => ({ ...f, title }))} maxLength={200} required />
-            <TextField label={t("media.alt")} hint={t("media.altHint")} value={form.alt} onChange={(alt) => setForm((f) => ({ ...f, alt }))} maxLength={250} />
+            <TextField label={t("media.alt")} hint={t(item?.model ? "media.altHintModel" : "media.altHint")} value={form.alt} onChange={(alt) => setForm((f) => ({ ...f, alt }))} maxLength={250} />
             {folders.length > 0 && (
               <fieldset className="media-folder-checks">
                 <legend className="field-label">{t("media.folders")}</legend>
@@ -200,9 +223,9 @@ const MediaDetails = ({ id, folders, onClose, onChanged }) => {
       )}
       <ConfirmModal
         show={confirm}
-        title={t("media.delete")}
+        title={t(item?.model ? "media.deleteModel" : "media.delete")}
         body={t("media.deleteConfirm", { name: item?.name || "" })}
-        confirmLabel={t("media.delete")}
+        confirmLabel={t(item?.model ? "media.deleteModel" : "media.delete")}
         onConfirm={remove}
         onCancel={() => setConfirm(false)}
       />
@@ -319,7 +342,7 @@ const MediaLibrary = () => {
     const id = ++seq.current;
     setLoading(true);
     api
-      .get("/v1/admin/media/", { params: { search: q.search, month: q.month, type: q.type, folder: q.folder, sort: q.sort, page: q.page, perPage: PER_PAGE } })
+      .get("/v1/admin/media/", { params: { search: q.search, month: q.month, type: q.type, folder: q.folder, sort: q.sort, page: q.page, perPage: PER_PAGE, models: 1 } })
       .then(({ data }) => {
         if (id !== seq.current) return;
         setRes(normalizePaged(data, q.page, PER_PAGE));
@@ -330,7 +353,7 @@ const MediaLibrary = () => {
   }, [q]);
   const loadFacets = useCallback(() => {
     api
-      .get("/v1/admin/media/facets")
+      .get("/v1/admin/media/facets", { params: { models: 1 } })
       .then(({ data }) => setFacets(data))
       .catch(() => setFacets(null));
   }, []);
@@ -399,7 +422,7 @@ const MediaLibrary = () => {
           label={t("media.type")}
           value={q.type}
           onChange={set("type")}
-          options={[{ value: "", label: t("media.allTypes") }, ...(facets?.types || []).map((m) => ({ value: m.value, label: `${m.value.toUpperCase()} (${m.count})` }))]}
+          options={typeOptions(t, facets?.types || [])}
         />
         <SelectField label={t("media.sort")} value={q.sort} onChange={set("sort")} options={SORTS.map((s) => ({ value: s, label: t(`media.sorts.${s}`) }))} />
       </div>

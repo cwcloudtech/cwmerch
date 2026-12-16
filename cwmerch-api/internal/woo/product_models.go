@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"path"
 	"strings"
@@ -182,6 +183,9 @@ func (s *Store) AddProductModel(ctx context.Context, productID uint64, in ModelI
 		}
 	}
 	_ = s.touchPost(ctx, s.DB, productID)
+	if err := s.ensureModelAttachment(ctx, mediaID, base+".glb", int64(len(in.Data)), by); err != nil {
+		slog.WarnContext(ctx, "3D model left out of the media library", "media", mediaID, "error", err)
+	}
 	models, err := s.ProductModels(ctx, productID)
 	if err != nil {
 		return ProductModel{}, err
