@@ -967,8 +967,8 @@ func (s *Store) PublicProduct(ctx context.Context, ref string) (Product, error) 
 
 // relatedIDs are the product page's "Similar products": the products picked
 // by hand (alone with RelatedReplace), then its collection's best sellers
-// (the chosen category, else its most precise one: the one with the fewest
-// products); only when neither gives any, the products sharing the most
+// (the chosen category, else its most precise one, see preciseCategory);
+// only when neither gives any, the products sharing the most
 // categories and tags with it.
 // Published products shown in the catalog only, never the product itself.
 func (s *Store) relatedIDs(ctx context.Context, p Product, limit int) ([]uint64, error) {
@@ -1058,26 +1058,88 @@ func (s *Store) relatedIDs(ctx context.Context, p Product, limit int) ([]uint64,
 	return out, nil
 }
 
-// preciseCategory is the product's category holding the fewest other
-// products shown in the catalog (at least one): "Compact strollers" rather
-// than "Strollers" or "New in". 0 = none.
+// preciseCategory is the category the product's similar products come from
+// by default: among its categories holding other products shown in the
+// catalog, the one whose name shares the most words with the product's name
+// and tags ("Compact stroller M9" → "Compact strollers", not "New in" or
+// "Under 350 TND"), then the one with the fewest products. 0 = none.
 func (s *Store) preciseCategory(ctx context.Context, p Product, shown string) (uint64, error) {
 	catIDs := []uint64{}
+	names := map[uint64]string{}
 	for _, c := range p.Categories {
 		catIDs = append(catIDs, c.ID)
+		names[c.ID] = c.Name
 	}
 	if len(catIDs) == 0 {
 		return 0, nil
 	}
-	ids, err := s.queryIDs(ctx, `SELECT tt.term_id FROM `+s.T("term_taxonomy")+` tt
+	rows, err := s.DB.QueryContext(ctx, `SELECT tt.term_id, COUNT(DISTINCT p.ID) FROM `+s.T("term_taxonomy")+` tt
 		JOIN `+s.T("term_relationships")+` tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
 		JOIN `+s.T("posts")+` p ON p.ID = tr.object_id
 		WHERE tt.taxonomy = 'product_cat' AND tt.term_id IN (`+inList(catIDs)+`) AND `+shown+` AND p.ID <> ?
-		GROUP BY tt.term_id ORDER BY COUNT(DISTINCT p.ID) ASC, tt.term_id ASC LIMIT 1`, p.ID)
-	if err != nil || len(ids) == 0 {
+		GROUP BY tt.term_id`, p.ID)
+	if err != nil {
 		return 0, err
 	}
-	return ids[0], nil
+	defer rows.Close()
+	cands := []categoryCandidate{}
+	for rows.Next() {
+		var c categoryCandidate
+		if err := rows.Scan(&c.ID, &c.Count); err != nil {
+			return 0, err
+		}
+		c.Name = names[c.ID]
+		cands = append(cands, c)
+	}
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	text := p.Name
+	for _, t := range p.Tags {
+		text += " " + t.Name
+	}
+	return bestCategory(text, cands), nil
+}
+
+type categoryCandidate struct {
+	ID    uint64
+	Name  string
+	Count int
+}
+
+// bestCategory picks the candidate sharing the most words with text, then
+// the smallest, then the lowest id (0 = no candidate).
+func bestCategory(text string, cands []categoryCandidate) uint64 {
+	words := nameWords(text)
+	best, bestScore := categoryCandidate{}, -1
+	for _, c := range cands {
+		score := 0
+		for w := range nameWords(c.Name) {
+			if words[w] {
+				score++
+			}
+		}
+		if score > bestScore || (score == bestScore && (c.Count < best.Count || (c.Count == best.Count && c.ID < best.ID))) {
+			best, bestScore = c, score
+		}
+	}
+	return best.ID
+}
+
+// nameWords are a name's words for comparison: lowercase, accents folded,
+// 3 letters or more, a final s or x dropped (plural).
+func nameWords(s string) map[string]bool {
+	out := map[string]bool{}
+	for _, w := range strings.Split(Slugify(s), "-") {
+		if len(w) < 3 {
+			continue
+		}
+		if n := len(w); n > 3 && (w[n-1] == 's' || w[n-1] == 'x') {
+			w = w[:n-1]
+		}
+		out[w] = true
+	}
+	return out
 }
 
 // queryIDs runs a query returning one id column.

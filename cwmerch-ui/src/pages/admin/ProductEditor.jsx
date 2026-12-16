@@ -77,13 +77,24 @@ const IdsField = ({ label, hint, value, onChange }) => {
   return <TextField label={label} hint={hint} value={text} onChange={setText} onBlur={() => onChange(textToIds(text))} />;
 };
 
-// preciseCategory is the product's category the similar products come from
-// by default: the one with the fewest other products (like the API).
-const preciseCategory = (product, categories) =>
-  (product.categories || [])
+// nameWords / preciseCategory mirror the API: the product's category whose
+// name shares the most words with its name and tags, then the smallest.
+const nameWords = (text) =>
+  new Set(
+    slugify(text || "")
+      .split("-")
+      .filter((w) => w.length >= 3)
+      .map((w) => (w.length > 3 && /[sx]$/.test(w) ? w.slice(0, -1) : w))
+  );
+
+const preciseCategory = (product, categories) => {
+  const words = nameWords([product.name, ...(product.tags || []).map((x) => x.name)].join(" "));
+  const score = (c) => [...nameWords(c.name)].filter((w) => words.has(w)).length;
+  return (product.categories || [])
     .map((c) => categories.find((x) => Number(x.id) === Number(c.id)))
     .filter((c) => c && Number(c.count || 0) > 1)
-    .sort((a, b) => Number(a.count) - Number(b.count) || Number(a.id) - Number(b.id))[0];
+    .sort((a, b) => score(b) - score(a) || Number(a.count) - Number(b.count) || Number(a.id) - Number(b.id))[0];
+};
 
 // RelatedProducts sets where the product page's "Similar products" come from.
 const RelatedProducts = ({ product, categories, onChange }) => {

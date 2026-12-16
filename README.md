@@ -36,8 +36,9 @@ The WooCommerce features, on WooCommerce's own storage:
   turn, zoom, augmented reality on a phone; `cwmerch_product_models`). `wc_product_meta_lookup` is kept in sync.
   **Similar products** (since 1.4.156, product page's bottom): the products picked on the product (Linked
   products tab, searched like the page editor's shop links; coming first or replacing the rest), then the best
-  sellers of its collection: a category chosen on the product, else its most precise one (the one holding the
-  fewest products: "Compact strollers" rather than "Strollers" or "New in"), and only it, so a product added to the
+  sellers of its collection: a category chosen on the product, else its most precise one (since 1.4.157: the one whose
+  name shares the most words with the product's name and tags, "Compact strollers" for a compact stroller rather than
+  "New in" or "Under 350 TND", then the smallest), and only it, so a product added to the
   collection shows up by itself; the products sharing the most categories and tags only when neither gives any.
   Never the product itself, a draft or a product hidden from the catalog; 2 to 8 shown (Settings > Products,
   `cwmerch_related_count`, 4 by default). Stored in the product's meta (`_cwmerch_related_category`,
