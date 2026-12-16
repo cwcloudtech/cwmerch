@@ -88,7 +88,6 @@ const DatePicker = ({ label, hint, value, onChange, min, placeholder, clearable 
       window.removeEventListener("resize", reflow);
       window.removeEventListener("scroll", reflow, true);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // keep the keyboard focus on the focused day

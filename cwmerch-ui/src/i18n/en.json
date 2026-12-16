@@ -2314,6 +2314,8 @@
       "categoriesHint": "From the collections (API), else from the product type or Shopify's category.",
       "images": "Images and 3D models",
       "imagesHint": "Downloaded from Shopify and stored in the database: the photos, and the products' 3D models (.glb) with the API.",
+      "only": "Only these products",
+      "onlyHint": "Leave empty to import every product. Otherwise paste the address or handle of the products to import, one per line: handy to try the import on a single product first.",
       "updateExisting": "Update the products already imported",
       "updateExistingHint": "A product with the same handle (slug) or SKU is updated instead of skipped.",
       "customers": "Customers",
@@ -2834,6 +2836,7 @@
     "placements": {
       "details": "Titled section under the description",
       "accordion": "Foldable accordion under the description",
+      "additional": "Foldable accordion in \"Additional information\"",
       "summary": "Next to the price, no title (e.g. 50 ml)"
     },
     "sources": {

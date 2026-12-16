@@ -30,10 +30,13 @@ type ProductField struct {
 	Type    string   `json:"type"`
 	Choices []string `json:"choices"`
 	// Placement: details (a titled block under the description), accordion
-	// (a foldable section under the description, its title as header) or
-	// summary (the bare value next to the price, e.g. "50 ml").
+	// (a foldable section under the description, its title as header),
+	// additional (the same foldable section in the "Additional information"
+	// tab, after the attributes) or summary (the bare value next to the
+	// price, e.g. "50 ml").
 	Placement string `json:"placement"`
-	// Open: an accordion section shown unfolded when the page opens.
+	// Open: a foldable section (accordion, additional) shown unfolded when
+	// the page opens.
 	Open    bool `json:"open,omitempty"`
 	Visible bool `json:"visible"`
 	// AcfKey is the ACF field key ("field_6392f181be97b") when the field comes
@@ -76,10 +79,17 @@ const (
 	ProductFieldMaxChoice = 50
 )
 
+// Foldable tells a field shown as a foldable section (accordion, additional).
+func (f ProductField) Foldable() bool {
+	return f.Placement == "accordion" || f.Placement == "additional"
+}
+
 var (
 	productFieldKeyRe   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 	productFieldTypes   = []string{"text", "textarea", "html", "number", "choice"}
 	productFieldSources = []string{"manual", "acf", "divi", "shopify"}
+	// productFieldPlacements: where a field shows on the product page
+	productFieldPlacements = []string{"details", "accordion", "additional", "summary"}
 	// Keys WooCommerce/WordPress/Divi use for themselves: never a field.
 	productFieldReserved = []string{"total_sales", "et_enqueued_post_fonts"}
 )
@@ -115,10 +125,10 @@ func cleanProductField(f ProductField) (ProductField, error) {
 	if f.Type != "choice" {
 		f.Choices = []string{}
 	}
-	if f.Placement != "summary" && f.Placement != "accordion" {
+	if !slices.Contains(productFieldPlacements, f.Placement) {
 		f.Placement = "details"
 	}
-	if f.Placement != "accordion" {
+	if !f.Foldable() {
 		f.Open = false
 	}
 	if !slices.Contains(productFieldSources, f.Source) {

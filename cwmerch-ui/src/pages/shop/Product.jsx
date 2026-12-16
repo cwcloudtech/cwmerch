@@ -295,7 +295,7 @@ const Product = ({ slug, fallback = null }) => {
     });
     setSelected(defaults);
     setQuantity(1);
-    setTab(product.description || product.fields?.some((f) => f.placement !== "summary") ? "description" : "additional");
+    setTab(product.description || product.fields?.some((f) => f.placement !== "summary" && f.placement !== "additional") ? "description" : "additional");
   }, [product]);
 
   const shown = !loading && !error && product;
@@ -390,7 +390,7 @@ const Product = ({ slug, fallback = null }) => {
   const varAttrs = (product.attributes || []).filter((a) => a.variation);
   const infoAttrs = (product.attributes || []).filter((a) => a.visible !== false);
   const hasDimensions = product.length || product.width || product.height;
-  const showAdditional = infoAttrs.length > 0 || product.weight || hasDimensions;
+  const hasAttributes = infoAttrs.length > 0 || product.weight || hasDimensions;
 
   // Options available for an attribute given the other selections (WooCommerce greys out impossible combos).
   const optionAvailable = (attr, option) =>
@@ -403,10 +403,23 @@ const Product = ({ slug, fallback = null }) => {
     );
 
   // Extra fields (Settings > Product fields): next to the price, titled
-  // blocks under the description, or foldable sections (accordion) after them.
+  // blocks under the description, foldable sections (accordion) after them,
+  // or foldable sections in the "Additional information" tab.
   const summaryFields = (product.fields || []).filter((f) => f.placement === "summary");
-  const detailFields = (product.fields || []).filter((f) => f.placement !== "summary" && f.placement !== "accordion");
+  const detailFields = (product.fields || []).filter((f) => !["summary", "accordion", "additional"].includes(f.placement));
   const accordionFields = (product.fields || []).filter((f) => f.placement === "accordion");
+  const additionalFields = (product.fields || []).filter((f) => f.placement === "additional");
+  const showAdditional = hasAttributes || additionalFields.length > 0;
+  const accordion = (fields) => (
+    <div className="product-accordion">
+      {fields.map((f) => (
+        <details key={f.key} className={`product-accordion-item product-field-${f.key}`} open={!!f.open}>
+          <summary className="product-accordion-title">{f.label}</summary>
+          <div className="product-accordion-body">{fieldValue(f)}</div>
+        </details>
+      ))}
+    </div>
+  );
   const fieldValue = (f) =>
     f.type === "html" ? (
       <div className="product-field-value" dangerouslySetInnerHTML={{ __html: f.value }} />
@@ -543,62 +556,63 @@ const Product = ({ slug, fallback = null }) => {
       {tabs.length > 0 && (
         <div className="product-tabs">
           <Tabs tabs={tabs} active={tab} onChange={setTab} />
-          <div className="tab-panel" role="tabpanel">
-            {tab === "description" && (
-              <>
-                {product.description && <div className="description" dangerouslySetInnerHTML={{ __html: product.description }} />}
-                {detailFields.length > 0 && (
-                  <div className="product-fields">
-                    {detailFields.map((f) => (
-                      <section key={f.key} className={`product-field product-field-${f.key}`}>
-                        <h4 className="product-field-title">{f.label}</h4>
-                        {fieldValue(f)}
-                      </section>
-                    ))}
-                  </div>
-                )}
-                {accordionFields.length > 0 && (
-                  <div className="product-accordion">
-                    {accordionFields.map((f) => (
-                      <details key={f.key} className={`product-accordion-item product-field-${f.key}`} open={!!f.open}>
-                        <summary className="product-accordion-title">{f.label}</summary>
-                        <div className="product-accordion-body">{fieldValue(f)}</div>
-                      </details>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-            {tab === "additional" && (
-              <table className="table attributes-table">
-                <tbody>
-                  {product.weight && (
-                    <tr>
-                      <th scope="row">{t("product.weight")}</th>
-                      <td>
-                        {product.weight} {settings.weightUnit}
-                      </td>
-                    </tr>
-                  )}
-                  {hasDimensions && (
-                    <tr>
-                      <th scope="row">{t("product.dimensions")}</th>
-                      <td>
-                        {[product.length, product.width, product.height].filter(Boolean).join(" × ")} {settings.dimensionUnit}
-                      </td>
-                    </tr>
-                  )}
-                  {infoAttrs.map((a) => (
-                    <tr key={attrKey(a)}>
-                      <th scope="row">{a.name}</th>
-                      <td>{(a.options || []).join(", ")}</td>
-                    </tr>
+          {/* the description and additional information panels are always
+              in the page (hidden when not selected): search engines read
+              them without clicking a tab */}
+          {tabs.some((x) => x.id === "description") && (
+            <div className="tab-panel tab-panel-description" role="tabpanel" hidden={tab !== "description"}>
+              {product.description && <div className="description" dangerouslySetInnerHTML={{ __html: product.description }} />}
+              {detailFields.length > 0 && (
+                <div className="product-fields">
+                  {detailFields.map((f) => (
+                    <section key={f.key} className={`product-field product-field-${f.key}`}>
+                      <h4 className="product-field-title">{f.label}</h4>
+                      {fieldValue(f)}
+                    </section>
                   ))}
-                </tbody>
-              </table>
-            )}
-            {tab === "reviews" && <Reviews product={product} onPosted={reload} />}
-          </div>
+                </div>
+              )}
+              {accordionFields.length > 0 && accordion(accordionFields)}
+            </div>
+          )}
+          {showAdditional && (
+            <div className="tab-panel tab-panel-additional" role="tabpanel" hidden={tab !== "additional"}>
+              {hasAttributes && (
+                <table className="table attributes-table">
+                  <tbody>
+                    {product.weight && (
+                      <tr>
+                        <th scope="row">{t("product.weight")}</th>
+                        <td>
+                          {product.weight} {settings.weightUnit}
+                        </td>
+                      </tr>
+                    )}
+                    {hasDimensions && (
+                      <tr>
+                        <th scope="row">{t("product.dimensions")}</th>
+                        <td>
+                          {[product.length, product.width, product.height].filter(Boolean).join(" × ")} {settings.dimensionUnit}
+                        </td>
+                      </tr>
+                    )}
+                    {infoAttrs.map((a) => (
+                      <tr key={attrKey(a)}>
+                        <th scope="row">{a.name}</th>
+                        <td>{(a.options || []).join(", ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {additionalFields.length > 0 && accordion(additionalFields)}
+            </div>
+          )}
+          {tab === "reviews" && (
+            <div className="tab-panel tab-panel-reviews" role="tabpanel">
+              <Reviews product={product} onPosted={reload} />
+            </div>
+          )}
         </div>
       )}
 

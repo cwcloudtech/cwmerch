@@ -2314,6 +2314,8 @@
       "categoriesHint": "Depuis les collections (API), sinon depuis le type de produit ou la catégorie Shopify.",
       "images": "Images et modèles 3D",
       "imagesHint": "Téléchargés depuis Shopify et enregistrés en base : les photos, et les modèles 3D (.glb) des produits avec l'API.",
+      "only": "Uniquement ces produits",
+      "onlyHint": "Laissez vide pour importer tous les produits. Sinon, collez l'adresse ou le handle des produits à importer, un par ligne : pratique pour essayer l'import sur un seul produit d'abord.",
       "updateExisting": "Mettre à jour les produits déjà importés",
       "updateExistingHint": "Un produit avec le même identifiant (slug) ou la même UGS est mis à jour au lieu d'être ignoré.",
       "customers": "Clients",
@@ -2834,6 +2836,7 @@
     "placements": {
       "details": "Rubrique titrée sous la description",
       "accordion": "Accordéon repliable sous la description",
+      "additional": "Accordéon repliable dans « Informations complémentaires »",
       "summary": "À côté du prix, sans titre (ex. 50 ml)"
     },
     "sources": {

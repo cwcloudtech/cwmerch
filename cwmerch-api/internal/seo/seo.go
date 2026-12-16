@@ -79,6 +79,9 @@ type Head struct {
 	Redirect string
 	// SEO is the page's resolved SEO head (robots, social...), when it has one.
 	SEO *woo.SEOHead
+	// Body is the page's content as plain HTML, put in the storefront's
+	// mount point (product pages), "" for none.
+	Body string `json:"-"`
 }
 
 func (h *Head) apply(s woo.SEOHead) {
@@ -229,6 +232,7 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 		h.apply(r.woo.ProductHead(ctx, set, p, meta))
 		h.Type = "product"
 		h.JSONLD = []any{r.productLD(ctx, p), r.crumbsFor(ctx, p, shop, meta)}
+		h.Body = r.productBody(ctx, p, lang)
 		cur := r.woo.Currency(ctx)
 		h.Extra = map[string]string{"product:price:amount": fmt.Sprintf("%.2f", p.Price), "product:price:currency": cur,
 			"og:price:amount": fmt.Sprintf("%.2f", p.Price), "og:price:currency": cur,
@@ -547,7 +551,7 @@ func Inject(template string, h Head) string {
 			template = strings.Replace(template, "<html", `<html dir="rtl"`, 1)
 		}
 	}
-	return template
+	return injectBody(template, h.Body)
 }
 
 // Template is the UI's index.html, fetched from its public URL. It is fetched

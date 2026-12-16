@@ -214,7 +214,7 @@ const PrestashopImport = () => {
               )}
             </div>
           )}
-          <Options options={options} setOptions={setOptions} show={["products", "categories", "images", "theme", "updateExisting", "customers", "pages", "orders"]}
+          <Options options={options} setOptions={setOptions} show={["products", "only", "categories", "images", "theme", "updateExisting", "customers", "pages", "orders"]}
             hints={{
               categories: "prestashop.hints.categories",
               images: "prestashop.hints.images",

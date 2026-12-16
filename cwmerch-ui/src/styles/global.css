@@ -2240,8 +2240,10 @@ p.product-field-value {
   margin: 0;
   white-space: pre-line;
 }
-/* Accordion product fields: foldable sections under the description
-   ("Ce qui est inclus", "Caractéristiques techniques"…), native <details>.
+/* Accordion product fields: foldable sections under the description, or in
+   the "Additional information" tab after the attributes ("Ce qui est
+   inclus", "Caractéristiques techniques"…), native <details>; their text is
+   in the page even folded (search engines read it).
    Customise it with these variables (Appearance > Custom CSS), e.g.
    .product-accordion { --accordion-title-bg: #f6f2ee; --accordion-radius: 8px; --accordion-gap: 8px;
      --accordion-item-border: 1px solid #e5ddd5; --accordion-padding: 14px 16px; --accordion-body-padding: 0 16px 16px; }
@@ -2459,6 +2461,9 @@ p.product-field-value {
 }
 .product-meta p {
   margin: 0 0 4px;
+}
+.tab-panel[hidden] {
+  display: none;
 }
 .product-tabs {
   margin-top: 40px;

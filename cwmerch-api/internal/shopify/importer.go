@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -47,6 +48,39 @@ type Options struct {
 	// Pages: the pages and blog posts (PrestaShop's CMS pages, a blog
 	// module's posts), with their SEO and images (with Images)
 	Pages bool `json:"pages"`
+	// Only: when set, just these products (their handle, or their Shopify
+	// or cwmerch address), e.g. to try an import on one product first
+	Only []string `json:"only,omitempty"`
+}
+
+// OnlyHandles normalises Only to handles: an address keeps its last path
+// segment (".../products/kidilo-6600f?variant=1" → "kidilo-6600f").
+func (o Options) OnlyHandles() map[string]bool {
+	if len(o.Only) == 0 {
+		return nil
+	}
+	out := map[string]bool{}
+	for _, v := range o.Only {
+		for _, h := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == '\n' || r == ' ' || r == '\t' || r == ';' }) {
+			if i := strings.IndexAny(h, "?#"); i >= 0 {
+				h = h[:i]
+			}
+			h = strings.Trim(h, "/")
+			if i := strings.LastIndex(h, "/"); i >= 0 {
+				h = h[i+1:]
+			}
+			if d, err := url.PathUnescape(h); err == nil {
+				h = d
+			}
+			if h = strings.ToLower(strings.TrimSpace(h)); h != "" {
+				out[h] = true
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // Step is one part of an import's progress.
@@ -203,6 +237,26 @@ func (s *Service) StartFiles(d Data, opts Options, by uint64) (*Job, error) {
 		if dp, dc, ds := d.Dedupe(); dp+dc+ds > 0 {
 			s.warn(fmt.Sprintf("duplicates across the files merged: %d product(s), %d customer(s), %d stock level(s)", dp, dc, ds))
 		}
+		if only := opts.OnlyHandles(); only != nil {
+			// just the products asked for (and their categories)
+			kept := d.Products[:0:0]
+			for _, p := range d.Products {
+				if only[strings.ToLower(p.Handle)] {
+					kept = append(kept, p)
+				}
+			}
+			if len(kept) < len(only) {
+				s.warn(fmt.Sprintf("products: %d of the %d product(s) asked for were not found in the files (handle or address)", len(only)-len(kept), len(only)))
+			}
+			d.Products = kept
+			stock := d.Stock[:0:0]
+			for _, l := range d.Stock {
+				if only[strings.ToLower(l.Handle)] {
+					stock = append(stock, l)
+				}
+			}
+			d.Stock = stock
+		}
 		cats := map[string]uint64{}
 		if opts.Categories && opts.Products {
 			s.importCategoryPaths(ctx, d.Products, cats)
@@ -300,12 +354,24 @@ func (s *Service) StartSource(source, shop string, src Source, products, custome
 			}
 		}
 		if opts.Products {
+			only := opts.OnlyHandles()
+			if only != nil {
+				products = int64(len(only))
+			}
 			st := s.step("products", products)
+			found := 0
 			if err := src.Products(ctx, func(p Product) error {
+				if only != nil && !only[strings.ToLower(p.Handle)] {
+					return ctx.Err()
+				}
+				found++
 				s.importProduct(ctx, st, p, cats, opts, by)
 				return ctx.Err()
 			}); err != nil {
 				s.warn("products: " + err.Error())
+			}
+			if only != nil && found < len(only) {
+				s.warn(fmt.Sprintf("products: %d of the %d product(s) asked for were not found in the shop (handle or address)", len(only)-found, len(only)))
 			}
 			if c, ok := src.(*Client); ok && c.MetafieldsDenied {
 				s.warn("products: the Shopify app may not read the metafields (give it the read_metafields / read_products access): imported without their extra sections")

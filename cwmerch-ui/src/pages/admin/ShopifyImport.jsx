@@ -4,7 +4,7 @@ import { FiCheckCircle, FiCopy, FiExternalLink, FiFileText, FiKey, FiLink, FiPla
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
-import { ConfirmModal, Field, Tabs, TextField, Toggle } from "../../components/ui";
+import { ConfirmModal, Field, Tabs, TextArea, TextField, Toggle } from "../../components/ui";
 import ErrorConsole, { aiErrorText } from "../../components/ErrorConsole";
 
 const KIND_BADGE = { products: "processing", customers: "completed", inventory: "on-hold", orders: "pending", unknown: "failed" };
@@ -121,6 +121,15 @@ export const Options = ({ options, setOptions, show, hints = {} }) => {
       {show.includes("products") && <Toggle checked={options.products} onChange={set("products")} label={t("shopify.options.products")} />}
       {show.includes("categories") && (
         <Toggle checked={options.categories} onChange={set("categories")} label={t("shopify.options.categories")} hint={hint("categories")} />
+      )}
+      {show.includes("only") && options.products && (
+        <TextArea
+          label={t("shopify.options.only")}
+          hint={t("shopify.options.onlyHint")}
+          rows={2}
+          value={options.only?.[0] || ""}
+          onChange={(v) => setOptions((o) => ({ ...o, only: v.trim() ? [v] : [] }))}
+        />
       )}
       {show.includes("images") && <Toggle checked={options.images} onChange={set("images")} label={t("shopify.options.images")} hint={hint("images")} />}
       {show.includes("updateExisting") && (
@@ -511,7 +520,7 @@ const ShopifyImport = () => {
                 options={options}
                 setOptions={setOptions}
                 show={[
-                  ...(kinds.has("products") ? ["products", "categories", "images", "updateExisting"] : []),
+                  ...(kinds.has("products") ? ["products", "only", "categories", "images", "updateExisting"] : []),
                   ...(kinds.has("customers") ? ["customers"] : []),
                 ]}
               />
@@ -704,7 +713,7 @@ const ShopifyImport = () => {
                   .join(" · ")}
               </p>
               {currencyMismatch && <p className="small text-danger">{t("shopify.currencyMismatch", { theirs: info.currency, ours: info.localCurrency })}</p>}
-              <Options options={options} setOptions={setOptions} show={["products", "categories", "images", "updateExisting", "customers"]} />
+              <Options options={options} setOptions={setOptions} show={["products", "only", "categories", "images", "updateExisting", "customers"]} />
               <div className="row">
                 <button type="button" className="btn btn-primary" onClick={importAPI} disabled={starting || running || (!options.products && !options.customers && !options.categories)}>
                   <FiZap aria-hidden="true" /> {t("shopify.import")}
