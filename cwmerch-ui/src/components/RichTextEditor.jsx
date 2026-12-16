@@ -9,7 +9,7 @@ import { useI18n } from "../i18n/I18nContext";
 
 // HTML Quill can't represent: editing it visually would drop it (layout
 // blocks, classes/styles, tables, embeds, WordPress shortcodes...).
-const RICH_HTML = /<(div|span|table|thead|tbody|tr|td|th|iframe|video|audio|figure|figcaption|section|article|style|script|form|input|button|hr)\b|\sclass=|\sstyle=|\[[a-z_][\w-]*(?:\s[^\]]*)?\]/i;
+const RICH_HTML = /<(div|span|table|thead|tbody|tr|td|th|iframe|video|audio|figure|figcaption|section|article|style|script|form|input|button|hr|details|summary)\b|\sclass=|\sstyle=|\[[a-z_][\w-]*(?:\s[^\]]*)?\]/i;
 
 export const needsHtmlMode = (html) => RICH_HTML.test(html || "");
 

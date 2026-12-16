@@ -33,6 +33,10 @@ type Product struct {
 	// Features are the product's characteristics, shown as attributes (not
 	// variations): PrestaShop's features ("Composition: Coton")
 	Features []Feature `json:"features,omitempty"`
+	// Fields are the product's extra sections (Shopify's metafields: "Ce qui
+	// est inclus", "Caractéristiques techniques"…), shown as product fields
+	// (Settings > Product fields)
+	Fields []FieldValue `json:"fields,omitempty"`
 	// SourceID marks where the product comes from (PrestaShop: the shop and
 	// the product's id, see woo.ImportSourceKey); empty: by slug / SKU only
 	SourceID string `json:"-"`
@@ -204,4 +208,15 @@ type Page struct {
 	Image          string   // the post's cover, an absolute address
 	Categories     []string // blog categories' names
 	MenuOrder      int
+}
+
+// FieldValue is one extra section of a product: Key is the product field's
+// key (postmeta), Type text, textarea or html, Position its rank among the
+// shop's fields.
+type FieldValue struct {
+	Key      string `json:"key"`
+	Label    string `json:"label"`
+	Type     string `json:"type"`
+	Value    string `json:"value"`
+	Position int    `json:"position"`
 }

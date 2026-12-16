@@ -2733,16 +2733,19 @@
     },
     "placements": {
       "details": "Rubrique titrée sous la description",
+      "accordion": "Accordéon repliable sous la description",
       "summary": "À côté du prix, sans titre (ex. 50 ml)"
     },
     "sources": {
       "acf": "ACF",
       "divi": "Divi",
-      "manual": "cwmerch"
+      "manual": "cwmerch",
+      "shopify": "Shopify"
     },
     "unitField": "Unité",
     "unitFieldHint": "Un autre champ qui porte l'unité de celui-ci (« g », « ml ») : la fiche produit affiche « 230 g » sur une seule ligne, sans le champ unité à part.",
-    "unitNone": "Aucune"
+    "unitNone": "Aucune",
+    "open": "Ouverte à l'affichage"
   },
   "checkoutFields": {
     "intro": "Champs supplémentaires du formulaire de commande (par ex. « Message à joindre au bouquet »), en plus des adresses et des notes de commande. La valeur est enregistrée avec la commande et apparaît dans le détail de la commande, les e-mails et la facture / le bon de commande.",

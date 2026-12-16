@@ -2733,16 +2733,19 @@
     },
     "placements": {
       "details": "Titled section under the description",
+      "accordion": "Foldable accordion under the description",
       "summary": "Next to the price, no title (e.g. 50 ml)"
     },
     "sources": {
       "acf": "ACF",
       "divi": "Divi",
-      "manual": "cwmerch"
+      "manual": "cwmerch",
+      "shopify": "Shopify"
     },
     "unitField": "Unit",
     "unitFieldHint": "Another field holding this one's unit (\"g\", \"ml\"): the product page shows \"230 g\" on one line, without the unit field on its own.",
-    "unitNone": "None"
+    "unitNone": "None",
+    "open": "Open when the page opens"
   },
   "checkoutFields": {
     "intro": "Extra fields of the checkout form (e.g. “Message to go with the bouquet”), on top of the addresses and order notes. The value is saved with the order and shown in the order details, the emails and the invoice / purchase order.",

@@ -29,10 +29,13 @@ type ProductField struct {
 	// choice (one of Choices).
 	Type    string   `json:"type"`
 	Choices []string `json:"choices"`
-	// Placement: details (a titled block under the description) or summary
-	// (the bare value next to the price, e.g. "50 ml").
+	// Placement: details (a titled block under the description), accordion
+	// (a foldable section under the description, its title as header) or
+	// summary (the bare value next to the price, e.g. "50 ml").
 	Placement string `json:"placement"`
-	Visible   bool   `json:"visible"`
+	// Open: an accordion section shown unfolded when the page opens.
+	Open    bool `json:"open,omitempty"`
+	Visible bool `json:"visible"`
 	// AcfKey is the ACF field key ("field_6392f181be97b") when the field comes
 	// from ACF: written in "_<key>" with the value, as ACF does.
 	AcfKey string `json:"acfKey,omitempty"`
@@ -50,6 +53,7 @@ type ProductFieldValue struct {
 	Label     string `json:"label"`
 	Type      string `json:"type"`
 	Placement string `json:"placement"`
+	Open      bool   `json:"open,omitempty"`
 	Value     string `json:"value"`
 }
 
@@ -58,6 +62,7 @@ type productFieldData struct {
 	Type      string   `json:"type"`
 	Choices   []string `json:"choices,omitempty"`
 	Placement string   `json:"placement"`
+	Open      bool     `json:"open,omitempty"`
 	Visible   bool     `json:"visible"`
 	AcfKey    string   `json:"acfKey,omitempty"`
 	UnitField string   `json:"unitField,omitempty"`
@@ -74,7 +79,7 @@ const (
 var (
 	productFieldKeyRe   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 	productFieldTypes   = []string{"text", "textarea", "html", "number", "choice"}
-	productFieldSources = []string{"manual", "acf", "divi"}
+	productFieldSources = []string{"manual", "acf", "divi", "shopify"}
 	// Keys WooCommerce/WordPress/Divi use for themselves: never a field.
 	productFieldReserved = []string{"total_sales", "et_enqueued_post_fonts"}
 )
@@ -110,8 +115,11 @@ func cleanProductField(f ProductField) (ProductField, error) {
 	if f.Type != "choice" {
 		f.Choices = []string{}
 	}
-	if f.Placement != "summary" {
+	if f.Placement != "summary" && f.Placement != "accordion" {
 		f.Placement = "details"
+	}
+	if f.Placement != "accordion" {
+		f.Open = false
 	}
 	if !slices.Contains(productFieldSources, f.Source) {
 		f.Source = "manual"
@@ -204,7 +212,7 @@ func withUnits(fields []ProductField, values map[string]string) []ProductFieldVa
 				v += " " + u
 			}
 		}
-		out = append(out, ProductFieldValue{Key: f.Key, Label: f.Label, Type: f.Type, Placement: f.Placement, Value: v})
+		out = append(out, ProductFieldValue{Key: f.Key, Label: f.Label, Type: f.Type, Placement: f.Placement, Open: f.Open, Value: v})
 	}
 	return out
 }
@@ -231,7 +239,7 @@ func (s *Store) productFields(ctx context.Context, q interface {
 		}
 		var d productFieldData
 		_ = json.Unmarshal(raw, &d)
-		f.Label, f.Type, f.Choices, f.Placement, f.Visible, f.AcfKey, f.UnitField = d.Label, d.Type, d.Choices, d.Placement, d.Visible, d.AcfKey, d.UnitField
+		f.Label, f.Type, f.Choices, f.Placement, f.Open, f.Visible, f.AcfKey, f.UnitField = d.Label, d.Type, d.Choices, d.Placement, d.Open, d.Visible, d.AcfKey, d.UnitField
 		if f.Choices == nil {
 			f.Choices = []string{}
 		}
@@ -269,12 +277,48 @@ func (s *Store) SaveProductFields(ctx context.Context, in []ProductField, by uin
 	return s.ProductFields(ctx)
 }
 
+// EnsureProductFields adds the fields of the list whose key the shop has
+// not (at the end, in order); the existing ones are kept as they are (their
+// title, placement, order). It answers the keys added; past ProductFieldsMax
+// the others are left out (skipped).
+func (s *Store) EnsureProductFields(ctx context.Context, add []ProductField, by uint64) (added, skipped []string, err error) {
+	err = s.DB.InTx(ctx, func(tx *sql.Tx) error {
+		added, skipped = nil, nil
+		fields, err := s.productFields(ctx, tx)
+		if err != nil {
+			return err
+		}
+		have := map[string]bool{}
+		for _, f := range fields {
+			have[strings.ToLower(f.Key)] = true
+		}
+		for _, f := range add {
+			f, err := cleanProductField(f)
+			if err != nil || have[strings.ToLower(f.Key)] {
+				continue
+			}
+			if len(fields) >= ProductFieldsMax {
+				skipped = append(skipped, f.Key)
+				continue
+			}
+			have[strings.ToLower(f.Key)] = true
+			fields = append(fields, f)
+			added = append(added, f.Key)
+		}
+		if len(added) == 0 {
+			return nil
+		}
+		return s.replaceProductFields(ctx, tx, fields, by)
+	})
+	return added, skipped, err
+}
+
 func (s *Store) replaceProductFields(ctx context.Context, tx *sql.Tx, fields []ProductField, by uint64) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM `+s.T("cwmerch_product_fields")); err != nil {
 		return err
 	}
 	for i, f := range fields {
-		raw, _ := json.Marshal(productFieldData{Label: f.Label, Type: f.Type, Choices: f.Choices, Placement: f.Placement, Visible: f.Visible, AcfKey: f.AcfKey, UnitField: f.UnitField})
+		raw, _ := json.Marshal(productFieldData{Label: f.Label, Type: f.Type, Choices: f.Choices, Placement: f.Placement, Open: f.Open, Visible: f.Visible, AcfKey: f.AcfKey, UnitField: f.UnitField})
 		if _, err := tx.ExecContext(ctx, `INSERT INTO `+s.T("cwmerch_product_fields")+` (meta_key, position, source, data, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?)`,
 			f.Key, i, f.Source, string(raw), nullID(by), nullID(by)); err != nil {
 			return err

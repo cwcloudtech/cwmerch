@@ -129,7 +129,7 @@ const ProductFieldsTab = () => {
                 label={t("productFields.placement")}
                 value={f.placement}
                 onChange={set(i, "placement")}
-                options={["details", "summary"].map((x) => ({ value: x, label: t(`productFields.placements.${x}`) }))}
+                options={["details", "accordion", "summary"].map((x) => ({ value: x, label: t(`productFields.placements.${x}`) }))}
               />
               <SelectField
                 label={t("productFields.unitField")}
@@ -145,6 +145,7 @@ const ProductFieldsTab = () => {
             </div>
             <div className="row wrap product-field-actions">
               <Toggle checked={!!f.visible} onChange={set(i, "visible")} label={t("productFields.visible")} />
+              {f.placement === "accordion" && <Toggle checked={!!f.open} onChange={set(i, "open")} label={t("productFields.open")} />}
               {f.source !== "manual" && <span className="badge">{t(`productFields.sources.${f.source}`)}</span>}
               <span className="spacer" />
               <button type="button" className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t("common.moveUp")}>

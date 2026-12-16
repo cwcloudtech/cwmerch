@@ -307,6 +307,9 @@ func (s *Service) StartSource(source, shop string, src Source, products, custome
 			}); err != nil {
 				s.warn("products: " + err.Error())
 			}
+			if c, ok := src.(*Client); ok && c.MetafieldsDenied {
+				s.warn("products: the Shopify app may not read the metafields (give it the read_metafields / read_products access): imported without their extra sections")
+			}
 		}
 		if opts.Customers {
 			st := s.step("customers", customers)
@@ -487,13 +490,19 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 	}
 	variable := len(p.Options) > 0 && len(p.Variants) > 0
 	if id != 0 && !opts.UpdateExisting {
-		s.count(st, "skipped", nil, what)
+		// left as is, but its extra sections (metafields) that are still
+		// empty are filled
+		if s.importFields(ctx, id, p, false, by) > 0 {
+			s.count(st, "updated", nil, what)
+		} else {
+			s.count(st, "skipped", nil, what)
+		}
 		return
 	}
 	if id != 0 && s.identical(ctx, id, p, cats, opts) {
-		// already there, identical: nothing written, but the 3D models it
-		// lacks (an import before cwmerch read them)
-		if s.importModels(ctx, id, p, opts, by) > 0 {
+		// already there, identical: nothing written, but the 3D models and
+		// extra sections it lacks (an import before cwmerch read them)
+		if n := s.importModels(ctx, id, p, opts, by) + s.importFields(ctx, id, p, true, by); n > 0 {
 			s.count(st, "updated", nil, what)
 		} else {
 			s.count(st, "unchanged", nil, what)
@@ -579,6 +588,7 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 		s.importVariations(ctx, saved.ID, p, bySrc, unit, by)
 	}
 	s.importModels(ctx, saved.ID, p, opts, by)
+	s.importFields(ctx, saved.ID, p, true, by)
 	if p.SEOTitle != "" || p.SEODescription != "" {
 		if meta, err := s.Woo.ProductSEO(ctx, saved.ID); err == nil {
 			if p.SEOTitle != "" {

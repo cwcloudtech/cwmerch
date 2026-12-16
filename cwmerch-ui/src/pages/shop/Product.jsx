@@ -402,13 +402,20 @@ const Product = ({ slug, fallback = null }) => {
       })
     );
 
-  // Extra fields (Settings > Product fields): next to the price, or titled
-  // blocks under the description.
+  // Extra fields (Settings > Product fields): next to the price, titled
+  // blocks under the description, or foldable sections (accordion) after them.
   const summaryFields = (product.fields || []).filter((f) => f.placement === "summary");
-  const detailFields = (product.fields || []).filter((f) => f.placement !== "summary");
+  const detailFields = (product.fields || []).filter((f) => f.placement !== "summary" && f.placement !== "accordion");
+  const accordionFields = (product.fields || []).filter((f) => f.placement === "accordion");
+  const fieldValue = (f) =>
+    f.type === "html" ? (
+      <div className="product-field-value" dangerouslySetInnerHTML={{ __html: f.value }} />
+    ) : (
+      <p className="product-field-value">{f.value}</p>
+    );
 
   const tabs = [
-    ...(product.description || detailFields.length > 0 ? [{ id: "description", label: t("product.description") }] : []),
+    ...(product.description || detailFields.length > 0 || accordionFields.length > 0 ? [{ id: "description", label: t("product.description") }] : []),
     ...(showAdditional ? [{ id: "additional", label: t("product.additional") }] : []),
     ...(settings.enableReviews !== false && product.reviewsAllowed !== false ? [{ id: "reviews", label: t("product.reviewsTab", { count: product.ratingCount || 0 }) }] : []),
   ];
@@ -545,12 +552,18 @@ const Product = ({ slug, fallback = null }) => {
                     {detailFields.map((f) => (
                       <section key={f.key} className={`product-field product-field-${f.key}`}>
                         <h4 className="product-field-title">{f.label}</h4>
-                        {f.type === "html" ? (
-                          <div className="product-field-value" dangerouslySetInnerHTML={{ __html: f.value }} />
-                        ) : (
-                          <p className="product-field-value">{f.value}</p>
-                        )}
+                        {fieldValue(f)}
                       </section>
+                    ))}
+                  </div>
+                )}
+                {accordionFields.length > 0 && (
+                  <div className="product-accordion">
+                    {accordionFields.map((f) => (
+                      <details key={f.key} className={`product-accordion-item product-field-${f.key}`} open={!!f.open}>
+                        <summary className="product-accordion-title">{f.label}</summary>
+                        <div className="product-accordion-body">{fieldValue(f)}</div>
+                      </details>
                     ))}
                   </div>
                 )}

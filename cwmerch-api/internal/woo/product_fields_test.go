@@ -48,3 +48,14 @@ func TestCleanProductField(t *testing.T) {
 		t.Fatalf("%+v %v", f, err)
 	}
 }
+
+func TestProductFieldAccordion(t *testing.T) {
+	f, err := cleanProductField(ProductField{Key: "mf_custom_inclus", Placement: "accordion", Open: true, Source: "shopify"})
+	if err != nil || f.Placement != "accordion" || !f.Open || f.Source != "shopify" {
+		t.Fatalf("%+v %v", f, err)
+	}
+	f, _ = cleanProductField(ProductField{Key: "p_x", Placement: "details", Open: true})
+	if f.Open {
+		t.Fatal("open only for an accordion")
+	}
+}

@@ -2240,6 +2240,100 @@ p.product-field-value {
   margin: 0;
   white-space: pre-line;
 }
+/* Accordion product fields: foldable sections under the description
+   ("Ce qui est inclus", "Caractéristiques techniques"…), native <details>.
+   Customise it with these variables (Appearance > Custom CSS), e.g.
+   .product-accordion { --accordion-title-bg: #f6f2ee; --accordion-radius: 8px; --accordion-gap: 8px;
+     --accordion-item-border: 1px solid #e5ddd5; --accordion-padding: 14px 16px; --accordion-body-padding: 0 16px 16px; }
+   Classes: .product-accordion (the list), .product-accordion-item
+   (one section, [open] when unfolded, + .product-field-<key>),
+   .product-accordion-title (its header), .product-accordion-body (its text). */
+.product-accordion {
+  --accordion-border: 1px solid var(--c-border);
+  --accordion-item-border: 0 solid transparent;
+  --accordion-item-bg: transparent;
+  --accordion-gap: 0px;
+  --accordion-radius: 0px;
+  --accordion-padding: 14px 2px;
+  --accordion-body-padding: 0 2px 16px;
+  --accordion-title-color: inherit;
+  --accordion-title-bg: transparent;
+  --accordion-title-open-color: var(--accordion-title-color);
+  --accordion-title-open-bg: var(--accordion-title-bg);
+  --accordion-title-size: 1em;
+  --accordion-title-weight: 600;
+  --accordion-title-font: var(--cwmerch-font-heading, inherit);
+  --accordion-body-color: inherit;
+  --accordion-body-bg: transparent;
+  --accordion-icon: "+";
+  --accordion-icon-open: "+";
+  --accordion-icon-color: var(--c-muted);
+  --accordion-icon-size: 1.3em;
+  --accordion-icon-rotate: 45deg;
+  display: grid;
+  gap: var(--accordion-gap);
+  margin-top: 24px;
+}
+.product-accordion-item {
+  border: var(--accordion-item-border);
+  border-bottom: var(--accordion-border);
+  border-radius: var(--accordion-radius);
+  background: var(--accordion-item-bg);
+  overflow: hidden;
+}
+.product-accordion-item:first-child {
+  border-top: var(--accordion-border);
+}
+.product-accordion-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: var(--accordion-padding);
+  color: var(--accordion-title-color);
+  background: var(--accordion-title-bg);
+  font-family: var(--accordion-title-font);
+  font-size: var(--accordion-title-size);
+  font-weight: var(--accordion-title-weight);
+  cursor: pointer;
+  list-style: none;
+}
+.product-accordion-title::-webkit-details-marker {
+  display: none;
+}
+.product-accordion-title::after {
+  content: var(--accordion-icon);
+  flex: none;
+  font-size: var(--accordion-icon-size);
+  line-height: 1;
+  color: var(--accordion-icon-color);
+  transition: transform 0.2s ease;
+}
+.product-accordion-item[open] > .product-accordion-title {
+  color: var(--accordion-title-open-color);
+  background: var(--accordion-title-open-bg);
+}
+.product-accordion-item[open] > .product-accordion-title::after {
+  content: var(--accordion-icon-open);
+  transform: rotate(var(--accordion-icon-rotate));
+}
+.product-accordion-title:focus-visible {
+  outline: 2px solid var(--cwmerch-primary, currentColor);
+  outline-offset: -2px;
+}
+.product-accordion-body {
+  padding: var(--accordion-body-padding);
+  color: var(--accordion-body-color);
+  background: var(--accordion-body-bg);
+}
+.product-accordion-body > :last-child {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-accordion-title::after {
+    transition: none;
+  }
+}
 .product-field-row .form-grid {
   margin-bottom: 10px;
 }

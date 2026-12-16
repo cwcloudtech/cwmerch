@@ -26,6 +26,9 @@ type Client struct {
 	HTTP    *http.Client
 	// Sleep waits between throttled retries (tests replace it).
 	Sleep func(time.Duration)
+	// MetafieldsDenied: the app may not read the products' metafields (the
+	// products are read without them)
+	MetafieldsDenied bool
 }
 
 var shopHost = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*\.myshopify\.com$`)
@@ -292,6 +295,9 @@ type gqlProduct struct {
 	Options []struct {
 		Name string `json:"name"`
 	} `json:"options"`
+	Metafields struct {
+		Nodes []gqlMetafield `json:"nodes"`
+	} `json:"metafields"`
 	Media struct {
 		Nodes []struct {
 			Image *gqlImage `json:"image"`
@@ -344,9 +350,9 @@ type gqlProduct struct {
 
 // productQueries: the newest fields first (category, inventory item
 // measurement), then without them for older API versions.
-var productQueries = func() []string {
+var productQueries, productQueriesNoMetafields = func() ([]string, []string) {
 	tpl := `query($after: String) { products(first: 5, after: $after) { pageInfo { hasNextPage endCursor } nodes {
-  handle title descriptionHtml vendor productType tags status %s
+  handle title descriptionHtml vendor productType tags status %s %s
   seo { title description } options { name }
   media(first: 20) { nodes { ... on MediaImage { image { url altText } } ... on Model3d { alt sources { url format mimeType } preview { image { url altText } } } } }
   collections(first: 10) { nodes { handle title } }
@@ -356,10 +362,20 @@ var productQueries = func() []string {
     inventoryItem { tracked requiresShipping %s }
   } }
 } } }`
-	return []string{
-		fmt.Sprintf(tpl, "category { fullName }", "measurement { weight { unit value } }"),
-		fmt.Sprintf(tpl, "", ""),
+	// the metafields: with their definition (its name, pinned position)
+	// when the API version has it
+	mfDef := "metafields(first: 50) { nodes { namespace key type value definition { name pinnedPosition } } }"
+	mf := "metafields(first: 50) { nodes { namespace key type value } }"
+	with := []string{
+		fmt.Sprintf(tpl, "category { fullName }", mfDef, "measurement { weight { unit value } }"),
+		fmt.Sprintf(tpl, "category { fullName }", mf, "measurement { weight { unit value } }"),
+		fmt.Sprintf(tpl, "", mf, ""),
 	}
+	without := []string{
+		fmt.Sprintf(tpl, "category { fullName }", "", "measurement { weight { unit value } }"),
+		fmt.Sprintf(tpl, "", "", ""),
+	}
+	return append(with, without...), without
 }()
 
 // grams converts a Shopify weight to grams.
@@ -385,7 +401,19 @@ func (c *Client) Products(ctx context.Context, fn func(Product) error) error {
 				Nodes    []gqlProduct `json:"nodes"`
 			} `json:"products"`
 		}
-		if err := c.queryFirst(ctx, productQueries, map[string]any{"after": after}, &r); err != nil {
+		queries := productQueries
+		if c.MetafieldsDenied {
+			queries = productQueriesNoMetafields
+		}
+		err := c.queryFirst(ctx, queries, map[string]any{"after": after}, &r)
+		var denied *APIError
+		if err != nil && !c.MetafieldsDenied && errors.As(err, &denied) && denied.Status == http.StatusForbidden {
+			// no access to the metafields (read_metafields / app scopes):
+			// the products without them
+			c.MetafieldsDenied = true
+			err = c.queryFirst(ctx, productQueriesNoMetafields, map[string]any{"after": after}, &r)
+		}
+		if err != nil {
 			return err
 		}
 		for _, n := range r.Products.Nodes {
@@ -429,6 +457,7 @@ func fromGQLProduct(n gqlProduct) Product {
 	for _, col := range n.Collections.Nodes {
 		p.Collections = append(p.Collections, Collection{Handle: col.Handle, Title: col.Title})
 	}
+	p.Fields = metafieldValues(n.Metafields.Nodes)
 	for _, v := range n.Variants.Nodes {
 		nv := Variant{SKU: v.SKU, Price: number(v.Price), Barcode: v.Barcode, Qty: v.InventoryQuantity,
 			Continue: strings.EqualFold(v.InventoryPolicy, "CONTINUE"), Taxable: v.Taxable, Shipping: true}
