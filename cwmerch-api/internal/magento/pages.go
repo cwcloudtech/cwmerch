@@ -200,7 +200,7 @@ func (r *Reader) cmsPages(ctx context.Context, fn func(shopify.Page) error) erro
 		if heading = strings.TrimSpace(heading); heading != "" && !strings.EqualFold(heading, strings.TrimSpace(title)) && !strings.Contains(h, heading) {
 			h = "<h1>" + html.EscapeString(heading) + "</h1>\n" + h
 		}
-		pg := shopify.Page{SourceID: r.PageSourceID("page", id), Type: "page", Title: strings.TrimSpace(title),
+		pg := shopify.Page{SourceID: r.PageSourceID("page", id), Type: "page", Title: plain(title),
 			Slug: strings.ReplaceAll(strings.TrimSuffix(strings.Trim(ident, "/"), ".html"), "/", "-"), HTML: h, Published: active,
 			SEOTitle: strings.TrimSpace(metaTitle), SEODescription: strings.TrimSpace(metaDesc)}
 		if created.Valid {
@@ -276,7 +276,7 @@ func (r *Reader) blogPosts(ctx context.Context, m blogModule, fn func(shopify.Pa
 			rows.Close()
 			return err
 		}
-		x.pg = shopify.Page{SourceID: r.PageSourceID(m.name, x.id), Type: "post", Title: strings.TrimSpace(title), Slug: strings.TrimSpace(slug),
+		x.pg = shopify.Page{SourceID: r.PageSourceID(m.name, x.id), Type: "post", Title: plain(title), Slug: strings.TrimSpace(slug),
 			HTML: r.content(body), Excerpt: stripTags(r.content(excerpt)), Published: activeV == 1, Image: r.blogImage(m, image),
 			SEOTitle: strings.TrimSpace(metaTitle), SEODescription: strings.TrimSpace(metaDesc)}
 		if at.Valid && !at.Time.IsZero() {

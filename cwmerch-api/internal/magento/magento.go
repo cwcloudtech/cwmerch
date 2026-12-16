@@ -382,6 +382,7 @@ func (r *Reader) attributes(ctx context.Context, entityType string) (map[string]
 		if err := rows.Scan(&a.id, &a.code, &a.backend, &a.input, &a.label, &a.userDefined, &a.visible); err != nil {
 			return nil, err
 		}
+		a.label = plain(a.label)
 		out[a.code] = a
 	}
 	return out, rows.Err()
@@ -557,6 +558,9 @@ func uniqueHandle(seen map[string]bool, slug, name string, id int64) string {
 
 var tagRe = regexp.MustCompile(`<[^>]*>`)
 
+// plain is a name as text (Magento keeps entities like "&trade;" in them).
+func plain(s string) string { return strings.TrimSpace(html.UnescapeString(s)) }
+
 func stripTags(h string) string {
 	return strings.Join(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(h, " "))), " ")
 }
@@ -670,7 +674,7 @@ func (r *Reader) optionLabel(ctx context.Context, id int64) string {
 				var opt, store int64
 				var v string
 				if rows.Scan(&opt, &store, &v) == nil && (strings.TrimSpace(v) != "" || store == 0) {
-					r.optionLabels[opt] = strings.TrimSpace(v)
+					r.optionLabels[opt] = plain(v)
 				}
 			}
 			rows.Close()
@@ -758,7 +762,7 @@ func (r *Reader) categories(ctx context.Context) ([]shopify.Collection, map[int6
 	seen, handles, out := map[string]bool{}, map[int64]string{}, []shopify.Collection{}
 	for _, c := range list {
 		v := vals[c.link]
-		name := strings.TrimSpace(v["name"])
+		name := plain(v["name"])
 		if name == "" {
 			continue
 		}
@@ -980,7 +984,7 @@ func (r *Reader) superAttributes(ctx context.Context, link int64) ([]superAttr, 
 				if label == "" {
 					label = a.label
 				}
-				out = append(out, superAttr{attr: a, label: label})
+				out = append(out, superAttr{attr: a, label: plain(label)})
 			}
 		}
 	}
@@ -1131,7 +1135,7 @@ func num(s string) float64 {
 
 func (r *Reader) product(ctx context.Context, row productRow, b *batch, features []string, catHandles map[int64]string, seen map[string]bool) (shopify.Product, error) {
 	v := b.vals[row.link]
-	name := strings.TrimSpace(v["name"])
+	name := plain(v["name"])
 	p := shopify.Product{SourceID: r.SourceID(row.id), Handle: uniqueHandle(seen, v["url_key"], name, row.id), Title: name,
 		SEOTitle: strings.TrimSpace(v["meta_title"]), SEODescription: strings.TrimSpace(v["meta_description"]), Status: "draft"}
 	if v["status"] == "1" && v["visibility"] != "1" {

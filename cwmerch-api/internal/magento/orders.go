@@ -281,7 +281,7 @@ func (r *Reader) orderBatch(ctx context.Context, batch []orderRow, refs map[int6
 		}
 		for _, it := range items[o.id] {
 			ref := refs[it.product]
-			ol := shopify.OrderLine{Name: strings.TrimSpace(it.name), SKU: strings.TrimSpace(it.sku), Options: attributesInfo(it.options),
+			ol := shopify.OrderLine{Name: plain(it.name), SKU: strings.TrimSpace(it.sku), Options: attributesInfo(it.options),
 				Quantity: int64(math.Round(it.qty)), Subtotal: round2(it.rowTotal), Tax: round2(it.tax)}
 			if ref.parent != 0 {
 				ol.ProductSource = r.SourceID(ref.parent)
