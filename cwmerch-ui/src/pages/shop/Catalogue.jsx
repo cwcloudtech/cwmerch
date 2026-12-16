@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { api, asArray, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useSeo } from "../../lib/seo";
@@ -37,6 +37,15 @@ const CategoryTree = ({ categories, active, parent = 0, depth = 0 }) => {
 const Catalogue = ({ mode = "shop", slug }) => {
   const links = usePermalinks();
   const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  // a listing page's address (its pagination links; page 1 without ?page)
+  const pageHref = (p) => {
+    const next = new URLSearchParams(params);
+    if (p > 1) next.set("page", String(p));
+    else next.delete("page");
+    const q = next.toString();
+    return pathname + (q ? `?${q}` : "");
+  };
   const { categories, shopName, money } = useShop();
   const { t } = useI18n();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -236,7 +245,7 @@ const Catalogue = ({ mode = "shop", slug }) => {
           ) : (
             <ProductGrid products={data.items} />
           )}
-          <Pagination page={data.page || page} totalPages={data.totalPages} onChange={(p) => update({ page: p })} />
+          <Pagination page={data.page || page} totalPages={data.totalPages} onChange={(p) => update({ page: p > 1 ? p : "" })} hrefOf={pageHref} />
         </div>
       </div>
     </div>

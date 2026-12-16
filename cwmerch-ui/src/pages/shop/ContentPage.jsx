@@ -107,6 +107,7 @@ const Blog = ({ route }) => {
   const { t, formatDate } = useI18n();
   const { shopName } = useShop();
   const [params, setParams] = useSearchParams();
+  const { pathname: blogPath } = useLocation();
   const page = Math.max(1, Number(params.get("page")) || 1);
   const term = route.term;
   const search = (params.get("q") || "").trim();
@@ -167,7 +168,15 @@ const Blog = ({ route }) => {
           </article>
         ))}
       </div>
-      <Pagination page={page} totalPages={posts.totalPages} onChange={(n) => setParams({ ...(search ? { q: search } : {}), ...(n > 1 ? { page: String(n) } : {}) })} />
+      <Pagination
+        page={page}
+        totalPages={posts.totalPages}
+        onChange={(n) => setParams({ ...(search ? { q: search } : {}), ...(n > 1 ? { page: String(n) } : {}) })}
+        hrefOf={(n) => {
+          const q = new URLSearchParams({ ...(search ? { q: search } : {}), ...(n > 1 ? { page: String(n) } : {}) }).toString();
+          return blogPath + (q ? `?${q}` : "");
+        }}
+      />
     </div>
   );
 };

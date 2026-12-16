@@ -318,6 +318,10 @@ name, short description, description, product fields (folded sections and both t
 attributes, so search engines and "view source" see the text without running the app; the storefront
 replaces it when it starts. The tabs of the product page keep the description and additional
 information panels in the page (`hidden` when not selected).
+Since 1.4.161 the shop, category and tag pages do the same: their title (H1), the whole description
+and the products of the page asked for (`?page=N`, 12 per page) as links, with the pagination as
+links; the storefront's pagination is made of real links too (`<a href="…?page=2">`, page 1 without
+`?page`, a click still changes the page in place), and a listing's page 2+ is canonical to itself.
 
 ## Emails and contact form
 

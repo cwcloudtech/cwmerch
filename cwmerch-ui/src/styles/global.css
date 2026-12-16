@@ -865,9 +865,14 @@ td.row-actions > * + * {
   color: var(--c-primary-text);
   border-color: var(--c-primary);
 }
-.page-btn:disabled {
+.page-btn:disabled,
+.page-btn.is-disabled {
   opacity: 0.4;
   cursor: default;
+}
+/* storefront listings: the pages are links (search engines follow them) */
+a.page-btn {
+  text-decoration: none;
 }
 .page-gap {
   align-self: center;

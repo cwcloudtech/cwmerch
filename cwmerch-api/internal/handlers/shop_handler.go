@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -801,6 +802,11 @@ func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "" {
 		path = "/"
+	}
+	// nginx keeps the original query after path= (?path=/shop&page=2): a
+	// listing's page number
+	if page := r.URL.Query().Get("page"); page != "" && !strings.Contains(path, "?") {
+		path += "?page=" + url.QueryEscape(page)
 	}
 	tpl, err := h.seo.Template(r.Context())
 	if err != nil {

@@ -3,6 +3,8 @@ package seo
 import (
 	"context"
 	"html"
+	"net/url"
+	"strconv"
 	"strings"
 
 	xhtml "golang.org/x/net/html"
@@ -16,9 +18,12 @@ const rootDiv = `<div id="root"></div>`
 
 // bodyLabels are the prerendered product page's headings, per language.
 var bodyLabels = map[string]map[string]string{
-	"en": {"description": "Description", "additional": "Additional information", "weight": "Weight", "dimensions": "Dimensions"},
-	"fr": {"description": "Description", "additional": "Informations complémentaires", "weight": "Poids", "dimensions": "Dimensions"},
-	"ar": {"description": "الوصف", "additional": "معلومات إضافية", "weight": "الوزن", "dimensions": "الأبعاد"},
+	"en": {"description": "Description", "additional": "Additional information", "weight": "Weight", "dimensions": "Dimensions",
+		"shop": "Shop", "pagination": "Pagination", "previous": "Previous page", "next": "Next page"},
+	"fr": {"description": "Description", "additional": "Informations complémentaires", "weight": "Poids", "dimensions": "Dimensions",
+		"shop": "Boutique", "pagination": "Pagination", "previous": "Page précédente", "next": "Page suivante"},
+	"ar": {"description": "الوصف", "additional": "معلومات إضافية", "weight": "الوزن", "dimensions": "الأبعاد",
+		"shop": "المتجر", "pagination": "ترقيم الصفحات", "previous": "الصفحة السابقة", "next": "الصفحة التالية"},
 }
 
 // productBody is a product page's content as plain HTML (name, short
@@ -115,6 +120,84 @@ func (r *Renderer) productBody(ctx context.Context, p woo.Product, lang string) 
 	}
 	b.WriteString(`</main>`)
 	return b.String()
+}
+
+// catalogPerPage is the storefront catalogue's page size (Catalogue.jsx).
+const catalogPerPage = 12
+
+// pageOf is a listing's page number (?page=, 1 when absent or invalid).
+func pageOf(u *url.URL) int {
+	if u == nil {
+		return 1
+	}
+	n, err := strconv.Atoi(u.Query().Get("page"))
+	if err != nil || n < 1 {
+		return 1
+	}
+	return n
+}
+
+// pageURL is a listing's address for page n (the first one without ?page).
+func pageURL(path string, n int) string {
+	if n <= 1 {
+		return path
+	}
+	return path + "?page=" + strconv.Itoa(n)
+}
+
+// listing gives a product listing (shop, category, tag) its page's content
+// in the HTML - title, description, the products of page n as links, the
+// pagination as links - and, past the first page, its own canonical
+// address (Google: each page of a series is canonical to itself).
+func (r *Renderer) listing(ctx context.Context, h *Head, path string, n int, title, description string, q woo.ProductQuery) {
+	if n > 1 && h.Canonical == r.publicUI+path {
+		h.Canonical = r.publicUI + pageURL(path, n)
+	}
+	q.Page, q.PerPage, q.OrderBy, q.Public = n, catalogPerPage, "menu_order", true
+	res, err := r.woo.Products(ctx, q)
+	if err != nil {
+		return
+	}
+	l := bodyLabels[h.Lang]
+	if l == nil {
+		l = bodyLabels["en"]
+	}
+	e := html.EscapeString
+	var b strings.Builder
+	b.WriteString(`<main class="container catalogue cwmerch-prerender"><header class="page-header"><h1>` + e(title) + `</h1>`)
+	if d := balancedHTML(description); d != "" {
+		b.WriteString(`<div class="term-description">` + d + `</div>`)
+	}
+	b.WriteString(`</header>`)
+	if len(res.Items) > 0 {
+		b.WriteString(`<ul class="product-grid">`)
+		for _, p := range res.Items {
+			if p.Path == "" {
+				continue
+			}
+			b.WriteString(`<li class="product-card"><a href="` + e(p.Path) + `">` + e(p.Name) + `</a></li>`)
+		}
+		b.WriteString(`</ul>`)
+	}
+	if res.TotalPages > 1 {
+		b.WriteString(`<nav class="pagination" aria-label="` + e(l["pagination"]) + `">`)
+		if n > 1 {
+			b.WriteString(`<a class="page-btn" rel="prev" href="` + e(pageURL(path, n-1)) + `">` + e(l["previous"]) + `</a>`)
+		}
+		for i := 1; i <= res.TotalPages; i++ {
+			cur := ""
+			if i == n {
+				cur = ` aria-current="page"`
+			}
+			b.WriteString(`<a class="page-btn" href="` + e(pageURL(path, i)) + `"` + cur + `>` + strconv.Itoa(i) + `</a>`)
+		}
+		if n < res.TotalPages {
+			b.WriteString(`<a class="page-btn" rel="next" href="` + e(pageURL(path, n+1)) + `">` + e(l["next"]) + `</a>`)
+		}
+		b.WriteString(`</nav>`)
+	}
+	b.WriteString(`</main>`)
+	h.Body = b.String()
 }
 
 func nonEmpty(vs ...string) []string {

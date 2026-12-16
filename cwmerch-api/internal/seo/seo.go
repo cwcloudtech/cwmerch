@@ -198,6 +198,7 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 		if h.Description == "" {
 			h.Description = tagline
 		}
+		r.listing(ctx, &h, path, pageOf(u), firstOf(bodyLabels[lang]["shop"], "Shop"), "", woo.ProductQuery{})
 		h.JSONLD = []any{crumbs([2]string{shop, "/"}, [2]string{h.Title, pl.ShopPath()})}
 	case kind == "category" || kind == "tag":
 		tax := woo.TaxCategory
@@ -215,6 +216,11 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 			h.Description = tagline
 		}
 		h.JSONLD = []any{crumbs([2]string{shop, "/"}, [2]string{firstOf(meta.BreadcrumbTitle, t.Name), t.Path})}
+		q := woo.ProductQuery{Category: t.Slug}
+		if kind == "tag" {
+			q = woo.ProductQuery{Tag: t.Slug}
+		}
+		r.listing(ctx, &h, path, pageOf(u), t.Name, t.Description, q)
 	case kind == "product":
 		p, err := r.woo.PublicProduct(ctx, ref)
 		if err != nil {

@@ -1,6 +1,7 @@
 package seo
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -28,5 +29,17 @@ func TestInjectBody(t *testing.T) {
 	}
 	if got := Inject(tpl, Head{Title: "Home"}); !strings.Contains(got, `<div id="root"></div>`) {
 		t.Fatalf("no body: the mount point stays empty: %s", got)
+	}
+}
+
+func TestPageOfAndURL(t *testing.T) {
+	for raw, want := range map[string]int{"/c/x": 1, "/c/x?page=3": 3, "/c/x?page=0": 1, "/c/x?page=abc": 1, "/c/x?page=-2": 1} {
+		u, _ := url.Parse(raw)
+		if got := pageOf(u); got != want {
+			t.Errorf("pageOf(%s) = %d, want %d", raw, got, want)
+		}
+	}
+	if pageURL("/c/x", 1) != "/c/x" || pageURL("/c/x", 2) != "/c/x?page=2" {
+		t.Fatal("page 1 has no ?page, the others do")
 	}
 }

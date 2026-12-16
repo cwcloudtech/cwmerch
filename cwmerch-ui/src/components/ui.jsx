@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiCheck, FiChevronLeft, FiChevronRight, FiSearch, FiX } from "react-icons/fi";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
@@ -220,48 +220,66 @@ export const ConfirmModal = ({ show, title, body, confirmLabel, onConfirm, onCan
   );
 };
 
-export const Pagination = ({ page, totalPages, onChange }) => {
+// Pagination: with hrefOf(page) (storefront listings) every page is a real
+// link search engines follow, a plain click still changes the page in place.
+export const Pagination = ({ page, totalPages, onChange, hrefOf }) => {
   const { t } = useI18n();
   if (!totalPages || totalPages <= 1) return null;
   const pages = [];
   const from = Math.max(1, page - 2);
   const to = Math.min(totalPages, page + 2);
   for (let p = from; p <= to; p++) pages.push(p);
+  const go = (p, disabled, className, children, extra = {}) => {
+    if (!hrefOf) {
+      return (
+        <button type="button" className={className} disabled={disabled} onClick={() => onChange(p)} {...extra}>
+          {children}
+        </button>
+      );
+    }
+    if (disabled) {
+      const { rel: _rel, ...rest } = extra;
+      return (
+        <span className={`${className} is-disabled`} aria-disabled="true" {...rest}>
+          {children}
+        </span>
+      );
+    }
+    return (
+      <a
+        href={hrefOf(p)}
+        className={className}
+        onClick={(e) => {
+          // a new tab or window keeps the browser's behaviour
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          onChange(p);
+        }}
+        {...extra}
+      >
+        {children}
+      </a>
+    );
+  };
   return (
     <nav className="pagination" aria-label={t("common.pagination")}>
-      <button type="button" className="page-btn" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label={t("common.previous")}>
-        <FiChevronLeft className="flip-rtl" />
-      </button>
+      {go(page - 1, page <= 1, "page-btn", <FiChevronLeft className="flip-rtl" />, { "aria-label": t("common.previous"), rel: hrefOf ? "prev" : undefined })}
       {from > 1 && (
         <>
-          <button type="button" className="page-btn" onClick={() => onChange(1)}>
-            1
-          </button>
+          {go(1, false, "page-btn", 1)}
           {from > 2 && <span className="page-gap">…</span>}
         </>
       )}
       {pages.map((p) => (
-        <button
-          key={p}
-          type="button"
-          className={`page-btn ${p === page ? "is-current" : ""}`}
-          aria-current={p === page ? "page" : undefined}
-          onClick={() => onChange(p)}
-        >
-          {p}
-        </button>
+        <Fragment key={p}>{go(p, false, `page-btn ${p === page ? "is-current" : ""}`, p, { "aria-current": p === page ? "page" : undefined })}</Fragment>
       ))}
       {to < totalPages && (
         <>
           {to < totalPages - 1 && <span className="page-gap">…</span>}
-          <button type="button" className="page-btn" onClick={() => onChange(totalPages)}>
-            {totalPages}
-          </button>
+          {go(totalPages, false, "page-btn", totalPages)}
         </>
       )}
-      <button type="button" className="page-btn" disabled={page >= totalPages} onClick={() => onChange(page + 1)} aria-label={t("common.next")}>
-        <FiChevronRight className="flip-rtl" />
-      </button>
+      {go(page + 1, page >= totalPages, "page-btn", <FiChevronRight className="flip-rtl" />, { "aria-label": t("common.next"), rel: hrefOf ? "next" : undefined })}
     </nav>
   );
 };
