@@ -16,6 +16,7 @@ import SeoPanel, { EMPTY_SEO, ScoreBadges } from "../../components/seo/SeoPanel"
 import ProductVariations from "./ProductVariations";
 import ProductModels from "./ProductModels";
 import { Select } from "../../components/Select";
+import { MediaButton } from "../../components/MediaPicker";
 
 const NEW_PRODUCT = {
   id: 0,
@@ -104,7 +105,6 @@ const ProductEditor = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [deleting, setDeleting] = useState(null);
-  const [uploading, setUploading] = useState(false);
   const [seo, setSeo] = useState(EMPTY_SEO);
   const [seoAnalysis, setSeoAnalysis] = useState(null);
   // Extra fields (Settings > Product fields): definitions, values, edited keys.
@@ -216,18 +216,12 @@ const ProductEditor = () => {
     }
   };
 
-  const upload = async (files) => {
-    setUploading(true);
-    try {
-      const uploaded = [];
-      for (const f of files) uploaded.push(await uploadMedia(api, f));
-      setP((x) => ({ ...x, images: [...x.images, ...uploaded] }));
-    } catch (err) {
-      toast.error(errMsg(err));
-    } finally {
-      setUploading(false);
-    }
-  };
+  // addImages adds images chosen in the media library (or just uploaded) to the gallery, once each.
+  const addImages = (items) =>
+    setP((x) => ({
+      ...x,
+      images: [...x.images, ...items.filter((m) => !x.images.some((i) => i.id === m.id)).map((m) => ({ id: m.id, src: m.src, name: m.name, alt: m.alt }))],
+    }));
 
   const moveImage = (i, d) =>
     setP((x) => {
@@ -573,7 +567,7 @@ const ProductEditor = () => {
                 </li>
               ))}
             </ul>
-            <UploadButton label={uploading ? t("common.loading") : t("admin.products.addImages")} multiple onFiles={upload} disabled={uploading} />
+            <MediaButton label={t("admin.products.addImages")} multiple onPick={addImages} />
           </section>
 
           {!isNew && p.id && <ProductModels productId={p.id} />}

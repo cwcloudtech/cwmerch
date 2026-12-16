@@ -126,6 +126,12 @@ var allowedImageTypes = map[string]string{
 // attachment post, whose file is that address, so WooCommerce and WordPress
 // see it as any other attachment.
 func (s *Store) UploadMedia(ctx context.Context, filename, contentType string, r io.Reader, authorID uint64, maxBytes int64) (Image, error) {
+	return s.UploadMediaIn(ctx, filename, contentType, r, authorID, maxBytes, 0)
+}
+
+// UploadMediaIn is UploadMedia filing the image in a media library folder
+// (0: none); its dimensions are recorded (WordPress' attachment metadata).
+func (s *Store) UploadMediaIn(ctx context.Context, filename, contentType string, r io.Reader, authorID uint64, maxBytes int64, folder uint64) (Image, error) {
 	if s.APIBase == "" {
 		return Image{}, refuse(503, "errors.uploadsNotConfigured", "The API's public URL (CWMERCH_API_URL) is not configured")
 	}
@@ -149,22 +155,34 @@ func (s *Store) UploadMedia(ctx context.Context, filename, contentType string, r
 	if base == "" {
 		base = "image"
 	}
+	if folder != 0 {
+		if tts, err := s.termTaxonomyIDs(ctx, s.DB, TaxMediaFolder, []uint64{folder}); err != nil {
+			return Image{}, err
+		} else if len(tts) == 0 {
+			return Image{}, refuse(400, "errors.invalidFolder", "Unknown folder")
+		}
+	}
 	name, ctype, data := webpAsPNG(base+ext, ctype, data)
 	mediaID, err := s.SaveDBMedia(ctx, name, ctype, "", data, authorID)
 	if err != nil {
 		return Image{}, err
 	}
 	url := DBMediaURL(s.APIBase, mediaID, name)
-	id, err := s.insertAttachment(ctx, url, base, ctype, int64(len(data)), authorID)
+	id, err := s.insertAttachment(ctx, url, base, ctype, int64(len(data)), authorID, data)
 	if err != nil {
 		return Image{}, err
+	}
+	if folder != 0 {
+		if err := s.setMediaFolders(ctx, []uint64{id}, []uint64{folder}, true); err != nil {
+			return Image{}, err
+		}
 	}
 	return Image{ID: id, Src: url, Name: base}, nil
 }
 
 // insertAttachment creates the attachment post of a database file (its
 // address is the attached file), as WordPress would for an upload.
-func (s *Store) insertAttachment(ctx context.Context, url, base, ctype string, size int64, authorID uint64) (uint64, error) {
+func (s *Store) insertAttachment(ctx context.Context, url, base, ctype string, size int64, authorID uint64, data []byte) (uint64, error) {
 	t := now()
 	local := s.localTime(ctx, t)
 	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+s.T("posts")+` (post_author, post_date, post_date_gmt, post_content, post_title, post_excerpt,
@@ -177,8 +195,11 @@ func (s *Store) insertAttachment(ctx context.Context, url, base, ctype string, s
 	}
 	id64, _ := res.LastInsertId()
 	id := uint64(id64)
-	meta := php.NewArray().Set("file", url).Set("filesize", size).Set("sizes", php.NewArray()).
-		Set("image_meta", php.NewArray())
+	meta := php.NewArray()
+	if w, h := imageSize(data); w > 0 && h > 0 {
+		meta.Set("width", w).Set("height", h)
+	}
+	meta.Set("file", url).Set("filesize", size).Set("sizes", php.NewArray()).Set("image_meta", php.NewArray())
 	if err := s.setPostMetas(ctx, s.DB, id, map[string]string{"_wp_attached_file": url, "_wp_attachment_metadata": php.Marshal(meta)}); err != nil {
 		return 0, err
 	}

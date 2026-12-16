@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import Assistant from "../ai/Assistant";
 import Dashboard from "./Dashboard";
@@ -23,6 +23,7 @@ import IpManagement from "./IpManagement";
 import CloneData from "./CloneData";
 import SearchReplace from "./SearchReplace";
 import ImageReimport from "./ImageReimport";
+import MediaLibrary from "./MediaLibrary";
 import ShopifyImport from "./ShopifyImport";
 import PrestashopImport from "./PrestashopImport";
 import Pages from "./Pages";
@@ -58,7 +59,9 @@ const AdminRoutes = () => (
       <Route path="reports" element={<Reports />} />
       <Route path="accounting" element={<Accounting />} />
       <Route path="appearance" element={<Appearance />} />
-      <Route path="image-reimport" element={<ImageReimport />} />
+      <Route path="media" element={<MediaLibrary />} />
+      <Route path="media/reimport" element={<ImageReimport />} />
+      <Route path="image-reimport" element={<Navigate to="/admin/media/reimport" replace />} />
       <Route path="shopify-import" element={<ShopifyImport />} />
       <Route path="prestashop-import" element={<PrestashopImport />} />
       <Route path="pages" element={<Pages />} />

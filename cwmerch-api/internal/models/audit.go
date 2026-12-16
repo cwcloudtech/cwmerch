@@ -54,6 +54,8 @@ const (
 	AuditAttributeDeleted   = "attribute.deleted"
 	AuditMediaUploaded      = "media.uploaded"
 	AuditMediaAltUpdated    = "media.altUpdated"
+	AuditMediaUpdated       = "media.updated"
+	AuditMediaDeleted       = "media.deleted"
 
 	AuditOrderPlaced        = "order.placed"
 	AuditOrderCreated       = "order.created"
@@ -130,7 +132,7 @@ var AuditActions = []string{
 	AuditAddressesUpdated, AuditUserRoleChanged, AuditUserUpdatedByAdmin, AuditUserExported, AuditUserImported, AuditUserDeleted, AuditUserMFACleared,
 	AuditMFATOTPEnabled, AuditMFATOTPDisabled, AuditMFAWebAuthnRegistered, AuditMFAWebAuthnDeleted, AuditApiKeyCreated, AuditApiKeyDeleted,
 	AuditProductCreated, AuditProductUpdated, AuditProductDeleted, AuditProductDuplicated, AuditProductModelsSaved, AuditVariationSaved, AuditVariationDeleted,
-	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded, AuditMediaAltUpdated,
+	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded, AuditMediaAltUpdated, AuditMediaUpdated, AuditMediaDeleted,
 	AuditOrderPlaced, AuditOrderCreated, AuditOrderUpdated, AuditOrderStatusChanged, AuditOrderDeleted, AuditOrderNoteAdded,
 	AuditOrderNoteDeleted, AuditOrderRefunded, AuditOrderEmailSent, AuditCouponSaved, AuditCouponDeleted,
 	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditTestimonialSaved, AuditTestimonialDeleted, AuditProductFieldsSaved, AuditProductFieldsSynced, AuditCheckoutFieldsSaved, AuditStatesSaved, AuditDeliverySaved, AuditDeliveryCalendarSaved, AuditCurrencyLabelsSaved, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditPrestashopImported, AuditRootUserCreated,

@@ -6,8 +6,8 @@ import { useAsync } from "../../lib/useAsync";
 import { dateInput, dateToApi } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { uploadMedia, UploadButton } from "../../components/admin";
 import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
+import { MediaButton } from "../../components/MediaPicker";
 
 const VariationEditor = ({ product, variation, shippingClasses, taxClasses, onSaved, onDelete }) => {
   const { t, errMsg } = useI18n();
@@ -42,14 +42,6 @@ const VariationEditor = ({ product, variation, shippingClasses, taxClasses, onSa
     }
   };
 
-  const upload = async ([file]) => {
-    try {
-      const img = await uploadMedia(api, file);
-      setV((x) => ({ ...x, image: { id: img.id, src: img.src } }));
-    } catch (err) {
-      toast.error(errMsg(err));
-    }
-  };
 
   const label = varAttrs.map((a) => attrValue(a) || t("admin.variations.any")).join(" / ");
   return (
@@ -83,7 +75,7 @@ const VariationEditor = ({ product, variation, shippingClasses, taxClasses, onSa
           <div className="variation-image">
             {v.image?.src ? <img src={v.image.src} alt="" width="72" height="72" className="thumb-md" /> : <span className="img-placeholder thumb-md" />}
             <div className="stack">
-              <UploadButton label={t("admin.products.uploadImage")} onFiles={upload} />
+              <MediaButton label={t("media.chooseImage")} onPick={([m]) => setV((x) => ({ ...x, image: { id: m.id, src: m.src } }))} />
               {(product.images || []).length > 0 && (
                 <SelectField
                   label={t("admin.variations.fromGallery")}

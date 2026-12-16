@@ -10,8 +10,9 @@ import { useAsync } from "../../lib/useAsync";
 import { slugify } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
+import { PageHead } from "../../components/admin";
 import { ColorField, ConfirmModal, ErrorBox, SelectField, Spinner, TagBadge, TextArea, TextField, Toggle } from "../../components/ui";
+import { MediaButton } from "../../components/MediaPicker";
 
 // TermManager is the WooCommerce "add on the left, table on the right" screen
 // shared by categories, tags and attribute terms.
@@ -108,17 +109,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
                 <span className="field-label">{t("admin.terms.image")}</span>
                 <div className="row">
                   {form.image?.src ? <img src={form.image.src} alt="" width="56" height="56" className="thumb-md" /> : <span className="img-placeholder thumb-md" />}
-                  <UploadButton
-                    label={t("admin.products.uploadImage")}
-                    onFiles={async ([f]) => {
-                      try {
-                        const m = await uploadMedia(api, f);
-                        set("image")({ id: m.id, src: m.src });
-                      } catch (err) {
-                        toast.error(errMsg(err));
-                      }
-                    }}
-                  />
+                  <MediaButton label={t("media.chooseImage")} onPick={([m]) => set("image")({ id: m.id, src: m.src })} />
                   {form.image && (
                     <button type="button" className="link-btn small" onClick={() => set("image")(null)}>
                       <FiTrash2 aria-hidden="true" /> {t("common.remove")}

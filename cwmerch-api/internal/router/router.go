@@ -298,8 +298,21 @@ func New(h Handlers, c Config) http.Handler {
 				r.Get("/media", h.ShopAdmin.Media)
 				r.Post("/media/", h.ShopAdmin.UploadMedia)
 				r.Post("/media", h.ShopAdmin.UploadMedia)
+				r.Get("/media/facets", h.ShopAdmin.MediaFacets)
+				r.Get("/media/folders", h.ShopAdmin.MediaFolders)
+				r.Get("/media/folders/", h.ShopAdmin.MediaFolders)
+				{
+					_, create, update, del := h.ShopAdmin.Terms(woo.TaxMediaFolder)
+					r.Post("/media/folders", create)
+					r.Post("/media/folders/", create)
+					r.Put("/media/folders/{id}", update)
+					r.Delete("/media/folders/{id}", del)
+				}
 				r.Put("/media/alts", h.ShopAdmin.UpdateMediaAlts)
-				r.Put("/media/{id}", h.ShopAdmin.UpdateMediaAlt)
+				r.Put("/media/folder", h.ShopAdmin.FileMedia)
+				r.Get("/media/{id:[0-9]+}", h.ShopAdmin.MediaItem)
+				r.Put("/media/{id:[0-9]+}", h.ShopAdmin.UpdateMediaAlt)
+				r.Delete("/media/{id:[0-9]+}", h.ShopAdmin.DeleteMedia)
 				r.Route("/orders", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.Orders)
 					r.Post("/", h.ShopAdmin.CreateOrder)

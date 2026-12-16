@@ -27,7 +27,7 @@ import {
   FiEdit,
   FiChevronsLeft,
   FiChevronsRight,
-  FiDownloadCloud,
+  FiImage,
   FiBookOpen,
   FiShoppingBag,
   FiStar,
@@ -69,7 +69,15 @@ const NAV = [
   { to: "/admin/appearance", key: "admin.nav.appearance", icon: FiDroplet },
   { to: "/admin/pages", key: "admin.nav.pages", icon: FiBookOpen },
   { to: "/admin/blog", key: "admin.nav.blog", icon: FiEdit },
-  { to: "/admin/image-reimport", key: "admin.nav.imageReimport", icon: FiDownloadCloud },
+  {
+    to: "/admin/media",
+    key: "admin.nav.media",
+    icon: FiImage,
+    children: [
+      { to: "/admin/media", key: "admin.nav.mediaLibrary", end: true },
+      { to: "/admin/media/reimport", key: "admin.nav.imageReimport" },
+    ],
+  },
   {
     to: "/admin/shopify-import",
     key: "admin.nav.importShops",

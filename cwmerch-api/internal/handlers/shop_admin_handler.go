@@ -349,8 +349,15 @@ func (h *ShopAdminHandler) AttributeTerms(w http.ResponseWriter, r *http.Request
 
 // ------------------------------------------------------------------ media
 
+// Media is GET /v1/admin/media/?search=&month=YYYY-MM&type=jpeg|png|gif|webp|svg|avif|ico&folder=<id>|none&sort=newest|oldest|name|name-desc&page=&perPage=:
+// the media library (since 1.4.154; each image with its file, type,
+// dimensions, weight, date and folders).
 func (h *ShopAdminHandler) Media(w http.ResponseWriter, r *http.Request) {
-	res, err := h.woo.MediaList(r.Context(), queryInt(r, "page", 1), queryInt(r, "perPage", 40))
+	q := r.URL.Query()
+	res, err := h.woo.MediaSearch(r.Context(), woo.MediaQuery{
+		Search: q.Get("search"), Month: q.Get("month"), Type: q.Get("type"), Folder: q.Get("folder"), Sort: q.Get("sort"),
+		Page: queryInt(r, "page", 1), Per: queryInt(r, "perPage", 40),
+	})
 	if err != nil {
 		writeWooError(w, err)
 		return
@@ -358,23 +365,97 @@ func (h *ShopAdminHandler) Media(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
-// UpdateMediaAlt is PUT /v1/admin/media/{id} {"alt":"…"}: an image's
-// alternative text ("" removes it).
-func (h *ShopAdminHandler) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
-	var p struct {
-		Alt string `json:"alt"`
-	}
-	if !decodeJSON(w, r, &p) {
-		return
-	}
-	id := idParam(r, "id")
-	imgs, err := h.woo.SetImageAlts(r.Context(), []woo.ImageAltUpdate{{ID: id, Alt: p.Alt}})
+// MediaFacets is GET /v1/admin/media/facets: the number of images per month,
+// type and folder.
+func (h *ShopAdminHandler) MediaFacets(w http.ResponseWriter, r *http.Request) {
+	res, err := h.woo.MediaLibraryFacets(r.Context())
 	if err != nil {
 		writeWooError(w, err)
 		return
 	}
-	h.record(r, models.AuditMediaAltUpdated, models.AuditSubjectMedia, sid(id), map[string]any{"alt": imgs[0].Alt})
-	writeJSON(w, http.StatusOK, imgs[0])
+	writeJSON(w, http.StatusOK, res)
+}
+
+// MediaItem is GET /v1/admin/media/{id}: an image and where it is shown.
+func (h *ShopAdminHandler) MediaItem(w http.ResponseWriter, r *http.Request) {
+	res, err := h.woo.MediaDetails(r.Context(), idParam(r, "id"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// UpdateMediaAlt is PUT /v1/admin/media/{id} {"alt":"…","title":"…","folders":[ids]}:
+// an image's alternative text ("" removes it), title and folders (each one
+// optional: what is left out stays).
+func (h *ShopAdminHandler) UpdateMediaAlt(w http.ResponseWriter, r *http.Request) {
+	var p woo.MediaUpdate
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	id := idParam(r, "id")
+	it, err := h.woo.UpdateMedia(r.Context(), id, p)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	if p.Alt != nil {
+		h.record(r, models.AuditMediaAltUpdated, models.AuditSubjectMedia, sid(id), map[string]any{"alt": it.Alt})
+	}
+	if p.Title != nil || p.Folders != nil {
+		h.record(r, models.AuditMediaUpdated, models.AuditSubjectMedia, sid(id), map[string]any{"name": it.Name, "folders": it.Folders})
+	}
+	writeJSON(w, http.StatusOK, it)
+}
+
+// FileMedia is PUT /v1/admin/media/folder {"ids":[…],"folder":<id>|0,"add":false}:
+// files up to 500 images in a folder (0: in none; add keeps their other folders).
+func (h *ShopAdminHandler) FileMedia(w http.ResponseWriter, r *http.Request) {
+	var p struct {
+		IDs    []uint64 `json:"ids"`
+		Folder uint64   `json:"folder"`
+		Add    bool     `json:"add"`
+	}
+	if !decodeJSON(w, r, &p) {
+		return
+	}
+	n, err := h.woo.FileMedia(r.Context(), p.IDs, p.Folder, p.Add)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditMediaUpdated, models.AuditSubjectMedia, "", map[string]any{"count": n, "folder": p.Folder})
+	writeJSON(w, http.StatusOK, map[string]any{"count": n})
+}
+
+// DeleteMedia is DELETE /v1/admin/media/{id}: deletes an image nothing shows
+// (409 errors.mediaInUse otherwise).
+func (h *ShopAdminHandler) DeleteMedia(w http.ResponseWriter, r *http.Request) {
+	id := idParam(r, "id")
+	it, err := h.woo.MediaByID(r.Context(), id)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	if err := h.woo.DeleteMedia(r.Context(), id); err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditMediaDeleted, models.AuditSubjectMedia, sid(id), map[string]any{"name": it.Name, "file": it.File})
+	writeJSON(w, http.StatusOK, map[string]any{"id": id})
+}
+
+// MediaFolders is GET /v1/admin/media/folders: the folders with their number
+// of images (created, renamed, deleted like the tags: POST, PUT /{id},
+// DELETE /{id}; deleting one leaves its images in the library).
+func (h *ShopAdminHandler) MediaFolders(w http.ResponseWriter, r *http.Request) {
+	res, err := h.woo.MediaFolders(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 // UpdateMediaAlts is PUT /v1/admin/media/alts {"images":[{"id":1,"alt":"…"}]}:
@@ -407,7 +488,8 @@ func (h *ShopAdminHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
-	img, err := h.woo.UploadMedia(r.Context(), header.Filename, header.Header.Get("Content-Type"), file, callerID(r), h.maxUploadBytes)
+	img, err := h.woo.UploadMediaIn(r.Context(), header.Filename, header.Header.Get("Content-Type"), file, callerID(r), h.maxUploadBytes,
+		woo.ParseID(r.FormValue("folder")))
 	if err != nil {
 		writeWooError(w, err)
 		return

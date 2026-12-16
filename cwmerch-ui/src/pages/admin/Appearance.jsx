@@ -8,11 +8,12 @@ import { applyAppearance, COLOR_KEYS, cssVarsFor, GOOGLE_FONTS, loadGoogleFonts,
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
 import HeroSlider from "../../components/HeroSlider";
-import { PageHead, uploadMedia, UploadButton } from "../../components/admin";
+import { PageHead } from "../../components/admin";
 import CodeEditor from "../../components/code/CodeEditor";
 import TagIconPicker from "../../components/TagIconPicker";
 import MenuEditor, { menuWithKeys, menuWithoutKeys } from "./MenuEditor";
 import { ColorField, ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
+import { MediaButton } from "../../components/MediaPicker";
 
 const SECTION_TYPES = ["features", "imageText", "banner", "testimonials", "faq", "text", "categories", "category", "featured", "latest", "onSale", "bestSellers"];
 // the sections that choose how many blocks a row holds on a computer
@@ -457,7 +458,7 @@ const sectionSummary = (s, catOptions) => {
 // ImageInput edits an image URL; empty = the detected one (shown faded, as
 // the placeholder, with its source) when there is one.
 const ImageInput = ({ label, value, onChange, detected, source, external, onReimport }) => {
-  const { t, errMsg } = useI18n();
+  const { t } = useI18n();
   const inherited = !value && detected;
   return (
     <Field label={label}>
@@ -482,16 +483,7 @@ const ImageInput = ({ label, value, onChange, detected, source, external, onReim
               </button>
             </>
           )}
-          <UploadButton
-            label={t("admin.products.uploadImage")}
-            onFiles={async ([f]) => {
-              try {
-                onChange((await uploadMedia(api, f)).src);
-              } catch (err) {
-                toast.error(errMsg(err));
-              }
-            }}
-          />
+          <MediaButton label={t("media.chooseImage")} onPick={([m]) => onChange(m.src)} />
         </div>
       )}
     </Field>

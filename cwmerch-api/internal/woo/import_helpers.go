@@ -79,11 +79,11 @@ func (s *Store) ImportImage(ctx context.Context, im Importer, src, alt string, b
 		base = "image"
 	}
 	if id == 0 {
-		ctype, size := "image/jpeg", int64(0)
+		ctype, size, data := "image/jpeg", int64(0), []byte(nil)
 		if m, err := s.DBMedia(ctx, s.dbMediaID(copyURL)); err == nil {
-			ctype, size = m.ContentType, int64(len(m.Data))
+			ctype, size, data = m.ContentType, int64(len(m.Data)), m.Data
 		}
-		if id, err = s.insertAttachment(ctx, copyURL, base, ctype, size, by); err != nil {
+		if id, err = s.insertAttachment(ctx, copyURL, base, ctype, size, by, data); err != nil {
 			return Image{}, err
 		}
 	}

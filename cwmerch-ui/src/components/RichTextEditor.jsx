@@ -1,10 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
-import { toast } from "react-toastify";
 import { FiCode, FiEdit3 } from "react-icons/fi";
-import { api } from "../api/client";
-import { uploadMedia } from "./admin";
+import { useMediaPicker } from "./MediaPicker";
 import { useI18n } from "../i18n/I18nContext";
 
 // HTML Quill can't represent: editing it visually would drop it (layout
@@ -21,9 +19,12 @@ const isEmptyQuill = (html) => !html || /^<p>(<br>)?<\/p>$/.test(html.trim());
 // propagated: loading a value never rewrites it, and HTML Quill would mangle
 // opens in the HTML tab.
 const RichTextEditor = ({ label, hint, value, onChange, minHeight = 220 }) => {
-  const { t, errMsg } = useI18n();
+  const { t } = useI18n();
   const id = useId();
   const quillRef = useRef(null);
+  const [pickMedia, picker] = useMediaPicker();
+  const pickRef = useRef(pickMedia);
+  pickRef.current = pickMedia;
   const [mode, setMode] = useState(() => (needsHtmlMode(value) ? "html" : "visual"));
   const rich = needsHtmlMode(value);
 
@@ -48,31 +49,26 @@ const RichTextEditor = ({ label, hint, value, onChange, minHeight = 220 }) => {
           ["clean"],
         ],
         handlers: {
-          // Images go to the media library (not base64 in the description).
+          // Images come from the media library (chosen or uploaded there, never base64 in the text).
           image() {
-            const input = document.createElement("input");
-            input.type = "file";
-            input.accept = "image/*";
-            input.onchange = async () => {
-              const file = input.files?.[0];
-              if (!file) return;
-              try {
-                const { src } = await uploadMedia(api, file);
-                const editor = quillRef.current?.getEditor();
-                if (!editor) return;
-                const range = editor.getSelection(true);
-                editor.insertEmbed(range ? range.index : editor.getLength(), "image", src, "user");
-              } catch (err) {
-                toast.error(errMsg(err));
+            const editor = quillRef.current?.getEditor();
+            const range = editor?.getSelection(true);
+            pickRef.current({ multiple: true }).then((items) => {
+              const ed = quillRef.current?.getEditor();
+              if (!ed || !items.length) return;
+              let at = range ? range.index : ed.getLength();
+              for (const m of items) {
+                ed.insertEmbed(at, "image", m.src, "user");
+                at += 1;
               }
-            };
-            input.click();
+              ed.setSelection(at, 0, "user");
+            });
           },
         },
       },
       clipboard: { matchVisual: false },
     }),
-    [errMsg]
+    []
   );
 
   return (
@@ -108,6 +104,7 @@ const RichTextEditor = ({ label, hint, value, onChange, minHeight = 220 }) => {
         <textarea id={id} className="input mono-area rich-editor-source" value={value || ""} onChange={(e) => onChange(e.target.value)} rows={Math.max(6, Math.round(minHeight / 22))} spellCheck={false} />
       )}
       {hint && <p className="hint">{hint}</p>}
+      {picker}
     </div>
   );
 };

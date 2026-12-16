@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "react-toastify";
 import { FiCode, FiEdit3, FiImage, FiLink, FiList, FiRotateCcw, FiRotateCw, FiTrash2, FiX } from "react-icons/fi";
 import { MdFormatListNumbered, MdFormatQuote, MdFormatClear, MdLinkOff, MdHorizontalRule } from "react-icons/md";
-import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
-import { uploadMedia } from "./admin";
+import { useMediaPicker } from "./MediaPicker";
 import { Modal, TextField } from "./ui";
 import Select from "./Select";
 import CodeEditor from "./code/CodeEditor";
@@ -70,7 +68,7 @@ const LinkModal = ({ initial, onClose, onPick }) => {
 };
 
 const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
-  const { t, errMsg } = useI18n();
+  const { t } = useI18n();
   const [mode, setMode] = useState("visual");
   const box = useRef(null);
   const last = useRef(null); // the HTML the canvas shows
@@ -123,25 +121,21 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
     if (el) el.classList.add("is-selected-img");
     setImg(el ? { el, alt: el.getAttribute("alt") || "" } : null);
   };
-  const pickImage = () => {
+  const [pickMedia, picker] = useMediaPicker();
+  // pickImage inserts images chosen in the media library (or uploaded there).
+  const pickImage = async () => {
     keepRange();
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      try {
-        const { src } = await uploadMedia(api, file);
+    const items = await pickMedia({ multiple: true });
+    if (!items.length) return;
+    const html = items
+      .map((m) => {
         const el = document.createElement("img");
-        el.src = src;
-        el.alt = "";
-        cmd("insertHTML", el.outerHTML);
-      } catch (err) {
-        toast.error(errMsg(err));
-      }
-    };
-    input.click();
+        el.src = m.src;
+        el.alt = m.alt || "";
+        return el.outerHTML;
+      })
+      .join("");
+    cmd("insertHTML", html);
   };
   const openLink = () => {
     keepRange();
@@ -298,6 +292,7 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
         </div>
       )}
       {link && <LinkModal initial={link} onClose={() => setLink(null)} onPick={applyLink} />}
+      {picker}
     </div>
   );
 };

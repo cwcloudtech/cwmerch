@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { toast } from "react-toastify";
 import { FiChevronDown, FiChevronRight, FiCpu, FiMonitor, FiSmartphone, FiCheck } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { Field, Spinner, Tabs, TextArea, TextField, Toggle, SelectField } from "../ui";
-import { UploadButton, uploadMedia } from "../admin";
 import { Select } from "../Select";
 import ErrorConsole, { aiErrorText } from "../ErrorConsole";
+import { MediaButton } from "../MediaPicker";
 
 export const EMPTY_SEO = {
   focusKeyphrase: "",
@@ -207,23 +206,14 @@ export const TemplateField = ({ label, value, onChange, placeholder, multiline, 
 // ImageField edits an image URL (typed or uploaded); placeholder: the image
 // used when it is empty, shown faded.
 export const ImageField = ({ label, value, onChange, placeholder, hint }) => {
-  const { t, errMsg } = useI18n();
+  const { t } = useI18n();
   return (
     <Field label={label} hint={hint}>
       {(id) => (
         <div className="row wrap">
           {value || placeholder ? <img src={value || placeholder} alt="" className={`thumb-md ${value ? "" : "is-inherited"}`} /> : <span className="img-placeholder thumb-md" />}
           <input id={id} className="input grow" type="url" value={value || ""} onChange={(e) => onChange(e.target.value)} placeholder={placeholder || "https://..."} />
-          <UploadButton
-            label={t("admin.products.uploadImage")}
-            onFiles={async ([f]) => {
-              try {
-                onChange((await uploadMedia(api, f)).src);
-              } catch (err) {
-                toast.error(errMsg(err));
-              }
-            }}
-          />
+          <MediaButton label={t("media.chooseImage")} onPick={([m]) => onChange(m.src)} />
         </div>
       )}
     </Field>

@@ -6,7 +6,7 @@ import { api, asArray, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { PageHead, UploadButton, uploadMedia } from "../../components/admin";
+import { PageHead } from "../../components/admin";
 import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 import ContentEditor from "../../components/ContentEditor";
 import FaqEditor, { withKeys, withoutKeys } from "../../components/FaqEditor";
@@ -14,6 +14,7 @@ import { joinFaq, splitFaq } from "../../lib/faq";
 import { RefList } from "../../components/RefPicker";
 import TagPicker from "../../components/TagPicker";
 import SeoPanel, { EMPTY_SEO } from "../../components/seo/SeoPanel";
+import { MediaButton } from "../../components/MediaPicker";
 
 const EMPTY = { id: 0, title: "", slug: "", status: "draft", excerpt: "", content: "", builder: "", overridden: false, parent: 0, menuOrder: 0, image: null, categories: [], tags: [], shopTags: [], products: [], productCategories: [], path: "" };
 
@@ -271,16 +272,7 @@ const ContentEdit = () => {
               <span className="field-label">{t("content.image")}</span>
               <div className="row wrap">
                 {c.image?.src ? <img src={c.image.src} alt="" className="thumb-md" /> : <span className="img-placeholder thumb-md" />}
-                <UploadButton
-                  label={t("admin.products.uploadImage")}
-                  onFiles={async ([f]) => {
-                    try {
-                      set("image")(await uploadMedia(api, f));
-                    } catch (err) {
-                      toast.error(errMsg(err));
-                    }
-                  }}
-                />
+                <MediaButton label={t("media.chooseImage")} onPick={([m]) => set("image")({ id: m.id, src: m.src, name: m.name, alt: m.alt })} />
                 {c.image && (
                   <button type="button" className="link-btn small" onClick={() => set("image")(null)}>
                     <FiTrash2 aria-hidden="true" /> {t("common.remove")}
