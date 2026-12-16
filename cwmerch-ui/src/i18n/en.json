@@ -2561,7 +2561,69 @@
       "page": "Page",
       "post": "Post"
     },
-    "insertLink": "Insert the link"
+    "insertLink": "Insert the link",
+    "gallery": "Photo gallery",
+    "mediaText": "Image + text",
+    "galleryPick": "Choose the gallery's photos",
+    "mediaTextPick": "Choose the image",
+    "mediaTextPlaceholder": "Your text here…",
+    "replaceImage": "Replace the image",
+    "imageSettings": "Image settings",
+    "gallerySettings": "Gallery settings",
+    "mediaTextSettings": "Image + text settings",
+    "size": "Size",
+    "sizes": {
+      "original": "Original size",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "full": "Full width",
+      "custom": "Free (px)"
+    },
+    "width": "Width (px)",
+    "align": "Alignment",
+    "aligns": {
+      "none": "None",
+      "left": "Left",
+      "center": "Centered",
+      "right": "Right"
+    },
+    "space": "Margins",
+    "spaces": {
+      "0": "None",
+      "s": "Small",
+      "m": "Medium",
+      "l": "Large"
+    },
+    "radius": "Corners",
+    "radii": {
+      "none": "Square",
+      "s": "Slightly rounded",
+      "m": "Rounded",
+      "l": "Very rounded",
+      "round": "Round"
+    },
+    "captionAdd": "Add a caption",
+    "captionRemove": "Remove the caption",
+    "captionPlaceholder": "Caption",
+    "imageLink": "Link on the image",
+    "imageLinkEdit": "Edit the link",
+    "columns": "Columns",
+    "gap": "Spacing",
+    "crop": "Shape",
+    "cropSquare": "Cropped (squares)",
+    "cropNone": "Original shape",
+    "galleryAdd": "Add photos",
+    "mediaSide": "Image's side",
+    "mediaWidth": "Image's width",
+    "valign": "Vertical alignment",
+    "valigns": {
+      "top": "Top",
+      "center": "Middle",
+      "bottom": "Bottom"
+    },
+    "galleryRemove": "Delete the gallery",
+    "mediaTextRemove": "Delete the block"
   },
   "whatsapp": {
     "title": "Contact us on WhatsApp",

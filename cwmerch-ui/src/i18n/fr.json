@@ -2561,7 +2561,69 @@
       "page": "Page",
       "post": "Article"
     },
-    "insertLink": "Insérer le lien"
+    "insertLink": "Insérer le lien",
+    "gallery": "Galerie de photos",
+    "mediaText": "Image + texte",
+    "galleryPick": "Choisir les photos de la galerie",
+    "mediaTextPick": "Choisir l'image",
+    "mediaTextPlaceholder": "Ton texte ici…",
+    "replaceImage": "Remplacer l'image",
+    "imageSettings": "Réglages de l'image",
+    "gallerySettings": "Réglages de la galerie",
+    "mediaTextSettings": "Réglages image + texte",
+    "size": "Taille",
+    "sizes": {
+      "original": "Taille d'origine",
+      "small": "Petite",
+      "medium": "Moyenne",
+      "large": "Grande",
+      "full": "Pleine largeur",
+      "custom": "Libre (px)"
+    },
+    "width": "Largeur (px)",
+    "align": "Alignement",
+    "aligns": {
+      "none": "Aucun",
+      "left": "À gauche",
+      "center": "Centrée",
+      "right": "À droite"
+    },
+    "space": "Marges",
+    "spaces": {
+      "0": "Aucune",
+      "s": "Petites",
+      "m": "Moyennes",
+      "l": "Grandes"
+    },
+    "radius": "Coins",
+    "radii": {
+      "none": "Carrés",
+      "s": "Peu arrondis",
+      "m": "Arrondis",
+      "l": "Très arrondis",
+      "round": "Ronds"
+    },
+    "captionAdd": "Ajouter une légende",
+    "captionRemove": "Retirer la légende",
+    "captionPlaceholder": "Légende",
+    "imageLink": "Lien sur l’image",
+    "imageLinkEdit": "Modifier le lien",
+    "columns": "Colonnes",
+    "gap": "Espacement",
+    "crop": "Format",
+    "cropSquare": "Recadrées (carrés)",
+    "cropNone": "Format d'origine",
+    "galleryAdd": "Ajouter des photos",
+    "mediaSide": "Côté de l'image",
+    "mediaWidth": "Largeur de l'image",
+    "valign": "Alignement vertical",
+    "valigns": {
+      "top": "En haut",
+      "center": "Au milieu",
+      "bottom": "En bas"
+    },
+    "galleryRemove": "Supprimer la galerie",
+    "mediaTextRemove": "Supprimer le bloc"
   },
   "whatsapp": {
     "title": "Nous contacter sur WhatsApp",

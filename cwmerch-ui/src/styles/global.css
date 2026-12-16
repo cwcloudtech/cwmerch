@@ -5477,6 +5477,36 @@ pre {
 .content-editor-canvas:focus-visible {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c-primary) 45%, transparent);
 }
+.content-editor-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--c-card);
+  border-radius: 10px 10px 0 0;
+}
+.content-editor-sticky .content-editor-bar {
+  position: static;
+}
+.content-editor-canvas .is-selected-block {
+  outline: 2px dashed var(--c-primary);
+  outline-offset: 4px;
+}
+.content-editor-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.content-editor-choice .input {
+  min-width: 110px;
+}
+.content-editor-px {
+  width: 90px;
+}
+.content-editor-img .btn.is-active {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
 .content-editor-canvas .is-selected-img {
   outline: 3px solid var(--c-primary);
   outline-offset: 2px;
@@ -6720,4 +6750,196 @@ html[dir="rtl"]
   padding: 6px 8px;
   border: 1px solid var(--c-border);
   border-radius: 8px;
+}
+
+/* Images, galleries and image + text in a page (1.4.155): WordPress' block
+   markup (wp-block-image, wp-block-gallery, wp-block-media-text) plus
+   cwmerch's classes, set by the visual editor. Customize them with these
+   variables (Appearance → Custom CSS, on .wp-content or one block). */
+.wp-content {
+  --cwmerch-img-small: 240px;
+  --cwmerch-img-medium: 420px;
+  --cwmerch-img-large: 720px;
+  --cwmerch-img-space-0: 0px;
+  --cwmerch-img-space-s: 8px;
+  --cwmerch-img-space-m: 20px;
+  --cwmerch-img-space-l: 40px;
+  --cwmerch-img-radius-s: 6px;
+  --cwmerch-img-radius-m: 12px;
+  --cwmerch-img-radius-l: 24px;
+  --cwmerch-caption-color: var(--c-muted);
+  --cwmerch-caption-size: 0.88rem;
+  --cwmerch-caption-align: center;
+  --cwmerch-gallery-gap-s: 4px;
+  --cwmerch-gallery-gap-m: 10px;
+  --cwmerch-gallery-gap-l: 24px;
+  --cwmerch-gallery-ratio: 1;
+  --cwmerch-gallery-radius: 0px;
+  --cwmerch-media-text-gap: 32px;
+  --cwmerch-media-text-radius: 0px;
+}
+.wp-content .wp-block-image {
+  --_space: var(--cwmerch-img-space-m);
+  margin-block: var(--_space);
+  max-width: 100%;
+}
+.wp-content .wp-block-image.cwmerch-space-0 {
+  --_space: var(--cwmerch-img-space-0);
+}
+.wp-content .wp-block-image.cwmerch-space-s {
+  --_space: var(--cwmerch-img-space-s);
+}
+.wp-content .wp-block-image.cwmerch-space-l {
+  --_space: var(--cwmerch-img-space-l);
+}
+.wp-content .wp-block-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.wp-content .wp-block-image.size-small img {
+  width: var(--cwmerch-img-small);
+}
+.wp-content .wp-block-image.size-medium img {
+  width: var(--cwmerch-img-medium);
+}
+.wp-content .wp-block-image.size-large img {
+  width: var(--cwmerch-img-large);
+}
+.wp-content .wp-block-image.size-full,
+.wp-content .wp-block-image.size-full img {
+  width: 100%;
+}
+.wp-content .wp-block-image.alignleft,
+.wp-content .wp-block-image.alignright {
+  width: fit-content;
+  max-width: 60%;
+  margin-block: 0 var(--_space);
+}
+.wp-content .wp-block-image.alignleft {
+  float: left;
+  margin-inline: 0 var(--_space);
+}
+.wp-content .wp-block-image.alignright {
+  float: right;
+  margin-inline: var(--_space) 0;
+}
+.wp-content .wp-block-image.aligncenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-inline: auto;
+}
+.wp-content .wp-block-image.cwmerch-radius-s img {
+  border-radius: var(--cwmerch-img-radius-s);
+}
+.wp-content .wp-block-image.cwmerch-radius-m img {
+  border-radius: var(--cwmerch-img-radius-m);
+}
+.wp-content .wp-block-image.cwmerch-radius-l img {
+  border-radius: var(--cwmerch-img-radius-l);
+}
+.wp-content .wp-block-image.is-style-rounded img {
+  border-radius: 9999px;
+}
+.wp-content .wp-element-caption {
+  margin-top: 6px;
+  color: var(--cwmerch-caption-color);
+  font-size: var(--cwmerch-caption-size);
+  text-align: var(--cwmerch-caption-align);
+}
+.wp-content .wp-block-gallery.has-nested-images {
+  --_cols: 3;
+  --_gap: var(--cwmerch-gallery-gap-m);
+  display: grid;
+  grid-template-columns: repeat(var(--_cols), minmax(0, 1fr));
+  gap: var(--_gap);
+  margin-block: 24px;
+  clear: both; /* under an image aligned left or right */
+}
+.wp-content .wp-block-gallery.columns-2 {
+  --_cols: 2;
+}
+.wp-content .wp-block-gallery.columns-4 {
+  --_cols: 4;
+}
+.wp-content .wp-block-gallery.columns-5 {
+  --_cols: 5;
+}
+.wp-content .wp-block-gallery.cwmerch-gap-s {
+  --_gap: var(--cwmerch-gallery-gap-s);
+}
+.wp-content .wp-block-gallery.cwmerch-gap-l {
+  --_gap: var(--cwmerch-gallery-gap-l);
+}
+.wp-content .wp-block-gallery.has-nested-images > .wp-block-image {
+  margin: 0;
+  width: auto;
+}
+.wp-content .wp-block-gallery.has-nested-images > .wp-block-image img {
+  width: 100%;
+  border-radius: var(--cwmerch-gallery-radius);
+}
+.wp-content .wp-block-gallery.is-cropped > .wp-block-image img {
+  aspect-ratio: var(--cwmerch-gallery-ratio);
+  object-fit: cover;
+}
+.wp-content .wp-block-media-text {
+  display: grid;
+  grid-template-columns: 50% auto;
+  gap: var(--cwmerch-media-text-gap);
+  align-items: start;
+  margin-block: 24px;
+  clear: both;
+}
+.wp-content .wp-block-media-text.is-vertically-aligned-center {
+  align-items: center;
+}
+.wp-content .wp-block-media-text.is-vertically-aligned-bottom {
+  align-items: end;
+}
+.wp-content .wp-block-media-text__media {
+  margin: 0;
+  grid-column: 1;
+  grid-row: 1;
+}
+.wp-content .wp-block-media-text__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--cwmerch-media-text-radius);
+}
+.wp-content .wp-block-media-text__content {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.wp-content .wp-block-media-text.has-media-on-the-right .wp-block-media-text__media {
+  grid-column: 2;
+}
+.wp-content .wp-block-media-text.has-media-on-the-right .wp-block-media-text__content {
+  grid-column: 1;
+}
+@media (max-width: 600px) {
+  .wp-content .wp-block-image.alignleft,
+  .wp-content .wp-block-image.alignright {
+    float: none;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .wp-content .wp-block-gallery.columns-3,
+  .wp-content .wp-block-gallery.columns-4,
+  .wp-content .wp-block-gallery.columns-5 {
+    --_cols: 2;
+  }
+  .wp-content .wp-block-media-text.is-stacked-on-mobile {
+    grid-template-columns: 100% !important;
+  }
+  .wp-content .wp-block-media-text.is-stacked-on-mobile .wp-block-media-text__media,
+  .wp-content .wp-block-media-text.is-stacked-on-mobile .wp-block-media-text__content {
+    grid-column: 1;
+  }
+  .wp-content .wp-block-media-text.is-stacked-on-mobile .wp-block-media-text__content {
+    grid-row: 2;
+  }
 }

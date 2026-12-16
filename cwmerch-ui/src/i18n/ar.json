@@ -2561,7 +2561,69 @@
       "page": "صفحة",
       "post": "مقال"
     },
-    "insertLink": "إدراج الرابط"
+    "insertLink": "إدراج الرابط",
+    "gallery": "معرض صور",
+    "mediaText": "صورة + نص",
+    "galleryPick": "اختر صور المعرض",
+    "mediaTextPick": "اختر الصورة",
+    "mediaTextPlaceholder": "نصك هنا…",
+    "replaceImage": "استبدال الصورة",
+    "imageSettings": "إعدادات الصورة",
+    "gallerySettings": "إعدادات المعرض",
+    "mediaTextSettings": "إعدادات صورة + نص",
+    "size": "الحجم",
+    "sizes": {
+      "original": "الحجم الأصلي",
+      "small": "صغيرة",
+      "medium": "متوسطة",
+      "large": "كبيرة",
+      "full": "بعرض كامل",
+      "custom": "حر (px)"
+    },
+    "width": "العرض (px)",
+    "align": "المحاذاة",
+    "aligns": {
+      "none": "بدون",
+      "left": "يسار",
+      "center": "وسط",
+      "right": "يمين"
+    },
+    "space": "الهوامش",
+    "spaces": {
+      "0": "بدون",
+      "s": "صغيرة",
+      "m": "متوسطة",
+      "l": "كبيرة"
+    },
+    "radius": "الزوايا",
+    "radii": {
+      "none": "مربعة",
+      "s": "مستديرة قليلًا",
+      "m": "مستديرة",
+      "l": "مستديرة جدًا",
+      "round": "دائرية"
+    },
+    "captionAdd": "إضافة تعليق",
+    "captionRemove": "إزالة التعليق",
+    "captionPlaceholder": "تعليق",
+    "imageLink": "رابط على الصورة",
+    "imageLinkEdit": "تعديل الرابط",
+    "columns": "الأعمدة",
+    "gap": "التباعد",
+    "crop": "الشكل",
+    "cropSquare": "مقصوصة (مربعات)",
+    "cropNone": "الشكل الأصلي",
+    "galleryAdd": "إضافة صور",
+    "mediaSide": "جهة الصورة",
+    "mediaWidth": "عرض الصورة",
+    "valign": "المحاذاة العمودية",
+    "valigns": {
+      "top": "أعلى",
+      "center": "وسط",
+      "bottom": "أسفل"
+    },
+    "galleryRemove": "حذف المعرض",
+    "mediaTextRemove": "حذف الكتلة"
   },
   "whatsapp": {
     "title": "تواصل معنا عبر واتساب",

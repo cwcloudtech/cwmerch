@@ -115,7 +115,14 @@ Plus:
 * **MCP server** (`POST /v1/ai/mcp`): the assistant's tools and skills for an external LLM, with the same API keys and JWT.
 * **Pages and blog**: WordPress' pages and posts read and edited in place (same addresses, SEO data, images,
   categories), Divi / Elementor / WPBakery contents converted to HTML, an editor that keeps the layout, links to
-  products and categories, "Pages" and "Blog" icons in the header.
+  products and categories, "Pages" and "Blog" icons in the header. Since 1.4.155 its images are laid out
+  without HTML: a click on an image sets its size (small, medium, large, full width, or a free width), alignment
+  (left or right with the text around it, centered), margins, corners, caption, link, file (replaced from the
+  media library) and alternative text; a **Photo gallery** block (2 to 5 columns, spacing, square crop, photos
+  added or removed) and an **Image + text** block (image left or right, its width, vertical alignment). Written in
+  WordPress' block markup (`wp-block-image`, `wp-block-gallery`, `wp-block-media-text`), so a WordPress still
+  running shows them too, styled by `--cwmerch-img-*`, `--cwmerch-caption-*`, `--cwmerch-gallery-*` and
+  `--cwmerch-media-text-*` CSS variables.
 * **Category visibility** (Products menu): every category as a tree with an on/off switch for the storefront
   (a hidden category hides its subcategories); empty categories are hidden automatically, like WooCommerce.
   Out-of-stock products always come last in the storefront's listings and search results.

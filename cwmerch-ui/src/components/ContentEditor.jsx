@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FiCode, FiEdit3, FiImage, FiLink, FiList, FiRotateCcw, FiRotateCw, FiTrash2, FiX } from "react-icons/fi";
+import { FiCode, FiColumns, FiEdit3, FiGrid, FiImage, FiLink, FiList, FiPlus, FiRefreshCw, FiRotateCcw, FiRotateCw, FiTrash2, FiX } from "react-icons/fi";
 import { MdFormatListNumbered, MdFormatQuote, MdFormatClear, MdLinkOff, MdHorizontalRule } from "react-icons/md";
 import { useI18n } from "../i18n/I18nContext";
 import { useMediaPicker } from "./MediaPicker";
@@ -7,6 +7,36 @@ import { Modal, TextField } from "./ui";
 import Select from "./Select";
 import CodeEditor from "./code/CodeEditor";
 import RefPicker from "./RefPicker";
+import {
+  ALIGNS,
+  GALLERY_COLUMNS,
+  GAPS,
+  IMG_SIZES,
+  MEDIA_WIDTHS,
+  RADII,
+  SPACES,
+  VALIGNS,
+  alignClasses,
+  columnClasses,
+  ensureFigure,
+  galleryHTML,
+  galleryItemHTML,
+  galleryOf,
+  gapClasses,
+  imageFigure,
+  insertBlock,
+  linkOf,
+  mediaTextHTML,
+  mediaTextOf,
+  mediaWidth,
+  oneOf,
+  radiusClasses,
+  setMediaWidth,
+  setOne,
+  sizeClasses,
+  spaceClasses,
+  valignClasses,
+} from "../lib/contentBlocks";
 
 // ContentEditor edits a page or an article as it is laid out: unlike the
 // Quill editor, the columns, accordions, galleries, classes and styles of the
@@ -67,6 +97,191 @@ const LinkModal = ({ initial, onClose, onPick }) => {
   );
 };
 
+// Choice is a small labelled select of the block toolbar.
+const Choice = ({ label, value, onChange, options }) => (
+  <label className="content-editor-choice">
+    <span className="small muted">{label}</span>
+    <Select className="input input-sm" aria-label={label} value={value} onChange={onChange}>
+      {options.map(([v, text]) => (
+        <option key={v} value={v}>
+          {text}
+        </option>
+      ))}
+    </Select>
+  </label>
+);
+
+// BlockBar edits the selected image (size, alignment, margins, corners,
+// caption, link, file, alternative text), gallery (columns, spacing, crop,
+// images) or image + text (side, width, vertical alignment), without HTML.
+const BlockBar = ({ sel, root, E, change, select, replaceImage, pickMedia, onLink }) => {
+  const { img, gallery, mediaText } = sel;
+  const lone = img && !gallery && !mediaText;
+  const fig = lone ? imageFigure(img, root) : null;
+  const custom = !!fig?.classList.contains("is-resized");
+  const size = custom ? "custom" : oneOf(fig, sizeClasses);
+  const caption = fig?.querySelector("figcaption");
+  const onFig = (fn) => change(() => fn(ensureFigure(img, root)));
+  const mtImg = mediaText?.querySelector(".wp-block-media-text__media img");
+  const remove = () =>
+    change(() => {
+      if (lone) (fig || linkOf(img) || img).remove();
+      else if (gallery && img) img.closest("figure")?.remove();
+      select(null);
+    });
+  return (
+    <div className="content-editor-img" role="group" aria-label={E(lone ? "imageSettings" : gallery ? "gallerySettings" : "mediaTextSettings")}>
+      {lone && (
+        <>
+          <Choice
+            label={E("size")}
+            value={size}
+            onChange={(v) =>
+              onFig((f) => {
+                setOne(f, sizeClasses, v === "custom" ? "" : v);
+                if (v === "custom") {
+                  f.classList.add("is-resized");
+                  if (!img.style.width) img.style.width = `${Math.min(img.naturalWidth || 400, 600)}px`;
+                } else {
+                  f.classList.remove("is-resized");
+                  img.style.removeProperty("width");
+                  if (!img.getAttribute("style")) img.removeAttribute("style");
+                }
+              })
+            }
+            options={[["", E("sizes.original")], ...IMG_SIZES.map((x) => [x, E(`sizes.${x}`)]), ["custom", E("sizes.custom")]]}
+          />
+          {custom && (
+            <label className="content-editor-choice">
+              <span className="small muted">{E("width")}</span>
+              <input
+                className="input input-sm content-editor-px"
+                type="number"
+                min="40"
+                max="2000"
+                step="10"
+                value={parseInt(img.style.width, 10) || ""}
+                onChange={(e) => change(() => (img.style.width = `${Math.max(40, Math.min(2000, Number(e.target.value) || 40))}px`))}
+              />
+            </label>
+          )}
+          <Choice label={E("align")} value={oneOf(fig, alignClasses)} onChange={(v) => onFig((f) => setOne(f, alignClasses, v))} options={[["", E("aligns.none")], ...ALIGNS.map((x) => [x, E(`aligns.${x}`)])]} />
+          <Choice label={E("space")} value={oneOf(fig, spaceClasses) || "m"} onChange={(v) => onFig((f) => setOne(f, spaceClasses, v))} options={SPACES.map((x) => [x, E(`spaces.${x}`)])} />
+          <Choice label={E("radius")} value={oneOf(fig, radiusClasses)} onChange={(v) => onFig((f) => setOne(f, radiusClasses, v))} options={[["", E("radii.none")], ...RADII.map((x) => [x, E(`radii.${x}`)])]} />
+          <button
+            type="button"
+            className={`btn btn-secondary btn-sm ${caption ? "is-active" : ""}`}
+            aria-pressed={!!caption}
+            onClick={() =>
+              onFig((f) => {
+                const c = f.querySelector("figcaption");
+                if (c) c.remove();
+                else {
+                  const el = document.createElement("figcaption");
+                  el.className = "wp-element-caption";
+                  el.textContent = E("captionPlaceholder");
+                  f.appendChild(el);
+                }
+              })
+            }
+          >
+            {E(caption ? "captionRemove" : "captionAdd")}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onLink(img)}>
+            <FiLink aria-hidden="true" /> {E(linkOf(img) ? "imageLinkEdit" : "imageLink")}
+          </button>
+          {linkOf(img) && (
+            <button type="button" className="link-btn small" onClick={() => change(() => linkOf(img).replaceWith(img))}>
+              {E("unlink")}
+            </button>
+          )}
+        </>
+      )}
+      {gallery && (
+        <>
+          <Choice
+            label={E("columns")}
+            value={String(oneOf(gallery, columnClasses) || 3)}
+            onChange={(v) => change(() => setOne(gallery, columnClasses, v))}
+            options={GALLERY_COLUMNS.map((n) => [String(n), String(n)])}
+          />
+          <Choice label={E("gap")} value={oneOf(gallery, gapClasses) || "m"} onChange={(v) => change(() => setOne(gallery, gapClasses, v))} options={GAPS.map((x) => [x, E(`spaces.${x}`)])} />
+          <Choice
+            label={E("crop")}
+            value={gallery.classList.contains("is-cropped") ? "1" : "0"}
+            onChange={(v) => change(() => gallery.classList.toggle("is-cropped", v === "1"))}
+            options={[
+              ["1", E("cropSquare")],
+              ["0", E("cropNone")],
+            ]}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={async () => {
+              const items = await pickMedia({ multiple: true, title: E("galleryPick") });
+              if (items.length) change(() => gallery.insertAdjacentHTML("beforeend", items.map(galleryItemHTML).join("")));
+            }}
+          >
+            <FiPlus aria-hidden="true" /> {E("galleryAdd")}
+          </button>
+        </>
+      )}
+      {mediaText && (
+        <>
+          <Choice
+            label={E("mediaSide")}
+            value={mediaText.classList.contains("has-media-on-the-right") ? "right" : "left"}
+            onChange={(v) =>
+              change(() => {
+                const pct = mediaWidth(mediaText);
+                mediaText.classList.toggle("has-media-on-the-right", v === "right");
+                setMediaWidth(mediaText, pct);
+              })
+            }
+            options={[
+              ["left", E("aligns.left")],
+              ["right", E("aligns.right")],
+            ]}
+          />
+          <Choice label={E("mediaWidth")} value={String(mediaWidth(mediaText))} onChange={(v) => change(() => setMediaWidth(mediaText, Number(v)))} options={MEDIA_WIDTHS.map((n) => [String(n), `${n} %`])} />
+          <Choice label={E("valign")} value={oneOf(mediaText, valignClasses) || "top"} onChange={(v) => change(() => setOne(mediaText, valignClasses, v))} options={VALIGNS.map((x) => [x, E(`valigns.${x}`)])} />
+        </>
+      )}
+      {(img || mtImg) && (
+        <>
+          <label className="content-editor-choice grow">
+            <span className="small muted">{E("alt")}</span>
+            <input className="input input-sm" value={(img || mtImg).getAttribute("alt") || ""} onChange={(e) => change(() => (img || mtImg).setAttribute("alt", e.target.value))} />
+          </label>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => replaceImage(img || mtImg)}>
+            <FiRefreshCw aria-hidden="true" /> {E("replaceImage")}
+          </button>
+        </>
+      )}
+      {(lone || (gallery && img)) && (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={remove}>
+          <FiTrash2 aria-hidden="true" /> {E("removeImage")}
+        </button>
+      )}
+      {(gallery || mediaText) && (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() =>
+            change(() => {
+              (gallery || mediaText).remove();
+              select(null);
+            })
+          }
+        >
+          <FiTrash2 aria-hidden="true" /> {E(gallery ? "galleryRemove" : "mediaTextRemove")}
+        </button>
+      )}
+    </div>
+  );
+};
+
 const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
   const { t } = useI18n();
   const [mode, setMode] = useState("visual");
@@ -74,23 +289,27 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
   const last = useRef(null); // the HTML the canvas shows
   const range = useRef(null);
   const [link, setLink] = useState(null);
-  const [img, setImg] = useState(null); // {el, alt}
+  const [sel, setSel] = useState(null); // {img, gallery, mediaText}: what the block toolbar edits
+  const [, setTick] = useState(0);
+  const bump = () => setTick((x) => x + 1);
+  const [imgLink, setImgLink] = useState(null); // the image a link is being set on
 
   // the canvas is only rewritten when the value changes from outside
   useEffect(() => {
     if (mode === "visual" && box.current && value !== last.current) {
       box.current.innerHTML = value || "";
       last.current = value;
-      setImg(null);
+      setSel(null);
     }
   }, [value, mode]);
 
   const emit = useCallback(() => {
     const clone = box.current.cloneNode(true);
-    clone.querySelectorAll(".is-selected-img").forEach((el) => {
-      el.classList.remove("is-selected-img");
+    clone.querySelectorAll(".is-selected-img, .is-selected-block").forEach((el) => {
+      el.classList.remove("is-selected-img", "is-selected-block");
       if (!el.getAttribute("class")) el.removeAttribute("class");
     });
+    clone.querySelectorAll('[class=""]').forEach((el) => el.removeAttribute("class"));
     const html = clone.innerHTML;
     if (html === last.current) return;
     last.current = html;
@@ -116,10 +335,22 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
     keepRange();
     emit();
   };
-  const selectImg = (el) => {
-    box.current.querySelectorAll(".is-selected-img").forEach((x) => x.classList.remove("is-selected-img"));
-    if (el) el.classList.add("is-selected-img");
-    setImg(el ? { el, alt: el.getAttribute("alt") || "" } : null);
+  // select: the image clicked, and the gallery or image + text block it is in.
+  const select = (target) => {
+    const root = box.current;
+    root.querySelectorAll(".is-selected-img, .is-selected-block").forEach((x) => x.classList.remove("is-selected-img", "is-selected-block"));
+    const img = target?.tagName === "IMG" ? target : null;
+    const gallery = target ? galleryOf(target, root) : null;
+    const mediaText = target ? mediaTextOf(target, root) : null;
+    if (img) img.classList.add("is-selected-img");
+    (gallery || mediaText)?.classList.add("is-selected-block");
+    setSel(img || gallery || mediaText ? { img, gallery, mediaText } : null);
+  };
+  // change applies a DOM change of the block toolbar and saves it
+  const change = (fn) => {
+    fn();
+    emit();
+    bump();
   };
   const [pickMedia, picker] = useMediaPicker();
   // pickImage inserts images chosen in the media library (or uploaded there).
@@ -132,10 +363,55 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
         const el = document.createElement("img");
         el.src = m.src;
         el.alt = m.alt || "";
+        if (m.id) el.className = `wp-image-${m.id}`;
         return el.outerHTML;
       })
       .join("");
     cmd("insertHTML", html);
+  };
+  const addGallery = async () => {
+    keepRange();
+    const items = await pickMedia({ multiple: true, title: E("galleryPick") });
+    if (!items.length) return;
+    const el = insertBlock(box.current, range.current, galleryHTML(items, Math.min(3, Math.max(2, items.length))));
+    emit();
+    select(el);
+  };
+  const addMediaText = async () => {
+    keepRange();
+    const [m] = await pickMedia({ title: E("mediaTextPick") });
+    if (!m) return;
+    const el = insertBlock(box.current, range.current, mediaTextHTML(m, E("mediaTextPlaceholder")));
+    emit();
+    select(el);
+  };
+  // replaceImage swaps an image's file, keeping its place and settings
+  const replaceImage = async (img) => {
+    const [m] = await pickMedia({ title: E("replaceImage") });
+    if (!m) return;
+    change(() => {
+      img.setAttribute("src", m.src);
+      img.removeAttribute("srcset"); // WordPress' resized copies of the former one
+      img.removeAttribute("sizes");
+      if (!img.getAttribute("alt") && m.alt) img.setAttribute("alt", m.alt);
+      [...img.classList].filter((c) => /^wp-image-\d+$/.test(c)).forEach((c) => img.classList.remove(c));
+      if (m.id) img.classList.add(`wp-image-${m.id}`);
+    });
+  };
+  const applyImageLink = ({ href }) => {
+    const img = imgLink;
+    setImgLink(null);
+    change(() => {
+      const a = linkOf(img);
+      if (a) {
+        a.setAttribute("href", href);
+        return;
+      }
+      const el = document.createElement("a");
+      el.setAttribute("href", href);
+      img.replaceWith(el);
+      el.appendChild(img);
+    });
   };
   const openLink = () => {
     keepRange();
@@ -205,6 +481,7 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
         <CodeEditor label={label} language="html" value={value || ""} onChange={(v) => v !== (value || "") && onChange(v)} height={`${minHeight + 60}px`} />
       ) : (
         <div className="content-editor-frame">
+          <div className="content-editor-sticky">
           <div className="content-editor-bar" role="toolbar" aria-label={label}>
             <Select className="input input-sm" aria-label={E("format")} value="" onChange={(v) => v && cmd("formatBlock", v)}>
               <option value="">{E("format")}</option>
@@ -223,38 +500,15 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
             <Btn icon={FiLink} text={E("link")} onClick={openLink} />
             <Btn icon={MdLinkOff} text={E("unlink")} name="unlink" />
             <Btn icon={FiImage} text={E("image")} onClick={pickImage} />
+            <Btn icon={FiGrid} text={E("gallery")} onClick={addGallery} />
+            <Btn icon={FiColumns} text={E("mediaText")} onClick={addMediaText} />
             <Btn icon={MdHorizontalRule} text={E("separator")} name="insertHorizontalRule" />
             <Btn icon={MdFormatClear} text={E("clear")} name="removeFormat" />
             <Btn icon={FiRotateCcw} text={E("undo")} name="undo" />
             <Btn icon={FiRotateCw} text={E("redo")} name="redo" />
           </div>
-          {img && (
-            <div className="content-editor-img">
-              <label className="grow">
-                <span className="small muted">{E("alt")}</span>
-                <input
-                  className="input input-sm"
-                  value={img.alt}
-                  onChange={(e) => {
-                    img.el.setAttribute("alt", e.target.value);
-                    setImg({ ...img, alt: e.target.value });
-                    emit();
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  img.el.remove();
-                  setImg(null);
-                  emit();
-                }}
-              >
-                <FiTrash2 aria-hidden="true" /> {E("removeImage")}
-              </button>
-            </div>
-          )}
+          {sel && <BlockBar sel={sel} root={box.current} E={E} change={change} select={select} replaceImage={replaceImage} pickMedia={pickMedia} onLink={setImgLink} />}
+          </div>
           <div
             ref={box}
             className="content-editor-canvas rich-content wp-content"
@@ -272,7 +526,7 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
             onBlur={keepRange}
             onClick={(e) => {
               if (e.target.closest("a")) e.preventDefault();
-              selectImg(e.target.tagName === "IMG" ? e.target : null);
+              select(e.target);
             }}
             onPaste={(e) => {
               // no foreign styles, scripts or classes
@@ -292,6 +546,7 @@ const ContentEditor = ({ label, value, onChange, minHeight = 420 }) => {
         </div>
       )}
       {link && <LinkModal initial={link} onClose={() => setLink(null)} onPick={applyLink} />}
+      {imgLink && <LinkModal initial={{ href: linkOf(imgLink)?.getAttribute("href") || "", text: imgLink.getAttribute("alt") || "" }} onClose={() => setImgLink(null)} onPick={applyImageLink} />}
       {picker}
     </div>
   );
