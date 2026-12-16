@@ -51,6 +51,8 @@ type Handlers struct {
 	Prestashop *handlers.PrestashopHandler
 	// Odoo imports an Odoo shop (its database or its API).
 	Odoo *handlers.OdooHandler
+	// Magento imports a Magento 2 shop (its database).
+	Magento *handlers.MagentoHandler
 }
 
 // Config is what the router needs besides the handlers.
@@ -513,6 +515,12 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/odoo/import", h.Odoo.Import)
 				r.Get("/odoo/job", h.Odoo.Job)
 				r.Delete("/odoo/credentials", h.Odoo.ForgetCredentials)
+				// import a Magento 2 shop: from its MySQL / MariaDB database
+				r.Get("/magento/config", h.Magento.Config)
+				r.Post("/magento/test", h.Magento.Test)
+				r.Post("/magento/import", h.Magento.Import)
+				r.Get("/magento/job", h.Magento.Job)
+				r.Delete("/magento/credentials", h.Magento.ForgetCredentials)
 				r.Get("/shopify/config", h.Shopify.Config)
 				r.Get("/shopify/resolve", h.Shopify.Resolve)
 				r.Delete("/shopify/credentials", h.Shopify.ForgetCredentials)

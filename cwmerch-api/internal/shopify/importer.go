@@ -17,6 +17,7 @@ import (
 
 	"cwmerch-api/internal/models"
 	"cwmerch-api/internal/woo"
+	"cwmerch-api/internal/wppass"
 )
 
 // Users creates the customers' accounts (the WordPress users).
@@ -824,8 +825,12 @@ func (s *Service) variationOf(ctx context.Context, id uint64, options []string) 
 
 // -------------------------------------------------------------- customers
 
-// isBcrypt tells a bcrypt hash cwmerch checks as is (see wppass).
+// isBcrypt tells a hash cwmerch checks as is (see wppass): bcrypt, or a
+// Magento 2 one ("$magento$...", replaced on the first sign-in).
 func isBcrypt(h string) bool {
+	if strings.HasPrefix(h, wppass.MagentoPrefix) {
+		return wppass.IsHash(h)
+	}
 	return len(h) == 60 && (strings.HasPrefix(h, "$2y$") || strings.HasPrefix(h, "$2a$") || strings.HasPrefix(h, "$2b$"))
 }
 
@@ -846,7 +851,8 @@ func (s *Service) importCustomer(ctx context.Context, st *Step, c Customer) {
 		return
 	}
 	// Shopify never exports passwords: a random one, the customer chooses
-	// theirs with "forgot password"; a bcrypt hash (PrestaShop 1.7+) is kept
+	// theirs with "forgot password"; a bcrypt hash (PrestaShop 1.7+) or a
+	// Magento 2 one is kept
 	hash := c.PasswordHash
 	if !isBcrypt(hash) {
 		password := c.Password

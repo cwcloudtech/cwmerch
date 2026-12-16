@@ -16,8 +16,10 @@ const (
 	AuditPrestashopImported = "prestashop.imported"
 	// AuditOdooImported: an Odoo import (database or API) started.
 	AuditOdooImported = "odoo.imported"
-	AuditSignedIn     = "auth.signedIn"
-	AuditSignedOut    = "auth.signedOut"
+	// AuditMagentoImported: a Magento import (its database) started.
+	AuditMagentoImported = "magento.imported"
+	AuditSignedIn        = "auth.signedIn"
+	AuditSignedOut       = "auth.signedOut"
 
 	AuditAccountRegistered           = "account.registered"
 	AuditAccountConfirmed            = "account.confirmed"
@@ -137,7 +139,7 @@ var AuditActions = []string{
 	AuditTermSaved, AuditTermDeleted, AuditAttributeSaved, AuditAttributeDeleted, AuditMediaUploaded, AuditMediaAltUpdated, AuditMediaUpdated, AuditMediaDeleted,
 	AuditOrderPlaced, AuditOrderCreated, AuditOrderUpdated, AuditOrderStatusChanged, AuditOrderDeleted, AuditOrderNoteAdded,
 	AuditOrderNoteDeleted, AuditOrderRefunded, AuditOrderEmailSent, AuditCouponSaved, AuditCouponDeleted,
-	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditTestimonialSaved, AuditTestimonialDeleted, AuditProductFieldsSaved, AuditProductFieldsSynced, AuditCheckoutFieldsSaved, AuditStatesSaved, AuditDeliverySaved, AuditDeliveryCalendarSaved, AuditCurrencyLabelsSaved, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditPrestashopImported, AuditOdooImported, AuditRootUserCreated,
+	AuditAnnouncementSaved, AuditAnnouncementDeleted, AuditTestimonialSaved, AuditTestimonialDeleted, AuditProductFieldsSaved, AuditProductFieldsSynced, AuditCheckoutFieldsSaved, AuditStatesSaved, AuditDeliverySaved, AuditDeliveryCalendarSaved, AuditCurrencyLabelsSaved, AuditPagesSaved, AuditContentSaved, AuditContentDeleted, AuditSEOUpdated, AuditSearchReplaced, AuditMediaImported, AuditShopifyImported, AuditPrestashopImported, AuditOdooImported, AuditMagentoImported, AuditRootUserCreated,
 	AuditSettingsUpdated, AuditTaxSaved, AuditTaxDeleted, AuditShippingSaved, AuditShippingDeleted, AuditGatewayUpdated,
 	AuditEmailUpdated, AuditAppearanceUpdated, AuditReviewCreated, AuditReviewUpdated, AuditReviewDeleted, AuditReviewReplied,
 	AuditCustomerUpdate, AuditContactSent, AuditAICall,

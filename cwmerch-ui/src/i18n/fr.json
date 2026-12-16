@@ -212,7 +212,11 @@
     "odooNotFound": "Aucune base Odoo ici (pas de tables Odoo dans cette base).",
     "odooConnection": "Odoo ne répond pas : vérifiez l'adresse (ou l'hôte, le port et les accès de la base) et qu'il accepte les connexions depuis ce serveur.",
     "odooAuth": "Odoo refuse l'identifiant ou la clé API.",
-    "odooVersion": "Cette version d'Odoo ne peut pas être lue depuis sa base (Odoo 16 ou plus) : utilisez l'onglet API."
+    "odooVersion": "Cette version d'Odoo ne peut pas être lue depuis sa base (Odoo 16 ou plus) : utilisez l'onglet API.",
+    "magentoSettings": "Paramètres de connexion Magento invalides.",
+    "magentoNotFound": "Aucune table Magento 2 avec ce préfixe dans cette base.",
+    "magentoVersion": "C'est une base Magento 1 : seul Magento 2 peut être importé.",
+    "magentoConnection": "La base Magento ne répond pas : vérifiez l'hôte, le port, les accès et qu'elle accepte les connexions de ce serveur."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -729,7 +733,8 @@
       "prestashopImport": "PrestaShop",
       "media": "Médiathèque",
       "mediaLibrary": "Toutes les images",
-      "odooImport": "Odoo"
+      "odooImport": "Odoo",
+      "magentoImport": "Magento"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -3247,6 +3252,59 @@
       "customers": "Les clients (avec une vente, inscrits sur le site ou marqués clients), avec leur adresse et leurs étiquettes, une fois par e-mail. Les comptes existants (même e-mail) ne sont pas modifiés.",
       "orders": "Les bons de commande confirmés ou annulés, tels quels : dates, lignes, remises, livraison, taxes et montants. Terminée une fois facturée, en cours sinon. Rattachées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié. Une commande déjà importée est mise à jour avec « Mettre à jour l'existant », laissée telle quelle sinon.",
       "pages": "Les pages du site (hors accueil, contact, boutique et blog) et les articles de blog, avec leur SEO, leur image de couverture et les images du contenu (avec « Images »). Leur mise en page Odoo n'est pas reprise, seulement leur contenu. Une page existante à la même adresse n'est jamais remplacée."
+    }
+  },
+  "magento": {
+    "title": "Importer depuis Magento",
+    "intro": "Reprend une boutique Magento 2 (Open Source, Mage-OS ou Adobe Commerce) directement depuis sa base MySQL / MariaDB : les catégories d'une vue magasin (avec leur arborescence), les produits — simples, virtuels, téléchargeables et configurables avec leurs déclinaisons — avec leurs attributs, images, stocks et prix spécial en cours, les clients avec leur adresse et leur mot de passe, les pages CMS, les articles d'une extension de blog et, en option, les commandes. La base est seulement lue ; les images sont téléchargées depuis l'adresse média de la boutique. Un produit déjà importé est retrouvé et mis à jour, jamais un produit apporté par l'import d'une autre boutique. Les produits groupés et les bundles ne sont pas importés.",
+    "connection": "Base de données Magento",
+    "connectionHint": "Les accès à la base, dans app/etc/env.php (db → connection → default). La base doit être joignable depuis le serveur de cwmerch.",
+    "host": "Hôte",
+    "port": "Port",
+    "database": "Base",
+    "prefix": "Préfixe des tables",
+    "prefixHint": "Généralement vide (db → table_prefix dans env.php)",
+    "user": "Utilisateur",
+    "userHint": "Un utilisateur en lecture seule (SELECT) suffit.",
+    "password": "Mot de passe",
+    "passwordSaved": "(enregistré)",
+    "passwordHint": "Enregistré chiffré après une connexion réussie : laissez vide pour réutiliser celui enregistré.",
+    "passwordNotSaved": "Jamais enregistré (pas de clé secrète CWMERCH_SECRET_KEY) : à saisir à chaque fois.",
+    "tls": "Chiffrement (TLS)",
+    "tlsNone": "Aucun",
+    "tlsPreferred": "Si le serveur le propose",
+    "tlsVerified": "Obligatoire (certificat vérifié)",
+    "tlsSkipVerify": "Obligatoire (certificat non vérifié)",
+    "imagesUrl": "Adresse de la boutique (images)",
+    "imagesUrlHint": "D'où sont téléchargées les images (media/catalog/product/…). Vide : l'adresse de base de la configuration de Magento.",
+    "imagesUrlPlaceholder": "https://www.ma-boutique.com",
+    "test": "Tester la connexion",
+    "start": "Lancer l'import",
+    "forget": "Oublier la connexion",
+    "forgetBody": "L'hôte, la base, l'utilisateur et le mot de passe enregistrés sont effacés.",
+    "forgotten": "Connexion oubliée.",
+    "counts": {
+      "categories": "{{n}} catégories",
+      "products": "{{n}} produits, {{variants}} déclinaisons, {{images}} images",
+      "unsupported": "{{n}} produits groupés ou bundles, non importés",
+      "customers": "{{n}} clients, dont {{kept}} gardent leur mot de passe",
+      "orders": "{{n}} commandes",
+      "pages": "{{n}} pages et articles",
+      "blogs": "blog : {{names}}",
+      "noBlog": "pas d'extension de blog"
+    },
+    "currencyDiffers": "La boutique Magento est en {{theirs}}, celle-ci en {{ours}} : les prix sont repris tels quels, sans conversion.",
+    "store": "Vue magasin importée",
+    "storeHint": "Sa langue (noms, descriptions, SEO, libellés des options) et les produits, catégories, clients et commandes de son site.",
+    "default": "par défaut",
+    "passwordsNote": "Les clients gardent leur mot de passe Magento (vérifié par cwmerch, puis remplacé à leur première connexion) ; ceux qui n'en ont pas en reçoivent un aléatoire et choisissent le leur avec « Mot de passe oublié ».",
+    "hints": {
+      "categories": "Les catégories de la vue magasin sous sa catégorie racine, avec leur arborescence, leur description et leur image.",
+      "images": "Téléchargées depuis l'adresse média de la boutique (media/catalog/product/…) et enregistrées en base : l'image de base, la galerie et l'image de chaque déclinaison.",
+      "updateExisting": "Un produit déjà importé de cette base (retrouvé par son origine Magento) est mis à jour ; sinon il est laissé tel quel. Un produit créé à la main ou par un autre import n'est jamais modifié.",
+      "customers": "Les comptes sont créés avec leur adresse de facturation par défaut et leur groupe (en étiquette) ; ils gardent leur mot de passe. Les comptes existants (même e-mail) ne sont pas modifiés.",
+      "orders": "L'historique des commandes Magento, tel quel : dates, lignes avec leurs options, remises, livraison, taxes, moyen de paiement, statut et commentaires (en notes). Reliées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié. Une commande déjà importée est mise à jour avec « Mettre à jour l'existant », laissée telle quelle sinon.",
+      "pages": "Les pages CMS de la vue magasin (accueil et 404 exclues ; widgets retirés, images gardées) et les articles d'une extension de blog (Magefan, Mageplaza, Aheadworks) avec leur SEO, leur couverture et leurs catégories. Une page existante à la même adresse n'est jamais remplacée."
     }
   }
 }

@@ -212,7 +212,11 @@
     "odooNotFound": "No Odoo database here (no Odoo tables in this database).",
     "odooConnection": "Odoo doesn't answer: check the address (or the database's host, port and credentials) and that it accepts connections from this server.",
     "odooAuth": "Odoo refuses the login or API key.",
-    "odooVersion": "This Odoo version can't be read from its database (Odoo 16 or later): use the API tab."
+    "odooVersion": "This Odoo version can't be read from its database (Odoo 16 or later): use the API tab.",
+    "magentoSettings": "Invalid Magento connection settings.",
+    "magentoNotFound": "No Magento 2 tables with this prefix in this database.",
+    "magentoVersion": "This is a Magento 1 database: only Magento 2 can be imported.",
+    "magentoConnection": "The Magento database doesn't answer: check the host, port, credentials and that it accepts connections from this server."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -729,7 +733,8 @@
       "prestashopImport": "PrestaShop",
       "media": "Media library",
       "mediaLibrary": "All images",
-      "odooImport": "Odoo"
+      "odooImport": "Odoo",
+      "magentoImport": "Magento"
     },
     "orders": {
       "actions": "Order actions",
@@ -3247,6 +3252,59 @@
       "customers": "The customers (with a sale, signed up on the website or marked as customers), with their address and tags, once per email. Existing accounts (same email) are not modified.",
       "orders": "The confirmed or cancelled sales orders, as they were: dates, lines, discounts, shipping, taxes and amounts. Completed once invoiced, processing otherwise. Linked to the imported customers and products. No email sent, no stock changed. An order already imported is updated with \"Update existing\", left as is otherwise.",
       "pages": "The website's pages (not the home, contact, shop and blog ones) and the blog posts, with their SEO, cover image and the content's images (with \"Images\"). Their Odoo layout is not brought, only their content. An existing page at the same address is never replaced."
+    }
+  },
+  "magento": {
+    "title": "Import from Magento",
+    "intro": "Brings a Magento 2 shop (Open Source, Mage-OS or Adobe Commerce) in straight from its MySQL / MariaDB database: the categories of a store view (with their tree), products — simple, virtual, downloadable and configurable ones with their variations — with their attributes, images, stock and current special price, customers with their address and password, CMS pages, a blog extension's posts and optionally the orders. The database is only read; the images are downloaded from the shop's media address. A product imported before is found and updated, never a product another shop's import brought. Bundle and grouped products are not imported.",
+    "connection": "Magento database",
+    "connectionHint": "The database's credentials, in app/etc/env.php (db → connection → default). The database must be reachable from cwmerch's server.",
+    "host": "Host",
+    "port": "Port",
+    "database": "Database",
+    "prefix": "Tables prefix",
+    "prefixHint": "Usually empty (db → table_prefix in env.php)",
+    "user": "User",
+    "userHint": "A read-only user (SELECT) is enough.",
+    "password": "Password",
+    "passwordSaved": "(saved)",
+    "passwordHint": "Saved encrypted after a successful connection: leave empty to reuse the saved one.",
+    "passwordNotSaved": "Never saved (no CWMERCH_SECRET_KEY secret key): typed each time.",
+    "tls": "Encryption (TLS)",
+    "tlsNone": "None",
+    "tlsPreferred": "When the server offers it",
+    "tlsVerified": "Required (verified certificate)",
+    "tlsSkipVerify": "Required (certificate not verified)",
+    "imagesUrl": "Shop's address (images)",
+    "imagesUrlHint": "Where the images are downloaded from (media/catalog/product/…). Empty: the base address of Magento's configuration.",
+    "imagesUrlPlaceholder": "https://www.my-shop.com",
+    "test": "Test the connection",
+    "start": "Start the import",
+    "forget": "Forget the connection",
+    "forgetBody": "The saved host, database, user and password are erased.",
+    "forgotten": "Connection forgotten.",
+    "counts": {
+      "categories": "{{n}} categories",
+      "products": "{{n}} products, {{variants}} variations, {{images}} images",
+      "unsupported": "{{n}} bundle or grouped products, not imported",
+      "customers": "{{n}} customers, {{kept}} of whom keep their password",
+      "orders": "{{n}} orders",
+      "pages": "{{n}} pages and posts",
+      "blogs": "blog: {{names}}",
+      "noBlog": "no blog extension"
+    },
+    "currencyDiffers": "The Magento shop is in {{theirs}}, this one in {{ours}}: prices are taken as they are, not converted.",
+    "store": "Store view imported",
+    "storeHint": "Its language (names, descriptions, SEO, option labels) and its website's products, categories, customers and orders.",
+    "default": "default",
+    "passwordsNote": "Customers keep their Magento password (checked by cwmerch, then replaced on their first sign-in); those without one get a random one and choose theirs with \"Forgot password\".",
+    "hints": {
+      "categories": "The store's categories under its root category, with their tree, description and image.",
+      "images": "Downloaded from the shop's media address (media/catalog/product/…) and saved in the database: the base image, the gallery and each variation's image.",
+      "updateExisting": "A product imported before from this database (found by its Magento origin) is updated; otherwise it is left as it is. A product made by hand or by another import is never changed.",
+      "customers": "Accounts are created with their default billing address and group (as a tag); they keep their password. Existing accounts (same e-mail) are not changed.",
+      "orders": "Magento's order history, as it was: dates, lines with their options, discounts, shipping, taxes, payment method, status and comments (as notes). Linked to the imported customers and products. No email sent, no stock changed. An order already imported is updated with \"Update existing\", left as is otherwise.",
+      "pages": "The CMS pages of the store view (home and 404 left out; widgets removed, images kept) and the posts of a blog extension (Magefan, Mageplaza, Aheadworks) with their SEO, cover and categories. An existing page at the same address is never replaced."
     }
   }
 }

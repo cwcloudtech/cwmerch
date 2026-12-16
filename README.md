@@ -271,7 +271,7 @@ new image. Its "Storage" panel moves every file to S3 or back into the database.
 load balancer, with no other dependency. Settings > Infrastructure (administrators) sets the S3 bucket and
 where the AI assistant's files go (`disk` or `s3`); every field there wins over its environment variable.
 What the instances must agree on is in the database too: the locks of the long back-office tasks (image
-re-import, move to S3, WebP conversion, clone, Shopify, PrestaShop and Odoo imports, search and replace) in `cwmerch_locks`, the
+re-import, move to S3, WebP conversion, clone, Shopify, PrestaShop, Odoo and Magento imports, search and replace) in `cwmerch_locks`, the
 visitor chatbot's per-IP limit in `cwmerch_rate_limits`, and a payment is applied once: the order's row is
 locked (`SELECT ... FOR UPDATE`) while its status changes, so a webhook and the customer's return handled by
 two instances at the same time don't reduce the stock or send the emails twice. The progress of a long task
@@ -481,6 +481,50 @@ duplicates. A connection that works is saved per mode (the password or API key s
   processing otherwise, cancelled; quotations left out. No email, no stock change
 
 The import runs in the background like the others (one import from another shop at a time) and is audited (`odoo.imported`).
+
+## Magento import
+
+**Import other shops > Magento** (admin menu, since 1.4.164) brings a Magento 2 shop (Magento Open Source, Mage-OS, Adobe
+Commerce) into cwmerch straight from its **MySQL / MariaDB database** (package `internal/magento`): no extension to install.
+Give the database's host, port, name, user (a read-only user, `SELECT` only, is enough) and password, all in `app/etc/env.php`
+(`db` → `connection` → `default`), the table prefix (`db` → `table_prefix`, usually empty), the TLS mode, and optionally the
+shop's address the images are downloaded from (Magento's configured base address when empty). Magento's REST API is not
+used: it has no plain API key (an integration's token is a bearer only once an admin option allows it, else every call is
+OAuth 1 signed; an admin token expires after 4 hours).
+
+**Test the connection** shows the shop's name and currency, its **store views** (pick the one to import: its language, and its
+website's products, customers and orders), and how many categories, products, variations, images, customers (and how many keep
+their password), orders, pages and blog posts it has; bundle and grouped products are counted apart: they are not imported.
+A connection that works is saved like the PrestaShop one (the password sealed with `CWMERCH_SECRET_KEY`).
+
+* **Categories**: the categories under the store's root category, with their tree, description and image (a file name in
+  `media/catalog/category/` or a `/media/…` path)
+* **Products**: simple, virtual and downloadable products, and configurable ones with their children as variations (the
+  configurable attributes as options, in their order and with their store labels; each child's price, special price, SKU, stock,
+  weight and image; a disabled child is out of stock). The name, URL key (the slug), descriptions, SEO, categories, the
+  manufacturer (as the brand), the attributes *visible on catalog pages on storefront* (as attributes), weight (kg or lb), the
+  current special price (as the sale price, with its dates), the stock of the default source (quantity, managed or not,
+  backorders) and the base image then the gallery (disabled images left out). EAV values are read for the store view, falling
+  back to the default ones; Adobe Commerce's staging (`row_id`) is supported. Magento's prices are tax excluded unless *catalog
+  prices include tax*: they are converted to WooCommerce's *prices entered with tax* with the default country's rate of the
+  product's tax class. A product disabled or *not visible individually* comes as a draft
+* **Images**: downloaded from `media/catalog/product/…` into the database or S3
+* **Customers**: the accounts of the website (of every website when accounts are shared), once per email, with their default
+  billing address and their group as a tag. They **keep their password**: the Magento hash is stored as `$magento$<hash>`
+  (package `wppass`: MD5 and SHA-256 with their salt, Argon2id 1.3 as libsodium computes it, and the chains of an upgraded hash)
+  and replaced with cwmerch's own on the customer's first sign-in
+* **Pages and blog posts**: the store view's CMS pages (home, 404 and cookie pages left out; `{{media url}}` and `{{store url}}`
+  resolved, widgets and Page Builder attributes removed) and the posts of a blog extension (Magefan, Mageplaza, Aheadworks:
+  their columns are looked up) with their date, excerpt, categories, cover and SEO
+* **Orders** (off by default): the website's orders as they were: lines (a configurable's parent row, with the chosen options,
+  linked to the imported product and its variation), discount (coupon code), shipping, taxes by rate, totals, addresses,
+  payment method (check / money order, bank transfer and cash on delivery become `cheque`, `bacs`, `cod`), the status (canceled,
+  complete, closed → refunded, on hold, processing, pending) and the comments as dated notes. No email, no stock change
+
+Everything is marked with its origin (`magento:<host>/<database>#<id>`, `#order<id>`, `#page<id>`, `#<blog><id>`; the store
+view is not part of it): importing another store view later updates the same products, pages and orders in its language, but
+categories are found again by their address, so those whose URL key is translated are created again. One import from another
+shop runs at a time; it runs in the background and is audited (`magento.imported`).
 
 ## Configuration
 

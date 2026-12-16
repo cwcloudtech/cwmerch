@@ -27,6 +27,7 @@ import MediaLibrary from "./MediaLibrary";
 import ShopifyImport from "./ShopifyImport";
 import PrestashopImport from "./PrestashopImport";
 import OdooImport from "./OdooImport";
+import MagentoImport from "./MagentoImport";
 import Pages from "./Pages";
 import Blog from "./Blog";
 import ContentEdit from "./ContentEdit";
@@ -66,6 +67,7 @@ const AdminRoutes = () => (
       <Route path="shopify-import" element={<ShopifyImport />} />
       <Route path="prestashop-import" element={<PrestashopImport />} />
       <Route path="odoo-import" element={<OdooImport />} />
+      <Route path="magento-import" element={<MagentoImport />} />
       <Route path="pages" element={<Pages />} />
       <Route path="blog" element={<Blog />} />
       <Route path="content/:id" element={<ContentEdit />} />

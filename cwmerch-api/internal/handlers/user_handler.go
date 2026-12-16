@@ -164,8 +164,10 @@ func (h *UserHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Upgrade a legacy (MD5/phpass) hash to the configured format, as
-	// WordPress does on sign-in.
-	if wppass.NeedsRehash(user.PasswordHash, passwordAlgo) && passwordAlgo != wppass.AlgoPHPass {
+	// WordPress does on sign-in; a Magento one kept by an import always
+	// (WordPress can't read it).
+	if wppass.NeedsRehash(user.PasswordHash, passwordAlgo) &&
+		(passwordAlgo != wppass.AlgoPHPass || strings.HasPrefix(user.PasswordHash, wppass.MagentoPrefix)) {
 		if hashed, err := hashPassword(creds.Password); err == nil {
 			_ = h.users.SetPasswordHash(r.Context(), user.ID, hashed)
 		}

@@ -3,7 +3,8 @@
 //
 // Recognised: WordPress 6.8+ "$wp$2y$..." (bcrypt over a base64 HMAC-SHA384
 // pre-hash), plain bcrypt "$2y$"/"$2a$"/"$2b$", phpass portable "$P$"/"$H$"
-// (WordPress < 6.8), and the legacy 32-hex MD5.
+// (WordPress < 6.8), the legacy 32-hex MD5, and the Magento 2 hashes a
+// Magento import keeps ("$magento$...", see magento.go).
 package wppass
 
 import (
@@ -46,6 +47,8 @@ func normalizeBcrypt(hash string) string {
 // copied from another instance keeps its password only with one of these.
 func IsHash(hash string) bool {
 	switch {
+	case strings.HasPrefix(hash, MagentoPrefix):
+		return isMagento(hash)
 	case strings.HasPrefix(hash, "$wp$2"):
 		return len(hash) == 63
 	case strings.HasPrefix(hash, "$2y$"), strings.HasPrefix(hash, "$2a$"), strings.HasPrefix(hash, "$2b$"):
@@ -68,6 +71,8 @@ func Check(password, hash string) bool {
 	switch {
 	case hash == "":
 		return false
+	case strings.HasPrefix(hash, MagentoPrefix):
+		return checkMagento(password, hash)
 	case strings.HasPrefix(hash, "$wp$"):
 		return bcrypt.CompareHashAndPassword([]byte(normalizeBcrypt(hash[3:])), wpPrehash(password)) == nil
 	case strings.HasPrefix(hash, "$2y$"), strings.HasPrefix(hash, "$2a$"), strings.HasPrefix(hash, "$2b$"):
