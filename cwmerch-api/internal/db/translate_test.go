@@ -36,6 +36,8 @@ func TestTranslate(t *testing.T) {
 		{"INSERT IGNORE INTO `wp_term_relationships` (object_id) VALUES (?)", `INSERT INTO "wp_term_relationships" (object_id) VALUES ($1) ON CONFLICT DO NOTHING`},
 		{"INSERT INTO wp_cwmerch_sessions (id, ip, user_id, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data)", "INSERT INTO wp_cwmerch_sessions (id, ip, user_id, data) VALUES ($1, $2, $3, $4) ON CONFLICT (ip, user_id) DO UPDATE SET data = EXCLUDED.data"},
 		{"SELECT NULLIF(a, '') FROM x", "SELECT NULLIF(a, '') FROM x"},
+		{"SELECT DATE_FORMAT(p.post_date, '%Y-%m') m FROM t GROUP BY m", "SELECT TO_CHAR(p.post_date, 'YYYY-MM') m FROM t GROUP BY m"},
+		{"SELECT DATE_FORMAT(d, '%d/%m/%Y %H:%i')", "SELECT TO_CHAR(d, 'DD/MM/YYYY HH24:MI')"},
 	}
 	for _, c := range cases {
 		if got := Translate(c.in, fakeCat{}).SQL; got != c.out {

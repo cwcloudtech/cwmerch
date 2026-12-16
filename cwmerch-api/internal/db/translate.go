@@ -323,6 +323,13 @@ func rewrite(toks []token) []token {
 					repl = join([]token{raw("(CAST(")}, args[0], []token{raw(" AS jsonb) #> '{" + strings.Join(segs, ",") + "}')")})
 				}
 			}
+		case "DATE_FORMAT":
+			// DATE_FORMAT(d, '%Y-%m') → TO_CHAR(d, 'YYYY-MM'): the common specifiers
+			if args := splitArgs(inner); len(args) == 2 {
+				if f := trimWS(args[1]); len(f) == 1 && f[0].kind == tString {
+					repl = join([]token{raw("TO_CHAR(")}, trimWS(args[0]), []token{raw(", "), {tString, pgDateFormat(f[0].text)}, raw(")")})
+				}
+			}
 		case "FIELD":
 			if args := splitArgs(inner); len(args) > 1 {
 				repl = []token{raw("(CASE ")}
@@ -528,4 +535,36 @@ func conflictTarget(cat Catalog, table string, cols []string) []string {
 		return primary
 	}
 	return nil
+}
+
+// mysqlDateSpec maps MySQL's DATE_FORMAT specifiers to TO_CHAR patterns.
+var mysqlDateSpec = map[byte]string{'Y': "YYYY", 'y': "YY", 'm': "MM", 'c': "FMMM", 'd': "DD", 'e': "FMDD", 'H': "HH24", 'k': "FMHH24", 'h': "HH12", 'I': "HH12", 'i': "MI", 's': "SS", 'S': "SS", 'p': "AM", 'j': "DDD", 'M': "FMMonth", 'b': "Mon", 'W': "FMDay", 'a': "Dy", 'f': "US", '%': "%"}
+
+// pgDateFormat translates a DATE_FORMAT pattern; literal text is quoted.
+func pgDateFormat(f string) string {
+	var sb strings.Builder
+	lit := func(c byte) {
+		if c == '"' {
+			sb.WriteString(`\"`)
+			return
+		}
+		sb.WriteString(`"` + string(c) + `"`)
+	}
+	for i := 0; i < len(f); i++ {
+		if f[i] == '%' && i+1 < len(f) {
+			if spec, ok := mysqlDateSpec[f[i+1]]; ok {
+				sb.WriteString(spec)
+			} else {
+				lit(f[i+1])
+			}
+			i++
+			continue
+		}
+		if f[i] == '-' || f[i] == ':' || f[i] == ' ' || f[i] == '/' || f[i] == '.' || f[i] == ',' {
+			sb.WriteByte(f[i])
+		} else {
+			lit(f[i])
+		}
+	}
+	return sb.String()
 }
