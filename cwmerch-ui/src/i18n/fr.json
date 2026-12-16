@@ -193,7 +193,8 @@
     "smtpInvalidHost": "Le serveur SMTP est un nom d'hôte (smtp.exemple.com), sans port ni protocole",
     "smtpInvalidPort": "Port SMTP invalide",
     "smtpInvalidSecurity": "La sécurité SMTP est starttls, tls ou none",
-    "secretKeyMissing": "Définissez CWMERCH_SECRET_KEY sur l'API pour enregistrer des secrets"
+    "secretKeyMissing": "Définissez CWMERCH_SECRET_KEY sur l'API pour enregistrer des secrets",
+    "sectionPageRequired": "Choisissez la page qui contient les questions de chaque section FAQ."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -239,9 +240,11 @@
       "features": "Réassurance (icônes)",
       "imageText": "Texte et image",
       "banner": "Bannière éditoriale",
-      "testimonials": "Témoignages"
+      "testimonials": "Témoignages",
+      "faq": "Questions fréquentes (FAQ)"
     },
-    "testimonials": "Témoignages de clients"
+    "testimonials": "Témoignages de clients",
+    "faqAll": "Voir les {{count}} questions"
   },
   "shop": {
     "allProducts": "Tous les produits",
@@ -1567,7 +1570,15 @@
     "testimonialsHint": "Un slider des témoignages affichés, dans leur ordre.",
     "manageTestimonials": "Gérer les témoignages",
     "testimonialsCount": "Nombre de témoignages",
-    "starColor": "Couleur des étoiles"
+    "starColor": "Couleur des étoiles",
+    "faqHint": "Les questions viennent du bloc FAQ d'une page (Pages → la page → « Ajouter une FAQ »).",
+    "manageFaq": "Gérer les pages",
+    "faqPage": "Page de la FAQ",
+    "faqPagePick": "Choisir une page",
+    "faqCount": "Questions affichées",
+    "faqCountHint": "0 = toutes ; moins ajoute un lien vers la page.",
+    "faqIntro": "Texte d'introduction (facultatif)",
+    "faqTitlePlaceholder": "Vide : le titre de la page de la FAQ"
   },
   "shopClosed": {
     "title": "Boutique fermée",
@@ -2941,5 +2952,21 @@
     "apiKey": "Clé d'API {{name}}",
     "keyFromEnv": "Clé définie par l'environnement : renseignez-en une ici pour la remplacer.",
     "clearKey": "Supprimer la clé {{name}}"
+  },
+  "faq": {
+    "title": "Questions fréquentes",
+    "hint": "Chaque question s'affiche repliée sous le texte, sa réponse s'ouvre au clic. La page d'accueil peut les reprendre (Apparence → section « Questions fréquentes »).",
+    "question": "Question",
+    "answer": "Réponse",
+    "open": "Ouverte à l'affichage",
+    "add": "Ajouter une question",
+    "remove": "Supprimer la question",
+    "empty": "Aucune question pour l'instant.",
+    "before": "Texte avant les questions",
+    "after": "Texte après les questions",
+    "addToPage": "Ajouter une FAQ à cette page",
+    "removeAll": "Retirer la FAQ",
+    "removeConfirm": "Les questions de cette page vont être supprimées (le texte autour est gardé). Elles disparaîtront à l'enregistrement de la page.",
+    "questionN": "Question {{n}}"
   }
 }

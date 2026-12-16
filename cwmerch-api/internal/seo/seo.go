@@ -287,6 +287,10 @@ func (r *Renderer) contentPage(ctx context.Context, h *Head, set woo.SEOSettings
 		meta := c.Content.SEO()
 		h.apply(r.woo.ContentHead(ctx, set, *c.Content, meta))
 		trail = append(trail, [2]string{firstOf(meta.BreadcrumbTitle, c.Content.Title), c.Path})
+		// a page holding a FAQ block: its questions for search engines
+		if ld := woo.FAQStructuredData(c.Content.Content); ld != nil {
+			h.JSONLD = append(h.JSONLD, ld)
+		}
 		if c.Kind == woo.TypePost {
 			h.Type = "article"
 			ld := map[string]any{"@context": "https://schema.org", "@type": "BlogPosting", "headline": c.Content.Title, "description": h.Description,

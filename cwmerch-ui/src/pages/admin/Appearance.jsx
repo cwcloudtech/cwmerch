@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { Link } from "react-router-dom";
 import { FiArrowDown, FiArrowUp, FiChevronDown, FiChevronRight, FiDownloadCloud, FiMaximize2, FiMinimize2, FiMove, FiPlus, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
-import { api, asArray } from "../../api/client";
+import { api, asArray, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { applyAppearance, COLOR_KEYS, cssVarsFor, GOOGLE_FONTS, loadGoogleFonts, SYSTEM_FONTS } from "../../lib/appearance";
 import { useShop } from "../../context/ShopContext";
@@ -14,12 +14,12 @@ import TagIconPicker from "../../components/TagIconPicker";
 import MenuEditor, { menuWithKeys, menuWithoutKeys } from "./MenuEditor";
 import { ColorField, ErrorBox, Field, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 
-const SECTION_TYPES = ["features", "imageText", "banner", "testimonials", "text", "categories", "category", "featured", "latest", "onSale", "bestSellers"];
+const SECTION_TYPES = ["features", "imageText", "banner", "testimonials", "faq", "text", "categories", "category", "featured", "latest", "onSale", "bestSellers"];
 // the sections that choose how many blocks a row holds on a computer
 const COLUMN_TYPES = ["features", "featured", "latest", "onSale", "bestSellers", "category"];
 const PRODUCT_TYPES = ["featured", "latest", "onSale", "bestSellers", "category", "categories"];
 // the sections whose text size can change
-const TEXT_TYPES = ["text", "imageText", "features", "testimonials"];
+const TEXT_TYPES = ["text", "imageText", "features", "testimonials", "faq"];
 // what a section starts with when its type is chosen
 const SECTION_STARTS = {
   features: { items: [{}, {}, {}, {}], align: "center" },
@@ -27,6 +27,7 @@ const SECTION_STARTS = {
   banner: { slide: { overlay: 30, align: "center", textColor: "#ffffff" }, height: "medium" },
   category: { limit: 4 },
   testimonials: { limit: 5 },
+  faq: { limit: 0 },
 };
 const SECTION_ORDERS = ["", "date", "popularity", "rating", "price", "price-desc", "title"];
 
@@ -237,6 +238,37 @@ const TestimonialsEditor = ({ section, onChange }) => {
           )}
         </ColorField>
       </div>
+    </>
+  );
+};
+
+// FaqEditor: the page holding the questions (its FAQ block, edited in
+// Pages), an optional intro and how many questions the home shows (0: all;
+// fewer adds a link to the page).
+const FaqEditor = ({ section, onChange }) => {
+  const { t } = useI18n();
+  const { data: pages } = useAsync(
+    async () => normalizePaged((await api.get("/v1/admin/content", { params: { type: "page", perPage: 100, status: "publish" } })).data, 1).items,
+    [],
+    []
+  );
+  return (
+    <>
+      <p className="muted small">
+        {t("appearance.faqHint")} <Link to="/admin/pages">{t("appearance.manageFaq")}</Link>
+      </p>
+      <div className="row wrap align-end">
+        <SelectField
+          label={t("appearance.faqPage")}
+          value={section.page ? String(section.page) : ""}
+          onChange={(page) => onChange({ page })}
+          placeholder={t("appearance.faqPagePick")}
+          options={pages.map((p) => ({ value: String(p.id), label: p.title || p.slug }))}
+          className="grow"
+        />
+        <TextField label={t("appearance.faqCount")} hint={t("appearance.faqCountHint")} type="number" min="0" max="100" value={section.limit ?? 0} onChange={(limit) => onChange({ limit: Number(limit) })} />
+      </div>
+      <TextArea label={t("appearance.faqIntro")} hint={t("appearance.markdownHint")} value={section.content || ""} onChange={(content) => onChange({ content })} rows={2} />
     </>
   );
 };
@@ -1037,7 +1069,13 @@ const Appearance = () => {
                     label={t("appearance.sectionTitle")}
                     value={s.title}
                     onChange={(title) => setSection(i, { title })}
-                    placeholder={s.type === "category" ? catOptions.find((o) => o.value === String(s.category))?.name || t("appearance.sectionTitleCategory") : t(`home.section.${s.type}`)}
+                    placeholder={
+                      s.type === "category"
+                        ? catOptions.find((o) => o.value === String(s.category))?.name || t("appearance.sectionTitleCategory")
+                        : s.type === "faq"
+                          ? t("appearance.faqTitlePlaceholder")
+                          : t(`home.section.${s.type}`)
+                    }
                     className="grow"
                   />
                   {PRODUCT_TYPES.includes(s.type) && <Toggle checked={!s.hideTitle} onChange={(show) => setSection(i, { hideTitle: !show })} label={t("appearance.showTitle")} />}
@@ -1062,6 +1100,7 @@ const Appearance = () => {
                 {s.type === "imageText" && <ImageTextEditor section={s} onChange={(patch) => setSection(i, patch)} />}
                 {s.type === "banner" && <BannerEditor section={s} onChange={(patch) => setSection(i, patch)} />}
                 {s.type === "testimonials" && <TestimonialsEditor section={s} onChange={(patch) => setSection(i, patch)} />}
+                {s.type === "faq" && <FaqEditor section={s} onChange={(patch) => setSection(i, patch)} />}
                 {COLUMN_TYPES.includes(s.type) && s.type !== "features" && (
                   <div className="row wrap align-end">
                     <ColumnsField value={s.columns} onChange={(columns) => setSection(i, { columns })} fallback={4} />

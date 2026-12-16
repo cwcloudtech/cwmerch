@@ -250,6 +250,37 @@ const TestimonialsSection = ({ section }) => {
   );
 };
 
+// FaqSection: the questions of a page's FAQ block (edited in Pages), as
+// foldable answers — the same classes as on the page (cwmerch-faq…), so one
+// custom CSS styles both; "see all" opens the page when the section shows
+// only the first ones.
+const FaqSection = ({ section }) => {
+  const { t } = useI18n();
+  const faq = section.faq;
+  if (!faq || faq.items.length === 0) return null;
+  return (
+    <Shell section={section} className="faq-section">
+      {(section.title || faq.title) && <h2 className="section-title">{section.title || faq.title}</h2>}
+      {section.content && <Markdown>{section.content}</Markdown>}
+      <div className="cwmerch-faq">
+        {faq.items.map((it, i) => (
+          <details key={i} className="cwmerch-faq-item" open={!!it.open}>
+            <summary className="cwmerch-faq-question">{it.question}</summary>
+            <div className="cwmerch-faq-answer" dangerouslySetInnerHTML={{ __html: it.answer }} />
+          </details>
+        ))}
+      </div>
+      {faq.total > faq.items.length && faq.path && (
+        <p className="faq-more">
+          <Link to={faq.path} className="link-more">
+            {t("home.faqAll", { count: faq.total })}
+          </Link>
+        </p>
+      )}
+    </Shell>
+  );
+};
+
 const TextSection = ({ section }) => (
   <Shell section={section} className={`text-section align-${section.align || "left"} width-${section.width || "normal"}`}>
     {section.title && <h2 className="section-title">{section.title}</h2>}
@@ -283,6 +314,7 @@ const Home = () => {
         if (s.type === "imageText") return <ImageTextSection key={i} section={s} />;
         if (s.type === "banner") return <BannerSection key={i} section={s} />;
         if (s.type === "testimonials") return <TestimonialsSection key={i} section={s} />;
+        if (s.type === "faq") return <FaqSection key={i} section={s} />;
         if (QUERY[s.type]) return <ProductsSection key={i} section={s} />;
         return null;
       })}

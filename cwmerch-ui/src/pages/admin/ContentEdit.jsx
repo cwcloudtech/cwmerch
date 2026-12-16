@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiArrowLeft, FiExternalLink, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
+import { FiArrowLeft, FiExternalLink, FiHelpCircle, FiRotateCcw, FiSave, FiTrash2 } from "react-icons/fi";
 import { api, asArray, normalizePaged } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { useShop } from "../../context/ShopContext";
@@ -9,6 +9,8 @@ import { useI18n } from "../../i18n/I18nContext";
 import { PageHead, UploadButton, uploadMedia } from "../../components/admin";
 import { ConfirmModal, ErrorBox, SelectField, Spinner, TextArea, TextField, Toggle } from "../../components/ui";
 import ContentEditor from "../../components/ContentEditor";
+import FaqEditor, { withKeys, withoutKeys } from "../../components/FaqEditor";
+import { joinFaq, splitFaq } from "../../lib/faq";
 import { RefList } from "../../components/RefPicker";
 import TagPicker from "../../components/TagPicker";
 import SeoPanel, { EMPTY_SEO } from "../../components/seo/SeoPanel";
@@ -33,9 +35,16 @@ const ContentEdit = () => {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [resetting, setResetting] = useState(false);
+  // the page's FAQ block, edited apart from the text around it (null: none)
+  const [faq, setFaq] = useState(null);
+  const [faqGen, setFaqGen] = useState(0);
+  const [removingFaq, setRemovingFaq] = useState(false);
 
   const load = (data) => {
     setC(data);
+    const parts = data.type === "page" ? splitFaq(data.content) : null;
+    setFaq(parts && { ...parts, items: withKeys(parts.items) });
+    setFaqGen((g) => g + 1);
     setTags(data.tags.map((x) => x.name).join(", "));
     setTouched({});
   };
@@ -92,6 +101,24 @@ const ContentEdit = () => {
     setTouched((x) => ({ ...x, [k]: true }));
   };
   const back = post ? "/admin/blog" : "/admin/pages";
+  // a change of the FAQ or of the text around it rewrites the page's content
+  const setFaqPart = (patch) => {
+    const next = { ...faq, ...patch };
+    setFaq(next);
+    set("content")(joinFaq({ ...next, items: withoutKeys(next.items) }));
+  };
+  const addFaq = () => {
+    const next = { before: c.content || "", items: withKeys([{ question: "", answer: "", open: false }]), after: "" };
+    setFaq(next);
+    setFaqGen((g) => g + 1);
+    set("content")(joinFaq({ ...next, items: withoutKeys(next.items) }));
+  };
+  const removeFaq = () => {
+    set("content")([faq.before, faq.after].filter((x) => x && x.trim()).join("\n"));
+    setFaq(null);
+    setFaqGen((g) => g + 1);
+    setRemovingFaq(false);
+  };
 
   const save = async (e) => {
     e?.preventDefault();
@@ -168,7 +195,35 @@ const ContentEdit = () => {
                 )}
               </div>
             )}
-            <ContentEditor label={t("pages.content")} value={c.content || ""} onChange={set("content")} />
+            {faq ? (
+              <>
+                <ContentEditor key={`before-${faqGen}`} label={t("faq.before")} value={faq.before} onChange={(before) => setFaqPart({ before })} />
+                <div className="stack">
+                  <div className="row wrap">
+                    <h3 className="grow">
+                      <FiHelpCircle aria-hidden="true" /> {t("faq.title")}
+                    </h3>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRemovingFaq(true)}>
+                      <FiTrash2 aria-hidden="true" /> {t("faq.removeAll")}
+                    </button>
+                  </div>
+                  <p className="muted small">{t("faq.hint")}</p>
+                  <FaqEditor items={faq.items} onChange={(items) => setFaqPart({ items })} />
+                </div>
+                <ContentEditor key={`after-${faqGen}`} label={t("faq.after")} value={faq.after} onChange={(after) => setFaqPart({ after })} />
+              </>
+            ) : (
+              <>
+                <ContentEditor key={`content-${faqGen}`} label={t("pages.content")} value={c.content || ""} onChange={set("content")} />
+                {!post && (
+                  <div>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={addFaq}>
+                      <FiHelpCircle aria-hidden="true" /> {t("faq.addToPage")}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
             <TextArea label={t("content.excerpt")} hint={t("content.excerptHint")} value={c.excerpt} onChange={set("excerpt")} rows={2} />
           </section>
           <SeoPanel
@@ -284,6 +339,14 @@ const ContentEdit = () => {
           </section>
         </aside>
       </div>
+      <ConfirmModal
+        show={removingFaq}
+        title={t("faq.removeAll")}
+        body={t("faq.removeConfirm")}
+        confirmLabel={t("faq.removeAll")}
+        onConfirm={removeFaq}
+        onCancel={() => setRemovingFaq(false)}
+      />
       <ConfirmModal show={resetting} title={t("content.reset")} body={t("content.resetBody")} confirmLabel={t("content.reset")} onConfirm={reset} onCancel={() => setResetting(false)} />
     </form>
   );

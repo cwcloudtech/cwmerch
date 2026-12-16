@@ -672,6 +672,7 @@ func (h *ShopHandler) Appearance(w http.ResponseWriter, r *http.Request) {
 		writeWooError(w, err)
 		return
 	}
+	h.woo.WithHomeFAQ(r.Context(), &a)
 	writeJSON(w, http.StatusOK, a)
 }
 

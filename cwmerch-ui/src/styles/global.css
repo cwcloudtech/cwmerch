@@ -2334,6 +2334,122 @@ p.product-field-value {
     transition: none;
   }
 }
+/* FAQ: the questions of a page's FAQ block (Pages > FAQ), on the page and in
+   the home "faq" section — the same classes, so one custom CSS styles both.
+   Customise it with these variables (Appearance > Custom CSS), e.g.
+   .cwmerch-faq { --faq-gap: 10px; --faq-radius: 10px; --faq-item-border: 1px solid #e5ddd5;
+     --faq-question-bg: #f6f2ee; --faq-padding: 16px 18px; --faq-answer-padding: 0 18px 18px; }
+   Classes: .cwmerch-faq (the list), .cwmerch-faq-item (one question, a
+   <details>, [open] when unfolded), .cwmerch-faq-question (a <summary>, the
+   sign in ::after), .cwmerch-faq-answer (the answer); on the home page the
+   section is .home-section.section-faq (.faq-section), its "see all" link
+   .faq-more. The double classes win over the pages' generic accordions. */
+.cwmerch-faq {
+  --faq-max-width: none;
+  --faq-border: 1px solid var(--c-border);
+  --faq-item-border: 0 solid transparent;
+  --faq-item-bg: transparent;
+  --faq-item-open-bg: var(--faq-item-bg);
+  --faq-gap: 0px;
+  --faq-radius: 0px;
+  --faq-padding: 16px 2px;
+  --faq-answer-padding: 0 2px 18px;
+  --faq-question-color: inherit;
+  --faq-question-bg: transparent;
+  --faq-question-open-color: var(--faq-question-color);
+  --faq-question-open-bg: var(--faq-question-bg);
+  --faq-question-size: 1.05em;
+  --faq-question-weight: 600;
+  --faq-question-font: var(--cwmerch-font-heading, inherit);
+  --faq-answer-color: var(--c-muted);
+  --faq-answer-bg: transparent;
+  --faq-answer-size: 1em;
+  --faq-icon: "+";
+  --faq-icon-open: "+";
+  --faq-icon-color: var(--cwmerch-primary, currentColor);
+  --faq-icon-size: 1.4em;
+  --faq-icon-rotate: 45deg;
+  display: grid;
+  gap: var(--faq-gap);
+  max-width: var(--faq-max-width);
+  margin-block: 16px;
+}
+.home-section .cwmerch-faq {
+  margin-inline: auto;
+}
+.cwmerch-faq .cwmerch-faq-item {
+  margin: 0;
+  padding: 0;
+  border: var(--faq-item-border);
+  border-bottom: var(--faq-border);
+  border-radius: var(--faq-radius);
+  background: var(--faq-item-bg);
+  overflow: hidden;
+}
+.cwmerch-faq .cwmerch-faq-item:first-child {
+  border-top: var(--faq-border);
+}
+.cwmerch-faq .cwmerch-faq-item[open] {
+  background: var(--faq-item-open-bg);
+}
+.cwmerch-faq .cwmerch-faq-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: var(--faq-padding);
+  color: var(--faq-question-color);
+  background: var(--faq-question-bg);
+  font-family: var(--faq-question-font);
+  font-size: var(--faq-question-size);
+  font-weight: var(--faq-question-weight);
+  cursor: pointer;
+  list-style: none;
+}
+.cwmerch-faq .cwmerch-faq-question::-webkit-details-marker {
+  display: none;
+}
+.cwmerch-faq .cwmerch-faq-question::after {
+  content: var(--faq-icon);
+  flex: none;
+  font-size: var(--faq-icon-size);
+  line-height: 1;
+  color: var(--faq-icon-color);
+  transition: transform 0.2s ease;
+}
+.cwmerch-faq .cwmerch-faq-item[open] > .cwmerch-faq-question {
+  color: var(--faq-question-open-color);
+  background: var(--faq-question-open-bg);
+}
+.cwmerch-faq .cwmerch-faq-item[open] > .cwmerch-faq-question::after {
+  content: var(--faq-icon-open);
+  transform: rotate(var(--faq-icon-rotate));
+}
+.cwmerch-faq .cwmerch-faq-question:focus-visible {
+  outline: 2px solid var(--cwmerch-primary, currentColor);
+  outline-offset: -2px;
+}
+.cwmerch-faq .cwmerch-faq-answer {
+  padding: var(--faq-answer-padding);
+  color: var(--faq-answer-color);
+  background: var(--faq-answer-bg);
+  font-size: var(--faq-answer-size);
+}
+.cwmerch-faq .cwmerch-faq-answer > :first-child {
+  margin-top: 0;
+}
+.cwmerch-faq .cwmerch-faq-answer > :last-child {
+  margin-bottom: 0;
+}
+.faq-more {
+  margin-top: 16px;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cwmerch-faq .cwmerch-faq-question::after {
+    transition: none;
+  }
+}
 .product-field-row .form-grid {
   margin-bottom: 10px;
 }

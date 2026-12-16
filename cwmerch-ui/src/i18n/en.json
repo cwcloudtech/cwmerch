@@ -193,7 +193,8 @@
     "smtpInvalidHost": "The SMTP server is a host name (smtp.example.com), without port or protocol",
     "smtpInvalidPort": "Invalid SMTP port",
     "smtpInvalidSecurity": "The SMTP security is starttls, tls or none",
-    "secretKeyMissing": "Set CWMERCH_SECRET_KEY on the API to store secrets"
+    "secretKeyMissing": "Set CWMERCH_SECRET_KEY on the API to store secrets",
+    "sectionPageRequired": "Choose the page holding the questions of each FAQ section."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -239,9 +240,11 @@
       "features": "Reassurance (icons)",
       "imageText": "Text and image",
       "banner": "Editorial banner",
-      "testimonials": "Testimonials"
+      "testimonials": "Testimonials",
+      "faq": "Frequently asked questions (FAQ)"
     },
-    "testimonials": "Customer testimonials"
+    "testimonials": "Customer testimonials",
+    "faqAll": "See the {{count}} questions"
   },
   "shop": {
     "allProducts": "All products",
@@ -1567,7 +1570,15 @@
     "testimonialsHint": "A slider of the displayed testimonials, in their order.",
     "manageTestimonials": "Manage the testimonials",
     "testimonialsCount": "Number of testimonials",
-    "starColor": "Star color"
+    "starColor": "Star color",
+    "faqHint": "The questions come from a page's FAQ block (Pages → the page → \"Add a FAQ\").",
+    "manageFaq": "Manage the pages",
+    "faqPage": "FAQ page",
+    "faqPagePick": "Choose a page",
+    "faqCount": "Questions shown",
+    "faqCountHint": "0 = all; fewer adds a link to the page.",
+    "faqIntro": "Intro text (optional)",
+    "faqTitlePlaceholder": "Empty: the FAQ page's title"
   },
   "shopClosed": {
     "title": "Shop closed",
@@ -2941,5 +2952,21 @@
     "apiKey": "{{name}} API key",
     "keyFromEnv": "Key set by the environment: set one here to replace it.",
     "clearKey": "Remove the {{name}} key"
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "hint": "Each question shows folded under the text, its answer opens on click. The home page can show them too (Appearance → \"FAQ\" section).",
+    "question": "Question",
+    "answer": "Answer",
+    "open": "Open when the page opens",
+    "add": "Add a question",
+    "remove": "Remove the question",
+    "empty": "No question yet.",
+    "before": "Text before the questions",
+    "after": "Text after the questions",
+    "addToPage": "Add a FAQ to this page",
+    "removeAll": "Remove the FAQ",
+    "removeConfirm": "This page's questions will be removed (the text around them is kept). They disappear when the page is saved.",
+    "questionN": "Question {{n}}"
   }
 }
