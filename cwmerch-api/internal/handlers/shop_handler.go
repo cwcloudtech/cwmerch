@@ -326,21 +326,6 @@ type phoneConfirmation struct {
 	Message     string `json:"message"`
 }
 
-// validPhone accepts international/local formats with at least 8 digits.
-func validPhone(p string) bool {
-	digits := 0
-	for _, r := range p {
-		switch {
-		case r >= '0' && r <= '9':
-			digits++
-		case r == '+' || r == ' ' || r == '.' || r == '-' || r == '(' || r == ')':
-		default:
-			return false
-		}
-	}
-	return digits >= 8 && digits <= 15
-}
-
 func clientIP(r *http.Request) string {
 	if ip := r.Header.Get("X-Real-IP"); ip != "" {
 		return ip
@@ -355,27 +340,33 @@ func clientIP(r *http.Request) string {
 	return strings.Trim(host, "[]")
 }
 
-func validateAddress(a woo.Address, billing bool) string {
+// validateAddress lists the required fields left empty, by the shop's
+// checkout layout (Settings > Checkout fields; the email for the billing
+// address only, the phone and the state are checked apart).
+func validateAddress(a woo.Address, billing bool, layout []woo.AddressField) string {
+	values := map[string]string{"firstName": a.FirstName, "lastName": a.LastName, "company": a.Company, "country": a.Country,
+		"address1": a.Address1, "address2": a.Address2, "postcode": a.Postcode, "city": a.City}
 	missing := []string{}
-	if strings.TrimSpace(a.FirstName) == "" {
-		missing = append(missing, "firstName")
-	}
-	if strings.TrimSpace(a.LastName) == "" {
-		missing = append(missing, "lastName")
-	}
-	if strings.TrimSpace(a.Address1) == "" {
-		missing = append(missing, "address1")
-	}
-	if strings.TrimSpace(a.City) == "" {
-		missing = append(missing, "city")
-	}
-	if strings.TrimSpace(a.Country) == "" {
-		missing = append(missing, "country")
+	for _, f := range layout {
+		v, checked := values[f.Key]
+		if checked && f.Required && strings.TrimSpace(v) == "" {
+			missing = append(missing, f.Key)
+		}
 	}
 	if billing && !strings.Contains(a.Email, "@") {
 		missing = append(missing, "email")
 	}
 	return strings.Join(missing, ", ")
+}
+
+// layoutRequires tells whether the layout makes a field required.
+func layoutRequires(layout []woo.AddressField, key string) bool {
+	for _, f := range layout {
+		if f.Key == key {
+			return f.Required
+		}
+	}
+	return false
 }
 
 // Checkout is POST /v1/shop/checkout: places an order.
@@ -395,9 +386,34 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 	}
 	// No payment partner: the order is confirmed by phone, so the number is required.
 	phoneConfirm := onlineCount == 0
-	if phoneConfirm && !validPhone(strings.TrimSpace(p.Billing.Phone)) {
+	layout := h.woo.AddressFields(ctx)
+	phoneMode := h.woo.PhoneValidation(ctx)
+	phone := strings.TrimSpace(p.Billing.Phone)
+	// a number may belong to the billing country, or to the delivery one
+	// when the order goes to another address in another country
+	phoneCountries := []string{p.Billing.Country}
+	if p.ShipToDifferentAddress && p.Shipping.Country != "" && !strings.EqualFold(p.Shipping.Country, p.Billing.Country) {
+		phoneCountries = append(phoneCountries, p.Shipping.Country)
+	}
+	switch {
+	case phone == "" && (phoneConfirm || layoutRequires(layout, "phone")):
 		writeError(w, http.StatusBadRequest, "A valid phone number is required to confirm your order", "errors.phoneRequired")
 		return
+	case phone != "" && !woo.ValidPhoneIn(phone, phoneCountries, phoneMode):
+		writeError(w, http.StatusBadRequest, "This phone number is not valid (from abroad, start it with your country code, e.g. +33)", "errors.invalidPhone")
+		return
+	}
+	// the delivery address's phone (the courier's), when it is another address
+	if p.ShipToDifferentAddress {
+		shipPhone := strings.TrimSpace(p.Shipping.Phone)
+		switch {
+		case shipPhone == "" && layoutRequires(layout, "phone"):
+			writeError(w, http.StatusBadRequest, "A phone number is required for the delivery address", "errors.shippingPhoneRequired")
+			return
+		case shipPhone != "" && !woo.ValidPhoneIn(shipPhone, phoneCountries, phoneMode):
+			writeError(w, http.StatusBadRequest, "The delivery address's phone number is not valid (from abroad, start it with the country code, e.g. +33)", "errors.invalidShippingPhone")
+			return
+		}
 	}
 	fields, err := woo.CheckoutFieldValues(set.CheckoutFields, p.Fields, false)
 	if err != nil {
@@ -405,7 +421,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := callerID(r)
-	if set.RequireShippingAddress && (!p.ShipToDifferentAddress || validateAddress(p.Shipping, false) != "") {
+	if set.RequireShippingAddress && (!p.ShipToDifferentAddress || validateAddress(p.Shipping, false, layout) != "") {
 		// a cart with nothing to ship (downloads...) has no delivery address
 		loc := woo.Location{Country: p.Billing.Country, State: p.Billing.State, Postcode: p.Billing.Postcode, City: p.Billing.City}
 		cart, err := h.woo.ComputeCart(ctx, woo.CartRequest{Items: p.Items, Customer: loc, UserID: uid, Billing: &loc})
@@ -423,7 +439,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		p.Shipping = p.Billing
 		p.Shipping.Email = email
 	}
-	if missing := validateAddress(p.Billing, true); missing != "" {
+	if missing := validateAddress(p.Billing, true, layout); missing != "" {
 		writeError(w, http.StatusBadRequest, "Missing billing fields: "+missing, "errors.checkoutMissingFields")
 		return
 	}
@@ -495,7 +511,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if cart.PriceOnRequest {
-		if !validPhone(strings.TrimSpace(p.Billing.Phone)) {
+		if phone == "" {
 			writeError(w, http.StatusBadRequest, "A valid phone number is required to confirm your order", "errors.phoneRequired")
 			return
 		}

@@ -153,7 +153,8 @@ func (r *Renderer) listing(ctx context.Context, h *Head, path string, n int, tit
 	if n > 1 && h.Canonical == r.publicUI+path {
 		h.Canonical = r.publicUI + pageURL(path, n)
 	}
-	q.Page, q.PerPage, q.OrderBy, q.Public = n, catalogPerPage, "menu_order", true
+	_, sort := r.woo.CatalogSorts(ctx)
+	q.Page, q.PerPage, q.OrderBy, q.Public = n, catalogPerPage, sort, true
 	res, err := r.woo.Products(ctx, q)
 	if err != nil {
 		return

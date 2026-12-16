@@ -202,7 +202,12 @@
     "nameTooLong": "200 characters at most",
     "invalidRelatedMode": "Unknown similar products mode.",
     "invalidRelatedCategory": "The similar products' collection doesn't exist.",
-    "invalidRelatedCount": "Similar products shown: 2 to 8."
+    "invalidRelatedCount": "Similar products shown: 2 to 8.",
+    "invalidPhone": "This phone number is not valid. From abroad, start with your country code (e.g. +33).",
+    "invalidSort": "Unknown sort option.",
+    "invalidPhoneValidation": "Phone check: basic or international.",
+    "shippingPhoneRequired": "A phone number is required for the delivery address.",
+    "invalidShippingPhone": "The delivery address's phone number is not valid. From abroad, start with the country code (e.g. +33)."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -393,7 +398,8 @@
     "optional": "optional",
     "noDeliveryDate": "No delivery date available at the moment.",
     "deliveryDateChosen": "Delivery on",
-    "pickDeliveryDate": "Pick a date in the calendar."
+    "pickDeliveryDate": "Pick a date in the calendar.",
+    "phoneIntlHint": "From abroad, start with your country code (e.g. +33)."
   },
   "order": {
     "date": "Date",
@@ -1208,10 +1214,14 @@
     "fieldHints": {
       "blogdescription": "Also the site's description for search engines and social networks: the %%sitedesc%% SEO variable, used as the home page's meta description when none is set (SEO > Settings).",
       "timezone": "Used for the dates of the orders, reports and accounting. Type a city to search.",
-      "relatedCount": "2 to 8 (4 by default). Their collection is set on each product, Linked products tab."
+      "relatedCount": "2 to 8 (4 by default). Their collection is set on each product, Linked products tab.",
+      "catalogSorts": "None chosen: all of them. A search also offers \"Relevance\".",
+      "defaultSort": "The products' order when a category or the shop opens (when it is not offered, the first one offered is used). A search stays sorted by relevance."
     },
     "timezone": "Timezone",
-    "relatedCount": "Similar products shown on a product page"
+    "relatedCount": "Similar products shown on a product page",
+    "catalogSorts": "Sort options offered in the catalogue",
+    "defaultSort": "Default catalogue sort"
   },
   "tax": {
     "addRate": "Insert row",
@@ -2867,7 +2877,23 @@
     "required": "Required",
     "invoiceHint": "Invoice / purchase order: the default template shows these fields; in a custom template, use {{range .Fields}}**{{.Label}}** : {{.Value}}{{end}} (and {{.Invoice.CustomerNote}} for the order notes).",
     "empty": "(empty)",
-    "edit": "Edit the checkout fields"
+    "edit": "Edit the checkout fields",
+    "addressTitle": "Address fields",
+    "addressIntro": "The usual fields of the checkout's billing and delivery addresses: their order (arrows), whether they are asked for, required, and their title (empty: the usual title, in the visitor's language).",
+    "addressLabel": "Title shown",
+    "shown": "Asked for",
+    "lockedHint": "Always asked for and required (order emails, taxes and shipping).",
+    "stateHint": "Always required when delivery is limited to some states (Settings → Regions).",
+    "phoneHint": "Always required when the order is confirmed by phone (no online payment, or a product without a price).",
+    "phoneValidation": "Phone check",
+    "phoneValidations": {
+      "basic": "Basic: 8 to 15 digits",
+      "international": "International: a number that exists",
+      "basicHint": "Accepts any number of 8 to 15 digits (with + . - ( ) and spaces).",
+      "internationalHint": "Both phones (billing and delivery) must exist in the billing country or, when the delivery goes to another country, in the delivery one (each country's length and prefixes, Google's libphonenumber rules), or in any country when they start with its code (+33…, 0033…)."
+    },
+    "cssHint": "For finer tuning (width, spacing…), each field has the CSS classes address-field and address-field-<field> (address-field-phone, address-field-company…), the form address-form-billing or address-form-shipping: use them in Appearance → Custom CSS.",
+    "extraTitle": "Extra fields"
   },
   "states": {
     "intro": "The states of each country (regions, departments, governorates, provinces…). They fill the addresses' “State” select, restrict the delivery (Settings > Shipping) and are deduced from the postcode. Seeded with WooCommerce's list, the French departments and the Tunisian governorates: complete it for a country that is missing.",

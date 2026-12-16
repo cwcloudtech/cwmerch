@@ -202,7 +202,12 @@
     "nameTooLong": "200 caractères au maximum",
     "invalidRelatedMode": "Le mode des produits similaires est inconnu.",
     "invalidRelatedCategory": "La collection des produits similaires est introuvable.",
-    "invalidRelatedCount": "Le nombre de produits similaires va de 2 à 8."
+    "invalidRelatedCount": "Le nombre de produits similaires va de 2 à 8.",
+    "invalidPhone": "Ce numéro de téléphone n'est pas valide. Depuis l'étranger, commencez par l'indicatif du pays (ex. +33).",
+    "invalidSort": "Option de tri inconnue.",
+    "invalidPhoneValidation": "Vérification du téléphone : simple ou internationale.",
+    "shippingPhoneRequired": "Un numéro de téléphone est obligatoire pour l'adresse de livraison.",
+    "invalidShippingPhone": "Le numéro de téléphone de l'adresse de livraison n'est pas valide. Depuis l'étranger, commencez par l'indicatif du pays (ex. +33)."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -393,7 +398,8 @@
     "optional": "facultatif",
     "noDeliveryDate": "Aucune date de livraison disponible pour le moment.",
     "deliveryDateChosen": "Livraison le",
-    "pickDeliveryDate": "Choisissez une date dans le calendrier."
+    "pickDeliveryDate": "Choisissez une date dans le calendrier.",
+    "phoneIntlHint": "Depuis l'étranger, commencez par l'indicatif du pays (ex. +33)."
   },
   "order": {
     "date": "Date",
@@ -1208,10 +1214,14 @@
     "fieldHints": {
       "blogdescription": "C'est aussi la description du site pour les moteurs de recherche et les réseaux sociaux : la variable SEO %%sitedesc%%, utilisée comme meta description de la page d'accueil quand aucune n'est définie (SEO > Réglages).",
       "timezone": "Utilisé pour les dates des commandes, des rapports et de la comptabilité. Tapez une ville pour chercher.",
-      "relatedCount": "De 2 à 8 (4 par défaut). Leur collection se règle sur chaque fiche produit, onglet Produits liés."
+      "relatedCount": "De 2 à 8 (4 par défaut). Leur collection se règle sur chaque fiche produit, onglet Produits liés.",
+      "catalogSorts": "Aucune choisie : toutes. Une recherche propose en plus « Pertinence ».",
+      "defaultSort": "L'ordre des produits à l'ouverture d'une catégorie ou de la boutique (s'il n'est pas proposé, le premier proposé est utilisé). Une recherche reste triée par pertinence."
     },
     "timezone": "Fuseau horaire",
-    "relatedCount": "Produits similaires affichés sur une fiche produit"
+    "relatedCount": "Produits similaires affichés sur une fiche produit",
+    "catalogSorts": "Options de tri proposées dans le catalogue",
+    "defaultSort": "Tri par défaut du catalogue"
   },
   "tax": {
     "addRate": "Insérer une ligne",
@@ -2867,7 +2877,23 @@
     "required": "Obligatoire",
     "invoiceHint": "Facture / bon de commande : le modèle par défaut affiche ces champs ; dans un modèle personnalisé, utilisez {{range .Fields}}**{{.Label}}** : {{.Value}}{{end}} (et {{.Invoice.CustomerNote}} pour les notes de commande).",
     "empty": "(vide)",
-    "edit": "Modifier les champs de commande"
+    "edit": "Modifier les champs de commande",
+    "addressTitle": "Champs d'adresse",
+    "addressIntro": "Les champs habituels des adresses de facturation et de livraison au checkout : leur ordre (flèches), s'ils sont demandés, obligatoires, et leur titre (vide : le titre habituel, traduit dans la langue du visiteur).",
+    "addressLabel": "Titre affiché",
+    "shown": "Demandé",
+    "lockedHint": "Toujours demandé et obligatoire (emails de commande, taxes et livraison).",
+    "stateHint": "Toujours obligatoire quand la livraison est limitée à certains gouvernorats (Réglages → Régions).",
+    "phoneHint": "Toujours obligatoire quand la commande est confirmée par téléphone (pas de paiement en ligne, ou produit sans prix).",
+    "phoneValidation": "Vérification du téléphone",
+    "phoneValidations": {
+      "basic": "Simple : 8 à 15 chiffres",
+      "international": "Internationale : un numéro qui existe",
+      "basicHint": "Accepte tout numéro de 8 à 15 chiffres (avec + . - ( ) et espaces).",
+      "internationalHint": "Les deux téléphones (facturation et livraison) doivent exister dans le pays de facturation ou, si la livraison se fait dans un autre pays, dans celui de livraison (longueur et préfixes de chaque pays, règles libphonenumber de Google), ou dans n'importe quel pays s'ils commencent par son indicatif (+33…, 0033…)."
+    },
+    "cssHint": "Pour un réglage plus fin (largeur, espacement…), chaque champ a les classes CSS address-field et address-field-<champ> (address-field-phone, address-field-company…), le formulaire address-form-billing ou address-form-shipping : à utiliser dans Apparence → CSS personnalisé.",
+    "extraTitle": "Champs supplémentaires"
   },
   "states": {
     "intro": "Table des régions de chaque pays (régions, départements, gouvernorats, provinces…). Elle remplit la liste « Région » des adresses, sert à restreindre la livraison (Réglages > Livraison) et déduit la région depuis le code postal. Pré-remplie avec la liste de WooCommerce, les départements français et les gouvernorats tunisiens : complétez-la pour un pays qui n'y est pas.",

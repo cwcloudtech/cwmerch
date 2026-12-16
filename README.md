@@ -395,6 +395,20 @@ WooCommerce emails.
 **No payment partner configured**: the checkout requires the customer's phone number, the order is placed
 *on hold* and the customer gets the order number with a "we will call you to confirm" message.
 
+**Checkout address fields and phone check** (since 1.4.162, *Settings → Checkout fields*): the standard
+fields of the billing and delivery addresses (first name, last name, company, country, address lines,
+postcode, city, state, email, phone) can be reordered, hidden when optional, made required or optional and
+renamed (`address` in `GET`/`PUT /v1/admin/checkout-fields/`; the email and the country stay asked and
+required, the state is required when the delivery is limited to some states, the phone when the order is
+confirmed by phone). The server checks the same requirements. The phone check is *basic* (8 to 15 digits)
+or *international* (`phoneValidation`), for both the billing phone and the delivery address's phone: each
+must exist in the billing country or, when the delivery goes to another country, in the delivery one, or in
+any country when written with its `+code` / `00code` (Google's libphonenumber rules, `github.com/nyaruka/phonenumbers`),
+else `400 errors.invalidPhone` / `errors.invalidShippingPhone`. Every field has the CSS classes `address-field` and `address-field-<key>`,
+the forms `address-form-billing` / `address-form-shipping`. The catalogue's sort options and default sort
+are the `cwmerch_catalog_sorts` (none: all) and `woocommerce_default_catalog_orderby` options
+(*Settings → Products*).
+
 ## Invoices
 
 *Administration → Settings → Invoicing* (and *Administration → Invoices*):

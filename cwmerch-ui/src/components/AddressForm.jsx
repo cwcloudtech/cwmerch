@@ -1,8 +1,13 @@
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { useShop } from "../context/ShopContext";
 import { useI18n } from "../i18n/I18nContext";
 import { Field, TextField } from "./ui";
 import { Select } from "./Select";
+
+// The standard fields in their usual order, and those required by default
+// (the shop's layout, Settings > Checkout fields, may change both).
+const DEFAULT_ORDER = ["firstName", "lastName", "company", "country", "address1", "address2", "postcode", "city", "state", "email", "phone"];
+const DEFAULT_REQUIRED = ["firstName", "lastName", "country", "address1", "postcode", "city", "email"];
 
 export const EMPTY_ADDRESS = {
   firstName: "",
@@ -24,7 +29,10 @@ export const EMPTY_ADDRESS = {
 // phoneRequired / phoneHint / phoneError: checkout with phone confirmation.
 // allowedStates: "<country>:<code>" the shop delivers to (the delivery
 // address of the checkout); a country with none listed is not restricted.
-const AddressForm = ({ value, onChange, withEmail = false, countries: countriesProp, required = true, idPrefix = "addr", phoneRequired = false, phoneHint, phoneError, allowedStates }) => {
+// layout: the shop's address fields ([{key, label, required, hidden}], in
+// order; the checkout). Each field has the classes address-field and
+// address-field-<key>, the form address-form and address-form-<idPrefix>.
+const AddressForm = ({ value, onChange, withEmail = false, countries: countriesProp, required = true, idPrefix = "addr", phoneRequired = false, phoneHint, phoneError, allowedStates, layout }) => {
   const { t } = useI18n();
   const shop = useShop();
   const countries = countriesProp || shop.countries;
@@ -57,12 +65,26 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
     </option>
   );
 
-  return (
-    <div className="form-grid">
-      <TextField label={t("address.firstName")} value={a.firstName} onChange={set("firstName")} required={required} autoComplete={`${idPrefix} given-name`} />
-      <TextField label={t("address.lastName")} value={a.lastName} onChange={set("lastName")} required={required} autoComplete={`${idPrefix} family-name`} />
-      <TextField className="span-2" label={t("address.company")} value={a.company} onChange={set("company")} autoComplete={`${idPrefix} organization`} />
-      <Field className="span-2" label={t("address.country")} required={required}>
+  // the shop's layout (Settings > Checkout fields): order, shown, required,
+  // title; without one, the usual order and requirements
+  const conf = {};
+  (layout || []).forEach((f) => {
+    conf[f.key] = f;
+  });
+  const order = layout?.length ? layout.map((f) => f.key) : DEFAULT_ORDER;
+  const shown = (key) => !conf[key]?.hidden;
+  const req = (key) => (conf[key] ? !!conf[key].required : DEFAULT_REQUIRED.includes(key)) && required;
+  const label = (key, i18n) => conf[key]?.label || t(i18n);
+  const cls = (key, extra = "") => `address-field address-field-${key}${extra ? ` ${extra}` : ""}`;
+  // the delivery is limited to some states: the state is asked for and required
+  const stateRequired = restricted.length > 0 || (!!conf.state?.required && required);
+
+  const render = {
+    firstName: () => <TextField className={cls("firstName")} label={label("firstName", "address.firstName")} value={a.firstName} onChange={set("firstName")} required={req("firstName")} autoComplete={`${idPrefix} given-name`} />,
+    lastName: () => <TextField className={cls("lastName")} label={label("lastName", "address.lastName")} value={a.lastName} onChange={set("lastName")} required={req("lastName")} autoComplete={`${idPrefix} family-name`} />,
+    company: () => <TextField className={cls("company", "span-2")} label={label("company", "address.company")} value={a.company} onChange={set("company")} required={req("company")} autoComplete={`${idPrefix} organization`} />,
+    country: () => (
+      <Field className={cls("country", "span-2")} label={label("country", "address.country")} required={required}>
         {(id) => (
           <Select id={id} className="input" value={a.country} onChange={(v) => set("country")(v)} required={required} disabled={!!single} autoComplete={`${idPrefix} country`}>
             <option value="">{t("address.selectCountry")}</option>
@@ -74,14 +96,16 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
           </Select>
         )}
       </Field>
-      <TextField className="span-2" label={t("address.address1")} value={a.address1} onChange={set("address1")} required={required} autoComplete={`${idPrefix} address-line1`} />
-      <TextField className="span-2" label={t("address.address2")} value={a.address2} onChange={set("address2")} autoComplete={`${idPrefix} address-line2`} />
-      <TextField label={t("address.postcode")} value={a.postcode} onChange={set("postcode")} required={required} autoComplete={`${idPrefix} postal-code`} />
-      <TextField label={t("address.city")} value={a.city} onChange={set("city")} required={required} autoComplete={`${idPrefix} address-level2`} />
-      {states.length > 0 ? (
-        <Field className="span-2" label={t("address.state")} required={restricted.length > 0}>
+    ),
+    address1: () => <TextField className={cls("address1", "span-2")} label={label("address1", "address.address1")} value={a.address1} onChange={set("address1")} required={req("address1")} autoComplete={`${idPrefix} address-line1`} />,
+    address2: () => <TextField className={cls("address2", "span-2")} label={label("address2", "address.address2")} value={a.address2} onChange={set("address2")} required={req("address2")} autoComplete={`${idPrefix} address-line2`} />,
+    postcode: () => <TextField className={cls("postcode")} label={label("postcode", "address.postcode")} value={a.postcode} onChange={set("postcode")} required={req("postcode")} autoComplete={`${idPrefix} postal-code`} />,
+    city: () => <TextField className={cls("city")} label={label("city", "address.city")} value={a.city} onChange={set("city")} required={req("city")} autoComplete={`${idPrefix} address-level2`} />,
+    state: () =>
+      states.length > 0 ? (
+        <Field className={cls("state", "span-2")} label={label("state", "address.state")} required={stateRequired}>
           {(id) => (
-            <Select id={id} className="input" value={a.state} onChange={(v) => set("state")(v)} required={restricted.length > 0}>
+            <Select id={id} className="input" value={a.state} onChange={(v) => set("state")(v)} required={stateRequired}>
               <option value="">{t("address.selectState")}</option>
               {regions.length > 1 || regions[0]
                 ? regions.map((r) => (
@@ -94,30 +118,43 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
           )}
         </Field>
       ) : (
-        !country?.hideState && <TextField className="span-2" label={t("address.state")} value={a.state} onChange={set("state")} />
-      )}
-      {withEmail && (
+        !country?.hideState && <TextField className={cls("state", "span-2")} label={label("state", "address.state")} value={a.state} onChange={set("state")} />
+      ),
+    email: () =>
+      withEmail && <TextField className={cls("email")} label={label("email", "address.email")} type="email" value={a.email} onChange={set("email")} required={required} autoComplete="email" />,
+    phone: () =>
+      withEmail ? (
         <>
-          <TextField label={t("address.email")} type="email" value={a.email} onChange={set("email")} required={required} autoComplete="email" />
           <TextField
-            label={t("address.phone")}
+            className={cls("phone")}
+            label={label("phone", "address.phone")}
             type="tel"
             value={a.phone}
             onChange={set("phone")}
             autoComplete="tel"
-            required={phoneRequired}
+            required={phoneRequired || req("phone")}
             hint={phoneError ? undefined : phoneHint}
             aria-invalid={phoneError ? true : undefined}
             aria-describedby={phoneError ? `${idPrefix}-phone-error` : undefined}
           />
           {phoneError && (
-            <p id={`${idPrefix}-phone-error`} className="field-error span-2" role="alert">
+            <p id={`${idPrefix}-phone-error`} className="field-error address-field-phone-error span-2" role="alert">
               {phoneError}
             </p>
           )}
         </>
-      )}
-      {!withEmail && <TextField className="span-2" label={t("address.phone")} type="tel" value={a.phone} onChange={set("phone")} autoComplete={`${idPrefix} tel`} />}
+      ) : (
+        <TextField className={cls("phone", "span-2")} label={label("phone", "address.phone")} type="tel" value={a.phone} onChange={set("phone")} autoComplete={`${idPrefix} tel`} />
+      ),
+  };
+
+  return (
+    <div className={`form-grid address-form address-form-${idPrefix}`}>
+      {order
+        .filter((key) => render[key] && (shown(key) || (key === "state" && restricted.length > 0) || (key === "phone" && phoneRequired)))
+        .map((key) => (
+          <Fragment key={key}>{render[key]()}</Fragment>
+        ))}
     </div>
   );
 };

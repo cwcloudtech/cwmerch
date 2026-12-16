@@ -27,13 +27,18 @@ const TRANSLATED = {
   timezone_string: { label: "settings.timezone", hint: "settings.fieldHints.timezone" },
   blogdescription: { label: "seo.vars.sitedesc", hint: "settings.fieldHints.blogdescription" },
   cwmerch_related_count: { label: "settings.relatedCount", hint: "settings.fieldHints.relatedCount" },
+  cwmerch_catalog_sorts: { label: "settings.catalogSorts", hint: "settings.fieldHints.catalogSorts", choices: "shop.sort" },
+  woocommerce_default_catalog_orderby: { label: "settings.defaultSort", hint: "settings.fieldHints.defaultSort", choices: "shop.sort" },
 };
 
 const OptionField = ({ field: raw, value, onChange, countries }) => {
   const { t } = useI18n();
   const tr = TRANSLATED[raw.name];
   const field = tr ? { ...raw, label: t(tr.label), description: raw.description || t(tr.hint) } : raw;
-  const choices = choicesOf(field.choices);
+  // choices in the storefront's wording (tr.choices: their i18n prefix), in the field's order
+  const choices = tr?.choices
+    ? ["menu_order", "popularity", "rating", "date", "price", "price-desc"].filter((v) => field.choices?.[v]).map((v) => ({ value: v, label: t(`${tr.choices}.${v}`) }))
+    : choicesOf(field.choices);
   const countryChoices = useMemo(() => {
     if (choices.length) return choices;
     const out = [];

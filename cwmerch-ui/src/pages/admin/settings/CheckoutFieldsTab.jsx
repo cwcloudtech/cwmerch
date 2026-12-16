@@ -7,6 +7,9 @@ import { useI18n } from "../../../i18n/I18nContext";
 import { useShop } from "../../../context/ShopContext";
 import { ErrorBox, SelectField, Spinner, TextField, Toggle } from "../../../components/ui";
 
+// the email and the country are always asked for and required
+const LOCKED = ["email", "country"];
+
 let seq = 0;
 const withKeys = (fields) => (fields || []).map((f) => ({ ...f, _id: `c${++seq}`, _auto: false }));
 const withoutKeys = (fields) => fields.map(({ _id, _auto, ...f }) => ({ ...f, maxLength: Number(f.maxLength) || 0 }));
@@ -29,10 +32,15 @@ const CheckoutFieldsTab = () => {
   const { reload } = useShop();
   const { data, loading, error } = useAsync(async () => (await api.get("/v1/admin/checkout-fields/")).data, [], null);
   const [fields, setFields] = useState([]);
+  const [address, setAddress] = useState([]);
+  const [phoneValidation, setPhoneValidation] = useState("basic");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (data) setFields(withKeys(data.fields));
+    if (!data) return;
+    setFields(withKeys(data.fields));
+    setAddress(data.address || []);
+    setPhoneValidation(data.phoneValidation || "basic");
   }, [data]);
 
   if (loading) return <Spinner />;
@@ -56,11 +64,29 @@ const CheckoutFieldsTab = () => {
     });
   const add = () => setFields((fs) => [...fs, { _id: `c${++seq}`, _auto: true, key: "", label: "", placeholder: "", type: "textarea", required: false, maxLength: 500 }]);
 
+  const setAddr = (i, k) => (v) =>
+    setAddress((as) =>
+      as.map((f, j) => {
+        if (j !== i) return f;
+        const out = { ...f, [k]: v };
+        if (k === "hidden" && v) out.required = false;
+        return out;
+      })
+    );
+  const moveAddr = (i, d) =>
+    setAddress((as) => {
+      const out = [...as];
+      [out[i], out[i + d]] = [out[i + d], out[i]];
+      return out;
+    });
+
   const save = async () => {
     setBusy(true);
     try {
-      const res = await api.put("/v1/admin/checkout-fields/", { fields: withoutKeys(fields) });
+      const res = await api.put("/v1/admin/checkout-fields/", { fields: withoutKeys(fields), address, phoneValidation });
       setFields(withKeys(res.data.fields));
+      setAddress(res.data.address || []);
+      setPhoneValidation(res.data.phoneValidation || "basic");
       reload?.();
       toast.success(t("admin.saved"));
     } catch (err) {
@@ -72,8 +98,52 @@ const CheckoutFieldsTab = () => {
 
   return (
     <div className="stack checkout-fields-admin">
-      <p className="muted">{t("checkoutFields.intro")}</p>
       <ErrorBox error={error} />
+      <section className="stack">
+        <h3>{t("checkoutFields.addressTitle")}</h3>
+        <p className="muted">{t("checkoutFields.addressIntro")}</p>
+        <ul className="plain-list stack-sm address-fields-admin">
+          {address.map((f, i) => {
+            const locked = LOCKED.includes(f.key);
+            return (
+              <li key={f.key} className={`card address-field-row address-field-row-${f.key}`}>
+                <div className="row wrap">
+                  <strong className="address-field-name">{t(`address.${f.key}`)}</strong>
+                  <TextField
+                    className="grow"
+                    label={t("checkoutFields.addressLabel")}
+                    placeholder={t(`address.${f.key}`)}
+                    value={f.label || ""}
+                    onChange={setAddr(i, "label")}
+                    maxLength={120}
+                  />
+                  <Toggle checked={!f.hidden} onChange={(v) => setAddr(i, "hidden")(!v)} label={t("checkoutFields.shown")} disabled={locked} />
+                  <Toggle checked={!!f.required} onChange={setAddr(i, "required")} label={t("checkoutFields.required")} disabled={locked || f.hidden} />
+                  <button type="button" className="icon-btn" onClick={() => moveAddr(i, -1)} disabled={i === 0} aria-label={t("common.moveUp")}>
+                    <FiArrowUp aria-hidden="true" />
+                  </button>
+                  <button type="button" className="icon-btn" onClick={() => moveAddr(i, 1)} disabled={i === address.length - 1} aria-label={t("common.moveDown")}>
+                    <FiArrowDown aria-hidden="true" />
+                  </button>
+                </div>
+                {locked && <p className="muted small">{t("checkoutFields.lockedHint")}</p>}
+                {f.key === "state" && <p className="muted small">{t("checkoutFields.stateHint")}</p>}
+                {f.key === "phone" && <p className="muted small">{t("checkoutFields.phoneHint")}</p>}
+              </li>
+            );
+          })}
+        </ul>
+        <SelectField
+          label={t("checkoutFields.phoneValidation")}
+          hint={t(`checkoutFields.phoneValidations.${phoneValidation}Hint`)}
+          value={phoneValidation}
+          onChange={setPhoneValidation}
+          options={["basic", "international"].map((x) => ({ value: x, label: t(`checkoutFields.phoneValidations.${x}`) }))}
+        />
+        <p className="muted small">{t("checkoutFields.cssHint")}</p>
+      </section>
+      <h3>{t("checkoutFields.extraTitle")}</h3>
+      <p className="muted">{t("checkoutFields.intro")}</p>
       {fields.length === 0 && <p className="muted">{t("checkoutFields.none")}</p>}
       <ul className="plain-list stack">
         {fields.map((f, i) => (

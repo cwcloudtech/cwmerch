@@ -1443,30 +1443,47 @@ func (h *ShopAdminHandler) SaveDelivery(w http.ResponseWriter, r *http.Request) 
 // CheckoutFields is GET /v1/admin/checkout-fields/: the extra fields of the
 // checkout form.
 func (h *ShopAdminHandler) CheckoutFields(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"fields": h.woo.CheckoutFields(r.Context())})
+	ctx := r.Context()
+	writeJSON(w, http.StatusOK, map[string]any{"fields": h.woo.CheckoutFields(ctx), "address": h.woo.AddressFields(ctx),
+		"phoneValidation": h.woo.PhoneValidation(ctx)})
 }
 
-// SaveCheckoutFields is PUT /v1/admin/checkout-fields/ {"fields": [...]}: the
+// SaveCheckoutFields is PUT /v1/admin/checkout-fields/ {"fields": [...],
+// "address": [...], "phoneValidation": "international"}: the extra fields'
 // whole list, in order (a field left out is no longer asked; the values
-// saved in orders stay).
+// saved in orders stay); "address" (the standard address fields' layout) and
+// "phoneValidation" are optional (left out: kept).
 func (h *ShopAdminHandler) SaveCheckoutFields(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Fields []woo.CheckoutField `json:"fields"`
+		Fields          *[]woo.CheckoutField `json:"fields"`
+		Address         []woo.AddressField   `json:"address"`
+		PhoneValidation string               `json:"phoneValidation"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	fields, err := h.woo.SaveCheckoutFields(r.Context(), in.Fields, callerID(r))
-	if err != nil {
-		writeWooError(w, err)
-		return
+	ctx := r.Context()
+	if in.Address != nil || in.PhoneValidation != "" {
+		if _, _, err := h.woo.SaveCheckoutLayout(ctx, in.Address, in.PhoneValidation, callerID(r)); err != nil {
+			writeWooError(w, err)
+			return
+		}
+	}
+	fields := h.woo.CheckoutFields(ctx)
+	if in.Fields != nil {
+		var err error
+		if fields, err = h.woo.SaveCheckoutFields(ctx, *in.Fields, callerID(r)); err != nil {
+			writeWooError(w, err)
+			return
+		}
 	}
 	keys := []string{}
 	for _, f := range fields {
 		keys = append(keys, f.Key)
 	}
-	h.record(r, models.AuditCheckoutFieldsSaved, models.AuditSubjectSetting, "checkoutFields", map[string]any{"keys": keys})
-	writeJSON(w, http.StatusOK, map[string]any{"fields": fields})
+	address, phone := h.woo.AddressFields(ctx), h.woo.PhoneValidation(ctx)
+	h.record(r, models.AuditCheckoutFieldsSaved, models.AuditSubjectSetting, "checkoutFields", map[string]any{"keys": keys, "address": address, "phoneValidation": phone})
+	writeJSON(w, http.StatusOK, map[string]any{"fields": fields, "address": address, "phoneValidation": phone})
 }
 
 // SyncProductFieldsFromDivi is POST /v1/admin/product-fields/sync-divi:

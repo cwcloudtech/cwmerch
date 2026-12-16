@@ -40,16 +40,126 @@ const (
 // cwmerch already use.
 var checkoutFieldReserved = []string{metaDeliveryDate, metaOrdddTimestamp, metaOrdddLiteTimestamp, "Delivery Date", "is_vat_exempt", "order_comments", "customer_note", "payment_method"}
 
-// CheckoutFields are the shop's extra checkout fields, in order.
-func (s *Store) CheckoutFields(ctx context.Context) []CheckoutField {
-	var doc struct {
-		Fields []CheckoutField `json:"fields"`
-	}
+// checkoutDoc is the checkoutFields setting: the extra fields, the standard
+// address fields' layout and the phone check.
+type checkoutDoc struct {
+	Fields          []CheckoutField `json:"fields"`
+	Address         []AddressField  `json:"address,omitempty"`
+	PhoneValidation string          `json:"phoneValidation,omitempty"`
+}
+
+func (s *Store) checkoutDoc(ctx context.Context) checkoutDoc {
+	var doc checkoutDoc
 	_, _, _ = s.Setting(ctx, checkoutFieldsSetting, &doc)
 	if doc.Fields == nil {
-		return []CheckoutField{}
+		doc.Fields = []CheckoutField{}
 	}
-	return doc.Fields
+	return doc
+}
+
+// CheckoutFields are the shop's extra checkout fields, in order.
+func (s *Store) CheckoutFields(ctx context.Context) []CheckoutField {
+	return s.checkoutDoc(ctx).Fields
+}
+
+// AddressField is one standard field of the checkout's addresses: its place
+// (the list's order), whether it is asked for, required, and its title.
+type AddressField struct {
+	Key string `json:"key"`
+	// Label replaces the usual title ("" = the storefront's wording, in
+	// the visitor's language).
+	Label    string `json:"label,omitempty"`
+	Required bool   `json:"required"`
+	// Hidden: not asked for (never a required field).
+	Hidden bool `json:"hidden,omitempty"`
+}
+
+// AddressFieldKeys are the standard address fields, in their usual order.
+// The email and the country are always asked for and required (order
+// emails, taxes and shipping); the state is required whenever the shop
+// delivers to some states only; the phone whenever the order is confirmed
+// by phone.
+var AddressFieldKeys = []string{"firstName", "lastName", "company", "country", "address1", "address2", "postcode", "city", "state", "email", "phone"}
+
+var addressRequiredByDefault = map[string]bool{"firstName": true, "lastName": true, "country": true, "address1": true, "postcode": true, "city": true, "email": true}
+
+// addressLocked are always shown and required.
+var addressLocked = map[string]bool{"email": true, "country": true}
+
+// Phone checks: basic (8 to 15 digits) or international (a number valid in
+// the customer's country, or in any country when written with its +code).
+const (
+	PhoneBasic         = "basic"
+	PhoneInternational = "international"
+)
+
+// normalizeAddressFields completes and fixes a layout: every standard field
+// once, in the order given then the usual one for those left out.
+func normalizeAddressFields(in []AddressField) []AddressField {
+	out := make([]AddressField, 0, len(AddressFieldKeys))
+	seen := map[string]bool{}
+	add := func(f AddressField) {
+		f.Label = strings.TrimSpace(f.Label)
+		if utf8.RuneCountInString(f.Label) > 120 {
+			f.Label = string([]rune(f.Label)[:120])
+		}
+		if addressLocked[f.Key] {
+			f.Required, f.Hidden = true, false
+		}
+		if f.Hidden {
+			f.Required = false
+		}
+		out = append(out, f)
+		seen[f.Key] = true
+	}
+	for _, f := range in {
+		if slices.Contains(AddressFieldKeys, f.Key) && !seen[f.Key] {
+			add(f)
+		}
+	}
+	for _, k := range AddressFieldKeys {
+		if !seen[k] {
+			add(AddressField{Key: k, Required: addressRequiredByDefault[k]})
+		}
+	}
+	return out
+}
+
+// AddressFields is the checkout's address layout (every standard field).
+func (s *Store) AddressFields(ctx context.Context) []AddressField {
+	return normalizeAddressFields(s.checkoutDoc(ctx).Address)
+}
+
+// PhoneValidation is the shop's phone check (basic by default).
+func (s *Store) PhoneValidation(ctx context.Context) string {
+	if s.checkoutDoc(ctx).PhoneValidation == PhoneInternational {
+		return PhoneInternational
+	}
+	return PhoneBasic
+}
+
+// SaveCheckoutLayout saves the address layout and the phone check (the
+// extra fields are left as they are). A nil address keeps the saved one,
+// "" phone validation too.
+func (s *Store) SaveCheckoutLayout(ctx context.Context, address []AddressField, phone string, by uint64) ([]AddressField, string, error) {
+	doc := s.checkoutDoc(ctx)
+	if address != nil {
+		doc.Address = normalizeAddressFields(address)
+	}
+	switch phone {
+	case "":
+	case PhoneBasic, PhoneInternational:
+		doc.PhoneValidation = phone
+	default:
+		return nil, "", refuse(400, "errors.invalidPhoneValidation", "Phone validation: basic or international")
+	}
+	if err := s.SaveSetting(ctx, checkoutFieldsSetting, doc, by); err != nil {
+		return nil, "", err
+	}
+	if doc.PhoneValidation != PhoneInternational {
+		doc.PhoneValidation = PhoneBasic
+	}
+	return normalizeAddressFields(doc.Address), doc.PhoneValidation, nil
 }
 
 // SaveCheckoutFields replaces the definitions (values already saved in
@@ -80,7 +190,9 @@ func (s *Store) SaveCheckoutFields(ctx context.Context, fields []CheckoutField, 
 		}
 		out = append(out, f)
 	}
-	if err := s.SaveSetting(ctx, checkoutFieldsSetting, map[string]any{"fields": out}, by); err != nil {
+	doc := s.checkoutDoc(ctx)
+	doc.Fields = out
+	if err := s.SaveSetting(ctx, checkoutFieldsSetting, doc, by); err != nil {
 		return nil, err
 	}
 	return out, nil

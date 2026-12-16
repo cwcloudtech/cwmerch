@@ -46,16 +46,18 @@ const Catalogue = ({ mode = "shop", slug }) => {
     const q = next.toString();
     return pathname + (q ? `?${q}` : "");
   };
-  const { categories, shopName, money } = useShop();
+  const { categories, shopName, money, settings } = useShop();
   const { t } = useI18n();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { data: tags } = useAsync(async () => asArray((await api.get("/v1/shop/tags")).data), [], []);
 
   const page = Math.max(1, Number(params.get("page")) || 1);
   const search = params.get("search") || "";
-  // A search is sorted by relevance by default (title matches first).
-  const defaultSort = search ? "relevance" : "menu_order";
-  const sorts = search ? ["relevance", ...SORTS] : SORTS;
+  // A search is sorted by relevance by default (title matches first); the
+  // shop chooses the options offered and the default one (Settings > Products).
+  const shopSorts = settings.catalogSorts?.length ? settings.catalogSorts.filter((s) => SORTS.includes(s)) : SORTS;
+  const defaultSort = search ? "relevance" : shopSorts.includes(settings.defaultSort) ? settings.defaultSort : shopSorts[0] || "menu_order";
+  const sorts = search ? ["relevance", ...shopSorts] : shopSorts;
   const orderby = params.get("orderby") || defaultSort;
   const onSale = params.get("onSale") === "1";
   const minPrice = params.get("minPrice") || "";

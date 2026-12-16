@@ -52,6 +52,7 @@ const Checkout = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [phoneError, setPhoneError] = useState("");
+  const [shipPhoneError, setShipPhoneError] = useState("");
   useSeo({ title: `${t("checkout.title")} – ${shopName}`, noindex: true });
 
   // Prefill from the account's saved addresses.
@@ -182,7 +183,9 @@ const Checkout = () => {
         state: { order, paymentInstructions: data.paymentInstructions },
       });
     } catch (err) {
-      if (err?.response?.data?.i18n_code === "errors.phoneRequired") setPhoneError(errMsg(err));
+      const code = err?.response?.data?.i18n_code;
+      if (["errors.phoneRequired", "errors.invalidPhone"].includes(code)) setPhoneError(errMsg(err));
+      if (["errors.shippingPhoneRequired", "errors.invalidShippingPhone"].includes(code)) setShipPhoneError(errMsg(err));
       setError(errMsg(err));
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
@@ -212,8 +215,9 @@ const Checkout = () => {
         idPrefix="billing"
         allowedStates={shipToDifferent ? undefined : settings.deliveryStates}
         phoneRequired={phoneConfirmation}
-        phoneHint={phoneConfirmation ? t("phoneConfirm.phoneHint") : undefined}
+        phoneHint={[phoneConfirmation && t("phoneConfirm.phoneHint"), settings.phoneValidation === "international" && t("checkout.phoneIntlHint")].filter(Boolean).join(" ") || undefined}
         phoneError={phoneError}
+        layout={settings.addressFields}
       />
     </section>
   );
@@ -234,7 +238,18 @@ const Checkout = () => {
       {settings.deliveryNotice && <p className="checkout-delivery-notice">{settings.deliveryNotice}</p>}
       {shipToDifferent && (
         <div className="mt">
-          <AddressForm value={shipping} onChange={setShipping} idPrefix="shipping" allowedStates={settings.deliveryStates} />
+          <AddressForm
+            value={shipping}
+            onChange={(v) => {
+              if (shipPhoneError && v.phone !== shipping.phone) setShipPhoneError("");
+              setShipping(v);
+            }}
+            idPrefix="shipping"
+            allowedStates={settings.deliveryStates}
+            layout={settings.addressFields}
+            phoneHint={settings.phoneValidation === "international" ? t("checkout.phoneIntlHint") : undefined}
+            phoneError={shipPhoneError}
+          />
         </div>
       )}
     </section>

@@ -6988,3 +6988,12 @@ html[dir="rtl"]
   width: 100%;
   height: 100%;
 }
+/* Settings > Checkout fields: the standard address fields, one per row */
+.address-field-row .address-field-name {
+  min-width: 13rem;
+}
+@media (max-width: 759px) {
+  .address-field-row .address-field-name {
+    min-width: 100%;
+  }
+}

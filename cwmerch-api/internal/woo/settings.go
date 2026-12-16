@@ -2,6 +2,7 @@ package woo
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -111,12 +112,59 @@ type ShopSettings struct {
 	DeliveryNotice string   `json:"deliveryNotice"`
 	// CheckoutFields are the extra fields of the checkout form.
 	CheckoutFields []CheckoutField `json:"checkoutFields"`
+	// AddressFields: the checkout's standard address fields, in order
+	// (shown or not, required or not, title), and PhoneValidation its phone
+	// check (basic, international).
+	AddressFields   []AddressField `json:"addressFields"`
+	PhoneValidation string         `json:"phoneValidation"`
+	// CatalogSorts are the sort options the catalogue offers, in order, and
+	// DefaultSort the one it starts with.
+	CatalogSorts []string `json:"catalogSorts"`
+	DefaultSort  string   `json:"defaultSort"`
 	// DeliveryCalendar: the delivery date picked at checkout (the days available now).
 	DeliveryCalendar PublicDeliveryCalendar `json:"deliveryCalendar"`
 	// Analytics are the enabled trackers.
 	Analytics PublicAnalytics `json:"analytics"`
 	// WhatsApp is the number behind the storefront's WhatsApp button ("" = none).
 	WhatsApp string `json:"whatsapp"`
+}
+
+// The catalogue's sort options (WooCommerce's woocommerce_default_catalog_orderby
+// values), the ones offered (cwmerch_catalog_sorts, serialized; none: all)
+// and the default one.
+const (
+	optionCatalogSorts = "cwmerch_catalog_sorts"
+	optionDefaultSort  = "woocommerce_default_catalog_orderby"
+)
+
+// CatalogSortKeys are the catalogue's sort options, in their usual order.
+var CatalogSortKeys = []string{"menu_order", "popularity", "rating", "date", "price", "price-desc"}
+
+var catalogSortChoices = map[string]string{"menu_order": "Default sorting (custom ordering + name)", "popularity": "Popularity (sales)",
+	"rating": "Average rating", "date": "Sort by most recent", "price": "Sort by price (asc)", "price-desc": "Sort by price (desc)"}
+
+// CatalogSorts are the sort options the catalogue offers (in the usual
+// order) and the one it starts with (one of them: the first when the
+// default is not offered).
+func (s *Store) CatalogSorts(ctx context.Context) ([]string, string) {
+	chosen := map[string]bool{}
+	for _, v := range s.OptionArray(ctx, optionCatalogSorts).StringList() {
+		chosen[v] = true
+	}
+	out := []string{}
+	for _, k := range CatalogSortKeys {
+		if len(chosen) == 0 || chosen[k] {
+			out = append(out, k)
+		}
+	}
+	if len(out) == 0 {
+		out = append(out, CatalogSortKeys...)
+	}
+	def := s.OptionOr(ctx, optionDefaultSort, "menu_order")
+	if !slices.Contains(out, def) {
+		def = out[0]
+	}
+	return out, def
 }
 
 // Decimals is the shop's price precision.
@@ -242,6 +290,8 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.OrderReceivedMessage = *sc.OrderReceivedMessage
 	set.Permalinks = s.Permalinks(ctx)
 	set.CheckoutFields = s.CheckoutFields(ctx)
+	set.AddressFields, set.PhoneValidation = s.AddressFields(ctx), s.PhoneValidation(ctx)
+	set.CatalogSorts, set.DefaultSort = s.CatalogSorts(ctx)
 	set.DeliveryCalendar = s.PublicDeliveryCalendar(ctx)
 	s.EnsureStates(ctx)
 	dl := s.DeliveryConfig(ctx)
@@ -324,6 +374,8 @@ func SettingFields() []SettingField {
 		{Name: "woocommerce_notify_no_stock_amount", Group: "products", Type: "number", Label: "Out of stock threshold"},
 		{Name: "woocommerce_hide_out_of_stock_items", Group: "products", Type: yesNoField, Label: "Hide out of stock items from the catalog"},
 		{Name: optionRelatedCount, Group: "products", Type: "number", Label: "Similar products shown on a product page (2 to 8)", Default: "4"},
+		{Name: optionCatalogSorts, Group: "products", Type: "multiselect", Label: "Sort options offered in the catalogue (none chosen: all)", Choices: catalogSortChoices},
+		{Name: optionDefaultSort, Group: "products", Type: "select", Label: "Default catalogue sort", Default: "menu_order", Choices: catalogSortChoices},
 		{Name: "woocommerce_stock_format", Group: "products", Type: "select", Label: "Stock display format",
 			Choices: map[string]string{"": "Always show quantity remaining in stock", "low_amount": "Only show quantity remaining in stock when low", "no_amount": "Never show quantity remaining in stock"}},
 		{Name: "woocommerce_downloads_require_login", Group: "products", Type: yesNoField, Label: "Downloads require login"},
@@ -405,7 +457,11 @@ func (s *Store) SaveAdminSettings(ctx context.Context, values map[string]any) ([
 		case []any:
 			list := []string{}
 			for _, item := range v {
-				list = append(list, toString(item))
+				item := toString(item)
+				if name == optionCatalogSorts && catalogSortChoices[item] == "" {
+					return nil, refuse(400, "errors.invalidSort", "Unknown sort option: "+item)
+				}
+				list = append(list, item)
 			}
 			value = serializeStrings(list)
 		case bool:
@@ -417,6 +473,9 @@ func (s *Store) SaveAdminSettings(ctx context.Context, values map[string]any) ([
 			} else if f.Type == yesNoField && (value == "false" || value == "0" || value == "") {
 				value = "no"
 			}
+		}
+		if name == optionDefaultSort && catalogSortChoices[value] == "" {
+			return nil, refuse(400, "errors.invalidSort", "Unknown sort option: "+value)
 		}
 		if name == optionRelatedCount {
 			n, err := strconv.Atoi(strings.TrimSpace(value))
