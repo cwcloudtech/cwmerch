@@ -193,6 +193,7 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 		h.apply(r.woo.HomeHead(ctx, set))
 		h.JSONLD = []any{org, map[string]any{"@context": "https://schema.org", "@type": "WebSite", "name": shop, "url": r.publicUI + "/",
 			"potentialAction": map[string]any{"@type": "SearchAction", "target": r.publicUI + pl.ShopPath() + "?search={search_term_string}", "query-input": "required name=search_term_string"}}}
+		h.Body = r.homeBody(ctx, app, shop, lang)
 	case kind == "shop":
 		h.apply(r.woo.ShopHead(ctx, set, pl.ShopPath()))
 		if h.Description == "" {
@@ -261,6 +262,7 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 		}
 		h.Title = titleOf(title, shop)
 		h.Description = PlainText(p.Content, 160)
+		h.Body = contentBody(title, p.Content, "page-content")
 	default:
 		// account, cart, checkout, admin, assistant...: not for search engines
 		h.NoIndex = true
@@ -297,6 +299,7 @@ func (r *Renderer) contentPage(ctx context.Context, h *Head, set woo.SEOSettings
 		meta := c.Content.SEO()
 		h.apply(r.woo.ContentHead(ctx, set, *c.Content, meta))
 		trail = append(trail, [2]string{firstOf(meta.BreadcrumbTitle, c.Content.Title), c.Path})
+		h.Body = contentBody(c.Content.Title, c.Content.Content, "content-page")
 		// a page holding a FAQ block: its questions for search engines
 		if ld := woo.FAQStructuredData(c.Content.Content); ld != nil {
 			h.JSONLD = append(h.JSONLD, ld)

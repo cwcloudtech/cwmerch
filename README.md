@@ -322,6 +322,10 @@ Since 1.4.161 the shop, category and tag pages do the same: their title (H1), th
 and the products of the page asked for (`?page=N`, 12 per page) as links, with the pagination as
 links; the storefront's pagination is made of real links too (`<a href="…?page=2">`, page 1 without
 `?page`, a click still changes the page in place), and a listing's page 2+ is canonical to itself.
+Since 1.4.166 the home page and the content pages do it as well: the home carries the banner's texts
+and every home section in order (text and image-text sections rendered from their Markdown, features,
+categories and products as links, displayed testimonials, the FAQ questions and answers), and the
+WordPress pages, blog posts and the About/Terms pages carry their title (H1) and whole text.
 
 ## Emails and contact form
 
