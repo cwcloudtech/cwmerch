@@ -863,6 +863,30 @@ func (h *ShopHandler) Sitemap(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(out)
 }
 
+// Icon is GET /v1/shop/icon/{size}: the shop's icon as a square PNG of
+// 48, 96, 144, 180 (Apple, on white), 192 or 512 px, made from the
+// appearance's favicon, else its logo. An image that can't be drawn (SVG...)
+// is answered by a redirect to it; no image at all: 404.
+func (h *ShopHandler) Icon(w http.ResponseWriter, r *http.Request) {
+	size, _ := strconv.Atoi(strings.TrimSuffix(chi.URLParam(r, "size"), ".png"))
+	if !woo.ShopIconSizes[size] {
+		http.NotFound(w, r)
+		return
+	}
+	data, src := h.woo.ShopIcon(r.Context(), size)
+	switch {
+	case data != nil:
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		_, _ = w.Write(data)
+	case src != "":
+		http.Redirect(w, r, src, http.StatusFound)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
 // Robots is GET /robots.txt.
 func (h *ShopHandler) Robots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")

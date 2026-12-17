@@ -183,6 +183,7 @@ func New(h Handlers, c Config) http.Handler {
 			r.Get("/settings", h.Shop.Settings)
 			r.Get("/countries", h.Shop.Countries)
 			r.Get("/appearance", h.Shop.Appearance)
+			r.Get("/icon/{size}", h.Shop.Icon)
 			r.Get("/announcements", h.Shop.Announcements)
 			r.Get("/testimonials", h.Shop.Testimonials)
 			r.Get("/pages/{slug}", h.Shop.Page)

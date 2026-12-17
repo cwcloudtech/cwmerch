@@ -6,9 +6,6 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
-	"net/http"
-	"strings"
-	"time"
 
 	_ "image/gif" // decoders of the shop's images
 	_ "image/png"
@@ -24,23 +21,9 @@ const printImageSide = 500
 // PrintImage reads an image of the shop (its database copy, else its address)
 // as a small JPEG on white, for the documents. Nil when it can't be read.
 func (s *Store) PrintImage(ctx context.Context, src string) []byte {
-	src = strings.TrimSpace(src)
-	var data []byte
-	if id := s.dbMediaID(src); id != 0 {
-		m, err := s.DBMedia(ctx, id)
-		if err != nil {
-			return nil
-		}
-		data = m.Data
-	} else {
-		if !strings.HasPrefix(src, "http://") && !strings.HasPrefix(src, "https://") {
-			return nil
-		}
-		var err error
-		im := Importer{MaxBytes: 15 << 20, Client: &http.Client{Timeout: 8 * time.Second}}
-		if _, _, data, err = im.fetch(ctx, src); err != nil {
-			return nil
-		}
+	data := s.imageBytes(ctx, src)
+	if data == nil {
+		return nil
 	}
 	return printable(data)
 }

@@ -72,16 +72,29 @@ export const loadGoogleFonts = (fonts) => {
   if (link.href !== href) link.href = href;
 };
 
-const setFavicon = (href) => {
-  if (!href) return;
-  let link = document.querySelector('link[rel="icon"]');
+// setFavicon points the icon links at the shop's square icons (the API draws
+// them from the favicon, else the logo); the server already wrote them in the
+// HTML: they are left as they are. No image: cwmerch's icon stays.
+const iconVersion = (src) => {
+  let h = 0;
+  for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+};
+const setFavicon = (src) => {
+  if (!src) return;
+  const base = `${apiUrl()}/v1/shop/icon/`;
+  const v = `?s=${iconVersion(src)}`;
+  if (document.querySelector('link[rel="icon"][href^="' + base + '"]') && !document.querySelector("[data-cwmerch-icon]")) return;
+  let link = document.querySelector("link[data-cwmerch-icon]") || document.querySelector('link[rel="icon"]');
   if (!link) {
     link = document.createElement("link");
     link.rel = "icon";
     document.head.appendChild(link);
   }
-  link.removeAttribute("type");
-  link.href = href;
+  link.setAttribute("data-cwmerch-icon", "");
+  link.type = "image/png";
+  link.setAttribute("sizes", "192x192");
+  link.href = base + "192" + v;
 };
 
 // setBackgroundImage puts the shop's page background image on <body> (none: cleared).

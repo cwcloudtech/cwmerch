@@ -9,6 +9,8 @@ package seo
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -71,9 +73,14 @@ type Head struct {
 	// Favicon and ThemeColor replace the template's icon links and
 	// theme-color (the storefront sets them in the browser; crawlers and
 	// link previews - Discord's embed colour - only read the HTML).
-	Favicon    string
-	ThemeColor string
-	Extra      map[string]string // og:price:amount...
+	Favicon string
+	// IconBase is the address of the shop's square icons ({IconBase}48,
+	// 96, 192, 180): they replace the template's icon links (search engines
+	// want a square multiple of 48 px in the HTML itself).
+	IconBase    string
+	IconVersion string // ?v=… : a new image, a new address (the icons are cached)
+	ThemeColor  string
+	Extra       map[string]string // og:price:amount...
 	// Redirect is where the page moved (a former address of a WordPress page
 	// or post).
 	Redirect string
@@ -132,6 +139,11 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	// shared with the default sharing image, else the shop's logo
 	h := Head{Title: shop, Description: tagline, Canonical: r.publicUI + path, Image: r.woo.SharingImageCopy(ctx, firstOf(set.OGDefaultImage, r.woo.ShareFallbackImage(ctx))), Type: "website", Lang: lang,
 		SiteName: shop, TwitterSite: strings.TrimPrefix(set.TwitterSite, "@"), Favicon: strings.TrimSpace(app.Favicon), ThemeColor: strings.TrimSpace(app.Colors.Primary)}
+	if src := r.woo.ShopIconSource(ctx); r.woo.APIBase != "" && src != "" {
+		sum := sha256.Sum256([]byte(src))
+		h.IconBase = strings.TrimRight(r.woo.APIBase, "/") + "/v1/shop/icon/"
+		h.IconVersion = "?v=" + hex.EncodeToString(sum[:4])
+	}
 	for _, l := range r.woo.ShopConfig(ctx).Languages {
 		if l != lang && ogLocales[l] != "" {
 			h.Locales = append(h.Locales, ogLocales[l])
@@ -532,6 +544,11 @@ var htmlLang = regexp.MustCompile(`<html([^>]*)\slang="[^"]*"`)
 
 // iconLink and themeColor are the template's favicon / touch icon links and
 // theme colour (their value between the two groups).
+var (
+	iconTag      = regexp.MustCompile(`<link rel="icon"[^>]*>`)
+	appleIconTag = regexp.MustCompile(`<link rel="apple-touch-icon"[^>]*>`)
+)
+
 var iconLink = regexp.MustCompile(`(<link rel="(?:icon|apple-touch-icon)" href=")[^"]*(")`)
 var themeColor = regexp.MustCompile(`(<meta name="theme-color" content=")[^"]*(")`)
 
@@ -544,7 +561,21 @@ func Inject(template string, h Head) string {
 		template = strings.Replace(template, "</head>", head+"\n</head>", 1)
 	}
 	e := html.EscapeString
-	if h.Favicon != "" {
+	switch {
+	case h.IconBase != "":
+		b, v := e(h.IconBase), e(h.IconVersion)
+		done := false
+		template = iconTag.ReplaceAllStringFunc(template, func(string) string {
+			if done {
+				return ""
+			}
+			done = true
+			return `<link rel="icon" type="image/png" sizes="48x48" href="` + b + `48` + v + `">` +
+				`<link rel="icon" type="image/png" sizes="96x96" href="` + b + `96` + v + `">` +
+				`<link rel="icon" type="image/png" sizes="192x192" href="` + b + `192` + v + `">`
+		})
+		template = appleIconTag.ReplaceAllString(template, `<link rel="apple-touch-icon" sizes="180x180" href="`+b+`180`+v+`">`)
+	case h.Favicon != "":
 		template = iconLink.ReplaceAllString(template, `${1}`+e(h.Favicon)+`${2}`)
 	}
 	if h.ThemeColor != "" {
