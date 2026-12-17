@@ -17,9 +17,10 @@ const (
 	// AuditOdooImported: an Odoo import (database or API) started.
 	AuditOdooImported = "odoo.imported"
 	// AuditMagentoImported: a Magento import (its database) started.
-	AuditMagentoImported = "magento.imported"
-	AuditSignedIn        = "auth.signedIn"
-	AuditSignedOut       = "auth.signedOut"
+	AuditMagentoImported     = "magento.imported"
+	AuditWooCommerceImported = "woocommerce.imported"
+	AuditSignedIn            = "auth.signedIn"
+	AuditSignedOut           = "auth.signedOut"
 
 	AuditAccountRegistered           = "account.registered"
 	AuditAccountConfirmed            = "account.confirmed"

@@ -828,7 +828,9 @@ func (s *Service) variationOf(ctx context.Context, id uint64, options []string) 
 // isBcrypt tells a hash cwmerch checks as is (see wppass): bcrypt, or a
 // Magento 2 one ("$magento$...", replaced on the first sign-in).
 func isBcrypt(h string) bool {
-	if strings.HasPrefix(h, wppass.MagentoPrefix) {
+	// Magento's and WordPress' own hashes (another WooCommerce shop's
+	// accounts): cwmerch checks them as WordPress does
+	if strings.HasPrefix(h, wppass.MagentoPrefix) || strings.HasPrefix(h, "$wp$") || strings.HasPrefix(h, "$P$") || strings.HasPrefix(h, "$H$") {
 		return wppass.IsHash(h)
 	}
 	return len(h) == 60 && (strings.HasPrefix(h, "$2y$") || strings.HasPrefix(h, "$2a$") || strings.HasPrefix(h, "$2b$"))

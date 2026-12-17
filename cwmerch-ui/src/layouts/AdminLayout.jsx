@@ -87,6 +87,7 @@ const NAV = [
       { to: "/admin/prestashop-import", key: "admin.nav.prestashopImport" },
       { to: "/admin/odoo-import", key: "admin.nav.odooImport" },
       { to: "/admin/magento-import", key: "admin.nav.magentoImport" },
+      { to: "/admin/woocommerce-import", key: "admin.nav.wooImport" },
     ],
   },
   { to: "/admin/seo", key: "admin.nav.seo", icon: FiTrendingUp },

@@ -53,6 +53,8 @@ type Handlers struct {
 	Odoo *handlers.OdooHandler
 	// Magento imports a Magento 2 shop (its database).
 	Magento *handlers.MagentoHandler
+	// WooCommerce imports another WooCommerce or cwmerch shop (its database).
+	WooCommerce *handlers.WooImportHandler
 }
 
 // Config is what the router needs besides the handlers.
@@ -522,6 +524,13 @@ func New(h Handlers, c Config) http.Handler {
 				r.Post("/magento/import", h.Magento.Import)
 				r.Get("/magento/job", h.Magento.Job)
 				r.Delete("/magento/credentials", h.Magento.ForgetCredentials)
+				// import another WooCommerce or cwmerch shop: from its MySQL /
+				// MariaDB or PostgreSQL database
+				r.Get("/woocommerce/config", h.WooCommerce.Config)
+				r.Post("/woocommerce/test", h.WooCommerce.Test)
+				r.Post("/woocommerce/import", h.WooCommerce.Import)
+				r.Get("/woocommerce/job", h.WooCommerce.Job)
+				r.Delete("/woocommerce/credentials", h.WooCommerce.ForgetCredentials)
 				r.Get("/shopify/config", h.Shopify.Config)
 				r.Get("/shopify/resolve", h.Shopify.Resolve)
 				r.Delete("/shopify/credentials", h.Shopify.ForgetCredentials)

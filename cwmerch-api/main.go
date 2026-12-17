@@ -299,7 +299,8 @@ func main() {
 	h.Prestashop = handlers.NewPrestashopHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)
 	h.Odoo = handlers.NewOdooHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)
 	h.Magento = handlers.NewMagentoHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)
-	h.MediaImport.Infra, h.MediaStorage.Infra, h.Shopify.Infra, h.Prestashop.Infra, h.Odoo.Infra, h.Magento.Infra = infraSvc, infraSvc, infraSvc, infraSvc, infraSvc, infraSvc
+	h.WooCommerce = handlers.NewWooImportHandler(shop, database.Config, users, audit, cfg.MaxUploadSize*2, sealer)
+	h.MediaImport.Infra, h.MediaStorage.Infra, h.Shopify.Infra, h.Prestashop.Infra, h.Odoo.Infra, h.Magento.Infra, h.WooCommerce.Infra = infraSvc, infraSvc, infraSvc, infraSvc, infraSvc, infraSvc, infraSvc
 	h.Clone.Infra, h.SearchReplace.Infra, h.AI.Infra = infraSvc, infraSvc, infraSvc
 	seoSvc := handlers.NewSEOService(shop)
 	h.SEO = handlers.NewSEOHandler(seoSvc, audit)

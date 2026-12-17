@@ -271,7 +271,7 @@ new image. Its "Storage" panel moves every file to S3 or back into the database.
 load balancer, with no other dependency. Settings > Infrastructure (administrators) sets the S3 bucket and
 where the AI assistant's files go (`disk` or `s3`); every field there wins over its environment variable.
 What the instances must agree on is in the database too: the locks of the long back-office tasks (image
-re-import, move to S3, WebP conversion, clone, Shopify, PrestaShop, Odoo and Magento imports, search and replace) in `cwmerch_locks`, the
+re-import, move to S3, WebP conversion, clone, Shopify, PrestaShop, Odoo, Magento and WooCommerce imports, search and replace) in `cwmerch_locks`, the
 visitor chatbot's per-IP limit in `cwmerch_rate_limits`, and a payment is applied once: the order's row is
 locked (`SELECT ... FOR UPDATE`) while its status changes, so a webhook and the customer's return handled by
 two instances at the same time don't reduce the stock or send the emails twice. The progress of a long task
@@ -529,6 +529,42 @@ Everything is marked with its origin (`magento:<host>/<database>#<id>`, `#order<
 view is not part of it): importing another store view later updates the same products, pages and orders in its language, but
 categories are found again by their address, so those whose URL key is translated are created again. One import from another
 shop runs at a time; it runs in the background and is audited (`magento.imported`).
+
+## WooCommerce import
+
+**Import other shops > WooCommerce** (admin menu, since 1.4.168) brings the content of **another WooCommerce shop** — a
+WordPress + WooCommerce site or **another cwmerch shop** — into this one, straight from its database, **MySQL / MariaDB or
+PostgreSQL** (package `internal/wooimport`). Give the database type, host, port, name, user (a read-only user, `SELECT` only,
+is enough) and password (in `wp-config.php`, or a cwmerch shop's `DB_*` variables), the table prefix (`wp_` by default), the
+`sslmode` (PostgreSQL) and, for a cwmerch shop whose images are kept in its database, its API address (found in the database
+when empty: the images' `/v1/files/…` addresses). A WordPress site's images are downloaded from its `wp-content/uploads`.
+
+Unlike the [database clone](#postgresql-and-clone-data), which copies the tables of a database of **this very shop** row by row
+(same ids, same Flyway version), this reads the other shop with cwmerch's own WooCommerce store opened on its database and writes
+through the importer of the other imports: **nothing already here is overwritten**, ids never clash, and importing twice changes
+nothing. Importing this shop's own database is refused.
+
+**Test the connection** shows the shop's name, address, WooCommerce version, whether it is a cwmerch shop, its currency, and how
+many categories, products, variations, customers, pages and posts and orders it has; grouped and external products are counted
+apart: they are not imported. A connection that works is saved like the others (the password sealed with `CWMERCH_SECRET_KEY`).
+
+* **Categories**: product categories with their tree, description and image (*Uncategorized* left out)
+* **Products**: simple and variable products (variations with their attribute values, price, sale price, SKU, stock, weight and
+  image), descriptions, tags, categories, attributes (the non-variation ones as features), the gallery, the Yoast SEO title and
+  description; a cwmerch shop's **product fields** (their values) and **3D models** too. Drafts stay drafts
+* **Customers**: with their billing address; they **keep their password** (WordPress' `$wp$2y$`, bcrypt and phpass `$P$` hashes
+  are checked by cwmerch as WordPress does)
+* **Pages and blog posts**: as the other shop shows them (Divi pages converted, cwmerch's own version when it has one), with
+  their excerpt, date, image, categories and SEO; not the pages a shop has its own screen for (cart, account…), nor
+  password-protected ones
+* **Orders** (off by default): as they were (HPOS or not): lines with the chosen options linked to the imported products and
+  variations, coupons, shipping, taxes, totals, addresses, payment method, status and notes. No email, no stock change
+
+Everything is marked with its origin (`woocommerce:<host>/<database>[/<prefix>]#<id>`, `#order<id>`, `#page<id>`). One import
+from another shop runs at a time; it runs in the background and is audited (`woocommerce.imported`).
+
+API: `GET /v1/admin/woocommerce/config`, `POST /v1/admin/woocommerce/test`, `POST /v1/admin/woocommerce/import`,
+`GET /v1/admin/woocommerce/job`, `DELETE /v1/admin/woocommerce/credentials`.
 
 ## Configuration
 

@@ -216,7 +216,11 @@
     "magentoSettings": "Invalid Magento connection settings.",
     "magentoNotFound": "No Magento 2 tables with this prefix in this database.",
     "magentoVersion": "This is a Magento 1 database: only Magento 2 can be imported.",
-    "magentoConnection": "The Magento database doesn't answer: check the host, port, credentials and that it accepts connections from this server."
+    "magentoConnection": "The Magento database doesn't answer: check the host, port, credentials and that it accepts connections from this server.",
+    "wooImportSettings": "Invalid connection settings: database type, host, database and user are required.",
+    "wooImportNotFound": "No WooCommerce shop in this database (check the table prefix).",
+    "wooImportSameDb": "This is this shop's own database: choose another shop's database.",
+    "wooImportConnection": "The database doesn't answer: check the type, host, port, credentials and that it accepts connections from this server."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -734,7 +738,8 @@
       "media": "Media library",
       "mediaLibrary": "All images",
       "odooImport": "Odoo",
-      "magentoImport": "Magento"
+      "magentoImport": "Magento",
+      "wooImport": "WooCommerce"
     },
     "orders": {
       "actions": "Order actions",
@@ -3305,6 +3310,52 @@
       "customers": "Accounts are created with their default billing address and group (as a tag); they keep their password. Existing accounts (same e-mail) are not changed.",
       "orders": "Magento's order history, as it was: dates, lines with their options, discounts, shipping, taxes, payment method, status and comments (as notes). Linked to the imported customers and products. No email sent, no stock changed. An order already imported is updated with \"Update existing\", left as is otherwise.",
       "pages": "The CMS pages of the store view (home and 404 left out; widgets removed, images kept) and the posts of a blog extension (Magefan, Mageplaza, Aheadworks) with their SEO, cover and categories. An existing page at the same address is never replaced."
+    }
+  },
+  "wooImport": {
+    "title": "Import from WooCommerce",
+    "intro": "Brings in the content of another WooCommerce shop — a WordPress + WooCommerce site or another cwmerch shop — straight from its MySQL / MariaDB or PostgreSQL database: the categories (with their tree), simple and variable products with their variations, attributes, images, stock, sales and SEO (and, for a cwmerch shop, its product page sections and 3D models), customers with their address and password, pages and posts and, optionally, the orders. The database is only read. Unlike the database clone (which copies a database of this very shop), the other shop's content is added to this one: nothing already here is overwritten, a product imported before is found again and updated. Grouped and external products are not imported.",
+    "connection": "Shop database",
+    "connectionHint": "The database credentials, in wp-config.php (DB_HOST, DB_NAME, DB_USER, DB_PASSWORD, $table_prefix) or in a cwmerch shop's environment variables. The database must be reachable from the cwmerch server.",
+    "type": "Database type",
+    "host": "Host",
+    "port": "Port",
+    "database": "Database",
+    "prefix": "Table prefix",
+    "prefixHint": "wp_ by default ($table_prefix in wp-config.php)",
+    "user": "User",
+    "userHint": "A read-only (SELECT) user is enough.",
+    "password": "Password",
+    "passwordSaved": "(saved)",
+    "passwordHint": "Saved encrypted after a successful connection: leave empty to reuse the saved one.",
+    "passwordNotSaved": "Never saved (no CWMERCH_SECRET_KEY secret key): to be typed each time.",
+    "sslMode": "Encryption (sslmode)",
+    "sslDefault": "Default",
+    "apiUrl": "API address (cwmerch shop)",
+    "apiUrlHint": "For a cwmerch shop whose images are in its database (served by its API, /v1/files/…). Empty: found in the database; a WordPress site doesn't need it (images downloaded from wp-content/uploads).",
+    "test": "Test the connection",
+    "start": "Start the import",
+    "forget": "Forget the connection",
+    "forgetBody": "The saved type, host, database, user and password are erased.",
+    "forgotten": "Connection forgotten.",
+    "counts": {
+      "categories": "{{n}} categories",
+      "products": "{{n}} products, {{variants}} variations",
+      "unsupported": "{{n}} grouped or external products, not imported",
+      "customers": "{{n}} customers (they keep their password)",
+      "orders": "{{n}} orders",
+      "pages": "{{n}} pages and posts",
+      "images": "Images downloaded from {{url}}"
+    },
+    "currencyDiffers": "The other shop is in {{theirs}}, this one in {{ours}}: prices are copied as they are, not converted.",
+    "passwordsNote": "Customers keep their WordPress password (checked by cwmerch, as WordPress does); those without one get a random one and choose theirs with \"Forgot password\".",
+    "hints": {
+      "categories": "Product categories with their tree, description and image (\"Uncategorized\" left out).",
+      "images": "Downloaded from the other shop (wp-content/uploads, or its API for a cwmerch shop) and stored in the database: the main image, the gallery and each variation's image.",
+      "updateExisting": "A product already imported from this database (found by its origin) is updated; otherwise it is left as is. A product made by hand or by another import is never changed.",
+      "customers": "Accounts are created with their billing address; they keep their password. Existing accounts (same email) are not changed.",
+      "orders": "The order history, as it was: dates, lines with their options, coupons, shipping, taxes, payment method, status and notes. Linked to the imported customers and products. No email sent, no stock changed.",
+      "pages": "Pages and blog posts, as the other shop shows them (Divi pages converted), with their SEO, image and categories; not the shop's own pages (cart, account…). An existing page at the same address is never replaced."
     }
   }
 }

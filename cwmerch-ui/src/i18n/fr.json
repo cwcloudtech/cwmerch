@@ -216,7 +216,11 @@
     "magentoSettings": "Paramètres de connexion Magento invalides.",
     "magentoNotFound": "Aucune table Magento 2 avec ce préfixe dans cette base.",
     "magentoVersion": "C'est une base Magento 1 : seul Magento 2 peut être importé.",
-    "magentoConnection": "La base Magento ne répond pas : vérifiez l'hôte, le port, les accès et qu'elle accepte les connexions de ce serveur."
+    "magentoConnection": "La base Magento ne répond pas : vérifiez l'hôte, le port, les accès et qu'elle accepte les connexions de ce serveur.",
+    "wooImportSettings": "Paramètres de connexion invalides : type de base, hôte, base et utilisateur sont requis.",
+    "wooImportNotFound": "Aucune boutique WooCommerce dans cette base (vérifiez le préfixe des tables).",
+    "wooImportSameDb": "C'est la base de cette boutique : choisissez la base d'une autre boutique.",
+    "wooImportConnection": "La base ne répond pas : vérifiez le type, l'hôte, le port, les accès et qu'elle accepte les connexions de ce serveur."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -734,7 +738,8 @@
       "media": "Médiathèque",
       "mediaLibrary": "Toutes les images",
       "odooImport": "Odoo",
-      "magentoImport": "Magento"
+      "magentoImport": "Magento",
+      "wooImport": "WooCommerce"
     },
     "orders": {
       "actions": "Actions de commande",
@@ -3305,6 +3310,52 @@
       "customers": "Les comptes sont créés avec leur adresse de facturation par défaut et leur groupe (en étiquette) ; ils gardent leur mot de passe. Les comptes existants (même e-mail) ne sont pas modifiés.",
       "orders": "L'historique des commandes Magento, tel quel : dates, lignes avec leurs options, remises, livraison, taxes, moyen de paiement, statut et commentaires (en notes). Reliées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié. Une commande déjà importée est mise à jour avec « Mettre à jour l'existant », laissée telle quelle sinon.",
       "pages": "Les pages CMS de la vue magasin (accueil et 404 exclues ; widgets retirés, images gardées) et les articles d'une extension de blog (Magefan, Mageplaza, Aheadworks) avec leur SEO, leur couverture et leurs catégories. Une page existante à la même adresse n'est jamais remplacée."
+    }
+  },
+  "wooImport": {
+    "title": "Importer depuis WooCommerce",
+    "intro": "Reprend le contenu d'une autre boutique WooCommerce — un site WordPress + WooCommerce ou une autre boutique cwmerch — directement depuis sa base MySQL / MariaDB ou PostgreSQL : les catégories (avec leur arborescence), les produits simples et variables avec leurs déclinaisons, attributs, images, stocks, promotions et SEO (et, pour une boutique cwmerch, ses sections de fiche produit et modèles 3D), les clients avec leur adresse et leur mot de passe, les pages et articles et, en option, les commandes. La base est seulement lue. Contrairement au clonage de base (qui copie une base de cette même boutique), le contenu de l'autre boutique s'ajoute à celle-ci : rien de ce qui existe n'est écrasé, un produit déjà importé est retrouvé et mis à jour. Les produits groupés et externes ne sont pas importés.",
+    "connection": "Base de données de la boutique",
+    "connectionHint": "Les accès à la base, dans wp-config.php (DB_HOST, DB_NAME, DB_USER, DB_PASSWORD, $table_prefix) ou dans les variables d'environnement d'une boutique cwmerch. La base doit être joignable depuis le serveur de cwmerch.",
+    "type": "Type de base",
+    "host": "Hôte",
+    "port": "Port",
+    "database": "Base",
+    "prefix": "Préfixe des tables",
+    "prefixHint": "wp_ par défaut ($table_prefix dans wp-config.php)",
+    "user": "Utilisateur",
+    "userHint": "Un utilisateur en lecture seule (SELECT) suffit.",
+    "password": "Mot de passe",
+    "passwordSaved": "(enregistré)",
+    "passwordHint": "Enregistré chiffré après une connexion réussie : laissez vide pour réutiliser celui enregistré.",
+    "passwordNotSaved": "Jamais enregistré (pas de clé secrète CWMERCH_SECRET_KEY) : à saisir à chaque fois.",
+    "sslMode": "Chiffrement (sslmode)",
+    "sslDefault": "Par défaut",
+    "apiUrl": "Adresse de l'API (boutique cwmerch)",
+    "apiUrlHint": "Pour une boutique cwmerch dont les images sont en base (servies par son API, /v1/files/…). Vide : retrouvée dans la base ; un site WordPress n'en a pas besoin (images téléchargées depuis wp-content/uploads).",
+    "test": "Tester la connexion",
+    "start": "Lancer l'import",
+    "forget": "Oublier la connexion",
+    "forgetBody": "Le type, l'hôte, la base, l'utilisateur et le mot de passe enregistrés sont effacés.",
+    "forgotten": "Connexion oubliée.",
+    "counts": {
+      "categories": "{{n}} catégories",
+      "products": "{{n}} produits, {{variants}} déclinaisons",
+      "unsupported": "{{n}} produits groupés ou externes, non importés",
+      "customers": "{{n}} clients (ils gardent leur mot de passe)",
+      "orders": "{{n}} commandes",
+      "pages": "{{n}} pages et articles",
+      "images": "Images téléchargées depuis {{url}}"
+    },
+    "currencyDiffers": "L'autre boutique est en {{theirs}}, celle-ci en {{ours}} : les prix sont repris tels quels, sans conversion.",
+    "passwordsNote": "Les clients gardent leur mot de passe WordPress (vérifié par cwmerch, comme WordPress le fait) ; ceux qui n'en ont pas en reçoivent un aléatoire et choisissent le leur avec « Mot de passe oublié ».",
+    "hints": {
+      "categories": "Les catégories de produits avec leur arborescence, leur description et leur image (« Non classé » exclue).",
+      "images": "Téléchargées depuis l'autre boutique (wp-content/uploads, ou son API pour une boutique cwmerch) et enregistrées en base : l'image principale, la galerie et l'image de chaque déclinaison.",
+      "updateExisting": "Un produit déjà importé de cette base (retrouvé par son origine) est mis à jour ; sinon il est laissé tel quel. Un produit créé à la main ou par un autre import n'est jamais modifié.",
+      "customers": "Les comptes sont créés avec leur adresse de facturation ; ils gardent leur mot de passe. Les comptes existants (même e-mail) ne sont pas modifiés.",
+      "orders": "L'historique des commandes, tel quel : dates, lignes avec leurs options, codes promo, livraison, taxes, moyen de paiement, statut et notes. Reliées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié.",
+      "pages": "Les pages et articles de blog, tels que l'autre boutique les affiche (pages Divi converties), avec leur SEO, leur image et leurs catégories ; pas les pages propres à la boutique (panier, compte…). Une page existante à la même adresse n'est jamais remplacée."
     }
   }
 }
