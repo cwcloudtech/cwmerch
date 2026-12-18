@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -34,6 +35,10 @@ const (
 
 // wooData adds WooCommerce's own parts found (any WooCommerce shop).
 func (r *Reader) wooData(ctx context.Context, out map[string]int64) {
+	// the media library: its own step, apart from the pages (any shop)
+	if n := r.count(ctx, `SELECT COUNT(*) FROM `+r.db.T("posts")+` WHERE post_type = 'attachment'`); n > 0 {
+		out[DataMedia] = n
+	}
 	if n := r.count(ctx, `SELECT COUNT(*) FROM `+r.db.T("options")+` WHERE option_name LIKE 'woocommerce\_%' OR option_name IN ('blogname', 'blogdescription')`); n > 0 {
 		out[DataSettings] = n
 	}
@@ -74,9 +79,6 @@ func (r *Reader) cwmerchMore(ctx context.Context, out map[string]int64) {
 	}
 	if n, ok := sum("cwmerch_invoices"); ok {
 		out[DataInvoices] = n
-	}
-	if n := r.count(ctx, `SELECT COUNT(*) FROM `+r.db.T("posts")+` WHERE post_type = 'attachment'`); n > 0 {
-		out[DataMedia] = n
 	}
 	if n, ok := sum("cwmerch_audit_log", "cwmerch_sessions", "cwmerch_ip_users", "cwmerch_ip_bans", "cwmerch_ip_geo"); ok {
 		out[DataAudit] = n
@@ -567,6 +569,9 @@ func (r *Reader) importAccounts(ctx context.Context, s *shopify.Service, by uint
 		since = j.StartedAt.UTC().Add(-time.Minute)
 	}
 	r.copyRows(ctx, s, "cwmerch_users", []string{"user_id", "data", "created_at"}, []string{"user_id"}, users, "user_id", false, func(m map[string]any) bool {
+		if d, ok := m["data"].(string); ok {
+			m["data"] = r.relinkJSON(ctx, s, d, by) // the picture
+		}
 		var cur string
 		if dst.DB.QueryRowContext(ctx, `SELECT data FROM `+dst.T("cwmerch_users")+` WHERE user_id = ?`, m["user_id"]).Scan(&cur) != nil {
 			return true
@@ -768,7 +773,7 @@ func (r *Reader) importMedia(ctx context.Context, s *shopify.Service, by uint64)
 		if ctx.Err() != nil {
 			return
 		}
-		img, err := dst.ImportImage(ctx, s.Importer, it.Src, it.Alt, by)
+		img, err := dst.ImportImage(ctx, s.Images(), it.Src, it.Alt, by)
 		if err != nil {
 			s.Count(st, "failed", err, it.Src)
 			continue
@@ -780,7 +785,7 @@ func (r *Reader) importMedia(ctx context.Context, s *shopify.Service, by uint64)
 		}
 		outcome := "created"
 		if before[img.ID] {
-			outcome = "skipped"
+			outcome = "unchanged"
 		}
 		before[img.ID] = true
 		s.Count(st, outcome, nil, it.Src)
@@ -806,4 +811,177 @@ func (r *Reader) importAudit(ctx context.Context, s *shopify.Service, users map[
 	r.copyRows(ctx, s, "cwmerch_ip_users", []string{"ip", "user_id", "source", "created_at", "updated_at"}, []string{"ip", "user_id", "source"}, users, "user_id", false, nil)
 	r.copyRows(ctx, s, "cwmerch_ip_bans", []string{"id", "ip", "data", "created_at"}, []string{"ip"}, nil, "", false, nil)
 	r.copyRows(ctx, s, "cwmerch_ip_geo", []string{"ip", "data", "created_at", "updated_at"}, []string{"ip"}, nil, "", false, nil)
+}
+
+// ------------------------------------------------------------------ files in the source's database
+
+var filesPathRe = regexp.MustCompile(`/v1/files/(\d+)(?:/([^/?#"'\s<>()]*))?`)
+
+// LocalMedia reads a file from another cwmerch shop's database instead of
+// downloading it (shopify.LocalMediaSource): one of its /v1/files/{id}/{name}
+// addresses (whatever host it names: the same shop may be moving to a new
+// database, the name must match), or an address it had copied (its
+// cwmerch_media_sources). Like the database clone, the files come from the
+// database; unlike it, they get this shop's ids (the links are rewritten).
+func (r *Reader) LocalMedia(ctx context.Context, src string) (woo.DBMedia, bool) {
+	if !r.cwmerch || src == "" {
+		return woo.DBMedia{}, false
+	}
+	if g := filesPathRe.FindStringSubmatch(src); g != nil {
+		id, _ := strconv.ParseUint(g[1], 10, 64)
+		if m, err := r.st.DBMedia(ctx, id); err == nil {
+			name, _ := url.PathUnescape(g[2])
+			if name == "" || name == m.Filename || woo.Slugify(name) == woo.Slugify(m.Filename) {
+				return m, true
+			}
+		}
+	}
+	if ms, ok, err := r.st.MediaSourceFor(ctx, src); err == nil && ok {
+		if m, err := r.st.DBMedia(ctx, ms.MediaID); err == nil {
+			return m, true
+		}
+	}
+	return woo.DBMedia{}, false
+}
+
+var filesURLRe = regexp.MustCompile(`(?:https?://[^\s"'<>()]+)?/v1/files/\d+/[^\s"'<>()?#]*`)
+
+// relink rewrites, in a document read from the other shop, the addresses of
+// its database files to this shop's copies (copied from its database).
+func (r *Reader) relink(ctx context.Context, s *shopify.Service, v any, by uint64) any {
+	switch x := v.(type) {
+	case string:
+		if !strings.Contains(x, "/v1/files/") {
+			return x
+		}
+		im := s.Images()
+		return filesURLRe.ReplaceAllStringFunc(x, func(u string) string {
+			if r.isLocalFile(ctx, s.Woo, u) {
+				return u // one of this shop's files already
+			}
+			if _, ok := r.LocalMedia(ctx, u); !ok {
+				return u
+			}
+			if to, err := s.Woo.ImportURL(ctx, im, u, by); err == nil {
+				return to
+			}
+			return u
+		})
+	case map[string]any:
+		for k, val := range x {
+			x[k] = r.relink(ctx, s, val, by)
+		}
+	case []any:
+		for i, val := range x {
+			x[i] = r.relink(ctx, s, val, by)
+		}
+	}
+	return v
+}
+
+// relinkJSON is relink on a JSON document.
+func (r *Reader) relinkJSON(ctx context.Context, s *shopify.Service, raw string, by uint64) string {
+	if !strings.Contains(raw, "/v1/files/") {
+		return raw
+	}
+	var v any
+	if json.Unmarshal([]byte(raw), &v) != nil {
+		return raw
+	}
+	out, err := json.Marshal(r.relink(ctx, s, v, by))
+	if err != nil {
+		return raw
+	}
+	return string(out)
+}
+
+// isLocalFile: u is a file of this shop's (its address, a file with that id
+// and name here) - not the other shop's.
+func (r *Reader) isLocalFile(ctx context.Context, dst *woo.Store, u string) bool {
+	base := strings.TrimRight(dst.APIBase, "/")
+	if base == "" || !strings.HasPrefix(u, base+"/v1/files/") {
+		return false
+	}
+	g := filesPathRe.FindStringSubmatch(u)
+	if g == nil {
+		return false
+	}
+	id, _ := strconv.ParseUint(g[1], 10, 64)
+	var name string
+	if dst.DB.QueryRowContext(ctx, `SELECT filename FROM `+dst.T("cwmerch_media")+` WHERE id = ?`, id).Scan(&name) != nil {
+		return false
+	}
+	theirs, err := r.st.DBMedia(ctx, id)
+	if err != nil {
+		return true // not the other shop's
+	}
+	// the same id on both sides (the same shop moved): ours if the same file
+	var hash, theirHash string
+	_ = dst.DB.QueryRowContext(ctx, `SELECT sha256 FROM `+dst.T("cwmerch_media")+` WHERE id = ?`, id).Scan(&hash)
+	_ = r.db.QueryRowContext(ctx, `SELECT sha256 FROM `+r.db.T("cwmerch_media")+` WHERE id = ?`, id).Scan(&theirHash)
+	return hash != "" && hash == theirHash && name == theirs.Filename
+}
+
+// relinkShop rewrites, everywhere in this shop (pages, posts, products,
+// settings, announcements, testimonials), the links still pointing at the
+// other shop's files to this shop's copies, so the pages imported before
+// work again on their own.
+func (r *Reader) relinkShop(ctx context.Context, s *shopify.Service, by uint64) {
+	dst := s.Woo
+	st := s.Step("links", 0)
+	rows, err := dst.DB.QueryContext(ctx, `SELECT ID, post_content, post_excerpt FROM `+dst.T("posts")+`
+		WHERE post_type IN ('page', 'post', 'product', 'product_variation') AND (post_content LIKE '%/v1/files/%' OR post_excerpt LIKE '%/v1/files/%')`)
+	if err == nil {
+		type post struct {
+			id               uint64
+			content, excerpt string
+		}
+		var list []post
+		for rows.Next() {
+			var p post
+			if rows.Scan(&p.id, &p.content, &p.excerpt) == nil {
+				list = append(list, p)
+			}
+		}
+		rows.Close()
+		for _, p := range list {
+			c, _ := r.relink(ctx, s, p.content, by).(string)
+			e, _ := r.relink(ctx, s, p.excerpt, by).(string)
+			if c == p.content && e == p.excerpt {
+				s.Count(st, "unchanged", nil, "")
+				continue
+			}
+			_, err := dst.DB.ExecContext(ctx, `UPDATE `+dst.T("posts")+` SET post_content = ?, post_excerpt = ? WHERE ID = ?`, c, e, p.id)
+			s.Count(st, "updated", err, strconv.FormatUint(p.id, 10))
+		}
+	}
+	for _, t := range []string{"cwmerch_settings", "cwmerch_announcements", "cwmerch_testimonials"} {
+		key := "id"
+		if t == "cwmerch_settings" {
+			key = "name"
+		}
+		rows, err := dst.DB.QueryContext(ctx, `SELECT `+key+`, data FROM `+dst.T(t)+` WHERE data LIKE '%/v1/files/%'`)
+		if err != nil {
+			continue
+		}
+		type row struct{ key, data string }
+		var list []row
+		for rows.Next() {
+			var x row
+			if rows.Scan(&x.key, &x.data) == nil {
+				list = append(list, x)
+			}
+		}
+		rows.Close()
+		for _, x := range list {
+			out := r.relinkJSON(ctx, s, x.data, by)
+			if out == x.data || normJSON(out) == normJSON(x.data) {
+				s.Count(st, "unchanged", nil, "")
+				continue
+			}
+			_, err := dst.DB.ExecContext(ctx, `UPDATE `+dst.T(t)+` SET data = ? WHERE `+key+` = ?`, out, x.key)
+			s.Count(st, "updated", err, t+" "+x.key)
+		}
+	}
+	dst.ForgetOptions()
 }

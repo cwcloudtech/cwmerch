@@ -274,10 +274,29 @@ type Importer struct {
 	// WordPress, when set, is where WordPress uploads are downloaded from
 	// (whatever host their address names): the former WordPress, still online.
 	WordPress string
+	// Local, when set, reads a file from the source's own database instead of
+	// downloading it (another cwmerch shop: its /v1/files/... addresses and the
+	// addresses it had copied): found, it is used as is, never downloaded.
+	Local func(ctx context.Context, src string) (DBMedia, bool)
+}
+
+// local is the file read from the source's database, if any.
+func (im Importer) local(ctx context.Context, src string) (DBMedia, bool) {
+	if im.Local == nil {
+		return DBMedia{}, false
+	}
+	m, ok := im.Local(ctx, strings.TrimSpace(src))
+	return m, ok && len(m.Data) > 0
 }
 
 // fetch downloads src in memory (nothing is written to a filesystem).
 func (im Importer) fetch(ctx context.Context, src string) (string, string, []byte, error) {
+	if m, ok := im.local(ctx, src); ok {
+		ctype := imageType(m.ContentType, m.Data)
+		if _, ok := allowedImageTypes[ctype]; ok {
+			return m.Filename, ctype, m.Data, nil
+		}
+	}
 	src = WordPressSource(src, im.WordPress)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
@@ -515,6 +534,18 @@ func (s *Store) CountImageAttachments(ctx context.Context) (total, pending int64
 // ImportURL copies one address into the database (no-op when it already
 // has a copy) and answers the copy's address.
 func (s *Store) ImportURL(ctx context.Context, im Importer, src string, by uint64) (string, error) {
+	// a file of the source's database first: its address may look like one
+	// of this shop's (the same shop moved to a new database), with other ids
+	if m, ok := im.local(ctx, src); ok {
+		ctype := imageType(m.ContentType, m.Data)
+		if _, ok := allowedImageTypes[ctype]; ok {
+			id, err := s.SaveDBMedia(ctx, m.Filename, ctype, "", m.Data, by)
+			if err != nil {
+				return "", err
+			}
+			return DBMediaURL(im.APIBase, id, m.Filename), nil
+		}
+	}
 	if c, ok := s.DBCopies(ctx, []string{src})[src]; ok {
 		return c, nil
 	}

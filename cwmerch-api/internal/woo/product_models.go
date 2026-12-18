@@ -315,6 +315,9 @@ func (s *Store) ImportProductModel(ctx context.Context, im Importer, productID u
 
 // fetchModel downloads a .glb file in memory.
 func (im Importer) fetchModel(ctx context.Context, src string) (string, []byte, error) {
+	if m, ok := im.local(ctx, src); ok && isGLB(m.Data) {
+		return m.Filename, m.Data, nil
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
 		return "", nil, err

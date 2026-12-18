@@ -2401,7 +2401,8 @@
       "sessions": "Adresses IP vues",
       "ip_users": "IP par compte",
       "ip_bans": "IP bannies",
-      "ip_geo": "Géolocalisation IP"
+      "ip_geo": "Géolocalisation IP",
+      "links": "Liens vers les images"
     },
     "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{unchanged}} identique(s) (non modifiés) · {{skipped}} ignoré(s) · {{failed}} en échec",
     "problems": "{{n}} problème(s)",

@@ -140,6 +140,11 @@ func (r *Reader) ImportExtras(ctx context.Context, s *shopify.Service, opts shop
 	if on(DataAudit, opts.Audit) {
 		r.importAudit(ctx, s, users)
 	}
+	// the links still pointing at the other shop's files (pages imported
+	// before, without their images): to this shop's copies
+	if r.cwmerch && ctx.Err() == nil && (opts.Pages || opts.Media || opts.Products || opts.Settings) {
+		r.relinkShop(ctx, s, by)
+	}
 	s.Woo.ForgetOptions()
 }
 
@@ -185,6 +190,7 @@ func (r *Reader) importSettings(ctx context.Context, s *shopify.Service, opts sh
 				delete(v, k)
 			}
 		}
+		v = r.relink(ctx, s, v, by).(map[string]any) // its files: copied from its database
 		switch d.name {
 		case "appearance":
 			ids.appearance(v)
@@ -212,7 +218,7 @@ func (r *Reader) importSettings(ctx context.Context, s *shopify.Service, opts sh
 	r.importConfigTables(ctx, s, opts)
 	if appearance {
 		// the logo, banner and section images still served by the other shop
-		if _, err := dst.ImportAppearanceImages(ctx, s.Importer, nil, by); err != nil {
+		if _, err := dst.ImportAppearanceImages(ctx, s.Images(), nil, by); err != nil {
 			s.Warn("appearance images: " + err.Error())
 		}
 	}
@@ -691,7 +697,7 @@ func (r *Reader) importList(ctx context.Context, s *shopify.Service, kind, table
 			continue
 		}
 		_, err := dst.ExecContext(ctx, `INSERT INTO `+dst.T(table)+` (data, `+flag+`, position, `+extra+`, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?)`,
-			x.data, x.flag, x.pos, x.extra, nullUser(by), nullUser(by))
+			r.relinkJSON(ctx, s, x.data, by), x.flag, x.pos, x.extra, nullUser(by), nullUser(by))
 		s.Count(st, "created", err, kind)
 	}
 }

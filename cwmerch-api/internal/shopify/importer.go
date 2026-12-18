@@ -150,6 +150,18 @@ type Service struct {
 
 	mu  sync.Mutex
 	job *Job
+	// local reads the running job's files from its source's database
+	local func(context.Context, string) (woo.DBMedia, bool)
+}
+
+// Images is the importer for the running job: the source's own database
+// first (another cwmerch shop), else downloaded.
+func (s *Service) Images() woo.Importer {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	im := s.Importer
+	im.Local = s.local
+	return im
 }
 
 // ErrRunning refuses a second import while one runs.
@@ -178,6 +190,7 @@ func (s *Service) begin(source, shop string, opts Options, by uint64) (*Job, err
 	if s.job != nil && s.job.Status == "running" {
 		return nil, ErrRunning
 	}
+	s.local = nil // a source with its own files sets it (StartSource)
 	s.job = &Job{ID: uuid.NewString(), Source: source, Shop: shop, Status: "running", Options: opts, Steps: []*Step{},
 		Errors: []string{}, StartedAt: time.Now().UTC(), StartedBy: by}
 	return s.job, nil
@@ -347,6 +360,12 @@ type ThemeSource interface {
 	ImportTheme(ctx context.Context, s *Service, opts Options, by uint64)
 }
 
+// LocalMediaSource is a source whose files are in its own database (another
+// cwmerch shop): read there, never downloaded.
+type LocalMediaSource interface {
+	LocalMedia(ctx context.Context, src string) (woo.DBMedia, bool)
+}
+
 // ExtrasSource is a source with data of its own besides the catalogue (a
 // cwmerch shop's settings, AI subscriptions...): run last, once the
 // categories and pages it refers to are there.
@@ -396,6 +415,13 @@ func (s *Service) StartSource(source, shop string, src Source, products, custome
 		return nil, err
 	}
 	snapshot := *j
+	var local func(context.Context, string) (woo.DBMedia, bool)
+	if lm, ok := src.(LocalMediaSource); ok {
+		local = lm.LocalMedia
+	}
+	s.mu.Lock()
+	s.local = local // one import at a time: this job's files
+	s.mu.Unlock()
 	s.run(func(ctx context.Context) error {
 		if ts, ok := src.(ThemeSource); ok && opts.Theme {
 			ts.ImportTheme(ctx, s, opts, by)
@@ -501,7 +527,7 @@ func (s *Service) importCategoryPaths(ctx context.Context, products []Product, c
 func (s *Service) importCollection(ctx context.Context, st *Step, col Collection, cats map[string]uint64, opts Options, by uint64) {
 	var img *woo.Image
 	if opts.Images && col.Image != nil {
-		if im, err := s.Woo.ImportImage(ctx, s.Importer, col.Image.Src, col.Image.Alt, by); err == nil {
+		if im, err := s.Woo.ImportImage(ctx, s.Images(), col.Image.Src, col.Image.Alt, by); err == nil {
 			img = &im
 		} else if !col.Image.Optional {
 			s.warn(fmt.Sprintf("%s: image %s: %v", col.Handle, col.Image.Src, err))
@@ -661,7 +687,7 @@ func (s *Service) importProduct(ctx context.Context, st *Step, p Product, cats m
 	if opts.Images && len(p.Images) > 0 {
 		imgs := []woo.Image{}
 		for _, ref := range p.Images {
-			img, err := s.Woo.ImportImage(ctx, s.Importer, ref.Src, ref.Alt, by)
+			img, err := s.Woo.ImportImage(ctx, s.Images(), ref.Src, ref.Alt, by)
 			if err != nil {
 				s.warn(fmt.Sprintf("%s: image %s: %v", what, ref.Src, err))
 				continue
@@ -985,7 +1011,7 @@ func (s *Service) importModels(ctx context.Context, productID uint64, p Product,
 		return 0
 	}
 	before, _ := s.Woo.ProductModels(ctx, productID)
-	im := s.Importer
+	im := s.Images()
 	if im.MaxModelBytes == 0 {
 		im.MaxModelBytes = 50 << 20
 	}

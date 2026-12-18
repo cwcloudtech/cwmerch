@@ -18,7 +18,7 @@ const STEP_OPTION = {
   settings: "settings", options: "settings", taxes: "taxes", shippingClasses: "shipping", shippingZones: "shipping",
   coupons: "coupons", reviews: "reviews", accounts: "accounts", users: "accounts", api_keys: "accounts",
   webauthn_credentials: "accounts", aiProviders: "ai", aiSubscriptions: "ai", ai_conversations: "ai", ai_prompts: "ai",
-  invoices: "invoices", media: "media", announcements: "announcements", testimonials: "testimonials",
+  invoices: "invoices", media: "media", links: "media", announcements: "announcements", testimonials: "testimonials",
   audit_log: "audit", sessions: "audit", ip_users: "audit", ip_bans: "audit", ip_geo: "audit",
 };
 

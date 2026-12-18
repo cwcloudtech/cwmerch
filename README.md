@@ -617,6 +617,13 @@ From another cwmerch shop, also:
   administrator running the import, with their shares and the conversations
 * **Invoices**: as they were (number, date), linked to the imported orders; an order that already has its invoice here keeps it
 * **Media library**: every image and 3D model, unused ones too, in their folders
+
+From another cwmerch shop, its files are **read from its database** (its `cwmerch_media`, like the database clone), never
+downloaded: its `/v1/files/{id}/{name}` addresses (whatever host they name — the same shop may be moving to a new database;
+the name must match) and the addresses it had copied (`cwmerch_media_sources`). They get this shop's ids and every link to them
+is rewritten — pages, posts, products, settings (logo, banner…), announcements, testimonials, account pictures — including the
+links of pages imported before (a *links* step), so the pages work again on their own. The **Media library** is its own part:
+running it again brings only the images.
 * **Announcements** and **testimonials**: the ones not already here (same content)
 * **Audit trail and IPs**: the audit log (its entries marked `importedFrom`), the IP addresses seen per account, the IP ↔
   account links, the banned IPs and the IP locations

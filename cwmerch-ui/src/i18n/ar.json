@@ -2401,7 +2401,8 @@
       "sessions": "عناوين IP",
       "ip_users": "IP لكل حساب",
       "ip_bans": "IP المحظورة",
-      "ip_geo": "مواقع IP"
+      "ip_geo": "مواقع IP",
+      "links": "روابط الصور"
     },
     "stepCounts": "{{created}} أُنشئ · {{updated}} حُدّث · {{unchanged}} مطابق (لم يُعدّل) · {{skipped}} تُجوهل · {{failed}} فشل",
     "problems": "{{n}} مشكلة",

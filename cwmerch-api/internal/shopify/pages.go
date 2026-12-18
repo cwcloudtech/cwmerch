@@ -19,7 +19,7 @@ var imgSrcRe = regexp.MustCompile(`(?i)(<img\b[^>]*?\bsrc\s*=\s*["'])(https?://[
 func (s *Service) localImages(ctx context.Context, h, what string, by uint64) string {
 	return imgSrcRe.ReplaceAllStringFunc(h, func(m string) string {
 		p := imgSrcRe.FindStringSubmatch(m)
-		c, err := s.Woo.ImportURL(ctx, s.Importer, p[2], by)
+		c, err := s.Woo.ImportURL(ctx, s.Images(), p[2], by)
 		if err != nil {
 			s.warn(what + ": image " + p[2] + ": " + err.Error())
 			return m
@@ -55,7 +55,7 @@ func (s *Service) importPage(ctx context.Context, st *Step, p Page, blogCats map
 	if opts.Images {
 		html = s.localImages(ctx, html, what, by)
 		if p.Image != "" {
-			if img, err := s.Woo.ImportImage(ctx, s.Importer, p.Image, p.Title, by); err == nil {
+			if img, err := s.Woo.ImportImage(ctx, s.Images(), p.Image, p.Title, by); err == nil {
 				image = img.ID
 			} else {
 				s.warn(what + ": image: " + err.Error())
