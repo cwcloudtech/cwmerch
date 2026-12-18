@@ -5,6 +5,9 @@ import { applyAppearance } from "../lib/appearance";
 import { useI18n } from "../i18n/I18nContext";
 import { Spinner } from "../components/ui";
 
+// SHOP_READY_EVENT tells index.html's loading splash the shop can show.
+const SHOP_READY_EVENT = "cwmerch:ready";
+
 // The shop's settings (currency, names, theme…) are retried before giving up:
 // showing the defaults (€, "cwmerch") would show wrong prices, e.g. while the
 // API restarts during a deployment.
@@ -118,6 +121,13 @@ export const ShopProvider = ({ children }) => {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  // the shop's settings and look are applied: index.html's loading splash goes
+  useEffect(() => {
+    if (!loaded) return undefined;
+    const id = requestAnimationFrame(() => window.dispatchEvent(new Event(SHOP_READY_EVENT)));
+    return () => cancelAnimationFrame(id);
+  }, [loaded]);
 
   // never read: try again regularly
   useEffect(() => {

@@ -6,6 +6,61 @@
     <meta name="theme-color" content="#3b8fe0" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!--
+      Loading splash: shown until React mounts, so the page never shows the unstyled server
+      rendered body (crawler SEO markup) or a blank screen. Inline, depends on no bundle or
+      stylesheet; the ring takes the shop's colour (theme-color, set by the API per shop).
+    -->
+    <style>
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: #ffffff;
+        transition: opacity 0.3s ease;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      #app-splash .app-splash-ring {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid rgba(127, 127, 127, 0.2);
+        border-top-color: var(--app-splash-color, #3b8fe0);
+        animation: app-splash-spin 0.7s linear infinite;
+      }
+      #app-splash .app-splash-name {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: #8a95a3;
+      }
+      #app-splash .app-splash-name:empty {
+        display: none;
+      }
+      @keyframes app-splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        #app-splash {
+          background: #15181e;
+        }
+        #app-splash .app-splash-name {
+          color: #7c8796;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-splash .app-splash-ring {
+          animation-duration: 1.6s;
+        }
+      }
+    </style>
     <!--cwmerch-seo-start-->
     <title>cwmerch</title>
     <meta name="description" content="Online shop powered by cwmerch." />
@@ -17,6 +72,31 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="app-splash" role="status" aria-live="polite" aria-label="Loading">
+      <div class="app-splash-ring"></div>
+      <div class="app-splash-name"></div>
+    </div>
+    <script>
+      (function () {
+        var splash = document.getElementById("app-splash");
+        if (!splash) return;
+        var color = document.querySelector('meta[name="theme-color"]');
+        if (color && color.content) splash.style.setProperty("--app-splash-color", color.content);
+        var name = document.querySelector('meta[property="og:site_name"]');
+        if (name && name.content) splash.lastElementChild.textContent = name.content;
+        function hide() {
+          if (!splash.parentNode) return;
+          splash.style.opacity = "0";
+          setTimeout(function () {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 300);
+        }
+        // gone once the shop's settings and look are applied (ShopContext), so neither the
+        // server-rendered body nor an unthemed page is ever seen; at worst after 10s
+        window.addEventListener("cwmerch:ready", hide);
+        setTimeout(hide, 10000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
