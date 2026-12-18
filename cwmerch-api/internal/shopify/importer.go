@@ -57,6 +57,15 @@ type Options struct {
 	// see a half-imported catalogue; it stays on (turned off in the settings,
 	// or by the assistant, once checked). Never turns it off.
 	Preprod bool `json:"preprod,omitempty"`
+	// A cwmerch shop's own data (WooCommerce / cwmerch import, offered when
+	// its tables are found): Settings (cwmerch_settings — appearance, shop,
+	// invoicing, payments... — and the product fields, delivery states,
+	// currency labels, country defaults), AI (providers and subscriptions),
+	// Announcements, Testimonials. Run last (see ExtrasSource).
+	Settings      bool `json:"settings,omitempty"`
+	AI            bool `json:"ai,omitempty"`
+	Announcements bool `json:"announcements,omitempty"`
+	Testimonials  bool `json:"testimonials,omitempty"`
 }
 
 // OnlyHandles normalises Only to handles: an address keeps its last path
@@ -326,6 +335,13 @@ type ThemeSource interface {
 	ImportTheme(ctx context.Context, s *Service, opts Options, by uint64)
 }
 
+// ExtrasSource is a source with data of its own besides the catalogue (a
+// cwmerch shop's settings, AI subscriptions...): run last, once the
+// categories and pages it refers to are there.
+type ExtrasSource interface {
+	ImportExtras(ctx context.Context, s *Service, opts Options, by uint64)
+}
+
 // Step, Count and Warn report a source's own part of the job (see
 // ThemeSource).
 func (s *Service) Step(kind string, total int64) *Step { return s.step(kind, total) }
@@ -435,6 +451,9 @@ func (s *Service) StartSource(source, shop string, src Source, products, custome
 			}); err != nil {
 				s.warn("orders: " + err.Error())
 			}
+		}
+		if es, ok := src.(ExtrasSource); ok {
+			es.ImportExtras(ctx, s, opts, by)
 		}
 		return nil
 	})

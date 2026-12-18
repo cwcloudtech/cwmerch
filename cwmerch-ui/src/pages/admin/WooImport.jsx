@@ -7,7 +7,9 @@ import { PageHead } from "../../components/admin";
 import { ConfirmModal, ErrorBox, SelectField, TextField } from "../../components/ui";
 import { Options, Progress } from "./ShopifyImport";
 
-const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, images: true, updateExisting: true, pages: true, orders: false };
+const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, images: true, updateExisting: true, pages: true, orders: true };
+// a cwmerch shop's own data, offered for the tables found (info.cwmerchData)
+const DATA_PARTS = ["settings", "ai", "announcements", "testimonials"];
 const PORTS = { mysql: 3306, postgresql: 5432 };
 const EMPTY = { type: "mysql", host: "", port: 3306, database: "", user: "", password: "", prefix: "wp_", sslMode: "", apiUrl: "" };
 
@@ -75,6 +77,9 @@ const WooImport = () => {
     try {
       const { data } = await api.post("/v1/admin/woocommerce/test", payload());
       setInfo(data);
+      // everything found is preselected
+      const found = data?.cwmerchData || {};
+      setOptions((o) => ({ ...o, ...Object.fromEntries(DATA_PARTS.map((k) => [k, k in found])) }));
       api.get("/v1/admin/woocommerce/config").then(({ data: c }) => setConfig(c)).catch(() => {});
     } catch (err) {
       setInfo(null);
@@ -190,6 +195,9 @@ const WooImport = () => {
             <li>{t("wooImport.counts.customers", { n: info.customers })}</li>
             <li>{t("wooImport.counts.pages", { n: info.pages || 0 })}</li>
             <li>{t("wooImport.counts.orders", { n: info.orders || 0 })}</li>
+            {DATA_PARTS.filter((k) => k in (info.cwmerchData || {})).map((k) => (
+              <li key={k}>{t(`wooImport.data.${k}Count`, { n: info.cwmerchData[k] })}</li>
+            ))}
             {info.imagesUrl && <li>{t("wooImport.counts.images", { url: info.imagesUrl })}</li>}
             {info.currency && info.localCurrency && info.currency !== info.localCurrency && (
               <li>
@@ -197,7 +205,10 @@ const WooImport = () => {
               </li>
             )}
           </ul>
-          <Options options={options} setOptions={setOptions} show={["products", "only", "categories", "images", "updateExisting", "customers", "pages", "orders"]}
+          <Options
+            options={options}
+            setOptions={setOptions}
+            show={["products", "only", "categories", "images", "updateExisting", "customers", "pages", "orders", ...DATA_PARTS.filter((k) => k in (info.cwmerchData || {}))]}
             hints={{
               categories: "wooImport.hints.categories",
               images: "wooImport.hints.images",
@@ -206,6 +217,7 @@ const WooImport = () => {
               pages: "wooImport.hints.pages",
               orders: "wooImport.hints.orders",
             }}
+            labels={Object.fromEntries(DATA_PARTS.map((k) => [k, `wooImport.data.${k}`]))}
           />
           <div>
             <button type="button" className="btn btn-primary" onClick={start} disabled={starting || running}>

@@ -580,14 +580,31 @@ apart: they are not imported. A connection that works is saved like the others (
 * **Pages and blog posts**: as the other shop shows them (Divi pages converted, cwmerch's own version when it has one), with
   their excerpt, date, image, categories and SEO; not the pages a shop has its own screen for (cart, account…), nor
   password-protected ones
-* **Orders** (off by default): as they were (HPOS or not): lines with the chosen options linked to the imported products and
+* **Orders**: as they were (HPOS or not): lines with the chosen options linked to the imported products and
   variations, coupons, shipping, taxes, totals, addresses, payment method, status and notes. No email, no stock change
+
+**Another cwmerch shop** (since 1.5.1): the test also lists its own data found (`cwmerchData`: settings, AI, announcements,
+testimonials, with their rows), offered only for the tables that exist; everything found is preselected (like everything
+above). They are imported last, once the categories and pages they refer to are there:
+
+* **Shop settings**: its `cwmerch_settings` documents — appearance (logo, favicon, banner, colours, home sections, main menu,
+  custom CSS; its images copied here), shop, content, invoicing, payments, emails, checkout fields, delivery… — and its product
+  fields, delivery states, currency labels and country defaults. Category and page ids (home sections, menu, footer/hidden
+  pages, hidden categories) are linked to the imported ones (unknown ones dropped). A setting this shop already has is replaced
+  only with *Update the products already imported*. This shop keeps its **preprod** switch, CWCloud tracker name, **next
+  invoice number**, import credentials and infrastructure setting. Secrets sealed with the other shop's `CWMERCH_SECRET_KEY`
+  (payment, email, API keys) can't be read: never copied (this shop's own value kept), the job warns how many to enter again
+* **AI subscriptions**: its AI providers (by name) and subscriptions, given to the same account (by e-mail), else to the
+  administrator running the import, with their shares
+* **Announcements** and **testimonials**: the ones not already here (same content)
 
 Everything is marked with its origin (`woocommerce:<host>/<database>[/<prefix>]#<id>`, `#order<id>`, `#page<id>`). One import
 from another shop runs at a time; it runs in the background and is audited (`woocommerce.imported`).
 
 API: `GET /v1/admin/woocommerce/config`, `POST /v1/admin/woocommerce/test`, `POST /v1/admin/woocommerce/import`,
-`GET /v1/admin/woocommerce/job`, `DELETE /v1/admin/woocommerce/credentials`.
+`GET /v1/admin/woocommerce/job`, `DELETE /v1/admin/woocommerce/credentials`. Import options: `categories`, `products`,
+`images`, `updateExisting`, `customers`, `pages`, `orders`, `only`, `preprod`, and for a cwmerch shop `settings`, `ai`,
+`announcements`, `testimonials`.
 
 ## Configuration
 

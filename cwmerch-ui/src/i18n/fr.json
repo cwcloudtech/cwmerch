@@ -2377,7 +2377,12 @@
       "stock": "Niveaux de stock",
       "theme": "Thème",
       "orders": "Commandes",
-      "pages": "Pages et articles"
+      "pages": "Pages et articles",
+      "settings": "Réglages",
+      "aiProviders": "Fournisseurs IA",
+      "aiSubscriptions": "Abonnements IA",
+      "announcements": "Annonces",
+      "testimonials": "Témoignages"
     },
     "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{unchanged}} identique(s) (non modifiés) · {{skipped}} ignoré(s) · {{failed}} en échec",
     "problems": "{{n}} problème(s)",
@@ -3370,6 +3375,20 @@
       "customers": "Les comptes sont créés avec leur adresse de facturation ; ils gardent leur mot de passe. Les comptes existants (même e-mail) ne sont pas modifiés.",
       "orders": "L'historique des commandes, tel quel : dates, lignes avec leurs options, codes promo, livraison, taxes, moyen de paiement, statut et notes. Reliées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié.",
       "pages": "Les pages et articles de blog, tels que l'autre boutique les affiche (pages Divi converties), avec leur SEO, leur image et leurs catégories ; pas les pages propres à la boutique (panier, compte…). Une page existante à la même adresse n'est jamais remplacée."
+    },
+    "data": {
+      "settings": "Réglages de la boutique",
+      "settingsHint": "Apparence (logo, favicon, bannière, couleurs, sections de l'accueil, menu), boutique, contenu, facturation, paiements, emails, champs produits, états de livraison… Les catégories et pages sont reliées à celles importées. Restent ceux de cette boutique : le mode préprod, le prochain numéro de facture et les clés secrètes (chiffrées avec la clé de l'autre boutique : à ressaisir).",
+      "settingsCount": "{{n}} réglage(s)",
+      "ai": "Abonnements IA",
+      "aiHint": "Les fournisseurs et les abonnements IA de l'autre boutique, rattachés au même compte (par e-mail), sinon au vôtre, avec leurs partages.",
+      "aiCount": "{{n}} fournisseur(s) et abonnement(s) IA",
+      "announcements": "Annonces",
+      "announcementsHint": "Les bandeaux d'annonce, sauf ceux déjà présents ici.",
+      "announcementsCount": "{{n}} annonce(s)",
+      "testimonials": "Témoignages",
+      "testimonialsHint": "Les témoignages clients, sauf ceux déjà présents ici.",
+      "testimonialsCount": "{{n}} témoignage(s)"
     }
   },
   "preprod": {

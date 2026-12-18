@@ -196,6 +196,9 @@ type Info struct {
 	Orders    int64  `json:"orders"`
 	Pages     int64  `json:"pages"`
 	ImagesURL string `json:"imagesUrl"` // where its images are downloaded from
+	// Data: a cwmerch shop's own data found (settings, ai, announcements,
+	// testimonials → rows), offered as import options; absent otherwise
+	Data map[string]int64 `json:"cwmerchData,omitempty"`
 }
 
 func (r *Reader) count(ctx context.Context, q string, args ...any) int64 {
@@ -242,6 +245,7 @@ func (r *Reader) Info(ctx context.Context) (Info, error) {
 		in.Orders = os.Total
 	}
 	in.Pages = r.PageCount(ctx)
+	in.Data = r.data(ctx)
 	return in, nil
 }
 

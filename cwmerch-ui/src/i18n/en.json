@@ -2377,7 +2377,12 @@
       "stock": "Stock levels",
       "theme": "Theme",
       "orders": "Orders",
-      "pages": "Pages and posts"
+      "pages": "Pages and posts",
+      "settings": "Settings",
+      "aiProviders": "AI providers",
+      "aiSubscriptions": "AI subscriptions",
+      "announcements": "Announcements",
+      "testimonials": "Testimonials"
     },
     "stepCounts": "{{created}} created · {{updated}} updated · {{unchanged}} identical (untouched) · {{skipped}} skipped · {{failed}} failed",
     "problems": "{{n}} problem(s)",
@@ -3370,6 +3375,20 @@
       "customers": "Accounts are created with their billing address; they keep their password. Existing accounts (same email) are not changed.",
       "orders": "The order history, as it was: dates, lines with their options, coupons, shipping, taxes, payment method, status and notes. Linked to the imported customers and products. No email sent, no stock changed.",
       "pages": "Pages and blog posts, as the other shop shows them (Divi pages converted), with their SEO, image and categories; not the shop's own pages (cart, account…). An existing page at the same address is never replaced."
+    },
+    "data": {
+      "settings": "Shop settings",
+      "settingsHint": "Appearance (logo, favicon, banner, colours, home sections, menu), shop, content, invoicing, payments, emails, product fields, delivery states… Categories and pages are linked to the imported ones. This shop keeps its own preprod mode, next invoice number and secret keys (sealed with the other shop's key: enter them again).",
+      "settingsCount": "{{n}} setting(s)",
+      "ai": "AI subscriptions",
+      "aiHint": "The other shop's AI providers and subscriptions, given to the same account (by e-mail), else to yours, with their shares.",
+      "aiCount": "{{n}} AI provider(s) and subscription(s)",
+      "announcements": "Announcements",
+      "announcementsHint": "The announcement banners, except the ones already here.",
+      "announcementsCount": "{{n}} announcement(s)",
+      "testimonials": "Testimonials",
+      "testimonialsHint": "The customer testimonials, except the ones already here.",
+      "testimonialsCount": "{{n}} testimonial(s)"
     }
   },
   "preprod": {

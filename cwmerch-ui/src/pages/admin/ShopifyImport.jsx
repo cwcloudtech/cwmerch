@@ -112,7 +112,9 @@ const FileSummary = ({ file, onRemove }) => {
 };
 
 // hints: per-option hint keys replacing Shopify's (another source's wording).
-export const Options = ({ options, setOptions, show, hints = {} }) => {
+// labels: options of a source of its own (a cwmerch shop's settings, AI...):
+// label key per option, its hint key being the label's + "Hint".
+export const Options = ({ options, setOptions, show, hints = {}, labels = {} }) => {
   const { t } = useI18n();
   const hint = (k) => t(hints[k] || `shopify.options.${k}Hint`);
   const set = (k) => (v) => setOptions((o) => ({ ...o, [k]: v }));
@@ -141,6 +143,11 @@ export const Options = ({ options, setOptions, show, hints = {} }) => {
       )}
       {show.includes("pages") && <Toggle checked={!!options.pages} onChange={set("pages")} label={t("shopify.options.pages")} hint={hint("pages")} />}
       {show.includes("orders") && <Toggle checked={!!options.orders} onChange={set("orders")} label={t("shopify.options.orders")} hint={hint("orders")} />}
+      {Object.keys(labels)
+        .filter((k) => show.includes(k))
+        .map((k) => (
+          <Toggle key={k} checked={!!options[k]} onChange={set(k)} label={t(labels[k])} hint={t(`${labels[k]}Hint`)} />
+        ))}
       {/* every import: the shop in preprod mode before anything comes in */}
       <Toggle checked={!!options.preprod} onChange={set("preprod")} label={t("shopify.options.preprod")} hint={t("shopify.options.preprodHint")} />
     </div>
