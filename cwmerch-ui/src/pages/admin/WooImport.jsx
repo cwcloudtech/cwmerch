@@ -9,7 +9,9 @@ import { Options, Progress } from "./ShopifyImport";
 
 const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, images: true, updateExisting: true, pages: true, orders: true };
 // a cwmerch shop's own data, offered for the tables found (info.cwmerchData)
-const DATA_PARTS = ["settings", "ai", "announcements", "testimonials"];
+// a shop's other data, offered for what is found (info.cwmerchData): WooCommerce's
+// own (options, coupons, taxes, shipping, reviews) and a cwmerch shop's
+const DATA_PARTS = ["settings", "coupons", "taxes", "shipping", "reviews", "accounts", "ai", "invoices", "media", "announcements", "testimonials", "audit"];
 const PORTS = { mysql: 3306, postgresql: 5432 };
 const EMPTY = { type: "mysql", host: "", port: 3306, database: "", user: "", password: "", prefix: "wp_", sslMode: "", apiUrl: "" };
 

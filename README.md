@@ -583,28 +583,54 @@ apart: they are not imported. A connection that works is saved like the others (
 * **Orders**: as they were (HPOS or not): lines with the chosen options linked to the imported products and
   variations, coupons, shipping, taxes, totals, addresses, payment method, status and notes. No email, no stock change
 
-**Another cwmerch shop** (since 1.5.1): the test also lists its own data found (`cwmerchData`: settings, AI, announcements,
-testimonials, with their rows), offered only for the tables that exist; everything found is preselected (like everything
-above). They are imported last, once the categories and pages they refer to are there:
+**The rest of the shop** (since 1.5.1, completed in 1.5.2): the test also lists what else it found (`cwmerchData`: part →
+rows), offered only for what exists; everything found is preselected (like everything above). Imported last, once the
+categories, products, customers, pages and orders they refer to are there; running the import again adds nothing twice.
+
+From any WooCommerce shop:
+
+* **Settings**: the WordPress / WooCommerce options cwmerch uses (store name and tagline, currency and its format, store address,
+  selling / shipping countries, taxes, stock, reviews, accounts, emails, every `woocommerce_*_settings` — payment methods,
+  emails…); the terms page, posts page and default category relinked. Not the pages cwmerch has its own screen for, the
+  versions, the order storage (HPOS), the theme. An option already set here is replaced only with *Update*
+* **Coupons**: with their restrictions linked to the imported products and categories (a code already here: updated only with
+  *Update*)
+* **Taxes**: the tax classes and rates not already here
+* **Shipping**: the shipping classes (and each imported product's), the zones with their regions and methods (class costs
+  relinked); a zone already here (same name) is kept, the "rest of the world" methods are added when it has none
+* **Reviews**: product reviews and their replies, with rating, verified flag, date, author and IP; the products' ratings
+  recomputed
+
+From another cwmerch shop, also:
 
 * **Shop settings**: its `cwmerch_settings` documents — appearance (logo, favicon, banner, colours, home sections, main menu,
   custom CSS; its images copied here), shop, content, invoicing, payments, emails, checkout fields, delivery… — and its product
   fields, delivery states, currency labels and country defaults. Category and page ids (home sections, menu, footer/hidden
-  pages, hidden categories) are linked to the imported ones (unknown ones dropped). A setting this shop already has is replaced
-  only with *Update the products already imported*. This shop keeps its **preprod** switch, CWCloud tracker name, **next
-  invoice number**, import credentials and infrastructure setting. Secrets sealed with the other shop's `CWMERCH_SECRET_KEY`
-  (payment, email, API keys) can't be read: never copied (this shop's own value kept), the job warns how many to enter again
+  pages, hidden categories) are linked to the imported ones (unknown ones dropped). This shop keeps its **preprod** switch,
+  CWCloud tracker name, **next invoice number**, import credentials and infrastructure setting. Secrets sealed with the other
+  shop's `CWMERCH_SECRET_KEY` (payment, email, API keys) can't be read: never copied (this shop's own value kept), the job warns
+  how many to enter again
+* **Accounts**: the accounts that aren't customers (administrators, shop managers…) with their role and password, then the
+  extras (status, MFA, picture) of the accounts the import created, the API keys and the passkeys (usable when the shop keeps
+  the same address). An account already here is never modified
 * **AI subscriptions**: its AI providers (by name) and subscriptions, given to the same account (by e-mail), else to the
-  administrator running the import, with their shares
+  administrator running the import, with their shares and the conversations
+* **Invoices**: as they were (number, date), linked to the imported orders; an order that already has its invoice here keeps it
+* **Media library**: every image and 3D model, unused ones too, in their folders
 * **Announcements** and **testimonials**: the ones not already here (same content)
+* **Audit trail and IPs**: the audit log (its entries marked `importedFrom`), the IP addresses seen per account, the IP ↔
+  account links, the banned IPs and the IP locations
+
+The [database clone](#postgresql-and-clone-data) copies every table as it is (only `cwmerch_locks` and `cwmerch_rate_limits`,
+which belong to a running deployment, are left out).
 
 Everything is marked with its origin (`woocommerce:<host>/<database>[/<prefix>]#<id>`, `#order<id>`, `#page<id>`). One import
 from another shop runs at a time; it runs in the background and is audited (`woocommerce.imported`).
 
 API: `GET /v1/admin/woocommerce/config`, `POST /v1/admin/woocommerce/test`, `POST /v1/admin/woocommerce/import`,
 `GET /v1/admin/woocommerce/job`, `DELETE /v1/admin/woocommerce/credentials`. Import options: `categories`, `products`,
-`images`, `updateExisting`, `customers`, `pages`, `orders`, `only`, `preprod`, and for a cwmerch shop `settings`, `ai`,
-`announcements`, `testimonials`.
+`images`, `updateExisting`, `customers`, `pages`, `orders`, `only`, `preprod`, `settings`, `coupons`, `taxes`, `shipping`,
+`reviews`, and for a cwmerch shop `accounts`, `ai`, `invoices`, `media`, `announcements`, `testimonials`, `audit`.
 
 ## Configuration
 

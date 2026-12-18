@@ -66,6 +66,18 @@ type Options struct {
 	AI            bool `json:"ai,omitempty"`
 	Announcements bool `json:"announcements,omitempty"`
 	Testimonials  bool `json:"testimonials,omitempty"`
+	// WooCommerce's own data (any WooCommerce shop; Settings also brings its
+	// options): coupons, taxes, shipping zones and classes, product reviews;
+	// and a cwmerch shop's accounts (staff, API keys, passkeys, MFA),
+	// invoices, media library, audit trail and IP data
+	Coupons  bool `json:"coupons,omitempty"`
+	Taxes    bool `json:"taxes,omitempty"`
+	Shipping bool `json:"shipping,omitempty"`
+	Reviews  bool `json:"reviews,omitempty"`
+	Accounts bool `json:"accounts,omitempty"`
+	Invoices bool `json:"invoices,omitempty"`
+	Media    bool `json:"media,omitempty"`
+	Audit    bool `json:"audit,omitempty"`
 }
 
 // OnlyHandles normalises Only to handles: an address keeps its last path

@@ -60,12 +60,16 @@ func (r *Reader) tableRows(ctx context.Context, table string) (int64, bool) {
 // data lists the cwmerch parts the source has (their tables found), with
 // their row counts.
 func (r *Reader) data(ctx context.Context) map[string]int64 {
-	if !r.cwmerch {
-		return nil
-	}
 	out := map[string]int64{}
+	r.wooData(ctx, out)
+	if !r.cwmerch {
+		if len(out) == 0 {
+			return nil
+		}
+		return out
+	}
 	if n, ok := r.tableRows(ctx, "cwmerch_settings"); ok {
-		out[DataSettings] = n
+		out[DataSettings] += n
 	}
 	if n, ok := r.tableRows(ctx, "cwmerch_ai_connections"); ok {
 		p, _ := r.tableRows(ctx, "cwmerch_ai_providers")
@@ -77,6 +81,7 @@ func (r *Reader) data(ctx context.Context) map[string]int64 {
 	if n, ok := r.tableRows(ctx, "cwmerch_testimonials"); ok {
 		out[DataTestimonials] = n
 	}
+	r.cwmerchMore(ctx, out)
 	if len(out) == 0 {
 		return nil
 	}
@@ -85,21 +90,55 @@ func (r *Reader) data(ctx context.Context) map[string]int64 {
 
 // ImportExtras imports the cwmerch parts asked for (shopify.ExtrasSource).
 func (r *Reader) ImportExtras(ctx context.Context, s *shopify.Service, opts shopify.Options, by uint64) {
-	if !r.cwmerch || s.Woo == nil {
+	if s.Woo == nil {
 		return
 	}
 	have := r.data(ctx)
-	if _, ok := have[DataSettings]; ok && opts.Settings {
-		r.importSettings(ctx, s, opts, by)
+	on := func(part string, asked bool) bool {
+		_, ok := have[part]
+		return ok && asked && ctx.Err() == nil
 	}
-	if _, ok := have[DataAI]; ok && opts.AI {
+	ids := r.idMaps(ctx, s.Woo)
+	if on(DataSettings, opts.Settings) {
+		if r.cwmerch {
+			r.importSettings(ctx, s, opts, by)
+		}
+		r.importOptions(ctx, s, opts, ids)
+	}
+	if on(DataTaxes, opts.Taxes) {
+		r.importTaxes(ctx, s)
+	}
+	if on(DataShipping, opts.Shipping) {
+		r.importShipping(ctx, s, opts)
+	}
+	if on(DataCoupons, opts.Coupons) {
+		r.importCoupons(ctx, s, opts, ids, by)
+	}
+	users := r.userMap(ctx, s.Woo.DB)
+	if on(DataAccounts, opts.Accounts) {
+		users = r.importAccounts(ctx, s, by)
+	}
+	if on(DataReviews, opts.Reviews) {
+		r.importReviews(ctx, s, users)
+	}
+	if on(DataAI, opts.AI) {
 		r.importAI(ctx, s, opts, by)
+		r.importAIHistory(ctx, s, users)
 	}
-	if _, ok := have[DataAnnouncements]; ok && opts.Announcements {
+	if on(DataInvoices, opts.Invoices) {
+		r.importInvoices(ctx, s)
+	}
+	if on(DataMedia, opts.Media) {
+		r.importMedia(ctx, s, by)
+	}
+	if on(DataAnnouncements, opts.Announcements) {
 		r.importList(ctx, s, "announcements", "cwmerch_announcements", "enabled", "expires_at", by)
 	}
-	if _, ok := have[DataTestimonials]; ok && opts.Testimonials {
+	if on(DataTestimonials, opts.Testimonials) {
 		r.importList(ctx, s, "testimonials", "cwmerch_testimonials", "displayed", "rating", by)
+	}
+	if on(DataAudit, opts.Audit) {
+		r.importAudit(ctx, s, users)
 	}
 	s.Woo.ForgetOptions()
 }

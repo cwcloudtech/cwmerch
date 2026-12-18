@@ -545,6 +545,11 @@ func (r ratingStats) serializedCounts() string {
 }
 
 // syncProductRating recomputes a product's rating caches.
+// SyncProductRating recomputes a product's rating meta (after an import).
+func (s *Store) SyncProductRating(ctx context.Context, productID uint64) error {
+	return s.syncProductRating(ctx, s.DB, productID)
+}
+
 func (s *Store) syncProductRating(ctx context.Context, q db.Querier, productID uint64) error {
 	st := ratingStats{counts: map[int]int64{}}
 	rows, err := q.QueryContext(ctx, `SELECT m.meta_value, COUNT(*) FROM `+s.T("commentmeta")+` m
