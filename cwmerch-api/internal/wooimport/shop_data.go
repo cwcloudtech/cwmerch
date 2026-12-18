@@ -768,6 +768,7 @@ func (r *Reader) importMedia(ctx context.Context, s *shopify.Service, by uint64)
 		}
 		rows.Close()
 	}
+	r.copyMediaSources(ctx, s, by)
 	st := s.Step("media", int64(len(items)))
 	for _, it := range items {
 		if ctx.Err() != nil {
@@ -789,6 +790,90 @@ func (r *Reader) importMedia(ctx context.Context, s *shopify.Service, by uint64)
 		}
 		before[img.ID] = true
 		s.Count(st, outcome, nil, it.Src)
+	}
+	r.restoreProductImages(ctx, s, by)
+}
+
+// copyMediaSources brings the other shop's "copied from" table: the
+// addresses it had copied (the former WordPress' wp-content images...) keep
+// showing the copy here, wherever they are written (pages, products...).
+func (r *Reader) copyMediaSources(ctx context.Context, s *shopify.Service, by uint64) {
+	if !r.cwmerch {
+		return
+	}
+	rows, err := r.db.QueryContext(ctx, `SELECT source_url, media_id FROM `+r.db.T("cwmerch_media_sources"))
+	if err != nil {
+		return
+	}
+	type src struct {
+		url string
+		id  uint64
+	}
+	var list []src
+	for rows.Next() {
+		var x src
+		if rows.Scan(&x.url, &x.id) == nil {
+			list = append(list, x)
+		}
+	}
+	rows.Close()
+	st := s.Step("mediaSources", int64(len(list)))
+	dst := s.Woo
+	for _, x := range list {
+		if c, ok := dst.DBCopies(ctx, []string{x.url})[x.url]; ok && c != "" {
+			s.Count(st, "unchanged", nil, x.url)
+			continue
+		}
+		m, err := r.st.DBMedia(ctx, x.id)
+		if err != nil {
+			s.Count(st, "skipped", nil, x.url)
+			continue
+		}
+		_, err = dst.SaveDBMedia(ctx, m.Filename, m.ContentType, x.url, m.Data, by)
+		s.Count(st, "created", err, x.url)
+	}
+}
+
+// restoreProductImages gives the imported products that have no image here
+// their images (from the other shop's database): a product imported before
+// without its images gets them back, one with images is never touched.
+func (r *Reader) restoreProductImages(ctx context.Context, s *shopify.Service, by uint64) {
+	dst := s.Woo
+	var todo []shopify.Product
+	_ = r.Products(ctx, func(p shopify.Product) error {
+		if len(p.Images) > 0 {
+			todo = append(todo, p)
+		}
+		return ctx.Err()
+	})
+	st := s.Step("productImages", int64(len(todo)))
+	im := s.Images()
+	for _, p := range todo {
+		id, _ := dst.ProductIDByImportSource(ctx, p.SourceID)
+		if id == 0 {
+			s.Count(st, "skipped", nil, p.Title)
+			continue
+		}
+		cur, err := dst.Product(ctx, id)
+		if err != nil || len(cur.Images) > 0 {
+			s.Count(st, "unchanged", err, p.Title)
+			continue
+		}
+		imgs := []woo.Image{}
+		for _, ref := range p.Images {
+			img, err := dst.ImportImage(ctx, im, ref.Src, ref.Alt, by)
+			if err != nil {
+				s.Warn(fmt.Sprintf("%s: image %s: %v", p.Title, ref.Src, err))
+				continue
+			}
+			imgs = append(imgs, img)
+		}
+		if len(imgs) == 0 {
+			s.Count(st, "failed", fmt.Errorf("no image could be read"), p.Title)
+			continue
+		}
+		_, err = dst.SaveProduct(ctx, id, woo.ProductInput{Images: &imgs}, by)
+		s.Count(st, "updated", err, p.Title)
 	}
 }
 
@@ -960,8 +1045,9 @@ func (r *Reader) relinkShop(ctx context.Context, s *shopify.Service, by uint64) 
 		if t == "cwmerch_settings" {
 			key = "name"
 		}
-		rows, err := dst.DB.QueryContext(ctx, `SELECT `+key+`, data FROM `+dst.T(t)+` WHERE data LIKE '%/v1/files/%'`)
+		rows, err := dst.DB.QueryContext(ctx, `SELECT `+key+`, CAST(data AS CHAR) FROM `+dst.T(t)+` WHERE CAST(data AS CHAR) LIKE '%/v1/files/%'`)
 		if err != nil {
+			s.Warn("links: " + t + ": " + err.Error())
 			continue
 		}
 		type row struct{ key, data string }

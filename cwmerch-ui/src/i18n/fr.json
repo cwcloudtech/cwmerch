@@ -2402,7 +2402,9 @@
       "ip_users": "IP par compte",
       "ip_bans": "IP bannies",
       "ip_geo": "Géolocalisation IP",
-      "links": "Liens vers les images"
+      "links": "Liens vers les images",
+      "mediaSources": "Adresses d'origine des images",
+      "productImages": "Images des produits"
     },
     "stepCounts": "{{created}} créé(s) · {{updated}} mis à jour · {{unchanged}} identique(s) (non modifiés) · {{skipped}} ignoré(s) · {{failed}} en échec",
     "problems": "{{n}} problème(s)",
@@ -3435,7 +3437,8 @@
       "auditCount": "{{n}} entrée(s) d'audit et d'IP"
     },
     "missing": "Ces parties ne sont pas allées au bout : {{parts}}.",
-    "rerunMissing": "Relancer ce qui manque"
+    "rerunMissing": "Relancer ce qui manque",
+    "schemaVersion": "version du schéma Flyway {{v}}"
   },
   "preprod": {
     "title": "Préproduction",

@@ -2402,7 +2402,9 @@
       "ip_users": "IP لكل حساب",
       "ip_bans": "IP المحظورة",
       "ip_geo": "مواقع IP",
-      "links": "روابط الصور"
+      "links": "روابط الصور",
+      "mediaSources": "العناوين الأصلية للصور",
+      "productImages": "صور المنتجات"
     },
     "stepCounts": "{{created}} أُنشئ · {{updated}} حُدّث · {{unchanged}} مطابق (لم يُعدّل) · {{skipped}} تُجوهل · {{failed}} فشل",
     "problems": "{{n}} مشكلة",
@@ -3435,7 +3437,8 @@
       "auditCount": "{{n}} مدخل تدقيق وIP"
     },
     "missing": "هذه الأجزاء لم تكتمل: {{parts}}.",
-    "rerunMissing": "إعادة تشغيل ما ينقص"
+    "rerunMissing": "إعادة تشغيل ما ينقص",
+    "schemaVersion": "إصدار مخطط Flyway {{v}}"
   },
   "preprod": {
     "title": "ما قبل الإنتاج",

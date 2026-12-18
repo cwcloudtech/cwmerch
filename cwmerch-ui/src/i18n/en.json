@@ -2402,7 +2402,9 @@
       "ip_users": "IPs per account",
       "ip_bans": "Banned IPs",
       "ip_geo": "IP locations",
-      "links": "Image links"
+      "links": "Image links",
+      "mediaSources": "Images' original addresses",
+      "productImages": "Product images"
     },
     "stepCounts": "{{created}} created · {{updated}} updated · {{unchanged}} identical (untouched) · {{skipped}} skipped · {{failed}} failed",
     "problems": "{{n}} problem(s)",
@@ -3435,7 +3437,8 @@
       "auditCount": "{{n}} audit and IP entries"
     },
     "missing": "These parts didn't complete: {{parts}}.",
-    "rerunMissing": "Run again what's missing"
+    "rerunMissing": "Run again what's missing",
+    "schemaVersion": "Flyway schema version {{v}}"
   },
   "preprod": {
     "title": "Preproduction",

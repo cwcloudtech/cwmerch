@@ -539,7 +539,11 @@ func (s *Store) ImportURL(ctx context.Context, im Importer, src string, by uint6
 	if m, ok := im.local(ctx, src); ok {
 		ctype := imageType(m.ContentType, m.Data)
 		if _, ok := allowedImageTypes[ctype]; ok {
-			id, err := s.SaveDBMedia(ctx, m.Filename, ctype, "", m.Data, by)
+			source := src
+			if strings.Contains(src, "/v1/files/") {
+				source = "" // the other shop's file address: not an address to map
+			}
+			id, err := s.SaveDBMedia(ctx, m.Filename, ctype, source, m.Data, by)
 			if err != nil {
 				return "", err
 			}

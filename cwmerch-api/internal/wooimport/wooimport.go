@@ -176,12 +176,15 @@ func (r *Reader) PageSourceID(id uint64) string {
 
 // Info describes the other shop.
 type Info struct {
-	Type     string `json:"type"`    // mysql or postgresql
-	Name     string `json:"name"`    // its title
-	URL      string `json:"url"`     // its address
-	Version  string `json:"version"` // WooCommerce's
-	CWMerch  bool   `json:"cwmerch"` // a cwmerch shop
-	Currency string `json:"currency"`
+	Type    string `json:"type"`    // mysql or postgresql
+	Name    string `json:"name"`    // its title
+	URL     string `json:"url"`     // its address
+	Version string `json:"version"` // WooCommerce's
+	// SchemaVersion: a cwmerch shop's Flyway schema version (its
+	// woocommerce_version is a fixed value its migrations set)
+	SchemaVersion string `json:"schemaVersion,omitempty"`
+	CWMerch       bool   `json:"cwmerch"` // a cwmerch shop
+	Currency      string `json:"currency"`
 	// PricesIncludeTax: its prices are entered with tax (they are copied as
 	// they were entered)
 	PricesIncludeTax bool  `json:"pricesIncludeTax"`
@@ -246,6 +249,13 @@ func (r *Reader) Info(ctx context.Context) (Info, error) {
 	}
 	in.Pages = r.PageCount(ctx)
 	in.Data = r.data(ctx)
+	if r.cwmerch {
+		var v sql.NullString
+		if r.db.QueryRowContext(ctx, `SELECT version FROM flyway_schema_history WHERE success = `+r.trueValue()+` AND version IS NOT NULL
+			ORDER BY installed_rank DESC LIMIT 1`).Scan(&v) == nil {
+			in.SchemaVersion = v.String
+		}
+	}
 	return in, nil
 }
 
@@ -673,4 +683,12 @@ func (r *Reader) Pages(ctx context.Context, fn func(shopify.Page) error) error {
 		}
 	}
 	return nil
+}
+
+// trueValue is a boolean true literal for the source's database.
+func (r *Reader) trueValue() string {
+	if r.db.IsPostgres() {
+		return "TRUE"
+	}
+	return "1"
 }
