@@ -909,8 +909,14 @@ func (s *Service) importCustomer(ctx context.Context, st *Step, c Customer) {
 		s.count(st, "skipped", nil, what)
 		return
 	}
-	if _, err := s.Users.FindByEmail(ctx, c.Email); err == nil {
-		s.count(st, "skipped", nil, what) // an existing account is never modified
+	if u, err := s.Users.FindByEmail(ctx, c.Email); err == nil {
+		// an existing account is never modified: identical (same name and
+		// billing address) or skipped (it differs here)
+		outcome := "skipped"
+		if id, _ := strconv.ParseUint(u.ID, 10, 64); id != 0 && s.sameCustomer(ctx, id, c) {
+			outcome = "unchanged"
+		}
+		s.count(st, outcome, nil, what)
 		return
 	}
 	// Shopify never exports passwords: a random one, the customer chooses
@@ -942,6 +948,32 @@ func (s *Service) importCustomer(ctx context.Context, st *Step, c Customer) {
 		s.warn(what + ": address: " + err.Error())
 	}
 	s.count(st, "created", nil, what)
+}
+
+// sameCustomer: the account here has the customer's name and billing
+// address (fields the source leaves empty are not compared).
+func (s *Service) sameCustomer(ctx context.Context, id uint64, c Customer) bool {
+	cur, err := s.Woo.GetCustomer(ctx, id)
+	if err != nil {
+		return false
+	}
+	b := cur.Billing
+	eq := func(theirs, ours string) bool {
+		theirs = strings.TrimSpace(theirs)
+		return theirs == "" || strings.EqualFold(theirs, strings.TrimSpace(ours))
+	}
+	return eq(c.FirstName, firstNonEmptyStr(cur.FirstName, b.FirstName)) && eq(c.LastName, firstNonEmptyStr(cur.LastName, b.LastName)) &&
+		eq(c.Company, b.Company) && eq(c.Address1, b.Address1) && eq(c.Address2, b.Address2) && eq(c.City, b.City) &&
+		eq(c.Province, b.State) && eq(c.Zip, b.Postcode) && eq(c.Country, b.Country) && eq(c.Phone, b.Phone)
+}
+
+func firstNonEmptyStr(v ...string) string {
+	for _, x := range v {
+		if strings.TrimSpace(x) != "" {
+			return x
+		}
+	}
+	return ""
 }
 
 // importModels adds the product's 3D models it lacks (stored in cwmerch: no
