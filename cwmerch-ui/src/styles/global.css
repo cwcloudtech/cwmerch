@@ -6733,22 +6733,6 @@ html[dir="rtl"]
   flex: 1;
   min-width: 0;
 }
-.media-folder-checks {
-  border: 0;
-  padding: 0;
-  margin: 0 0 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-.media-folder-checks legend {
-  margin-bottom: 4px;
-}
-.media-folder-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .media-usage ul {
   margin: 4px 0 0;
   padding-inline-start: 18px;

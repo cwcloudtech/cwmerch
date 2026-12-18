@@ -870,8 +870,12 @@ func (s *Store) DeleteOrder(ctx context.Context, id uint64, force bool) error {
 				}
 			}
 		}
-		_, err := tx.ExecContext(ctx, `DELETE c, m FROM `+s.T("comments")+` c LEFT JOIN `+s.T("commentmeta")+` m ON m.comment_id = c.comment_ID
-			WHERE c.comment_post_ID = ? AND c.comment_type = 'order_note'`, id)
+		// two statements, not MySQL's multi-table DELETE (none on PostgreSQL)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+s.T("commentmeta")+` WHERE comment_id IN (SELECT comment_ID FROM `+s.T("comments")+
+			` WHERE comment_post_ID = ? AND comment_type = 'order_note')`, id); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `DELETE FROM `+s.T("comments")+` WHERE comment_post_ID = ? AND comment_type = 'order_note'`, id)
 		return err
 	})
 }

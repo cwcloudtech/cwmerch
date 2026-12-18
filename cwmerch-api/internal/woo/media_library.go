@@ -683,8 +683,10 @@ func (s *Store) setMediaFolders(ctx context.Context, ids, folders []uint64, repl
 	return s.DB.InTx(ctx, func(tx *sql.Tx) error {
 		for _, id := range ids {
 			if replace {
-				if _, err := tx.ExecContext(ctx, `DELETE tr FROM `+s.T("term_relationships")+` tr JOIN `+s.T("term_taxonomy")+
-					` tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tr.object_id = ? AND tt.taxonomy = ?`, id, TaxMediaFolder); err != nil {
+				// a subquery, not MySQL's DELETE ... JOIN: PostgreSQL has none
+				// (every move failed there with a 500)
+				if _, err := tx.ExecContext(ctx, `DELETE FROM `+s.T("term_relationships")+` WHERE object_id = ? AND term_taxonomy_id IN (SELECT term_taxonomy_id FROM `+
+					s.T("term_taxonomy")+` WHERE taxonomy = ?)`, id, TaxMediaFolder); err != nil {
 					return err
 				}
 			}

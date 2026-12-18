@@ -183,21 +183,14 @@ const MediaDetails = ({ id, folders, onClose, onChanged }) => {
             <TextField label={t("media.name")} value={form.title} onChange={(title) => setForm((f) => ({ ...f, title }))} maxLength={200} required />
             <TextField label={t("media.alt")} hint={t(item?.model ? "media.altHintModel" : "media.altHint")} value={form.alt} onChange={(alt) => setForm((f) => ({ ...f, alt }))} maxLength={250} />
             {folders.length > 0 && (
-              <fieldset className="media-folder-checks">
-                <legend className="field-label">{t("media.folders")}</legend>
-                {folders.map((f) => (
-                  <label key={f.id} className="media-folder-check">
-                    <input
-                      type="checkbox"
-                      checked={form.folders.map(Number).includes(f.id)}
-                      onChange={(e) =>
-                        setForm((s) => ({ ...s, folders: e.target.checked ? [...s.folders.map(Number), f.id] : s.folders.map(Number).filter((x) => x !== f.id) }))
-                      }
-                    />{" "}
-                    {f.name}
-                  </label>
-                ))}
-              </fieldset>
+              // one folder per image: choosing another one moves it (never
+              // in two folders at once)
+              <SelectField
+                label={t("media.folder")}
+                value={form.folders.length ? String(form.folders[0]) : "none"}
+                onChange={(v) => setForm((s) => ({ ...s, folders: v === "none" ? [] : [Number(v)] }))}
+                options={folderOptions(t, folders, { all: false })}
+              />
             )}
             <div className="media-usage">
               <span className="field-label">{t("media.usage")}</span>
