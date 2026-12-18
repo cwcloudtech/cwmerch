@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -775,6 +776,16 @@ func (r *Reader) importMedia(ctx context.Context, s *shopify.Service, by uint64)
 			return
 		}
 		img, err := dst.ImportImage(ctx, s.Images(), it.Src, it.Alt, by)
+		replaced := ""
+		if err != nil {
+			// gone everywhere (the former WordPress is switched off, no copy):
+			// this shop's library file of the same name stands in for it
+			if name, ok := r.sameNameHere(ctx, dst, it.Src, by); ok {
+				if img, err = dst.ImportImage(ctx, s.Images(), it.Src, it.Alt, by); err == nil {
+					replaced = name
+				}
+			}
+		}
 		if err != nil {
 			s.Count(st, "failed", err, it.Src)
 			continue
@@ -785,13 +796,50 @@ func (r *Reader) importMedia(ctx context.Context, s *shopify.Service, by uint64)
 			}
 		}
 		outcome := "created"
-		if before[img.ID] {
+		if replaced != "" {
+			outcome = "updated"
+			s.Warn(fmt.Sprintf("%s: not found, replaced by the library's %s", it.Src, replaced))
+		} else if before[img.ID] {
 			outcome = "unchanged"
 		}
 		before[img.ID] = true
 		s.Count(st, outcome, nil, it.Src)
 	}
 	r.restoreProductImages(ctx, s, by)
+}
+
+// wpSuffixRe is what WordPress adds to an upload's name: a size
+// (photo-300x200.jpg) or a dedupe suffix (photo-1.jpg, photo-60e627.jpg).
+var wpSuffixRe = regexp.MustCompile(`(?i)(-\d+x\d+|-[0-9a-f]{6}|-\d{1,2})+$`)
+
+// sameNameHere finds, in this shop's library, the file named like an image
+// address that can't be read anywhere (its WordPress suffixes left out; the
+// latest if several) and records it as that address' copy: the address shows
+// it from now on. It answers the file's name.
+func (r *Reader) sameNameHere(ctx context.Context, dst *woo.Store, src string, by uint64) (string, bool) {
+	u, err := url.Parse(src)
+	if err != nil || u.Path == "" || strings.Contains(u.Path, "/v1/files/") {
+		return "", false
+	}
+	base := path.Base(u.Path)
+	ext := path.Ext(base)
+	stem := wpSuffixRe.ReplaceAllString(strings.TrimSuffix(base, ext), "")
+	if stem == "" {
+		return "", false
+	}
+	var id uint64
+	if dst.DB.QueryRowContext(ctx, `SELECT id FROM `+dst.T("cwmerch_media")+` WHERE LOWER(filename) = ? ORDER BY id DESC LIMIT 1`,
+		strings.ToLower(stem+ext)).Scan(&id) != nil {
+		return "", false
+	}
+	m, err := dst.DBMedia(ctx, id)
+	if err != nil {
+		return "", false
+	}
+	if _, err := dst.SaveDBMedia(ctx, m.Filename, m.ContentType, src, m.Data, by); err != nil {
+		return "", false
+	}
+	return m.Filename, true
 }
 
 // copyMediaSources brings the other shop's "copied from" table: the

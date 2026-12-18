@@ -627,7 +627,9 @@ running it again brings only the images: the addresses the other shop had copied
 images, still written in its pages) keep showing their copy here, and an imported product that has no image here, or shows another file than
 its own (an address of the other database kept as it was: its number is another file here), gets its
 images back (found by the product's import mark, the same one the import uses to find the product; a product that already has
-images is never touched). For a cwmerch shop, the test shows its Flyway schema version instead of a WooCommerce version.
+images is never touched). A library image that can be read nowhere (the former WordPress switched off, no copy kept)
+takes this shop's library file of the same name (WordPress' size and dedupe suffixes left out, the latest if several),
+noted as a warning. For a cwmerch shop, the test shows its Flyway schema version instead of a WooCommerce version.
 * **Announcements** and **testimonials**: the ones not already here (same content)
 * **Audit trail and IPs**: the audit log (its entries marked `importedFrom`), the IP addresses seen per account, the IP ↔
   account links, the banned IPs and the IP locations
