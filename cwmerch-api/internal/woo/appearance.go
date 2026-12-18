@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -550,11 +552,44 @@ func (s *Store) AppearanceCSS(ctx context.Context) (string, time.Time, error) {
 	for _, k := range keys {
 		b.WriteString("  " + k + ": " + vars[k] + ";\n")
 	}
+	if scheme := colorScheme(a.Colors.Background); scheme != "" {
+		// the theme's own colours win over the visitor's dark mode: the
+		// browser's own parts (buttons, fields, scrollbars) follow the theme
+		b.WriteString("  color-scheme: " + scheme + ";\n")
+	}
 	b.WriteString("}\n")
 	if a.CustomCSS != "" {
 		b.WriteString("\n/* custom CSS */\n" + a.CustomCSS + "\n")
 	}
 	return b.String(), a.UpdatedAt, nil
+}
+
+// colorScheme is "light" or "dark" for a background colour (#rgb or
+// #rrggbb, by its relative luminance), "" when it can't be read.
+func colorScheme(bg string) string {
+	h := strings.TrimPrefix(strings.TrimSpace(bg), "#")
+	if len(h) == 3 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	if len(h) != 6 {
+		return ""
+	}
+	v, err := strconv.ParseUint(h, 16, 32)
+	if err != nil {
+		return ""
+	}
+	lin := func(c uint64) float64 {
+		x := float64(c) / 255
+		if x <= 0.03928 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	l := 0.2126*lin(v>>16&0xff) + 0.7152*lin(v>>8&0xff) + 0.0722*lin(v&0xff)
+	if l < 0.18 {
+		return "dark"
+	}
+	return "light"
 }
 
 // safeImageURL: an http(s) address that can't break out of a CSS url().
