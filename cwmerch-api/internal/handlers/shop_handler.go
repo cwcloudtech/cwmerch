@@ -854,7 +854,7 @@ func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 // Sitemap is GET /v1/sitemap (and /sitemap.xml): built at each request with
 // the products, categories, tags, WordPress pages and blog posts.
 func (h *ShopHandler) Sitemap(w http.ResponseWriter, r *http.Request) {
-	out, err := h.seo.Sitemap(r.Context())
+	out, err := h.seo.CachedSitemap(r.Context())
 	if err != nil {
 		writeWooError(w, err)
 		return

@@ -41,6 +41,10 @@ type Renderer struct {
 	templateAt time.Time
 	failedAt   time.Time // the last refresh that failed (retried after templateRetry)
 	fetches    singleflight.Group
+	// sitemap: the last one built (served while a newer one is built)
+	sitemap   []byte
+	sitemapAt time.Time
+	sitemapMu sync.Mutex
 }
 
 // How long the template is fresh, and how long a failed refresh waits before
@@ -48,6 +52,10 @@ type Renderer struct {
 const (
 	templateFresh = time.Minute
 	templateRetry = 10 * time.Second
+	// sitemapFresh: how long a built sitemap is served before a new one is
+	// built in the background (building it reads the whole catalogue: ~10 s
+	// on a large shop, more than the UI's nginx waits for its proxy)
+	sitemapFresh = 15 * time.Minute
 )
 
 func New(w *woo.Store, uiURL, publicUIURL string) *Renderer {
@@ -753,6 +761,52 @@ func (r *Renderer) Sitemap(ctx context.Context) ([]byte, error) {
 		return nil, err
 	}
 	return append([]byte(xml.Header), out...), nil
+}
+
+// CachedSitemap is the sitemap, built at most every sitemapFresh: an older
+// one is answered at once while a newer one is built in the background; only
+// the very first request (none built yet: see WarmSitemap) waits for it.
+func (r *Renderer) CachedSitemap(ctx context.Context) ([]byte, error) {
+	r.sitemapMu.Lock()
+	out, at := r.sitemap, r.sitemapAt
+	r.sitemapMu.Unlock()
+	if out != nil {
+		if time.Since(at) > sitemapFresh {
+			go func() { _, _ = r.buildSitemap() }()
+		}
+		return out, nil
+	}
+	return r.buildSitemap()
+}
+
+// WarmSitemap builds the sitemap in the background (at startup), so that a
+// crawler's first request doesn't wait for it.
+func (r *Renderer) WarmSitemap() {
+	go func() {
+		if _, err := r.buildSitemap(); err != nil {
+			slog.Warn("sitemap not built at startup", "error", err)
+		}
+	}()
+}
+
+// buildSitemap builds and keeps the sitemap, once at a time.
+func (r *Renderer) buildSitemap() ([]byte, error) {
+	v, err, _ := r.fetches.Do("sitemap", func() (any, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		out, err := r.Sitemap(ctx)
+		if err != nil {
+			return nil, err
+		}
+		r.sitemapMu.Lock()
+		r.sitemap, r.sitemapAt = out, time.Now()
+		r.sitemapMu.Unlock()
+		return out, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.([]byte), nil
 }
 
 // Robots is robots.txt.

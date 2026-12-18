@@ -259,6 +259,7 @@ func main() {
 
 	reports := handlers.NewReportsHandler(shop)
 	renderer := seo.New(shop, cfg.UIBaseURL, cfg.ShopURL)
+	renderer.WarmSitemap()
 	cloner := dbclone.New(database)
 	cloner.OnImported = shop.ForgetOptions
 	contactClient := contact.New(cfg.CWCloudAPIURL, cfg.CWCloudContactFormID)
