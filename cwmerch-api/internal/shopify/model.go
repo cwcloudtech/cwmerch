@@ -195,6 +195,10 @@ type OrderLine struct {
 // Page is a page or blog post of the source shop (PrestaShop's CMS pages,
 // a blog module's posts).
 type Page struct {
+	// Skip: a page the source leaves out (empty, unreadable): only counted
+	// (skipped), so the step's progress reaches its total; Err says why
+	Skip           bool
+	Err            error
 	SourceID       string // its source mark (see woo.ImportSourceKey)
 	Type           string // page, post
 	Title          string

@@ -642,9 +642,15 @@ func (r *Reader) Pages(ctx context.Context, fn func(shopify.Page) error) error {
 	for _, c := range r.contents(ctx) {
 		full, err := r.st.Content(ctx, c.ID)
 		if err != nil {
+			if err := fn(shopify.Page{Skip: true, Err: err, Title: c.Title}); err != nil {
+				return err
+			}
 			continue
 		}
 		if strings.TrimSpace(full.Content) == "" && full.Empty {
+			if err := fn(shopify.Page{Skip: true, Title: full.Title}); err != nil {
+				return err
+			}
 			continue
 		}
 		pg := shopify.Page{SourceID: r.PageSourceID(full.ID), Type: full.Type, Title: full.Title, Slug: full.Slug, HTML: full.Content,

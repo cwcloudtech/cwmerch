@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FiCheckCircle, FiDatabase, FiPlay, FiTrash2 } from "react-icons/fi";
+import { FiCheckCircle, FiDatabase, FiPlay, FiRotateCcw, FiTrash2 } from "react-icons/fi";
 import { api } from "../../api/client";
 import { useI18n } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
@@ -12,6 +12,28 @@ const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, ima
 // a shop's other data, offered for what is found (info.cwmerchData): WooCommerce's
 // own (options, coupons, taxes, shipping, reviews) and a cwmerch shop's
 const DATA_PARTS = ["settings", "coupons", "taxes", "shipping", "reviews", "accounts", "ai", "invoices", "media", "announcements", "testimonials", "audit"];
+// STEP_OPTION: the option a job step belongs to (to run again only what is missing)
+const STEP_OPTION = {
+  categories: "categories", products: "products", customers: "customers", pages: "pages", orders: "orders",
+  settings: "settings", options: "settings", taxes: "taxes", shippingClasses: "shipping", shippingZones: "shipping",
+  coupons: "coupons", reviews: "reviews", accounts: "accounts", users: "accounts", api_keys: "accounts",
+  webauthn_credentials: "accounts", aiProviders: "ai", aiSubscriptions: "ai", ai_conversations: "ai", ai_prompts: "ai",
+  invoices: "invoices", media: "media", announcements: "announcements", testimonials: "testimonials",
+  audit_log: "audit", sessions: "audit", ip_users: "audit", ip_bans: "audit", ip_geo: "audit",
+};
+
+// missingParts: the options of a finished job's steps that didn't complete (a
+// failure, or fewer done than found), to run again without touching the rest.
+const missingParts = (job) => {
+  if (!job || job.status === "running") return [];
+  const parts = new Set();
+  for (const s of job.steps || []) {
+    const opt = STEP_OPTION[s.kind];
+    if (opt && (s.failed > 0 || (s.total && s.done < s.total))) parts.add(opt);
+  }
+  return [...parts];
+};
+
 const PORTS = { mysql: 3306, postgresql: 5432 };
 const EMPTY = { type: "mysql", host: "", port: 3306, database: "", user: "", password: "", prefix: "wp_", sslMode: "", apiUrl: "" };
 
@@ -90,10 +112,10 @@ const WooImport = () => {
       setTesting(false);
     }
   };
-  const start = async () => {
+  const start = async (opts = options) => {
     setStarting(true);
     try {
-      const { data } = await api.post("/v1/admin/woocommerce/import", { ...payload(), options });
+      const { data } = await api.post("/v1/admin/woocommerce/import", { ...payload(), options: opts });
       setJob(data);
       clearTimeout(timer.current);
       timer.current = setTimeout(poll, 1000);
@@ -102,6 +124,19 @@ const WooImport = () => {
     } finally {
       setStarting(false);
     }
+  };
+  // run again only the parts that didn't complete: what is already here is
+  // kept (no update), only the missing items are added
+  const missing = missingParts(job);
+  const partLabel = (k) => (DATA_PARTS.includes(k) ? t(`wooImport.data.${k}`) : t(`shopify.steps.${k}`));
+  const rerunMissing = () => {
+    const prev = job?.options || {};
+    const opts = { images: prev.images !== false, only: prev.only, updateExisting: false };
+    for (const k of missing) opts[k] = true;
+    // products need their categories, orders their products and customers (found again, not updated)
+    if (opts.products || opts.orders) opts.categories = true;
+    if (opts.orders) Object.assign(opts, { products: true, customers: true });
+    start(opts);
   };
   const forget = async () => {
     setForgetting(false);
@@ -222,13 +257,23 @@ const WooImport = () => {
             labels={Object.fromEntries(DATA_PARTS.map((k) => [k, `wooImport.data.${k}`]))}
           />
           <div>
-            <button type="button" className="btn btn-primary" onClick={start} disabled={starting || running}>
+            <button type="button" className="btn btn-primary" onClick={() => start()} disabled={starting || running}>
               <FiPlay aria-hidden="true" /> {t("wooImport.start")}
             </button>
           </div>
         </section>
       )}
       <Progress job={job} passwordsNote="wooImport.passwordsNote" />
+      {missing.length > 0 && ready && (
+        <section className="card stack-sm">
+          <p className="small">{t("wooImport.missing", { parts: missing.map((k) => partLabel(k)).join(", ") })}</p>
+          <div>
+            <button type="button" className="btn btn-secondary" onClick={rerunMissing} disabled={starting || running}>
+              <FiRotateCcw aria-hidden="true" /> {t("wooImport.rerunMissing")}
+            </button>
+          </div>
+        </section>
+      )}
       <ConfirmModal
         show={forgetting}
         title={t("wooImport.forget")}

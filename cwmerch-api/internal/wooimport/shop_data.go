@@ -145,7 +145,8 @@ func (r *Reader) importOptions(ctx context.Context, s *shopify.Service, opts sho
 	st := s.Step("options", int64(len(list)))
 	for _, o := range list {
 		if shippingInstanceRe.MatchString(o.name) {
-			continue // a shipping method of a zone: with the zones
+			s.Count(st, "skipped", nil, o.name) // a shipping method of a zone: with the zones
+			continue
 		}
 		switch o.name {
 		case "page_for_posts", "woocommerce_terms_page_id":
@@ -200,7 +201,7 @@ func (r *Reader) importCoupons(ctx context.Context, s *shopify.Service, opts sho
 		c.ExcludedProductIDs = r.products(ctx, dst, c.ExcludedProductIDs)
 		c.ProductCategories = ids.catIDs(c.ProductCategories)
 		c.ExcludedProductCategories = ids.catIDs(c.ExcludedProductCategories)
-		cur, err := dst.CouponByCode(ctx, c.Code)
+		cur, err := dst.CouponByCodeAnyStatus(ctx, c.Code)
 		if err == nil && cur.ID != 0 {
 			if !opts.UpdateExisting {
 				s.Count(st, "skipped", nil, c.Code)
@@ -332,7 +333,11 @@ func (r *Reader) importShipping(ctx context.Context, s *shopify.Service, opts sh
 	st = s.Step("shippingZones", int64(len(zones)))
 	for _, z := range zones {
 		if z.ID == 0 { // "rest of the world": its methods only, when it has none here
-			r.zoneMethods(ctx, s, 0, z.Methods, classes, true)
+			outcome := "skipped"
+			if r.zoneMethods(ctx, s, 0, z.Methods, classes, true) > 0 {
+				outcome = "updated"
+			}
+			s.Count(st, outcome, nil, z.Name)
 			continue
 		}
 		if byName[strings.ToLower(z.Name)] {
@@ -348,13 +353,15 @@ func (r *Reader) importShipping(ctx context.Context, s *shopify.Service, opts sh
 	}
 }
 
-func (r *Reader) zoneMethods(ctx context.Context, s *shopify.Service, zoneID uint64, methods []woo.ShippingMethod, classes map[uint64]uint64, onlyIfEmpty bool) {
+// zoneMethods adds a zone's methods and answers how many.
+func (r *Reader) zoneMethods(ctx context.Context, s *shopify.Service, zoneID uint64, methods []woo.ShippingMethod, classes map[uint64]uint64, onlyIfEmpty bool) int {
 	dst := s.Woo
 	if onlyIfEmpty {
 		if z, err := dst.ShippingZone(ctx, zoneID); err != nil || len(z.Methods) > 0 {
-			return
+			return 0
 		}
 	}
+	added := 0
 	for _, m := range methods {
 		nm, err := dst.AddShippingMethod(ctx, zoneID, m.MethodID)
 		if err != nil {
@@ -376,7 +383,9 @@ func (r *Reader) zoneMethods(ctx context.Context, s *shopify.Service, zoneID uin
 		if _, err := dst.UpdateShippingMethod(ctx, zoneID, nm.InstanceID, woo.MethodInput{Enabled: &enabled, Order: &order, Settings: set}); err != nil {
 			s.Warn("shipping method " + m.MethodID + ": " + err.Error())
 		}
+		added++
 	}
+	return added
 }
 
 // assignShippingClasses gives the imported products their shipping class.

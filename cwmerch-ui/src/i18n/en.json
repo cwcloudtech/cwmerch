@@ -3432,7 +3432,9 @@
       "audit": "Audit trail and IPs",
       "auditHint": "The audit log (who did what, when; marked as imported), the IP addresses seen per account with their location, and the banned IPs.",
       "auditCount": "{{n}} audit and IP entries"
-    }
+    },
+    "missing": "These parts didn't complete: {{parts}}.",
+    "rerunMissing": "Run again what's missing"
   },
   "preprod": {
     "title": "Preproduction",

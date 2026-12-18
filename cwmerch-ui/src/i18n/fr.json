@@ -3432,7 +3432,9 @@
       "audit": "Journal d'audit et IP",
       "auditHint": "Le journal d'audit (qui a fait quoi, quand ; marqué comme importé), les adresses IP vues par compte avec leur géolocalisation et les IP bannies.",
       "auditCount": "{{n}} entrée(s) d'audit et d'IP"
-    }
+    },
+    "missing": "Ces parties ne sont pas allées au bout : {{parts}}.",
+    "rerunMissing": "Relancer ce qui manque"
   },
   "preprod": {
     "title": "Préproduction",

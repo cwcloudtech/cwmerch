@@ -33,6 +33,14 @@ func (s *Service) localImages(ctx context.Context, h, what string, by uint64) st
 // taken over: the new one's address gets a suffix).
 func (s *Service) importPage(ctx context.Context, st *Step, p Page, blogCats map[string]uint64, opts Options, by uint64) {
 	what := p.Title
+	if p.Skip {
+		if p.Err != nil {
+			s.count(st, "failed", p.Err, what)
+		} else {
+			s.count(st, "skipped", nil, what)
+		}
+		return
+	}
 	id, err := s.Woo.ContentIDByImportSource(ctx, p.SourceID)
 	if err != nil {
 		s.count(st, "failed", err, what)

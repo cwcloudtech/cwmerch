@@ -3,6 +3,7 @@ package woo
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -171,6 +172,21 @@ func (s *Store) CouponByCode(ctx context.Context, code string) (Coupon, error) {
 		return Coupon{}, ErrNotFound
 	}
 	return cs[0], nil
+}
+
+// CouponByCodeAnyStatus is the coupon with that code whatever its status
+// (draft, pending...; not trashed): the code SaveCoupon keeps unique.
+func (s *Store) CouponByCodeAnyStatus(ctx context.Context, code string) (Coupon, error) {
+	var id uint64
+	err := s.DB.QueryRowContext(ctx, `SELECT ID FROM `+s.T("posts")+` WHERE post_type = 'shop_coupon' AND post_status <> 'trash' AND LOWER(post_title) = ?
+		ORDER BY ID DESC LIMIT 1`, strings.ToLower(strings.TrimSpace(code))).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Coupon{}, ErrNotFound
+	}
+	if err != nil {
+		return Coupon{}, err
+	}
+	return s.Coupon(ctx, id)
 }
 
 // SaveCoupon creates (id 0) or replaces a coupon.
