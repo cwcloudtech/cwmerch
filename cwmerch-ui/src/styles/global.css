@@ -7032,7 +7032,12 @@ html[dir="rtl"]
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   user-select: none;
 }
-.auth-logo .ppd-badge {
+.ppd-logo {
+  display: inline-flex;
+  align-items: flex-start;
+}
+.auth-logo .ppd-badge,
+.ppd-logo .ppd-badge {
   margin-inline-start: 6px;
 }
 .admin-sidebar.is-collapsed .brand:has(.ppd-badge) {

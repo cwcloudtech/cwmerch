@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { useSeo } from "../../lib/seo";
 import Login from "../account/Login";
+import PreprodBadge from "../../components/PreprodBadge";
 
 // Signed out, these pages still work in preprod mode (signing in, a forgotten
 // password, an e-mail confirmation, the return from an identity provider).
@@ -24,7 +25,10 @@ const Preprod = () => {
   return (
     <div className="container preprod-page">
       <div className="preprod-brand">
-        {logo ? <img src={logo} alt={shopName} className="shop-closed-logo" /> : <img src="/cwmerch-logo-small.png" alt="cwmerch" className="shop-closed-logo" width="1229" height="590" />}
+        <span className="ppd-logo">
+          {logo ? <img src={logo} alt={shopName} className="shop-closed-logo" /> : <img src="/cwmerch-logo-small.png" alt="cwmerch" className="shop-closed-logo" width="1229" height="590" />}
+          <PreprodBadge />
+        </span>
         <p className="shop-closed-badge">
           <FiLock aria-hidden="true" /> {t("preprod.badge")}
         </p>
