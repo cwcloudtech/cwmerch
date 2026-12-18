@@ -34,6 +34,10 @@ type clonePayload struct {
 	Remote   dbclone.Remote `json:"remote"`
 	// Confirm must be true to start (the destination's rows are overwritten).
 	Confirm bool `json:"confirm"`
+	// Preprod: the destination's preprod mode after the copy (true: reserved
+	// to its administrators, false: off); left out, the destination keeps its
+	// own (the source's is never copied).
+	Preprod *bool `json:"preprod,omitempty"`
 }
 
 type cloneStatus struct {
@@ -98,7 +102,7 @@ func (h *CloneHandler) Start(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	job, err := h.clone.Start(r.Context(), p.Remote, p.Direction, p.Conflict, by)
+	job, err := h.clone.Start(r.Context(), p.Remote, p.Direction, p.Conflict, p.Preprod, by)
 	if err != nil {
 		lease.Release()
 		writeCloneError(w, err)
@@ -106,7 +110,7 @@ func (h *CloneHandler) Start(w http.ResponseWriter, r *http.Request) {
 	}
 	lease.ReleaseWhen(func() bool { j := h.clone.Current(); return j == nil || j.Status != "running" })
 	h.audit.record(r, models.AuditDatabaseCloned, models.AuditSubjectSetting, "database", map[string]any{
-		"direction": p.Direction, "conflict": job.Conflict, "remoteType": job.Target.Type, "remoteHost": p.Remote.Host, "remoteName": p.Remote.Name, "job": job.ID})
+		"direction": p.Direction, "conflict": job.Conflict, "remoteType": job.Target.Type, "remoteHost": p.Remote.Host, "remoteName": p.Remote.Name, "job": job.ID, "preprod": job.Preprod})
 	writeJSON(w, http.StatusAccepted, job)
 }
 

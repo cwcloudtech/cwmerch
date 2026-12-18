@@ -26,7 +26,7 @@ const mcpMaxBody = 4 << 20
 
 const mcpInstructions = "cwmerch is an online shop (compatible with WooCommerce). Call cwmerch_skill first: it gives the assistant's instructions " +
 	"and the API's useful paths (also available as resources and as the cwmerch_assistant prompt). Then use cwmerch_api to read and change the " +
-	"shop, and cwmerch_seo_analyze to audit a page. Every call runs with the signed-in user's own permissions: when one is forbidden, say so and " +
+	"shop, cwmerch_seo_analyze to audit a page and cwmerch_preprod to read or switch the preprod mode (storefront reserved to the shop's administrators). Every call runs with the signed-in user's own permissions: when one is forbidden, say so and " +
 	"don't retry. Never change anything before describing the exact change to the user and getting their explicit agreement. Never repeat nor " +
 	"keep a token, an API key, a password or any other credential."
 
@@ -240,7 +240,7 @@ func (h *AIHandler) mcpCall(r *http.Request, name string, raw json.RawMessage) (
 	switch name {
 	case toolSkillName:
 		return assistant.Skill, false, true
-	case toolCwclockAPIName, toolSEOName, toolUserCopyName:
+	case toolCwclockAPIName, toolSEOName, toolUserCopyName, toolPreprodName:
 	default:
 		return "", false, false
 	}

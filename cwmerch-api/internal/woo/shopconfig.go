@@ -59,6 +59,11 @@ type ShopConfig struct {
 	// orders. Checkout and payments still send theirs. Omitted in an update:
 	// unchanged.
 	PauseStatusEmails *bool `json:"pauseStatusEmails"`
+	// Preprod: the whole storefront is reserved to the shop's administrators
+	// (WordPress administrators and shop managers): signed out, only the
+	// sign-in screen shows; any other account gets a 403. The data API answers
+	// 401/403 the same way, nothing is indexed. Omitted in an update: unchanged.
+	Preprod *bool `json:"preprod"`
 }
 
 // orderReceivedMessageMax bounds the "Order received" text.
@@ -177,6 +182,9 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.PauseStatusEmails == nil {
 		c.PauseStatusEmails = new(bool)
 	}
+	if c.Preprod == nil {
+		c.Preprod = new(bool)
+	}
 
 	if v := s.socialWhatsApp(ctx); v != "" || c.WhatsApp == nil {
 		c.WhatsApp = &v // else one saved by 1.4.67, before it was shared
@@ -227,6 +235,9 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 			}
 		}
 		c.CurrencySymbol = &v
+	}
+	if c.Preprod == nil {
+		c.Preprod = cur.Preprod
 	}
 	if c.PauseStatusEmails == nil {
 		c.PauseStatusEmails = cur.PauseStatusEmails

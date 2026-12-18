@@ -156,6 +156,8 @@ const CloneData = () => {
   const [error, setError] = useState(null);
   const [direction, setDirection] = useState("export");
   const [conflict, setConflict] = useState("overwrite");
+  // the destination's preprod mode after the copy: keep its own, on or off
+  const [preprod, setPreprod] = useState("keep");
   const [remote, setRemote] = useState(loadRemote);
   const [test, setTest] = useState(null);
   const [testing, setTesting] = useState(false);
@@ -210,7 +212,7 @@ const CloneData = () => {
     setConfirm(false);
     setTyped("");
     try {
-      const { data } = await api.post("/v1/admin/clone", { direction, remote, conflict, confirm: true });
+      const { data } = await api.post("/v1/admin/clone", { direction, remote, conflict, confirm: true, ...(preprod === "keep" ? {} : { preprod: preprod === "on" }) });
       setJob(data);
       toast.info(t("clone.started"));
       poll();
@@ -328,6 +330,13 @@ const CloneData = () => {
             value={conflict}
             onChange={setConflict}
             options={["overwrite", "skip"].map((v) => ({ value: v, label: t(`clone.conflict.${v}`) }))}
+          />
+          <SelectField
+            label={t("clone.preprodLabel")}
+            hint={t("clone.preprodHint")}
+            value={preprod}
+            onChange={setPreprod}
+            options={["keep", "on", "off"].map((v) => ({ value: v, label: t(`clone.preprod.${v}`) }))}
           />
           <p className="notice notice-info small">
             <FiAlertTriangle aria-hidden="true" /> {t("clone.backupNotice")}

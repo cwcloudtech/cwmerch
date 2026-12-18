@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePermalinks } from "../lib/permalinks";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { FiChevronLeft, FiChevronRight, FiMail, FiMapPin, FiPhone, FiSearch, FiSettings, FiShoppingBag, FiSliders, FiUser } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiLock, FiMail, FiMapPin, FiPhone, FiSearch, FiSettings, FiShoppingBag, FiSliders, FiUser } from "react-icons/fi";
 import { FaFacebook, FaInstagram, FaXTwitter, FaTiktok, FaYoutube, FaWhatsapp, FaPinterest } from "react-icons/fa6";
 import { useShop } from "../context/ShopContext";
 import { useCart } from "../context/CartContext";
@@ -11,6 +11,7 @@ import ContentMenu from "./ContentMenu";
 import MainMenu, { useMainMenu } from "./MainMenu";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ShopClosed from "../pages/shop/ShopClosed";
+import Preprod from "../pages/shop/Preprod";
 import { useVersion } from "../lib/manifest";
 import { api } from "../api/client";
 import { useAsync } from "../lib/useAsync";
@@ -216,6 +217,17 @@ const ShopLayout = () => {
     navigate(`${links.shop}?search=${encodeURIComponent(search.trim())}`);
   };
 
+  // preprod mode: the storefront for the shop's administrators only (the
+  // sign-in screen signed out, a 403 for any other account); the API refuses
+  // its data the same way
+  if (settings.preprod && !isAdmin) {
+    return (
+      <main id="main" className="site-main site-preprod">
+        <Preprod />
+      </main>
+    );
+  }
+
   return (
     <div className="storefront shop-shell">
       <a href="#main" className="skip-link">
@@ -304,6 +316,11 @@ const ShopLayout = () => {
         </NavScroller>
       </header>
       <main id="main" className="site-main">
+        {settings.preprod && isAdmin && (
+          <p className="preprod-banner" role="status">
+            <FiLock aria-hidden="true" /> {t("preprod.adminBanner")}
+          </p>
+        )}
         {!closedHere && <Announcements items={announcements} home={location.pathname === "/"} />}
         {closedHere ? <ShopClosed /> : <Outlet />}
       </main>

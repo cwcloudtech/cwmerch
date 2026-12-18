@@ -29,7 +29,7 @@ const ShopTab = () => {
   useEffect(() => {
     api
       .get("/v1/admin/shop-config")
-      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", currencySymbol: "", orderReceivedMessage: "", pauseStatusEmails: false, ...data, ...normalizeConfig(data) }))
+      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", currencySymbol: "", orderReceivedMessage: "", pauseStatusEmails: false, preprod: false, ...data, ...normalizeConfig(data) }))
       .catch(setError);
   }, []);
 
@@ -72,6 +72,7 @@ const ShopTab = () => {
         currencySymbol: (config.currencySymbol || "").trim(),
         orderReceivedMessage: (config.orderReceivedMessage || "").trim(),
         pauseStatusEmails: !!config.pauseStatusEmails,
+        preprod: !!config.preprod,
       });
       if (data && typeof data === "object") setConfig((c) => ({ ...c, ...data, ...normalizeConfig({ ...c, ...data }) }));
       toast.success(t("admin.saved"));
@@ -90,6 +91,8 @@ const ShopTab = () => {
         <p className="muted small">{t("shopConfig.intro")}</p>
         <Toggle checked={config.shopEnabled} onChange={set("shopEnabled")} label={t("shopConfig.shopEnabled")} hint={t("shopConfig.shopEnabledHint")} />
         {!config.shopEnabled && <p className="notice notice-info">{t("shopConfig.closedNotice")}</p>}
+        <Toggle checked={!!config.preprod} onChange={set("preprod")} label={t("shopConfig.preprod")} hint={t("shopConfig.preprodHint")} />
+        {config.preprod && <p className="notice notice-warning">{t("shopConfig.preprodNotice")}</p>}
         <TextArea label={t("shopConfig.closedMessage")} hint={t("shopConfig.closedMessageHint")} value={config.closedMessage} onChange={set("closedMessage")} rows={4} />
         <Toggle checked={config.registrationEnabled} onChange={set("registrationEnabled")} label={t("shopConfig.registrationEnabled")} hint={t("shopConfig.registrationEnabledHint")} />
         <Toggle checked={!config.hidePoweredBy} onChange={(on) => set("hidePoweredBy")(!on)} label={t("shopConfig.poweredBy")} hint={t("shopConfig.poweredByHint")} />

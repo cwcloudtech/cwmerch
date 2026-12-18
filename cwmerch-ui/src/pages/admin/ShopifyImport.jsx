@@ -141,6 +141,8 @@ export const Options = ({ options, setOptions, show, hints = {} }) => {
       )}
       {show.includes("pages") && <Toggle checked={!!options.pages} onChange={set("pages")} label={t("shopify.options.pages")} hint={hint("pages")} />}
       {show.includes("orders") && <Toggle checked={!!options.orders} onChange={set("orders")} label={t("shopify.options.orders")} hint={hint("orders")} />}
+      {/* every import: the shop in preprod mode before anything comes in */}
+      <Toggle checked={!!options.preprod} onChange={set("preprod")} label={t("shopify.options.preprod")} hint={t("shopify.options.preprodHint")} />
     </div>
   );
 };

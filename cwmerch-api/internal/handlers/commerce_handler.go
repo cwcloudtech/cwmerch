@@ -79,10 +79,43 @@ func (h *CommerceHandler) RequireShopOpen(next http.Handler) http.Handler {
 	})
 }
 
+// PreprodGate reserves a route to the shop's administrators (WordPress
+// administrators and shop managers) while the shop is in preprod mode:
+// signed out 401 (errors.preprodSignIn), any other account 403
+// (errors.preprod). Off, the route is unchanged (an expired token is still
+// ignored where it was). auth is the API's authentication (JWT or API key).
+func (h *CommerceHandler) PreprodGate(auth func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		check := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			userID, _ := middleware.UserIDFromContext(r.Context())
+			user, err := h.users.FindByID(r.Context(), userID)
+			if err != nil || !models.CanManageShop(user.Role) {
+				writeError(w, http.StatusForbidden, "The shop is in preprod: administrators only", "errors.preprod")
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+		authed := auth(check)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !h.woo.Preprod(r.Context()) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+			if r.Header.Get("X-Api-Key") == "" && !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+				writeError(w, http.StatusUnauthorized, "The shop is in preprod: sign in as an administrator", "errors.preprodSignIn")
+				return
+			}
+			authed.ServeHTTP(w, r)
+		})
+	}
+}
+
 // RegistrationAllowed tells the user handler whether sign-up is open.
 func (h *CommerceHandler) RegistrationAllowed(r *http.Request) bool {
 	c := h.woo.ShopConfig(r.Context())
-	return c.RegistrationEnabled
+	// preprod: only the administrators' sign-in
+	return c.RegistrationEnabled && (c.Preprod == nil || !*c.Preprod)
 }
 
 func (h *CommerceHandler) ShopConfig(w http.ResponseWriter, r *http.Request) {
@@ -103,7 +136,7 @@ func (h *CommerceHandler) UpdateShopConfig(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	h.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "shop", map[string]any{"shopEnabled": saved.ShopEnabled,
-		"registrationEnabled": saved.RegistrationEnabled})
+		"registrationEnabled": saved.RegistrationEnabled, "preprod": saved.Preprod != nil && *saved.Preprod})
 	writeJSON(w, http.StatusOK, saved)
 }
 

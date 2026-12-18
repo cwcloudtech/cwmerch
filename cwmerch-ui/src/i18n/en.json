@@ -220,7 +220,9 @@
     "wooImportSettings": "Invalid connection settings: database type, host, database and user are required.",
     "wooImportNotFound": "No WooCommerce shop in this database (check the table prefix).",
     "wooImportSameDb": "This is this shop's own database: choose another shop's database.",
-    "wooImportConnection": "The database doesn't answer: check the type, host, port, credentials and that it accepts connections from this server."
+    "wooImportConnection": "The database doesn't answer: check the type, host, port, credentials and that it accepts connections from this server.",
+    "preprod": "The shop is in preproduction: administrators only.",
+    "preprodSignIn": "The shop is in preproduction: sign in with an administrator account."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1721,7 +1723,10 @@
     "orderReceivedMessage": "\"Order received\" page text",
     "orderReceivedMessageHint": "Shown on the page after the order (replaces \"We will call you…\"). Placeholders: {order_number}, {delivery_date}, {customer_first_name}, {phone}. Empty = the usual texts.",
     "languageFlag": "Flag in the language menu",
-    "languageFlagDefault": "default"
+    "languageFlagDefault": "default",
+    "preprod": "Preprod mode",
+    "preprodHint": "The whole shop (pages, catalogue, cart, checkout) is reserved to the shop's administrators: signed out, only the sign-in screen shows; any other account gets a 403 error. Nothing is indexed (robots.txt). The back office is unchanged.",
+    "preprodNotice": "Preprod mode on once saved: visitors and customers no longer see the shop until you turn it off."
   },
   "onlinePayments": {
     "title": "Online payments",
@@ -2021,7 +2026,14 @@
       "pending": "Pending"
     },
     "showEmpty": "Show the {{count}} empty tables",
-    "hideEmpty": "Hide the empty tables"
+    "hideEmpty": "Hide the empty tables",
+    "preprodLabel": "Destination's preprod mode",
+    "preprodHint": "The source's setting is never copied. \"Keep\" leaves the destination's own; \"Turn on\" is the usual choice when copying the live shop to a preprod.",
+    "preprod": {
+      "keep": "Keep the destination's",
+      "on": "Turn on (administrators only)",
+      "off": "Turn off (open to everyone)"
+    }
   },
   "editor": {
     "visual": "Visual",
@@ -2349,7 +2361,9 @@
       "theme": "Theme",
       "themeHint": "Logo, favicon, slider, colours, name and home SEO: where cwmerch has none set (everywhere with \"Update the products already imported\").",
       "orders": "Orders",
-      "pages": "Pages and blog posts"
+      "pages": "Pages and blog posts",
+      "preprod": "Put the shop in preprod mode before importing",
+      "preprodHint": "The shop is reserved to its administrators before anything is imported: visitors never see a half-imported catalogue. It stays on: turn it off in Settings > Shop once you checked the result."
     },
     "import": "Import",
     "progress": "Import",
@@ -3357,5 +3371,14 @@
       "orders": "The order history, as it was: dates, lines with their options, coupons, shipping, taxes, payment method, status and notes. Linked to the imported customers and products. No email sent, no stock changed.",
       "pages": "Pages and blog posts, as the other shop shows them (Divi pages converted), with their SEO, image and categories; not the shop's own pages (cart, account…). An existing page at the same address is never replaced."
     }
+  },
+  "preprod": {
+    "title": "Preproduction",
+    "badge": "Preproduction",
+    "signIn": "This shop is in preproduction: sign in with an administrator account to see it.",
+    "forbiddenTitle": "Restricted access (403)",
+    "forbidden": "This shop is in preproduction: only its administrators can view it.",
+    "switchAccount": "Switch account",
+    "adminBanner": "Preprod mode: the shop is only visible to its administrators."
   }
 }

@@ -6981,3 +6981,39 @@ html[dir="rtl"]
     min-width: 100%;
   }
 }
+
+/* preprod mode: the sign-in screen / 403 in place of the storefront */
+.site-preprod {
+  min-height: 100vh;
+  padding: 32px 0;
+}
+.preprod-page {
+  max-width: 980px;
+}
+.preprod-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.preprod-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  background: #b45309;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.preprod-page > p {
+  text-align: center;
+}
+.preprod-page .shop-closed-card {
+  margin: 0 auto;
+  max-width: 520px;
+  text-align: center;
+}

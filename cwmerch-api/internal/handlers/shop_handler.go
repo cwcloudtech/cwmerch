@@ -835,6 +835,15 @@ func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, err.Error(), "errors.seoTemplateUnavailable")
 		return
 	}
+	if h.woo.Preprod(r.Context()) {
+		// preprod: no page content for anyone (crawlers, previews), only the
+		// storefront shell, which shows the sign-in screen; never indexed
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+		_, _ = w.Write([]byte(seo.Inject(tpl, seo.Head{Title: h.woo.Option(r.Context(), "blogname"), NoIndex: true})))
+		return
+	}
 	head := h.seo.Page(r.Context(), path)
 	if head.Redirect != "" {
 		w.Header().Set("Cache-Control", "public, max-age=60")
@@ -890,6 +899,10 @@ func (h *ShopHandler) Icon(w http.ResponseWriter, r *http.Request) {
 // Robots is GET /robots.txt.
 func (h *ShopHandler) Robots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	if h.woo.Preprod(r.Context()) {
+		_, _ = w.Write([]byte("User-agent: *\nDisallow: /\n"))
+		return
+	}
 	_, _ = w.Write([]byte(h.seo.Robots()))
 }
 

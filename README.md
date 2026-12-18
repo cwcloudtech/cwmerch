@@ -366,6 +366,9 @@ databases, in any direction — MySQL/MariaDB → PostgreSQL, PostgreSQL → MyS
 * Tables are copied parents first (foreign keys) in keyset-paginated batches; zero dates, a different table
   prefix (`<prefix>user_roles`, `<prefix>capabilities`…) and PostgreSQL identity sequences are handled.
 * Images (`wp-content/uploads`) are not in the database: copy that folder too. Back up the destination first.
+* The destination's [preprod mode](#preprod-mode) is its own: the source's is never copied. *Destination's
+  preprod mode* keeps it (default), turns it on (the usual choice when copying the live shop to a preprod)
+  or off (`"preprod": true|false` in the API).
 
 API: `GET /v1/admin/clone`, `POST /v1/admin/clone/test`, `POST /v1/admin/clone`, `GET /v1/admin/clone/job`
 (see [docs/API.md](docs/API.md)). The AI assistant can run it too (test, then your explicit yes).
@@ -376,6 +379,26 @@ API: `GET /v1/admin/clone`, `POST /v1/admin/clone/test`, `POST /v1/admin/clone`,
 (`errors.shopDisabled`) and the UI shows a "closed" page with your message; sign-in, the back office, the
 accounting exports and the AI assistant keep working. Customer registration can be closed too, and the
 footer's "Powered by cwmerch v<version>" (linking to the CWCloud tutorial) can be hidden.
+
+## Preprod mode
+
+*Administration → Settings → Shop → Preprod mode* (since 1.5.0) reserves the whole storefront to the shop's
+administrators (WordPress administrators and shop managers), to prepare or check a shop before opening it:
+
+* signed out, every page shows the sign-in screen only (no sign-up); any other account gets a 403 page;
+  administrators browse the shop as usual, with a "Preprod mode" banner, and the back office is unchanged;
+* the storefront API (catalogue, pages, blog, cart, checkout, orders, contact, sitemap) answers 401
+  `errors.preprodSignIn` signed out and 403 `errors.preprod` for any other account; the settings, the
+  appearance and the custom CSS stay readable (they draw the sign-in screen);
+* nothing is indexed: `robots.txt` is `Disallow: /`, the server-rendered pages carry no content and are
+  `noindex` (`X-Robots-Tag` too).
+
+The switch is the `preprod` field of `PUT /v1/admin/shop-config` (the same endpoint as the shop switch),
+read publicly in `GET /v1/shop/settings`. The AI assistant and the [MCP server](#features) have a
+`cwmerch_preprod` tool to read and switch it (after your explicit yes). Every import can turn it on before
+importing (*Put the shop in preprod mode before importing*, `"options": {"preprod": true}`), so visitors
+never see a half-imported catalogue; a database clone keeps the destination's own switch unless told
+otherwise.
 
 ## Online payments
 

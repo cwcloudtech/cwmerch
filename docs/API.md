@@ -259,6 +259,21 @@ is. cwmerch then serves as an AI agent and back-office API next to an unchanged 
 
 ## ai-instruct-2: shop switch, online payments, invoices
 
+### Preprod mode (since 1.5.0)
+
+* `PUT /v1/admin/shop-config` `{"preprod": true|false}` (manager; omitted: unchanged); `GET /v1/shop/settings`
+  adds `preprod` (and `registrationEnabled` is false while it is on).
+* On, the storefront endpoints (products, categories, tags, reviews, chat, cart, checkout, order received and
+  payment, pages, content, blog, announcements, testimonials, contact, `/v1/seo/head`, sitemap) answer
+  **401** `{"i18n_code":"errors.preprodSignIn"}` without a credential and **403**
+  `{"i18n_code":"errors.preprod"}` for an account that is not an administrator or shop manager;
+  `/v1/shop/settings`, `/appearance`, `/custom.css`, `/icon/*`, sign-in and the back office keep working.
+  `/robots.txt` is `Disallow: /`; `/v1/seo/html` returns the storefront shell with no content, `noindex`.
+* `POST /v1/admin/clone` takes `"preprod": true|false` (the destination's switch after the copy; omitted: the
+  destination keeps its own — the source's is never copied). Every import's `options` take `"preprod": true`
+  (turned on before importing).
+* AI tool / MCP: `cwmerch_preprod` (`{}` reads, `{"enabled": true|false, "confirmed": true}` switches).
+
 ### Shop switch (cwmerch as an internal information system)
 
 * `GET /v1/admin/shop-config` / `PUT /v1/admin/shop-config` (manager) →

@@ -101,6 +101,8 @@ func New(h Handlers, c Config) http.Handler {
 	active := middleware.RequireActiveUser(c.Users, c.ActivationMode, c.BanAlerter)
 	manager := middleware.RequireManager(c.Users)
 	superuser := middleware.RequireSuperuser(c.Users)
+	// preprod mode: the storefront's data for the shop's administrators only
+	preprod := h.Commerce.PreprodGate(auth)
 
 	// uptime probes: "pong" in plain text
 	r.Get("/ping", handlers.Ping)
@@ -112,7 +114,7 @@ func New(h Handlers, c Config) http.Handler {
 		r.Head("/ping", handlers.Ping)
 		r.Get("/manifest", handlers.NewManifestHandler(c.ManifestPath))
 		r.Get("/assets/logo.png", handlers.AssetsLogo)
-		r.Post("/contact", h.Contact.Create)
+		r.With(preprod).Post("/contact", h.Contact.Create)
 		r.Get("/countries", h.Shop.AllCountries)
 		r.Get("/currencies", h.Shop.Currencies)
 		if h.AIDownload != nil {
@@ -186,20 +188,22 @@ func New(h Handlers, c Config) http.Handler {
 			r.Get("/countries", h.Shop.Countries)
 			r.Get("/appearance", h.Shop.Appearance)
 			r.Get("/icon/{size}", h.Shop.Icon)
-			r.Get("/announcements", h.Shop.Announcements)
-			r.Get("/testimonials", h.Shop.Testimonials)
-			r.Get("/pages/{slug}", h.Shop.Page)
-			// the WordPress pages and the blog
-			r.Get("/content", h.Content.Resolve)
-			r.Get("/blog", h.Content.Blog)
 			r.Get("/themes", h.Shop.Themes)
 			r.Get("/custom.css", h.Shop.CustomCSS)
+			// the rest: the shop's administrators only in preprod mode (the
+			// settings, appearance and icons above draw the sign-in screen)
+			r.With(preprod).Get("/announcements", h.Shop.Announcements)
+			r.With(preprod).Get("/testimonials", h.Shop.Testimonials)
+			r.With(preprod).Get("/pages/{slug}", h.Shop.Page)
+			// the WordPress pages and the blog
+			r.With(preprod).Get("/content", h.Content.Resolve)
+			r.With(preprod).Get("/blog", h.Content.Blog)
 			// paying an order already placed keeps working when the shop closes
-			r.Get("/orders/{id}/payment", h.Commerce.PaymentStatus)
-			r.Get("/orders/{id}/document", h.Commerce.OrderDocument)
-			r.Post("/orders/{id}/pay", h.Commerce.Pay)
+			r.With(preprod).Get("/orders/{id}/payment", h.Commerce.PaymentStatus)
+			r.With(preprod).Get("/orders/{id}/document", h.Commerce.OrderDocument)
+			r.With(preprod).Post("/orders/{id}/pay", h.Commerce.Pay)
 			r.Group(func(r chi.Router) {
-				r.Use(h.Commerce.RequireShopOpen)
+				r.Use(preprod, h.Commerce.RequireShopOpen)
 				r.Get("/products", h.Shop.Products)
 				r.Get("/products/{idOrSlug}", h.Shop.Product)
 				r.Get("/products/{id}/reviews", h.Reviews.ShopList)
@@ -216,11 +220,11 @@ func New(h Handlers, c Config) http.Handler {
 				}
 			})
 			if !c.APIOnly {
-				r.Get("/orders/{id}", h.Shop.OrderReceived)
+				r.With(preprod).Get("/orders/{id}", h.Shop.OrderReceived)
 			}
 		})
 		r.Get("/seo/html", h.Shop.SEOHTML)
-		r.Get("/seo/head", h.SEO.Head)
+		r.With(preprod).Get("/seo/head", h.SEO.Head)
 		r.Get("/payments/{provider}/webhook", h.Commerce.Webhook)
 		r.Post("/payments/{provider}/webhook", h.Commerce.Webhook)
 		r.Get("/media/*", h.Shop.Media)
@@ -607,8 +611,8 @@ func New(h Handlers, c Config) http.Handler {
 		r.Get("/metrics", c.MetricsHandler.ServeHTTP)
 		r.Get("/v1/metrics", c.MetricsHandler.ServeHTTP)
 	}
-	r.With(h.Commerce.RequireShopOpen).Get("/sitemap.xml", h.Shop.Sitemap)
-	r.With(h.Commerce.RequireShopOpen).Get("/v1/sitemap", h.Shop.Sitemap)
+	r.With(preprod, h.Commerce.RequireShopOpen).Get("/sitemap.xml", h.Shop.Sitemap)
+	r.With(preprod, h.Commerce.RequireShopOpen).Get("/v1/sitemap", h.Shop.Sitemap)
 	r.Get("/robots.txt", h.Shop.Robots)
 
 	spec := openapi.Generate(r, "cwmerch API", c.Version, handlers.EndpointDocs())

@@ -220,7 +220,9 @@
     "wooImportSettings": "Paramètres de connexion invalides : type de base, hôte, base et utilisateur sont requis.",
     "wooImportNotFound": "Aucune boutique WooCommerce dans cette base (vérifiez le préfixe des tables).",
     "wooImportSameDb": "C'est la base de cette boutique : choisissez la base d'une autre boutique.",
-    "wooImportConnection": "La base ne répond pas : vérifiez le type, l'hôte, le port, les accès et qu'elle accepte les connexions de ce serveur."
+    "wooImportConnection": "La base ne répond pas : vérifiez le type, l'hôte, le port, les accès et qu'elle accepte les connexions de ce serveur.",
+    "preprod": "La boutique est en préproduction : accès réservé aux administrateurs.",
+    "preprodSignIn": "La boutique est en préproduction : connectez-vous avec un compte administrateur."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1721,7 +1723,10 @@
     "orderReceivedMessage": "Texte de la page « Commande reçue »",
     "orderReceivedMessageHint": "Affiché sur la page après la commande (remplace « Nous vous appellerons… »). Marqueurs : {order_number}, {delivery_date}, {customer_first_name}, {phone}. Vide = les textes habituels.",
     "languageFlag": "Drapeau dans le menu des langues",
-    "languageFlagDefault": "par défaut"
+    "languageFlagDefault": "par défaut",
+    "preprod": "Mode préprod",
+    "preprodHint": "Toute la boutique (pages, catalogue, panier, commande) est réservée aux administrateurs de la boutique : déconnecté, seul l'écran de connexion s'affiche ; tout autre compte reçoit une erreur 403. Rien n'est indexé (robots.txt). L'administration ne change pas.",
+    "preprodNotice": "Mode préprod actif à l'enregistrement : les visiteurs et les clients ne verront plus la boutique tant que vous ne le désactivez pas."
   },
   "onlinePayments": {
     "title": "Paiements en ligne",
@@ -2021,7 +2026,14 @@
       "pending": "En attente"
     },
     "showEmpty": "Afficher les {{count}} tables vides",
-    "hideEmpty": "Masquer les tables vides"
+    "hideEmpty": "Masquer les tables vides",
+    "preprodLabel": "Mode préprod de la destination",
+    "preprodHint": "Le réglage de la source n'est jamais copié. « Conserver » garde celui de la destination ; « Activer » est le choix habituel pour copier la boutique en ligne vers une préprod.",
+    "preprod": {
+      "keep": "Conserver celui de la destination",
+      "on": "Activer (réservée aux administrateurs)",
+      "off": "Désactiver (ouverte à tous)"
+    }
   },
   "editor": {
     "visual": "Visuel",
@@ -2349,7 +2361,9 @@
       "theme": "Thème",
       "themeHint": "Logo, favicon, diaporama, couleurs, nom et SEO de l'accueil : là où cwmerch n'a rien de défini (partout avec « Mettre à jour les produits déjà importés »).",
       "orders": "Commandes",
-      "pages": "Pages et articles de blog"
+      "pages": "Pages et articles de blog",
+      "preprod": "Mettre la boutique en mode préprod avant l'import",
+      "preprodHint": "La boutique est réservée à ses administrateurs avant que quoi que ce soit soit importé : les visiteurs ne voient jamais un catalogue à moitié importé. Le mode reste actif : désactivez-le dans Réglages > Boutique une fois le résultat vérifié."
     },
     "import": "Importer",
     "progress": "Import",
@@ -3357,5 +3371,14 @@
       "orders": "L'historique des commandes, tel quel : dates, lignes avec leurs options, codes promo, livraison, taxes, moyen de paiement, statut et notes. Reliées aux clients et produits importés. Aucun e-mail envoyé, aucun stock modifié.",
       "pages": "Les pages et articles de blog, tels que l'autre boutique les affiche (pages Divi converties), avec leur SEO, leur image et leurs catégories ; pas les pages propres à la boutique (panier, compte…). Une page existante à la même adresse n'est jamais remplacée."
     }
+  },
+  "preprod": {
+    "title": "Préproduction",
+    "badge": "Préproduction",
+    "signIn": "Cette boutique est en préproduction : connectez-vous avec un compte administrateur pour la voir.",
+    "forbiddenTitle": "Accès réservé (403)",
+    "forbidden": "Cette boutique est en préproduction : seuls ses administrateurs peuvent la consulter.",
+    "switchAccount": "Changer de compte",
+    "adminBanner": "Mode préprod : la boutique n'est visible que par ses administrateurs."
   }
 }

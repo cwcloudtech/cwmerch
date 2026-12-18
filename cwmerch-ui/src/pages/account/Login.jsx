@@ -12,7 +12,9 @@ import MfaChallenge from "./MfaChallenge";
 import { NEW_PASSWORD } from "../../lib/password";
 import { FiLogIn, FiUserPlus } from "react-icons/fi";
 
-const Login = () => {
+// inline: shown in place of a storefront page (preprod mode): signed in, the
+// page reloads with the shop's data instead of going to the account.
+const Login = ({ inline = false }) => {
   const { login, setSession, isAdmin } = useAuth();
   const { shopName, registrationEnabled } = useShop();
   const { t, errMsg } = useI18n();
@@ -29,6 +31,10 @@ const Login = () => {
 
   const afterLogin = (u) => {
     toast.success(t("auth.welcome", { name: u?.displayName || u?.name || "" }));
+    if (inline) {
+      window.location.reload();
+      return;
+    }
     if (redirect.startsWith("/")) navigate(redirect, { replace: true });
     else if (u && (u.role === "superuser" || u.role === "manager") && !isAdmin) navigate("/my-account", { replace: true });
   };

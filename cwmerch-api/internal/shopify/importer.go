@@ -52,6 +52,11 @@ type Options struct {
 	// Only: when set, just these products (their handle, or their Shopify
 	// or cwmerch address), e.g. to try an import on one product first
 	Only []string `json:"only,omitempty"`
+	// Preprod: the shop is put in preprod mode (storefront reserved to its
+	// administrators) before anything is imported, so that visitors never
+	// see a half-imported catalogue; it stays on (turned off in the settings,
+	// or by the assistant, once checked). Never turns it off.
+	Preprod bool `json:"preprod,omitempty"`
 }
 
 // OnlyHandles normalises Only to handles: an address keeps its last path
@@ -157,6 +162,25 @@ func (s *Service) begin(source, shop string, opts Options, by uint64) (*Job, err
 	return s.job, nil
 }
 
+// preprodFirst puts the shop in preprod mode before an import that asks for
+// it (Options.Preprod); the job fails if it can't.
+func (s *Service) preprodFirst(opts Options, by uint64) error {
+	if !opts.Preprod || s.Woo == nil {
+		return nil
+	}
+	c := s.Woo.ShopConfig(context.Background())
+	on := true
+	c.Preprod = &on
+	if _, err := s.Woo.SaveShopConfig(context.Background(), c, by); err != nil {
+		now := time.Now().UTC()
+		s.update(func(j *Job) {
+			j.Status, j.Errors, j.FinishedAt = "failed", append(j.Errors, "preprod mode: "+err.Error()), &now
+		})
+		return err
+	}
+	return nil
+}
+
 // update changes the job under the lock.
 func (s *Service) update(fn func(j *Job)) {
 	s.mu.Lock()
@@ -231,6 +255,9 @@ func (s *Service) run(fn func(ctx context.Context) error) {
 func (s *Service) StartFiles(d Data, opts Options, by uint64) (*Job, error) {
 	j, err := s.begin("files", "", opts, by)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.preprodFirst(opts, by); err != nil {
 		return nil, err
 	}
 	snapshot := *j
@@ -335,6 +362,9 @@ type PageSource interface {
 func (s *Service) StartSource(source, shop string, src Source, products, customers int64, opts Options, by uint64) (*Job, error) {
 	j, err := s.begin(source, shop, opts, by)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.preprodFirst(opts, by); err != nil {
 		return nil, err
 	}
 	snapshot := *j

@@ -150,7 +150,10 @@ type Job struct {
 	Error      string          `json:"error,omitempty"`
 	StartedAt  time.Time       `json:"startedAt"`
 	FinishedAt *time.Time      `json:"finishedAt,omitempty"`
-	StartedBy  uint64          `json:"startedBy"`
+	// Preprod is the destination's preprod switch once copied: its own value
+	// from before the clone, or the one the clone forced.
+	Preprod   bool   `json:"preprod"`
+	StartedBy uint64 `json:"startedBy"`
 }
 
 // Service runs one clone at a time.
@@ -388,7 +391,9 @@ func (s *Service) MainInfo(ctx context.Context) Info {
 }
 
 // Start launches a clone in the background.
-func (s *Service) Start(ctx context.Context, r Remote, direction, conflict string, by uint64) (*Job, error) {
+// preprod: the destination's preprod switch after the copy (nil: its own,
+// unchanged; the source's never wins).
+func (s *Service) Start(ctx context.Context, r Remote, direction, conflict string, preprod *bool, by uint64) (*Job, error) {
 	if conflict == "" {
 		conflict = Overwrite
 	}
@@ -422,8 +427,12 @@ func (s *Service) Start(ctx context.Context, r Remote, direction, conflict strin
 		closeBoth(m, o)
 		return nil, err
 	}
+	keep := dst.preprod(ctx)
+	if preprod != nil {
+		keep = *preprod
+	}
 	job := &Job{ID: uuid.NewString(), Direction: direction, Conflict: conflict, Status: "running", Source: src.info, Target: dst.info,
-		StartedAt: time.Now().UTC(), StartedBy: by}
+		StartedAt: time.Now().UTC(), StartedBy: by, Preprod: keep}
 	for _, k := range order {
 		job.Tables = append(job.Tables, TableProgress{Table: k, Status: "pending"})
 	}
@@ -435,11 +444,11 @@ func (s *Service) Start(ctx context.Context, r Remote, direction, conflict strin
 	}
 	s.job = job
 	s.mu.Unlock()
-	go s.run(src, dst, st, dt, order, direction, conflict)
+	go s.run(src, dst, st, dt, order, direction, conflict, keep)
 	return s.Current(), nil
 }
 
-func (s *Service) run(src, dst *side, st, dt map[string]string, order []string, direction, conflict string) {
+func (s *Service) run(src, dst *side, st, dt map[string]string, order []string, direction, conflict string, preprod bool) {
 	defer closeBoth(src, dst)
 	ctx := context.Background()
 	failed := false
@@ -496,6 +505,10 @@ func (s *Service) run(src, dst *side, st, dt map[string]string, order []string, 
 			failed = true
 			slog.Error("database clone: table failed", "table", key, "error", err)
 		}
+	}
+	if err := dst.setPreprod(ctx, preprod); err != nil {
+		slog.Error("database clone: preprod switch not written", "error", err)
+		failed = true
 	}
 	if direction == Import && s.OnImported != nil {
 		s.OnImported()

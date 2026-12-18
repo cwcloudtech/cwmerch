@@ -27,6 +27,9 @@ const (
 	toolSEOName = "cwmerch_seo_analyze"
 	// toolUserCopyName copies an account (same password) to another instance.
 	toolUserCopyName = "cwmerch_user_copy"
+	// toolPreprodName reads or switches the preprod mode (storefront reserved
+	// to the shop's administrators).
+	toolPreprodName = "cwmerch_preprod"
 
 	// apiToolTimeout bounds one cwmerch_api call. Generous: a report over a long
 	// range, or an invoice render, takes a moment.
@@ -140,6 +143,21 @@ func (h *AIHandler) aiTools() []ai.Tool {
 				"required": []string{"email", "targetApi", "targetKey"},
 			},
 		},
+		{
+			Name: toolPreprodName,
+			Description: "Shop managers. Read or switch the shop's preprod mode. On, the whole storefront (pages, catalogue, cart, " +
+				"checkout, sitemap) is reserved to the shop's administrators (WordPress administrators and shop managers): signed-out " +
+				"visitors only get the sign-in screen, any other account a 403 page, robots.txt disallows everything and nothing is " +
+				"indexed; the back office is unchanged. Use it to prepare or check a shop (an import, a redesign) before opening it. " +
+				"Without 'enabled', returns the current state. To switch, say what changes for visitors and get an explicit yes first.",
+			Parameters: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"enabled":   map[string]any{"type": "boolean", "description": "true: turn the preprod mode on, false: off. Omit to read it."},
+					"confirmed": map[string]any{"type": "boolean", "description": "true only when the user explicitly approved this switch."},
+				},
+			},
+		},
 	}
 }
 
@@ -186,6 +204,23 @@ func (h *AIHandler) runTool(r *http.Request, toolKey string, call ai.ToolCall) s
 		}
 		body, _ := json.Marshal(map[string]any{"email": args.Email, "targetApi": args.TargetAPI, "targetKey": args.TargetKey, "update": args.Update})
 		return h.toolCwclockAPI(r, toolKey, http.MethodPost, "/v1/admin/users/copy", body)
+	case toolPreprodName:
+		var args struct {
+			Enabled   *bool `json:"enabled"`
+			Confirmed bool  `json:"confirmed"`
+		}
+		_ = json.Unmarshal(call.Args, &args)
+		if args.Enabled == nil {
+			return h.toolCwclockAPI(r, toolKey, http.MethodGet, "/v1/admin/shop-config", nil)
+		}
+		if !args.Confirmed {
+			return aiToolJSON(map[string]any{"error": "switch refused: tell the user what changes for visitors (preprod on: storefront " +
+				"for the shop's administrators only; off: open to everyone), ask for their explicit agreement, and only then call " +
+				"again with confirmed=true"})
+		}
+		// a partial update of the shop config: only the switch changes
+		body, _ := json.Marshal(map[string]any{"preprod": *args.Enabled})
+		return h.toolCwclockAPI(r, toolKey, http.MethodPut, "/v1/admin/shop-config", body)
 	default:
 		return aiToolErrorJSON("unknown tool")
 	}

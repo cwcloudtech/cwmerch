@@ -85,6 +85,8 @@ type ShopSettings struct {
 	ContactEnabled       bool             `json:"contactEnabled"`
 	OIDCProviders        []string         `json:"oidcProviders"`
 	ShopEnabled          bool             `json:"shopEnabled"`
+	// Preprod: the storefront is reserved to the shop's administrators
+	Preprod bool `json:"preprod"`
 	// PhoneConfirmation: no online payment partner is configured, so an
 	// order is confirmed by phone (the phone number is required at checkout).
 	PhoneConfirmation   bool       `json:"phoneConfirmation"`
@@ -283,6 +285,8 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	}
 	sc := s.ShopConfig(ctx)
 	set.ShopEnabled, set.ClosedMessage, set.RegistrationEnabled = sc.ShopEnabled, sc.ClosedMessage, sc.RegistrationEnabled
+	set.Preprod = sc.Preprod != nil && *sc.Preprod
+	set.RegistrationEnabled = set.RegistrationEnabled && !set.Preprod
 	set.Languages, set.DefaultLanguage, set.LanguageFlags = sc.Languages, sc.DefaultLanguage, sc.LanguageFlags
 	set.RequireShippingAddress, set.WhatsApp = *sc.RequireShipping, WhatsAppNumber(*sc.WhatsApp)
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
