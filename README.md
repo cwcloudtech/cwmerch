@@ -624,7 +624,8 @@ the name must match) and the addresses it had copied (`cwmerch_media_sources`). 
 is rewritten — pages, posts, products, settings (logo, banner…), announcements, testimonials, account pictures — including the
 links of pages imported before (a *links* step), so the pages work again on their own. The **Media library** is its own part:
 running it again brings only the images: the addresses the other shop had copied (its former WordPress' `wp-content`
-images, still written in its pages) keep showing their copy here, and an imported product that has no image here gets its
+images, still written in its pages) keep showing their copy here, and an imported product that has no image here, or shows another file than
+its own (an address of the other database kept as it was: its number is another file here), gets its
 images back (found by the product's import mark, the same one the import uses to find the product; a product that already has
 images is never touched). For a cwmerch shop, the test shows its Flyway schema version instead of a WooCommerce version.
 * **Announcements** and **testimonials**: the ones not already here (same content)

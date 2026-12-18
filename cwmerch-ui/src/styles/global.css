@@ -7017,3 +7017,32 @@ html[dir="rtl"]
   max-width: 520px;
   text-align: center;
 }
+
+/* preproduction: a red "PPD" badge raised beside the logo */
+.ppd-badge {
+  align-self: flex-start;
+  flex: none;
+  margin-inline-start: -4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #d32f2f;
+  color: #fff;
+  font: 800 0.62rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.08em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  user-select: none;
+}
+.auth-logo .ppd-badge {
+  margin-inline-start: 6px;
+}
+.admin-sidebar.is-collapsed .brand:has(.ppd-badge) {
+  position: relative;
+}
+.admin-sidebar.is-collapsed .ppd-badge {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  margin: 0;
+  padding: 1px 4px;
+  font-size: 0.55rem;
+}

@@ -39,6 +39,7 @@ import { useSeo } from "../lib/seo";
 import { useDocT } from "../lib/documents";
 import { useVersion } from "../lib/manifest";
 import { useShop } from "../context/ShopContext";
+import PreprodBadge from "../components/PreprodBadge";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 const NAV = [
@@ -174,6 +175,7 @@ const AdminLayout = () => {
           <Link to="/admin" className="brand">
             <img src="/cwmerch-icon-512.png" alt="" width="36" height="36" />
             <span className="wordmark">cwmerch</span>
+            <PreprodBadge />
           </Link>
           <button type="button" className="icon-btn show-mobile" onClick={() => setOpen(false)} aria-label={t("common.closeMenu")}>
             <FiX />

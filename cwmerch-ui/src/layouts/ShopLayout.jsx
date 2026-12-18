@@ -22,6 +22,7 @@ import WhatsAppButton from "../components/WhatsAppButton";
 import CookieBanner, { COOKIES_EVENT } from "../components/CookieBanner";
 import Analytics from "../components/Analytics";
 import ShopLogo from "../components/ShopLogo";
+import PreprodBadge from "../components/PreprodBadge";
 
 // Public storefront routes replaced by the "closed" page when the shop is off
 // (home, catalogue, product, category, tag, cart, checkout — not order-received/payment).
@@ -66,6 +67,7 @@ export const SocialLinks = ({ social }) => {
 export const Brand = ({ name, small, backdrop }) => (
   <Link to="/" className={`brand ${small ? "brand-sm" : ""} ${backdrop ? "brand-backdrop" : ""}`} aria-label={name || undefined}>
     <ShopLogo alt={name} />
+    <PreprodBadge />
   </Link>
 );
 

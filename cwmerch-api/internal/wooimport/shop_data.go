@@ -834,9 +834,32 @@ func (r *Reader) copyMediaSources(ctx context.Context, s *shopify.Service, by ui
 	}
 }
 
-// restoreProductImages gives the imported products that have no image here
-// their images (from the other shop's database): a product imported before
-// without its images gets them back, one with images is never touched.
+// wrongImages tells whether a product here shows a file that is not its
+// image: an address of the other shop's database kept as it was (its id is
+// another file here, or none) - the file's name differs from the address'.
+func (r *Reader) wrongImages(ctx context.Context, dst *woo.Store, imgs []woo.Image) bool {
+	for _, im := range imgs {
+		g := filesPathRe.FindStringSubmatch(im.Src)
+		if g == nil {
+			continue
+		}
+		id, _ := strconv.ParseUint(g[1], 10, 64)
+		m, err := dst.DBMedia(ctx, id)
+		if err != nil {
+			return true
+		}
+		name, _ := url.PathUnescape(g[2])
+		if name != "" && name != m.Filename && woo.Slugify(name) != woo.Slugify(m.Filename) {
+			return true
+		}
+	}
+	return false
+}
+
+// restoreProductImages gives the imported products that have no image here,
+// or show another file than theirs (an address of the other shop's database
+// kept as it was), their images from the other shop's database; a product
+// whose images are right is never touched.
 func (r *Reader) restoreProductImages(ctx context.Context, s *shopify.Service, by uint64) {
 	dst := s.Woo
 	var todo []shopify.Product
@@ -855,7 +878,7 @@ func (r *Reader) restoreProductImages(ctx context.Context, s *shopify.Service, b
 			continue
 		}
 		cur, err := dst.Product(ctx, id)
-		if err != nil || len(cur.Images) > 0 {
+		if err != nil || (len(cur.Images) > 0 && !r.wrongImages(ctx, dst, cur.Images)) {
 			s.Count(st, "unchanged", err, p.Title)
 			continue
 		}
