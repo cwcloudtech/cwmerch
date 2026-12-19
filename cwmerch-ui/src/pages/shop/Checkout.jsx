@@ -193,12 +193,14 @@ const Checkout = () => {
     }
   };
 
+  // The copy buttons copy the other address, but keep a phone already typed:
+  // the customer's and the recipient's numbers are often different.
   const billingSection = (
     <section className="card">
       {shippingFirst ? (
         <div className="section-head">
           <h2>{t("checkout.billingDetails")}</h2>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBilling((b) => ({ ...b, ...shipping, email: b.email }))}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBilling((b) => ({ ...b, ...shipping, email: b.email, phone: b.phone?.trim() ? b.phone : shipping.phone }))}>
             <FiCopy aria-hidden="true" /> {t("checkout.copyShipping")}
           </button>
         </div>
@@ -227,7 +229,7 @@ const Checkout = () => {
         <div className="section-head">
           <h2>{t("checkout.shippingDetails")}</h2>
           {!shippingFirst && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShipping((s) => ({ ...s, ...billing, email: undefined }))}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShipping((s) => ({ ...s, ...billing, email: undefined, phone: s.phone?.trim() ? s.phone : billing.phone }))}>
               <FiCopy aria-hidden="true" /> {t("checkout.copyBilling")}
             </button>
           )}
