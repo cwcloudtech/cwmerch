@@ -33,10 +33,33 @@ type Coupon struct {
 	MinimumAmount             *float64   `json:"minimumAmount"`
 	MaximumAmount             *float64   `json:"maximumAmount"`
 	EmailRestrictions         []string   `json:"emailRestrictions"`
-	UsedBy                    []string   `json:"usedBy"`
-	Status                    string     `json:"status"`
-	CreatedAt                 time.Time  `json:"createdAt"`
-	UpdatedAt                 time.Time  `json:"updatedAt"`
+	// MinimumQuantity: the coupon applies only from that many eligible units
+	// in the cart (3 of the same product count 3); cwmerch's own meta.
+	MinimumQuantity *int64 `json:"minimumQuantity"`
+	// AutoApply: the cart takes the coupon by itself, with no code to type,
+	// as soon as its conditions are met (and drops it when they no longer
+	// are); cwmerch's own meta.
+	AutoApply bool      `json:"autoApply"`
+	UsedBy    []string  `json:"usedBy"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// cwmerch's own coupon options (WooCommerce has neither): hidden post metas.
+const (
+	metaCouponMinQuantity = "_cwmerch_minimum_quantity"
+	metaCouponAutoApply   = "_cwmerch_auto_apply"
+)
+
+// AutoCoupons are the published coupons the cart applies by itself.
+func (s *Store) AutoCoupons(ctx context.Context) ([]Coupon, error) {
+	rows, err := s.posts(ctx, s.DB, `p.post_type = 'shop_coupon' AND p.post_status = 'publish' AND EXISTS (SELECT 1 FROM `+s.T("postmeta")+
+		` am WHERE am.post_id = p.ID AND am.meta_key = ? AND am.meta_value = 'yes') ORDER BY p.ID`, metaCouponAutoApply)
+	if err != nil {
+		return nil, err
+	}
+	return s.hydrateCoupons(ctx, rows)
 }
 
 func csvIDs(v string) []uint64 {
@@ -102,6 +125,7 @@ func (s *Store) hydrateCoupons(ctx context.Context, rows []postRow) ([]Coupon, e
 			ProductCategories: idsFromSerialized(m["product_categories"]), ExcludedProductCategories: idsFromSerialized(m["exclude_product_categories"]),
 			ExcludeSaleItems: m.Bool("exclude_sale_items"), MinimumAmount: m.FloatPtr("minimum_amount"), MaximumAmount: m.FloatPtr("maximum_amount"),
 			EmailRestrictions: php.UnmarshalArray(m["customer_email"]).StringList(), UsedBy: usedBy[r.ID],
+			MinimumQuantity: positivePtr(m.IntPtr(metaCouponMinQuantity)), AutoApply: m.Bool(metaCouponAutoApply),
 			Status: r.Status, CreatedAt: r.Created, UpdatedAt: r.Modified,
 		}
 		if c.UsedBy == nil {
@@ -253,6 +277,7 @@ func (s *Store) SaveCoupon(ctx context.Context, id uint64, c Coupon, authorID ui
 			"date_expires": expires, "free_shipping": yesNo(c.FreeShipping), "product_categories": serializeIDs(c.ProductCategories),
 			"exclude_product_categories": serializeIDs(c.ExcludedProductCategories), "exclude_sale_items": yesNo(c.ExcludeSaleItems),
 			"minimum_amount": f64(c.MinimumAmount), "maximum_amount": f64(c.MaximumAmount), "customer_email": serializeStrings(emails),
+			metaCouponMinQuantity: i64(c.MinimumQuantity), metaCouponAutoApply: yesNo(c.AutoApply),
 		})
 	})
 	if err != nil {

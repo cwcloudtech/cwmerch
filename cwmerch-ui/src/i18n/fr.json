@@ -390,7 +390,8 @@
     "increase": "Augmenter la quantité",
     "checkoutNow": "Passer commande",
     "continueShopping": "Continuer mes achats",
-    "freeShippingLeft": "Plus que {{amount}} pour profiter de la livraison gratuite !"
+    "freeShippingLeft": "Plus que {{amount}} pour profiter de la livraison gratuite !",
+    "couponAuto": "Remise automatique : {{code}}"
   },
   "checkout": {
     "billingDetails": "Détails de facturation",
@@ -1003,7 +1004,12 @@
         "percent": "Remise en pourcentage",
         "fixed_cart": "Remise fixe sur le panier",
         "fixed_product": "Remise fixe sur le produit"
-      }
+      },
+      "autoApply": "Appliquer automatiquement (sans code à saisir)",
+      "autoApplyHint": "Le panier prend ce code promo tout seul dès que ses conditions sont remplies (produits, catégories, minimums, dates…) et le retire quand elles ne le sont plus. Le client ne peut pas le retirer.",
+      "autoBadge": "Automatique",
+      "minimumQuantity": "Nombre minimum d'articles éligibles",
+      "minimumQuantityHint": "Compte les quantités des produits concernés par ce code promo (3 fois le même produit = 3). Laissez vide pour aucun minimum."
     },
     "customers": {
       "lastOrder": "Dernière commande",
@@ -2876,7 +2882,8 @@
       "minimum": "Le montant minimum du code promo « {{0}} » n'est pas atteint.",
       "maximum": "Le montant maximum du code promo « {{0}} » est dépassé.",
       "email": "Le code promo « {{0}} » n'est pas valable pour votre adresse e-mail.",
-      "notApplicable": "Le code promo « {{0}} » ne s'applique pas aux produits de votre panier."
+      "notApplicable": "Le code promo « {{0}} » ne s'applique pas aux produits de votre panier.",
+      "minimumQuantity": "Le code promo « {{0}} » demande au moins {{1}} articles éligibles dans le panier."
     },
     "shipping": {
       "unavailableCountry": "Désolé, nous ne livrons pas vers ce pays ({{0}}).",

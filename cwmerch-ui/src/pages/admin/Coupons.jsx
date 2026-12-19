@@ -65,6 +65,7 @@ export const Coupons = () => {
                     <Link to={`/admin/coupons/${c.id}`}>
                       <code>{c.code}</code>
                     </Link>
+                    {c.autoApply && <span className="badge badge-completed coupon-auto-badge"> {t("admin.coupons.autoBadge")}</span>}
                     {c.status && c.status !== "publish" && <span className="muted small"> — {t(`productStatus.${c.status}`)}</span>}
                   </td>
                   <td>{t(`admin.coupons.types.${c.discountType}`)}</td>
@@ -105,6 +106,8 @@ const NEW_COUPON = {
   excludeSaleItems: false,
   minimumAmount: "",
   maximumAmount: "",
+  minimumQuantity: null,
+  autoApply: false,
   emailRestrictions: [],
   status: "publish",
 };
@@ -177,6 +180,7 @@ export const CouponEditor = () => {
         limitUsageToXItems: numOrNull(c.limitUsageToXItems),
         minimumAmount: c.minimumAmount === "" ? null : Number(c.minimumAmount),
         maximumAmount: c.maximumAmount === "" ? null : Number(c.maximumAmount),
+        minimumQuantity: numOrNull(c.minimumQuantity),
       };
       const { data } = isNew ? await api.post("/v1/admin/coupons", body) : await api.put(`/v1/admin/coupons/${c.id}`, body);
       toast.success(t("admin.saved"));
@@ -230,6 +234,10 @@ export const CouponEditor = () => {
                   <div className="span-2">
                     <Toggle checked={!!c.freeShipping} onChange={set("freeShipping")} label={t("admin.coupons.freeShipping")} />
                   </div>
+                  <div className="span-2">
+                    <Toggle checked={!!c.autoApply} onChange={set("autoApply")} label={t("admin.coupons.autoApply")} />
+                    <p className="small muted">{t("admin.coupons.autoApplyHint")}</p>
+                  </div>
                 </div>
               )}
               {tab === "restrictions" && (
@@ -237,6 +245,16 @@ export const CouponEditor = () => {
                   <div className="form-grid">
                     <TextField label={t("admin.coupons.minimum")} type="number" step="0.01" min="0" value={c.minimumAmount ?? ""} onChange={set("minimumAmount")} />
                     <TextField label={t("admin.coupons.maximum")} type="number" step="0.01" min="0" value={c.maximumAmount ?? ""} onChange={set("maximumAmount")} />
+                    <TextField
+                      label={t("admin.coupons.minimumQuantity")}
+                      hint={t("admin.coupons.minimumQuantityHint")}
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={c.minimumQuantity ?? ""}
+                      onChange={set("minimumQuantity")}
+                      className="span-2"
+                    />
                   </div>
                   <Toggle checked={!!c.individualUse} onChange={set("individualUse")} label={t("admin.coupons.individualUse")} />
                   <Toggle checked={!!c.excludeSaleItems} onChange={set("excludeSaleItems")} label={t("admin.coupons.excludeSale")} />

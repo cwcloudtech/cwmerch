@@ -75,7 +75,9 @@ type CartCoupon struct {
 	Discount     float64 `json:"discount"`
 	DiscountTax  float64 `json:"discountTax"`
 	FreeShipping bool    `json:"freeShipping"`
-	ID           uint64  `json:"-"`
+	// Auto: applied by itself (an automatic coupon), not typed by the customer
+	Auto bool   `json:"auto,omitempty"`
+	ID   uint64 `json:"-"`
 }
 
 // CartTax is a total per tax rate.
@@ -545,55 +547,93 @@ func (s *Store) applyCoupons(ctx context.Context, cart *Cart, req CartRequest, s
 			break
 		}
 	}
+	// automatic coupons (no code to type): those not typed already
+	auto := []Coupon{}
+	if settings.EnableCoupons {
+		if list, err := s.AutoCoupons(ctx); err == nil {
+			for _, c := range list {
+				if !seen[strings.ToLower(c.Code)] {
+					auto = append(auto, c)
+				}
+			}
+		}
+	}
 	subtotalEntered := 0.0
 	for _, it := range cart.Items {
 		subtotalEntered += it.entered
 	}
 	at := time.Now().UTC()
-	for _, c := range coupons {
-		fail := func(code, msg string) { cart.notice("error", code, msg, c.Code) }
-		if c.DateExpires != nil && at.After(*c.DateExpires) {
-			fail("coupon.expired", "Coupon \"%s\" has expired.")
-			continue
-		}
-		if c.UsageLimit != nil && c.UsageCount >= *c.UsageLimit {
-			fail("coupon.usageLimit", "Usage limit for coupon \"%s\" has been reached.")
-			continue
-		}
-		if c.UsageLimitPerUser != nil && (req.UserID != 0 || req.Email != "") && couponUsesBy(c, req.UserID, req.Email) >= *c.UsageLimitPerUser {
-			fail("coupon.usageLimitUser", "Coupon usage limit for \"%s\" has been reached.")
-			continue
-		}
-		if c.MinimumAmount != nil && subtotalEntered < *c.MinimumAmount {
-			fail("coupon.minimum", "The minimum spend for coupon \"%s\" has not been met.")
-			continue
-		}
-		if c.MaximumAmount != nil && subtotalEntered > *c.MaximumAmount {
-			fail("coupon.maximum", "The maximum spend for coupon \"%s\" has been exceeded.")
-			continue
-		}
-		if len(c.EmailRestrictions) > 0 && req.Email != "" && !emailAllowed(c.EmailRestrictions, req.Email) {
-			fail("coupon.email", "Coupon \"%s\" is not valid for your email address.")
-			continue
-		}
-		eligible := []int{}
-		for i, it := range cart.Items {
-			if couponAppliesTo(c, it) {
-				eligible = append(eligible, i)
-			}
-		}
-		if len(eligible) == 0 && c.DiscountType != "fixed_cart" {
-			fail("coupon.notApplicable", "Coupon \"%s\" is not applicable to the products in your cart.")
-			continue
-		}
-		if len(eligible) == 0 && (len(c.ProductIDs) > 0 || len(c.ProductCategories) > 0) {
-			fail("coupon.notApplicable", "Coupon \"%s\" is not applicable to the products in your cart.")
-			continue
-		}
-		applied := CartCoupon{Code: c.Code, DiscountType: c.DiscountType, FreeShipping: c.FreeShipping, ID: c.ID}
+	alone := false // a coupon for individual use is applied
+	apply := func(c Coupon, eligible []int, automatic bool) {
+		applied := CartCoupon{Code: c.Code, DiscountType: c.DiscountType, FreeShipping: c.FreeShipping, ID: c.ID, Auto: automatic}
 		applied.Discount = discountLines(cart, c, eligible, settings.Decimals)
 		cart.Coupons = append(cart.Coupons, applied)
+		alone = alone || c.IndividualUse
 	}
+	for _, c := range coupons {
+		eligible, r := couponCheck(c, cart, req, subtotalEntered, at)
+		if r != nil {
+			cart.notice("error", r.code, r.format, append([]any{c.Code}, r.args...)...)
+			continue
+		}
+		apply(c, eligible, false)
+	}
+	// an automatic coupon whose conditions are not met is left out quietly;
+	// one for individual use applies only alone
+	for _, c := range auto {
+		if alone || (c.IndividualUse && len(cart.Coupons) > 0) {
+			continue
+		}
+		if eligible, r := couponCheck(c, cart, req, subtotalEntered, at); r == nil {
+			apply(c, eligible, true)
+		}
+	}
+}
+
+// couponRefusal is why a coupon does not apply (a cart notice).
+type couponRefusal struct {
+	code, format string
+	args         []any
+}
+
+// couponCheck answers the cart lines a coupon applies to, or why it does not.
+func couponCheck(c Coupon, cart *Cart, req CartRequest, subtotalEntered float64, at time.Time) ([]int, *couponRefusal) {
+	no := func(code, format string, args ...any) ([]int, *couponRefusal) {
+		return nil, &couponRefusal{code: code, format: format, args: args}
+	}
+	if c.DateExpires != nil && at.After(*c.DateExpires) {
+		return no("coupon.expired", "Coupon \"%s\" has expired.")
+	}
+	if c.UsageLimit != nil && c.UsageCount >= *c.UsageLimit {
+		return no("coupon.usageLimit", "Usage limit for coupon \"%s\" has been reached.")
+	}
+	if c.UsageLimitPerUser != nil && (req.UserID != 0 || req.Email != "") && couponUsesBy(c, req.UserID, req.Email) >= *c.UsageLimitPerUser {
+		return no("coupon.usageLimitUser", "Coupon usage limit for \"%s\" has been reached.")
+	}
+	if c.MinimumAmount != nil && subtotalEntered < *c.MinimumAmount {
+		return no("coupon.minimum", "The minimum spend for coupon \"%s\" has not been met.")
+	}
+	if c.MaximumAmount != nil && subtotalEntered > *c.MaximumAmount {
+		return no("coupon.maximum", "The maximum spend for coupon \"%s\" has been exceeded.")
+	}
+	if len(c.EmailRestrictions) > 0 && req.Email != "" && !emailAllowed(c.EmailRestrictions, req.Email) {
+		return no("coupon.email", "Coupon \"%s\" is not valid for your email address.")
+	}
+	eligible := []int{}
+	units := int64(0)
+	for i, it := range cart.Items {
+		if couponAppliesTo(c, it) {
+			eligible = append(eligible, i)
+			units += it.Quantity
+		}
+	}
+	if len(eligible) == 0 && (c.DiscountType != "fixed_cart" || len(c.ProductIDs) > 0 || len(c.ProductCategories) > 0) {
+		return no("coupon.notApplicable", "Coupon \"%s\" is not applicable to the products in your cart.")
+	}
+	if c.MinimumQuantity != nil && units < *c.MinimumQuantity {
+		return no("coupon.minimumQuantity", "Coupon \"%s\" needs at least %d eligible items in the cart.", *c.MinimumQuantity)
+	}
+	return eligible, nil
 }
 
 func couponAppliesTo(c Coupon, it CartItem) bool {

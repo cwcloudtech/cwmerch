@@ -91,11 +91,11 @@ export const CartTotals = ({ cart, showShipping = true, onShippingChange, onRemo
           <td>{money(subtotal)}</td>
         </tr>
         {(cart.coupons || []).map((c) => (
-          <tr key={c.code}>
-            <th scope="row">{t("cart.coupon", { code: c.code })}</th>
+          <tr key={c.code} className={c.auto ? "cart-coupon cart-coupon-auto" : "cart-coupon"}>
+            <th scope="row">{t(c.auto ? "cart.couponAuto" : "cart.coupon", { code: c.code })}</th>
             <td>
               -{money(Number(c.discount || 0) + (cartIncl ? Number(c.discountTax || 0) : 0))}{" "}
-              {onRemoveCoupon && (
+              {onRemoveCoupon && !c.auto && (
                 <button type="button" className="link-btn small" onClick={() => onRemoveCoupon(c.code)}>
                   <FiX aria-hidden="true" /> {t("cart.removeCoupon")}
                 </button>

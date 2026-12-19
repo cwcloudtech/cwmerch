@@ -390,7 +390,8 @@
     "increase": "Increase the quantity",
     "checkoutNow": "Checkout",
     "continueShopping": "Continue shopping",
-    "freeShippingLeft": "Only {{amount}} more for free shipping!"
+    "freeShippingLeft": "Only {{amount}} more for free shipping!",
+    "couponAuto": "Automatic discount: {{code}}"
   },
   "checkout": {
     "billingDetails": "Billing details",
@@ -1003,7 +1004,12 @@
         "percent": "Percentage discount",
         "fixed_cart": "Fixed cart discount",
         "fixed_product": "Fixed product discount"
-      }
+      },
+      "autoApply": "Apply automatically (no code to type)",
+      "autoApplyHint": "The cart takes this coupon by itself as soon as its conditions are met (products, categories, minimums, dates…) and drops it when they no longer are. The customer cannot remove it.",
+      "autoBadge": "Automatic",
+      "minimumQuantity": "Minimum number of eligible items",
+      "minimumQuantityHint": "Counts the quantities of the products this coupon applies to (3 of the same product = 3). Leave empty for no minimum."
     },
     "customers": {
       "lastOrder": "Last order",
@@ -2876,7 +2882,8 @@
       "minimum": "The minimum spend for coupon “{{0}}” has not been met.",
       "maximum": "The maximum spend for coupon “{{0}}” has been exceeded.",
       "email": "Coupon “{{0}}” is not valid for your email address.",
-      "notApplicable": "Coupon “{{0}}” does not apply to the products in your cart."
+      "notApplicable": "Coupon “{{0}}” does not apply to the products in your cart.",
+      "minimumQuantity": "Coupon \"{{0}}\" needs at least {{1}} eligible items in the cart."
     },
     "shipping": {
       "unavailableCountry": "Unfortunately we do not ship to {{0}}.",
