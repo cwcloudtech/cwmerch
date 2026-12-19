@@ -222,7 +222,9 @@
     "wooImportSameDb": "C'est la base de cette boutique : choisissez la base d'une autre boutique.",
     "wooImportConnection": "La base ne répond pas : vérifiez le type, l'hôte, le port, les accès et qu'elle accepte les connexions de ce serveur.",
     "preprod": "La boutique est en préproduction : accès réservé aux administrateurs.",
-    "preprodSignIn": "La boutique est en préproduction : connectez-vous avec un compte administrateur."
+    "preprodSignIn": "La boutique est en préproduction : connectez-vous avec un compte administrateur.",
+    "announcementDates": "La fin doit être après le début.",
+    "announcementEmpty": "L'annonce est vide : ajoute un contenu, une image ou un bouton."
   },
   "nav": {
     "scrollPrev": "Faire défiler le menu vers l'arrière",
@@ -1029,7 +1031,7 @@
       }
     },
     "announcements": {
-      "subtitle": "Bannières affichées en haut de la boutique (promotions, actualités...). Elles disparaissent d'elles-mêmes après leur date de fin.",
+      "subtitle": "Annonces de la boutique : une carte dans la page, un bandeau en haut ou une fenêtre (modale). Elles apparaissent à leur date de début et disparaissent d'elles-mêmes après leur date de fin.",
       "add": "Nouvelle annonce",
       "edit": "Modifier l'annonce",
       "create": "Créer",
@@ -1056,6 +1058,7 @@
       "allStatuses": "Toutes",
       "statuses": {
         "active": "Active",
+        "scheduled": "Programmée",
         "expired": "Expirée",
         "disabled": "Dépubliée"
       },
@@ -1063,7 +1066,51 @@
       "none": "Aucune annonce pour le moment.",
       "enable": "Publier",
       "disable": "Dépublier",
-      "deleteBody": "Supprimer l'annonce « {{title}} » ? Cette action est définitive."
+      "deleteBody": "Supprimer l'annonce « {{title}} » ? Cette action est définitive.",
+      "startsAt": "Début le",
+      "startsHint": "Facultatif : l'annonce n'apparaît qu'à partir de cette date.",
+      "layout": "Affichage",
+      "displayMode": "Mode d'affichage",
+      "displays": {
+        "card": "Carte dans la page",
+        "banner": "Bandeau en haut de la boutique",
+        "popup": "Fenêtre (modale)"
+      },
+      "displayHints": {
+        "card": "Une carte au-dessus du contenu de la page.",
+        "banner": "Un bandeau sur toute la largeur, sous l'en-tête : il pousse le contenu vers le bas sans rien masquer.",
+        "popup": "Une fenêtre au-dessus de la page, après le délai choisi ; les visiteurs peuvent toujours la fermer."
+      },
+      "delay": "Délai avant l'ouverture (secondes)",
+      "delayHint": "0 : dès l'arrivée sur la page (600 au plus).",
+      "image": "Image promotionnelle",
+      "imageHint": "Facultative, en plus du contenu.",
+      "imagePosition": "Position de l'image",
+      "imagePositions": {
+        "start": "Avant le texte",
+        "end": "Après le texte",
+        "top": "Au-dessus du texte",
+        "background": "En fond, derrière le texte"
+      },
+      "imageAlt": "Texte alternatif de l'image",
+      "imageAltHint": "Décrit l'image pour les lecteurs d'écran et le référencement.",
+      "buttonText": "Texte du bouton",
+      "buttonHint": "Facultatif : un bouton d'action (« J'en profite »…).",
+      "buttonLink": "Lien du bouton",
+      "height": "Hauteur sur ordinateur (px)",
+      "heightHint": "Vide : la hauteur du contenu.",
+      "heightMobile": "Hauteur sur mobile (px)",
+      "width": "Largeur sur ordinateur (px)",
+      "widthHint": "Vide : 560 px.",
+      "widthMobile": "Largeur sur mobile (px)",
+      "padding": "Marge intérieure (px)",
+      "paddingMobile": "Marge intérieure sur mobile (px)",
+      "gap": "Espace entre l'image, le texte et le bouton (px)",
+      "sizeHint": "Vide : la valeur par défaut.",
+      "mobileHint": "Écrans de moins de 560 px ; vide : comme sur ordinateur.",
+      "dismissiblePopupHint": "Une fenêtre se ferme toujours ; si cette option est cochée, elle ne revient plus une fois fermée (jusqu'à sa prochaine modification).",
+      "modal": "Modale",
+      "modalFor": "Afficher « {{title}} » en fenêtre (modale)"
     },
     "collapseSidebar": "Réduire le menu",
     "expandSidebar": "Déplier le menu",

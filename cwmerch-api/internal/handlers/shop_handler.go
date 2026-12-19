@@ -701,8 +701,10 @@ type publicAnnouncement struct {
 	Placement   string     `json:"placement"`
 	Background  string     `json:"background"`
 	Dismissible bool       `json:"dismissible"`
+	StartsAt    *time.Time `json:"startsAt"`
 	ExpiresAt   *time.Time `json:"expiresAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
+	woo.AnnouncementLayout
 }
 
 // Announcements is GET /v1/shop/announcements: the enabled, unexpired
@@ -726,7 +728,7 @@ func (h *ShopHandler) Announcements(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, a := range list {
 		out = append(out, publicAnnouncement{ID: a.ID, Content: a.Content, Placement: a.Placement, Background: a.Background,
-			Dismissible: a.Dismissible, ExpiresAt: a.ExpiresAt, UpdatedAt: a.UpdatedAt})
+			Dismissible: a.Dismissible, StartsAt: a.StartsAt, ExpiresAt: a.ExpiresAt, UpdatedAt: a.UpdatedAt, AnnouncementLayout: a.AnnouncementLayout})
 	}
 	w.Header().Set("Cache-Control", "no-cache")
 	writeJSON(w, http.StatusOK, out)

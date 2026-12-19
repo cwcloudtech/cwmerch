@@ -222,7 +222,9 @@
     "wooImportSameDb": "This is this shop's own database: choose another shop's database.",
     "wooImportConnection": "The database doesn't answer: check the type, host, port, credentials and that it accepts connections from this server.",
     "preprod": "The shop is in preproduction: administrators only.",
-    "preprodSignIn": "The shop is in preproduction: sign in with an administrator account."
+    "preprodSignIn": "The shop is in preproduction: sign in with an administrator account.",
+    "announcementDates": "The end must come after the start.",
+    "announcementEmpty": "The announcement is empty: add content, an image or a button."
   },
   "nav": {
     "scrollPrev": "Scroll the menu back",
@@ -1029,7 +1031,7 @@
       }
     },
     "announcements": {
-      "subtitle": "Banners shown at the top of the shop (promotions, news...). They disappear by themselves after their end date.",
+      "subtitle": "Shop announcements: a card in the page, a banner at the top or a window (modal). They appear on their start date and disappear by themselves after their end date.",
       "add": "New announcement",
       "edit": "Edit the announcement",
       "create": "Create",
@@ -1056,6 +1058,7 @@
       "allStatuses": "All",
       "statuses": {
         "active": "Active",
+        "scheduled": "Scheduled",
         "expired": "Expired",
         "disabled": "Unpublished"
       },
@@ -1063,7 +1066,51 @@
       "none": "No announcement yet.",
       "enable": "Publish",
       "disable": "Unpublish",
-      "deleteBody": "Delete the announcement \"{{title}}\"? This cannot be undone."
+      "deleteBody": "Delete the announcement \"{{title}}\"? This cannot be undone.",
+      "startsAt": "Starts on",
+      "startsHint": "Optional: the announcement only appears from this date.",
+      "layout": "Display",
+      "displayMode": "Display mode",
+      "displays": {
+        "card": "Card in the page",
+        "banner": "Banner at the top of the shop",
+        "popup": "Window (modal)"
+      },
+      "displayHints": {
+        "card": "A card above the page's content.",
+        "banner": "A full-width band under the header: it pushes the content down, hiding nothing.",
+        "popup": "A window over the page, after the chosen delay; visitors can always close it."
+      },
+      "delay": "Delay before it opens (seconds)",
+      "delayHint": "0: as soon as the page opens (600 at most).",
+      "image": "Promotional image",
+      "imageHint": "Optional, besides the content.",
+      "imagePosition": "Image position",
+      "imagePositions": {
+        "start": "Before the text",
+        "end": "After the text",
+        "top": "Above the text",
+        "background": "As the background, behind the text"
+      },
+      "imageAlt": "Image alternative text",
+      "imageAltHint": "Describes the image for screen readers and search engines.",
+      "buttonText": "Button text",
+      "buttonHint": "Optional: a call-to-action button (\"Shop now\"…).",
+      "buttonLink": "Button link",
+      "height": "Height on computers (px)",
+      "heightHint": "Empty: the content's height.",
+      "heightMobile": "Height on phones (px)",
+      "width": "Width on computers (px)",
+      "widthHint": "Empty: 560 px.",
+      "widthMobile": "Width on phones (px)",
+      "padding": "Inner spacing (px)",
+      "paddingMobile": "Inner spacing on phones (px)",
+      "gap": "Space between image, text and button (px)",
+      "sizeHint": "Empty: the default.",
+      "mobileHint": "Screens under 560 px; empty: as on computers.",
+      "dismissiblePopupHint": "A window can always be closed; when ticked, it doesn't come back once closed (until it is changed).",
+      "modal": "Modal",
+      "modalFor": "Show \"{{title}}\" as a window (modal)"
     },
     "collapseSidebar": "Collapse the menu",
     "expandSidebar": "Expand the menu",
