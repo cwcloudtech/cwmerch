@@ -7268,3 +7268,11 @@ html[dir="rtl"]
   padding: 1px 4px;
   font-size: 0.55rem;
 }
+
+/* footer hooks (1.5.13): the logo's height is a variable, so custom CSS can
+   size it — or replace it with a media library image (see the assistant skill) */
+.footer-brand .brand-logo,
+.footer-brand .brand-logo-default {
+  height: var(--footer-logo-height, 36px);
+  max-height: var(--footer-logo-height, 36px);
+}

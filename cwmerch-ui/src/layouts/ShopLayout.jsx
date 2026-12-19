@@ -64,8 +64,8 @@ export const SocialLinks = ({ social }) => {
 // Brand shows the shop's own logo, else the cwmerch logo (mascot + wordmark).
 // backdrop: the logo on a lighter, translucent badge (Appearance switches,
 // for a dark logo on a dark header / footer).
-export const Brand = ({ name, small, backdrop }) => (
-  <Link to="/" className={`brand ${small ? "brand-sm" : ""} ${backdrop ? "brand-backdrop" : ""}`} aria-label={name || undefined}>
+export const Brand = ({ name, small, backdrop, className = "" }) => (
+  <Link to="/" className={`brand ${small ? "brand-sm" : ""} ${backdrop ? "brand-backdrop" : ""} ${className}`} aria-label={name || undefined}>
     <ShopLogo alt={name} />
     <PreprodBadge />
   </Link>
@@ -333,28 +333,46 @@ const ShopLayout = () => {
       <CookieBanner consent={!!settings.analytics?.google && !isAdmin} hasTerms={(settings.pages || []).some((p) => p.slug === "terms")} />
       <footer className="site-footer">
         <div className="container footer-grid">
-          <div>
-            <Brand name={shopName} small backdrop={appearance?.logoBackdropFooter} />
-            {tagline && <p className="footer-muted">{tagline}</p>}
+          <div className="footer-about">
+            <Brand name={shopName} small backdrop={appearance?.logoBackdropFooter} className="footer-brand" />
+            {tagline && <p className="footer-muted footer-tagline">{tagline}</p>}
             <SocialLinks social={appearance?.social} />
           </div>
           <nav aria-label={t("nav.footer")} className="footer-links">
             <h2 className="footer-title">{t("footer.shop")}</h2>
-            {!shopClosed && <Link to={links.shop}>{t("nav.shop")}</Link>}
-            <Link to="/my-account">{t("nav.myAccount")}</Link>
-            {!shopClosed && <Link to="/cart">{t("nav.cart")}</Link>}
-            {settings.contactEnabled !== false && <Link to="/contact">{t("nav.contact")}</Link>}
+            {!shopClosed && (
+              <Link to={links.shop} className="footer-link footer-link-shop">
+                {t("nav.shop")}
+              </Link>
+            )}
+            <Link to="/my-account" className="footer-link footer-link-account">
+              {t("nav.myAccount")}
+            </Link>
+            {!shopClosed && (
+              <Link to="/cart" className="footer-link footer-link-cart">
+                {t("nav.cart")}
+              </Link>
+            )}
+            {settings.contactEnabled !== false && (
+              <Link to="/contact" className="footer-link footer-link-contact">
+                {t("nav.contact")}
+              </Link>
+            )}
             {(settings.pages || []).filter((p) => p.footer !== false).map((p) => (
-              <Link key={p.slug} to={`/${p.slug}`}>
+              <Link key={p.slug} to={`/${p.slug}`} className={`footer-link footer-link-legal footer-link-${p.slug}`}>
                 {p.title || t(`pages.defaults.${p.slug}`)}
               </Link>
             ))}
             {(settings.content?.footer || []).map((p) => (
-              <Link key={p.path} to={p.path}>
+              <Link key={p.path} to={p.path} className="footer-link footer-link-page">
                 {p.title}
               </Link>
             ))}
-            {settings.content?.blog && <Link to={settings.content.blog.path}>{settings.content.blog.title}</Link>}
+            {settings.content?.blog && (
+              <Link to={settings.content.blog.path} className="footer-link footer-link-blog">
+                {settings.content.blog.title}
+              </Link>
+            )}
             {settings.analytics?.google && !isAdmin && (
               <button type="button" className="link-btn footer-cookies" onClick={() => window.dispatchEvent(new Event(COOKIES_EVENT))}>
                 <FiSliders aria-hidden="true" /> {t("cookies.manage")}
@@ -383,7 +401,7 @@ const ShopLayout = () => {
           )}
         </div>
         <div className="container footer-bottom">
-          {appearance?.footerText ? <p>{appearance.footerText}</p> : <p>© {new Date().getFullYear()} {shopName}</p>}
+          {appearance?.footerText ? <p className="footer-copyright">{appearance.footerText}</p> : <p className="footer-copyright">© {new Date().getFullYear()} {shopName}</p>}
           {settings.poweredBy !== false && (
             <p className="small powered-by">
               {t("footer.poweredBy")}{" "}
