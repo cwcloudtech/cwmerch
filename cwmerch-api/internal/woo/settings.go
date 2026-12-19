@@ -104,6 +104,8 @@ type ShopSettings struct {
 	RequireShippingAddress bool `json:"requireShippingAddress"`
 	// ShippingAddressFirst: that delivery address comes before the billing one.
 	ShippingAddressFirst bool `json:"shippingAddressFirst"`
+	// ShippingCalculator: the cart shows its "Calculate shipping" form.
+	ShippingCalculator bool `json:"shippingCalculator"`
 	// OrderReceivedMessage is the shop's text on the "Order received" page
 	// ("" = the usual texts; placeholders filled by the storefront).
 	OrderReceivedMessage string `json:"orderReceivedMessage,omitempty"`
@@ -291,6 +293,7 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.RequireShippingAddress, set.WhatsApp = *sc.RequireShipping, WhatsAppNumber(*sc.WhatsApp)
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
 	set.ShippingAddressFirst = set.RequireShippingAddress && sc.ShippingFirst != nil && *sc.ShippingFirst
+	set.ShippingCalculator = sc.HideShippingCalculator == nil || !*sc.HideShippingCalculator
 	set.OrderReceivedMessage = *sc.OrderReceivedMessage
 	set.Permalinks = s.Permalinks(ctx)
 	set.CheckoutFields = s.CheckoutFields(ctx)

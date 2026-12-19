@@ -57,6 +57,25 @@ export const ShippingRates = ({ cart, onChange, name = "shipping-method" }) => {
   );
 };
 
+// FreeShippingProgress: "X more for free shipping" with a bar, while the cart
+// is under the free shipping minimum (not when the customer collects it).
+export const FreeShippingProgress = ({ cart }) => {
+  const { money } = useShop();
+  const { t } = useI18n();
+  const left = Number(cart?.freeShippingRemaining || 0);
+  const min = Number(cart?.freeShippingMin || 0);
+  if (!cart?.needsShipping || left <= 0 || min <= 0 || ["local_pickup", "pickup_location"].includes(cart.chosenShipping?.methodId)) return null;
+  const done = Math.max(0, Math.min(100, ((min - left) / min) * 100));
+  return (
+    <div className="free-shipping-progress" role="status">
+      <p className="free-shipping-message">{t("cart.freeShippingLeft", { amount: money(left) })}</p>
+      <div className="free-shipping-bar" aria-hidden="true">
+        <span style={{ width: `${done}%` }} />
+      </div>
+    </div>
+  );
+};
+
 // CartTotals renders subtotal / discounts / shipping / taxes / total for a priced cart.
 export const CartTotals = ({ cart, showShipping = true, onShippingChange, onRemoveCoupon }) => {
   const { money, cartIncl, settings } = useShop();
@@ -287,8 +306,9 @@ const Cart = () => {
         </div>
         <aside className="card cart-totals" aria-busy={pricing}>
           <h2>{t("cart.totals")}</h2>
+          <FreeShippingProgress cart={cart} />
           <CartTotals cart={cart} onShippingChange={setShippingMethod} onRemoveCoupon={removeCoupon} />
-          {cart?.needsShipping && <ShippingCalculator />}
+          {cart?.needsShipping && settings.shippingCalculator !== false && <ShippingCalculator />}
           {cart?.priceOnRequest ? (
             <p className="notice notice-warning phone-confirm-notice" role="note">
               {t("priceOnRequest.cartNotice")}

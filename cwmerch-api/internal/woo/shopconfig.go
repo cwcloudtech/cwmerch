@@ -40,6 +40,9 @@ type ShopConfig struct {
 	// ShippingFirst puts that delivery address before the billing one (with
 	// RequireShipping only). Omitted in an update: unchanged.
 	ShippingFirst *bool `json:"shippingAddressFirst"`
+	// HideShippingCalculator removes the cart's "Calculate shipping" form
+	// (shown by default). Omitted in an update: unchanged.
+	HideShippingCalculator *bool `json:"hideShippingCalculator"`
 	// WhatsApp is the shop's WhatsApp number (international format); set, the
 	// storefront shows a WhatsApp button. Omitted in an update: unchanged. It is
 	// the one of the appearance's social networks (kept there).
@@ -170,6 +173,9 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.ShippingFirst == nil {
 		c.ShippingFirst = new(bool)
 	}
+	if c.HideShippingCalculator == nil {
+		c.HideShippingCalculator = new(bool)
+	}
 	if c.RequireShipping == nil {
 		c.RequireShipping = new(bool)
 	}
@@ -217,6 +223,9 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 	}
 	if c.ShippingFirst == nil {
 		c.ShippingFirst = cur.ShippingFirst
+	}
+	if c.HideShippingCalculator == nil {
+		c.HideShippingCalculator = cur.HideShippingCalculator
 	}
 	if c.RequireShipping == nil {
 		c.RequireShipping = cur.RequireShipping

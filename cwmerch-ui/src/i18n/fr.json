@@ -389,7 +389,8 @@
     "decrease": "Diminuer la quantité",
     "increase": "Augmenter la quantité",
     "checkoutNow": "Passer commande",
-    "continueShopping": "Continuer mes achats"
+    "continueShopping": "Continuer mes achats",
+    "freeShippingLeft": "Plus que {{amount}} pour profiter de la livraison gratuite !"
   },
   "checkout": {
     "billingDetails": "Détails de facturation",
@@ -1777,7 +1778,9 @@
     "languageFlagDefault": "par défaut",
     "preprod": "Mode préprod",
     "preprodHint": "Toute la boutique (pages, catalogue, panier, commande) est réservée aux administrateurs de la boutique : déconnecté, seul l'écran de connexion s'affiche ; tout autre compte reçoit une erreur 403. Rien n'est indexé (robots.txt). L'administration ne change pas.",
-    "preprodNotice": "Mode préprod actif à l'enregistrement : les visiteurs et les clients ne verront plus la boutique tant que vous ne le désactivez pas."
+    "preprodNotice": "Mode préprod actif à l'enregistrement : les visiteurs et les clients ne verront plus la boutique tant que vous ne le désactivez pas.",
+    "shippingCalculator": "Calculateur de frais de livraison dans le panier",
+    "shippingCalculatorHint": "Le formulaire « Calculer les frais de livraison » (pays, ville, code postal) sous les totaux du panier. Décoché, les frais s'affichent quand même, calculés avec l'adresse du client ou le pays par défaut de la boutique."
   },
   "onlinePayments": {
     "title": "Paiements en ligne",

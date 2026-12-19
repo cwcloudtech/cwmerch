@@ -11,7 +11,7 @@ import { useSeo } from "../../lib/seo";
 import DeliveryDatePicker from "../../components/DeliveryDatePicker";
 import AddressForm, { EMPTY_ADDRESS } from "../../components/AddressForm";
 import { ErrorBox, TextArea, TextField, Toggle } from "../../components/ui";
-import { CartNotices, CartTotals, ShippingRates } from "./Cart";
+import { CartNotices, CartTotals, FreeShippingProgress, ShippingRates } from "./Cart";
 import { paymentReturnPath } from "../../lib/payment";
 import { NEW_PASSWORD } from "../../lib/password";
 import { FiCheckCircle, FiCopy } from "react-icons/fi";
@@ -330,6 +330,7 @@ const Checkout = () => {
               ))}
             </tbody>
           </table>
+          <FreeShippingProgress cart={cart} />
           <CartTotals cart={cart} showShipping={false} />
           {cart?.needsShipping && (
             <section>

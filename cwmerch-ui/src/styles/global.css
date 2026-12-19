@@ -7387,3 +7387,28 @@ html[dir="rtl"]
     font-size: 1rem;
   }
 }
+
+/* "X more for free shipping" (1.5.17), above the cart / checkout totals */
+.free-shipping-progress {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--c-radius);
+  background: color-mix(in srgb, var(--cwmerch-primary) 8%, transparent);
+}
+.free-shipping-message {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.free-shipping-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cwmerch-primary) 18%, transparent);
+  overflow: hidden;
+}
+.free-shipping-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cwmerch-primary);
+  transition: width 0.3s ease;
+}

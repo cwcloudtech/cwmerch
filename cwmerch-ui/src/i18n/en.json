@@ -389,7 +389,8 @@
     "decrease": "Decrease the quantity",
     "increase": "Increase the quantity",
     "checkoutNow": "Checkout",
-    "continueShopping": "Continue shopping"
+    "continueShopping": "Continue shopping",
+    "freeShippingLeft": "Only {{amount}} more for free shipping!"
   },
   "checkout": {
     "billingDetails": "Billing details",
@@ -1777,7 +1778,9 @@
     "languageFlagDefault": "default",
     "preprod": "Preprod mode",
     "preprodHint": "The whole shop (pages, catalogue, cart, checkout) is reserved to the shop's administrators: signed out, only the sign-in screen shows; any other account gets a 403 error. Nothing is indexed (robots.txt). The back office is unchanged.",
-    "preprodNotice": "Preprod mode on once saved: visitors and customers no longer see the shop until you turn it off."
+    "preprodNotice": "Preprod mode on once saved: visitors and customers no longer see the shop until you turn it off.",
+    "shippingCalculator": "Shipping calculator in the cart",
+    "shippingCalculatorHint": "The \"Calculate shipping\" form (country, city, postcode) under the cart totals. Unticked, the shipping costs still show, computed from the customer's address or the shop's default country."
   },
   "onlinePayments": {
     "title": "Online payments",

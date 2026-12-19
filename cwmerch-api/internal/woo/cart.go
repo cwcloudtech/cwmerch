@@ -131,8 +131,13 @@ type Cart struct {
 	ShippingRates        []ShippingRate `json:"shippingRates"`
 	ChosenShippingMethod string         `json:"chosenShippingMethod"`
 	ChosenShipping       *ShippingRate  `json:"chosenShipping,omitempty"`
-	NeedsShipping        bool           `json:"needsShipping"`
-	NeedsPayment         bool           `json:"needsPayment"`
+	// FreeShippingRemaining: what the cart still lacks to get the zone's free
+	// shipping (its minimum amount); 0 when it has it or none is offered.
+	FreeShippingRemaining float64 `json:"freeShippingRemaining,omitempty"`
+	// FreeShippingMin is that minimum (with FreeShippingRemaining only).
+	FreeShippingMin float64 `json:"freeShippingMin,omitempty"`
+	NeedsShipping   bool    `json:"needsShipping"`
+	NeedsPayment    bool    `json:"needsPayment"`
 	// PriceOnRequest: an item has no price. No payment is taken: the order
 	// is placed on hold and the shop calls the customer back with the price.
 	PriceOnRequest   bool     `json:"priceOnRequest,omitempty"`
@@ -759,6 +764,9 @@ func (s *Store) priceShipping(ctx context.Context, cart *Cart, req CartRequest, 
 		}
 		rate, ok := s.rateFor(ctx, m, pkg, settings.DecimalSeparator)
 		if !ok {
+			if gap, min := freeShippingGap(m, pkg); gap > 0 && (cart.FreeShippingRemaining == 0 || gap < cart.FreeShippingRemaining) {
+				cart.FreeShippingRemaining, cart.FreeShippingMin = round(gap, settings.Decimals), min
+			}
 			continue
 		}
 		rate.Cost = round(rate.Cost, settings.Decimals)
@@ -783,6 +791,11 @@ func (s *Store) priceShipping(ctx context.Context, cart *Cart, req CartRequest, 
 		}
 	}
 	chosen = freeDeliveryWins(cart.ShippingRates, chosen)
+	for _, r := range cart.ShippingRates {
+		if r.MethodID == "free_shipping" {
+			cart.FreeShippingRemaining, cart.FreeShippingMin = 0, 0
+		}
+	}
 	c := cart.ShippingRates[chosen]
 	cart.ChosenShippingMethod, cart.ChosenShipping = c.ID, &c
 }
@@ -834,15 +847,54 @@ func freeDeliveryWins(rates []ShippingRate, chosen int) int {
 }
 
 // defaultShippingRate is the rate chosen when the customer hasn't picked one
-// (or picked one no longer offered): the cheapest, so that free shipping is
-// preselected as soon as the cart reaches its minimum; the first one (the
-// zone's order) on a tie.
+// (or picked one no longer offered): the cheapest delivery, so that free
+// shipping is preselected as soon as the cart reaches its minimum; the first
+// one (the zone's order) on a tie. A pickup (free, so the cheapest) is never
+// preselected unless nothing else is offered: the customer picks it.
 func defaultShippingRate(rates []ShippingRate) int {
-	best := 0
+	best := -1
+	for i, r := range rates {
+		if isPickup(r.MethodID) {
+			continue
+		}
+		if best < 0 || r.Cost+r.Tax < rates[best].Cost+rates[best].Tax {
+			best = i
+		}
+	}
+	if best >= 0 {
+		return best
+	}
+	best = 0
 	for i, r := range rates {
 		if r.Cost+r.Tax < rates[best].Cost+rates[best].Tax {
 			best = i
 		}
 	}
 	return best
+}
+
+// isPickup: the customer collects the order (no delivery).
+func isPickup(methodID string) bool {
+	return methodID == "local_pickup" || methodID == "pickup_location"
+}
+
+// freeShippingGap: for a free shipping method not offered yet because the
+// cart is under its minimum amount (not for one that needs a coupon), what
+// the cart lacks, and that minimum.
+func freeShippingGap(m ShippingMethod, pkg shippingPackage) (float64, float64) {
+	if m.MethodID != "free_shipping" {
+		return 0, 0
+	}
+	if req := m.Settings["requires"]; req != "min_amount" && req != "either" {
+		return 0, 0
+	}
+	amount := pkg.contentsCost
+	if m.Settings["ignore_discounts"] == "yes" {
+		amount = pkg.subtotalCost
+	}
+	min := parseFloat(m.Settings["min_amount"])
+	if min <= 0 || amount >= min {
+		return 0, 0
+	}
+	return min - amount, min
 }

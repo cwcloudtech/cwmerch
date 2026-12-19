@@ -29,7 +29,7 @@ const ShopTab = () => {
   useEffect(() => {
     api
       .get("/v1/admin/shop-config")
-      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, whatsapp: "", currencySymbol: "", orderReceivedMessage: "", pauseStatusEmails: false, preprod: false, ...data, ...normalizeConfig(data) }))
+      .then(({ data }) => setConfig({ shopEnabled: true, registrationEnabled: true, closedMessage: "", hidePoweredBy: false, requireShippingAddress: false, shippingAddressFirst: false, hideShippingCalculator: false, whatsapp: "", currencySymbol: "", orderReceivedMessage: "", pauseStatusEmails: false, preprod: false, ...data, ...normalizeConfig(data) }))
       .catch(setError);
   }, []);
 
@@ -68,6 +68,7 @@ const ShopTab = () => {
         hidePoweredBy: !!config.hidePoweredBy,
         requireShippingAddress: !!config.requireShippingAddress,
         shippingAddressFirst: !!config.shippingAddressFirst,
+        hideShippingCalculator: !!config.hideShippingCalculator,
         whatsapp: (config.whatsapp || "").trim(),
         currencySymbol: (config.currencySymbol || "").trim(),
         orderReceivedMessage: (config.orderReceivedMessage || "").trim(),
@@ -105,6 +106,7 @@ const ShopTab = () => {
             <Toggle checked={!!config.shippingAddressFirst} onChange={set("shippingAddressFirst")} label={t("shopConfig.shippingFirst")} hint={t("shopConfig.shippingFirstHint")} />
           </div>
         )}
+        <Toggle checked={!config.hideShippingCalculator} onChange={(v) => set("hideShippingCalculator")(!v)} label={t("shopConfig.shippingCalculator")} hint={t("shopConfig.shippingCalculatorHint")} />
         <SelectField
           label={t("shopConfig.currencyDisplay")}
           hint={t("shopConfig.currencyDisplayHint")}
