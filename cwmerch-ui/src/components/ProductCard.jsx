@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePermalinks } from "../lib/permalinks";
-import { toast } from "react-toastify";
+import { notifyAdded } from "./CartAddedToast";
 import { FiExternalLink, FiShoppingBag, FiSliders } from "react-icons/fi";
 import Price from "./Price";
 import { Stars, TagBadges } from "./ui";
@@ -21,7 +21,7 @@ const ProductCard = ({ product }) => {
   const quickAdd = () => {
     addItem(product.id, 0, 1, product.soldIndividually);
     trackAddToCart(product, null, 1, settings.currency);
-    toast.success(t("cart.added", { name: product.name }));
+    notifyAdded(t("cart.added", { name: product.name }));
   };
 
   return (

@@ -7358,3 +7358,32 @@ html[dir="rtl"]
     text-align: end;
   }
 }
+
+/* "added to the cart" notice (1.5.16): its message, then "Checkout" (the
+   shop's primary colour) and "Continue shopping" — side by side, stacked and
+   full width on phones */
+.cart-added-toast {
+  border-inline-start: 4px solid var(--cwmerch-primary);
+}
+.cart-added-message {
+  margin: 0 0 10px;
+  color: var(--c-text, #0f172a);
+}
+.cart-added-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cart-added-actions .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+@media (max-width: 480px) {
+  .cart-added-actions {
+    flex-direction: column;
+  }
+  .cart-added-actions .btn {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+}

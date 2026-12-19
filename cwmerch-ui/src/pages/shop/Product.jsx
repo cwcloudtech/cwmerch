@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePermalinks } from "../../lib/permalinks";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { notifyAdded } from "../../components/CartAddedToast";
 import { FiBox, FiExternalLink, FiEye, FiSend, FiShoppingBag, FiX } from "react-icons/fi";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
@@ -202,7 +203,7 @@ const GroupedChildren = ({ ids }) => {
         n += q;
       }
     });
-    if (n) toast.success(t("cart.addedCount", { count: n }));
+    if (n) notifyAdded(t("cart.addedCount", { count: n }));
   };
   return (
     <div className="grouped">
@@ -378,7 +379,7 @@ const Product = ({ slug, fallback = null }) => {
       .filter((a) => a.option);
     addItem(product.id, variation?.id || 0, product.soldIndividually ? 1 : quantity, product.soldIndividually, anyAttrs);
     trackAddToCart(product, variation, product.soldIndividually ? 1 : quantity, settings.currency);
-    toast.success(t("cart.added", { name: product.name }));
+    notifyAdded(t("cart.added", { name: product.name }));
   };
 
   const varAttrs = (product.attributes || []).filter((a) => a.variation);

@@ -387,7 +387,9 @@
     "update": "تحديث",
     "updating": "جارٍ تحديث الإجماليات…",
     "decrease": "إنقاص الكمية",
-    "increase": "زيادة الكمية"
+    "increase": "زيادة الكمية",
+    "checkoutNow": "إتمام الطلب",
+    "continueShopping": "متابعة التسوق"
   },
   "checkout": {
     "billingDetails": "تفاصيل الفاتورة",

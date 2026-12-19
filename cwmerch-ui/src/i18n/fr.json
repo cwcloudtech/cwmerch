@@ -387,7 +387,9 @@
     "update": "Mettre à jour",
     "updating": "Mise à jour des totaux…",
     "decrease": "Diminuer la quantité",
-    "increase": "Augmenter la quantité"
+    "increase": "Augmenter la quantité",
+    "checkoutNow": "Passer commande",
+    "continueShopping": "Continuer mes achats"
   },
   "checkout": {
     "billingDetails": "Détails de facturation",
