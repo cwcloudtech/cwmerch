@@ -12,6 +12,7 @@ import { sameOption } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
+import QuantityStepper from "../../components/QuantityStepper";
 import { useI18n } from "../../i18n/I18nContext";
 import Price from "../../components/Price";
 import { ProductGrid } from "../../components/ProductCard";
@@ -49,14 +50,7 @@ const stockText = (item, t) => {
 
 const QuantityInput = ({ value, onChange, max, id }) => {
   const { t } = useI18n();
-  return (
-    <span className="qty">
-      <label htmlFor={id} className="sr-only">
-        {t("cart.quantity")}
-      </label>
-      <input id={id} className="input qty-input" type="number" min="1" max={max || undefined} step="1" value={value} onChange={(e) => onChange(Math.max(1, Math.min(max || Infinity, Number(e.target.value) || 1)))} />
-    </span>
-  );
+  return <QuantityStepper id={id} label={t("cart.quantity")} value={value} onChange={onChange} max={max} />;
 };
 
 // Gallery shows the product's photos, then its 3D models (an interactive

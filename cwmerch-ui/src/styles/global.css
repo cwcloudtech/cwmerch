@@ -7276,3 +7276,85 @@ html[dir="rtl"]
   height: var(--footer-logo-height, 36px);
   max-height: var(--footer-logo-height, 36px);
 }
+
+/* quantity stepper (1.5.15): − field + — a field emptied while typing changes
+   nothing; only the trash button removes a cart line */
+.qty-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--c-border);
+  border-radius: var(--c-radius);
+  overflow: hidden;
+  background: var(--c-card);
+}
+.qty-stepper .qty-input {
+  width: 52px;
+  min-height: 40px;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.qty-stepper .qty-input::-webkit-outer-spin-button,
+.qty-stepper .qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.qty-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.qty-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.buy-row .qty-stepper .qty-input {
+  height: auto;
+}
+
+/* the cart on phones: one card per line — the product on top, then the
+   quantity, the line total and the trash button, all in view (no sideways
+   scrolling) */
+@media (max-width: 559px) {
+  .cart-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .cart-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--c-border);
+  }
+  .cart-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .cart-table td.cart-col-product {
+    grid-column: 1 / -1;
+  }
+  .cart-table td.hide-mobile {
+    display: none;
+  }
+  .cart-table td.cart-col-total {
+    text-align: end;
+  }
+}

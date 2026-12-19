@@ -5,6 +5,7 @@ import { FiArrowLeft, FiArrowRight, FiRefreshCw, FiTag, FiTrash2, FiTruck, FiX }
 import { useCart } from "../../context/CartContext";
 import { useShop } from "../../context/ShopContext";
 import { useI18n } from "../../i18n/I18nContext";
+import QuantityStepper from "../../components/QuantityStepper";
 import { useSeo } from "../../lib/seo";
 import Img from "../../components/Img";
 import { Empty, ErrorBox, Field, Spinner } from "../../components/ui";
@@ -226,7 +227,7 @@ const Cart = () => {
                   const unit = line.quantity ? lineTotal / line.quantity : line.price;
                   return (
                     <tr key={line.key}>
-                      <td>
+                      <td className="cart-col-product">
                         <div className="cart-product">
                           <Img src={line.image} alt="" width="56" height="56" />
                           <div>
@@ -244,22 +245,17 @@ const Cart = () => {
                         </div>
                       </td>
                       <td className="num hide-mobile">{line.noPrice ? <span className="muted small">{t("priceOnRequest.price")}</span> : money(unit)}</td>
-                      <td>
-                        <label className="sr-only" htmlFor={`qty-${line.key}`}>
-                          {t("product.quantityFor", { name: line.name })}
-                        </label>
-                        <input
+                      <td className="cart-col-qty">
+                        <QuantityStepper
                           id={`qty-${line.key}`}
-                          className="input qty-input"
-                          type="number"
-                          min="0"
-                          max={line.maxQuantity > 0 ? line.maxQuantity : undefined}
+                          label={t("product.quantityFor", { name: line.name })}
                           value={line.quantity}
-                          onChange={(e) => setQuantity(line.productId, line.variationId, e.target.value)}
+                          max={line.maxQuantity}
+                          onChange={(q) => setQuantity(line.productId, line.variationId, q)}
                         />
                       </td>
-                      <td className="num">{line.noPrice ? <span className="muted small">{t("priceOnRequest.price")}</span> : money(lineTotal)}</td>
-                      <td>
+                      <td className="num cart-col-total">{line.noPrice ? <span className="muted small">{t("priceOnRequest.price")}</span> : money(lineTotal)}</td>
+                      <td className="cart-col-remove">
                         <button type="button" className="icon-btn danger" onClick={() => removeItem(line.productId, line.variationId)} aria-label={t("cart.removeItem", { name: line.name })}>
                           <FiTrash2 />
                         </button>

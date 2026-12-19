@@ -385,7 +385,9 @@
     "total": "Total",
     "totals": "Cart totals",
     "update": "Update",
-    "updating": "Updating totals…"
+    "updating": "Updating totals…",
+    "decrease": "Decrease the quantity",
+    "increase": "Increase the quantity"
   },
   "checkout": {
     "billingDetails": "Billing details",

@@ -385,7 +385,9 @@
     "total": "Total",
     "totals": "Total panier",
     "update": "Mettre à jour",
-    "updating": "Mise à jour des totaux…"
+    "updating": "Mise à jour des totaux…",
+    "decrease": "Diminuer la quantité",
+    "increase": "Augmenter la quantité"
   },
   "checkout": {
     "billingDetails": "Détails de facturation",
