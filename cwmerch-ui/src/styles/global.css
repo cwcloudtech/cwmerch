@@ -7418,3 +7418,28 @@ html[dir="rtl"]
   background: var(--c-surface);
   cursor: default;
 }
+
+/* payment methods order (Settings → Payments) */
+.payment-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.payment-order-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+.payment-order-moves {
+  display: flex;
+  gap: 6px;
+}
+.payment-order-title .badge {
+  margin-inline-start: 8px;
+}

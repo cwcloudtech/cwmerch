@@ -3,6 +3,7 @@ package woo
 import (
 	"context"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -106,6 +107,8 @@ type ShopSettings struct {
 	ShippingAddressFirst bool `json:"shippingAddressFirst"`
 	// ShippingCalculator: the cart shows its "Calculate shipping" form.
 	ShippingCalculator bool `json:"shippingCalculator"`
+	// paymentOrder: the shop's order of the payment methods (SortPayments)
+	paymentOrder []string
 	// OrderReceivedMessage is the shop's text on the "Order received" page
 	// ("" = the usual texts; placeholders filled by the storefront).
 	OrderReceivedMessage string `json:"orderReceivedMessage,omitempty"`
@@ -297,6 +300,9 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.PoweredBy = sc.HidePoweredBy == nil || !*sc.HidePoweredBy
 	set.ShippingAddressFirst = set.RequireShippingAddress && sc.ShippingFirst != nil && *sc.ShippingFirst
 	set.ShippingCalculator = sc.HideShippingCalculator == nil || !*sc.HideShippingCalculator
+	if sc.PaymentOrder != nil {
+		set.paymentOrder = *sc.PaymentOrder
+	}
 	set.OrderReceivedMessage = *sc.OrderReceivedMessage
 	set.Permalinks = s.Permalinks(ctx)
 	set.CheckoutFields = s.CheckoutFields(ctx)
@@ -510,4 +516,21 @@ func (s *Store) SaveAdminSettings(ctx context.Context, values map[string]any) ([
 	}
 	s.ForgetOptions()
 	return changed, nil
+}
+
+// SortPayments puts PaymentGateways (once the online ones are added) in the
+// shop's order: the checkout preselects the first one. Those not in the order
+// follow, as they came.
+func (set *ShopSettings) SortPayments() {
+	rank := map[string]int{}
+	for i, id := range set.paymentOrder {
+		rank[id] = i
+	}
+	at := func(g GatewaySummary) int {
+		if r, ok := rank[g.ID]; ok {
+			return r
+		}
+		return len(rank)
+	}
+	sort.SliceStable(set.PaymentGateways, func(a, b int) bool { return at(set.PaymentGateways[a]) < at(set.PaymentGateways[b]) })
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
 import { api, asArray } from "../../../api/client";
 import { useAsync } from "../../../lib/useAsync";
 import { useShop } from "../../../context/ShopContext";
@@ -141,6 +141,68 @@ const Gateway = ({ gateway, onSaved }) => {
   );
 };
 
+// PaymentOrder sets the order of the payment methods offered at checkout
+// (online ones included); the first one is preselected.
+const PaymentOrder = () => {
+  const { t } = useI18n();
+  const { settings, reload: reloadShop } = useShop();
+  const offered = settings.paymentGateways || [];
+  const [list, setList] = useState(offered);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  useEffect(() => setList(settings.paymentGateways || []), [settings.paymentGateways]);
+  if (offered.length < 2) return null;
+  const move = (i, d) =>
+    setList((l) => {
+      const n = [...l];
+      [n[i], n[i + d]] = [n[i + d], n[i]];
+      return n;
+    });
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.put("/v1/admin/shop-config", { paymentOrder: list.map((g) => g.id) });
+      toast.success(t("admin.saved"));
+      reloadShop();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card stack payment-order">
+      <h2>{t("payments.orderTitle")}</h2>
+      <p className="small muted">{t("payments.orderHint")}</p>
+      <ErrorBox error={error} />
+      <ol className="payment-order-list">
+        {list.map((g, i) => (
+          <li key={g.id} className={`payment-order-item payment-order-${g.id}`}>
+            <span className="payment-order-title">
+              {g.title || g.id}
+              {i === 0 && <span className="badge badge-completed"> {t("payments.orderDefault")}</span>}
+            </span>
+            <span className="payment-order-moves">
+              <button type="button" className="btn btn-secondary btn-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("payments.orderUp", { name: g.title || g.id })}>
+                <FiArrowUp aria-hidden="true" />
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label={t("payments.orderDown", { name: g.title || g.id })}>
+                <FiArrowDown aria-hidden="true" />
+              </button>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>
+          <FiSave aria-hidden="true" /> {t("common.save")}
+        </button>
+      </div>
+    </section>
+  );
+};
+
 const PaymentsTab = () => {
   const { t } = useI18n();
   const { reload: reloadShop } = useShop();
@@ -149,6 +211,7 @@ const PaymentsTab = () => {
   const offline = data.filter((g) => g.type !== "online" && !ONLINE_PROVIDERS.includes(g.id));
   return (
     <div className="stack-lg">
+      <PaymentOrder />
       <h2>{t("payments.offlineTitle")}</h2>
       <ErrorBox error={error} />
       {[...offline]

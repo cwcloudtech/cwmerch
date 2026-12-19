@@ -147,6 +147,7 @@ func (h *ShopHandler) Settings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	set.PhoneConfirmation = online == 0
+	set.SortPayments()
 	writeJSON(w, http.StatusOK, set)
 }
 

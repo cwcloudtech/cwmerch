@@ -1391,7 +1391,12 @@
       "enable_for_methods": "Enable for shipping methods",
       "enable_for_virtual": "Accept for virtual orders"
     },
-    "offlineTitle": "Offline payment methods"
+    "offlineTitle": "Offline payment methods",
+    "orderTitle": "Order of the payment methods",
+    "orderHint": "The order in which the enabled payment methods are shown at checkout. The first one is ticked by default; the customer can still pick another one.",
+    "orderDefault": "Default",
+    "orderUp": "Move {{name}} up",
+    "orderDown": "Move {{name}} down"
   },
   "emails": {
     "additional": "Additional content",

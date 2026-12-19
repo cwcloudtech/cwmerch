@@ -1391,7 +1391,12 @@
       "enable_for_methods": "Activer pour les modes de livraison",
       "enable_for_virtual": "Accepter pour les commandes virtuelles"
     },
-    "offlineTitle": "Moyens de paiement hors ligne"
+    "offlineTitle": "Moyens de paiement hors ligne",
+    "orderTitle": "Ordre des moyens de paiement",
+    "orderHint": "L'ordre dans lequel les moyens de paiement activés s'affichent à la commande. Le premier est coché par défaut ; le client peut toujours en choisir un autre.",
+    "orderDefault": "Par défaut",
+    "orderUp": "Monter {{name}}",
+    "orderDown": "Descendre {{name}}"
   },
   "emails": {
     "additional": "Contenu supplémentaire",

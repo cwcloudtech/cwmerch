@@ -43,6 +43,10 @@ type ShopConfig struct {
 	// HideShippingCalculator removes the cart's "Calculate shipping" form
 	// (shown by default). Omitted in an update: unchanged.
 	HideShippingCalculator *bool `json:"hideShippingCalculator"`
+	// PaymentOrder is the order of the payment methods at checkout (gateway
+	// ids, online ones included: "flouci", "cod"…); the first one offered is
+	// preselected, those not listed follow. Omitted in an update: unchanged.
+	PaymentOrder *[]string `json:"paymentOrder"`
 	// WhatsApp is the shop's WhatsApp number (international format); set, the
 	// storefront shows a WhatsApp button. Omitted in an update: unchanged. It is
 	// the one of the appearance's social networks (kept there).
@@ -176,6 +180,9 @@ func (s *Store) ShopConfig(ctx context.Context) ShopConfig {
 	if c.HideShippingCalculator == nil {
 		c.HideShippingCalculator = new(bool)
 	}
+	if c.PaymentOrder == nil {
+		c.PaymentOrder = &[]string{}
+	}
 	if c.RequireShipping == nil {
 		c.RequireShipping = new(bool)
 	}
@@ -226,6 +233,18 @@ func (s *Store) SaveShopConfig(ctx context.Context, c ShopConfig, by uint64) (Sh
 	}
 	if c.HideShippingCalculator == nil {
 		c.HideShippingCalculator = cur.HideShippingCalculator
+	}
+	if c.PaymentOrder == nil {
+		c.PaymentOrder = cur.PaymentOrder
+	} else {
+		ids, seen := []string{}, map[string]bool{}
+		for _, id := range *c.PaymentOrder {
+			if id = strings.ToLower(strings.TrimSpace(id)); id != "" && !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+		c.PaymentOrder = &ids
 	}
 	if c.RequireShipping == nil {
 		c.RequireShipping = cur.RequireShipping
