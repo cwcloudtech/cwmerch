@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -679,6 +680,8 @@ func discountLines(cart *Cart, c Coupon, eligible []int, dec int) float64 {
 		if c.LimitUsageToXItems != nil {
 			left = *c.LimitUsageToXItems
 		}
+		base := 0.0 // the amount discounted, for the percent remainder
+		applied := []int{}
 		for _, i := range eligible {
 			it := &cart.Items[i]
 			qty := it.Quantity
@@ -694,13 +697,42 @@ func discountLines(cart *Cart, c Coupon, eligible []int, dec int) float64 {
 			unit := it.entered / float64(it.Quantity)
 			var d float64
 			if c.DiscountType == "percent" {
-				d = unit * float64(qty) * c.Amount / 100
+				// like WooCommerce: each line rounded down, the rest below
+				d = floorTo(unit*float64(qty)*c.Amount/100, dec)
+				base += unit * float64(qty)
+				applied = append(applied, i)
 			} else {
-				d = minF(c.Amount, unit) * float64(qty)
+				d = round(minF(c.Amount, unit)*float64(qty), dec)
 			}
-			d = minF(round(d, dec), remaining(i))
+			d = minF(d, remaining(i))
 			it.discount += d
 			total += d
+		}
+		if c.DiscountType == "percent" {
+			// WooCommerce's coupon remainder: the lines rounded down may
+			// miss the cart's whole percent (10 % of 14 + 14 + 23 at 0
+			// decimals: 1 + 1 + 2 = 4, not 5); the missing smallest units
+			// go one per unit of the lines, the most expensive first.
+			step := math.Pow(10, -float64(dec))
+			missing := int(math.Round((round(base*c.Amount/100, dec) - total) / step))
+			for missing > 0 {
+				gave := false
+				for _, i := range applied {
+					if missing == 0 {
+						break
+					}
+					if remaining(i) >= step-1e-9 {
+						cart.Items[i].discount += step
+						total += step
+						missing--
+						gave = true
+					}
+				}
+				if !gave {
+					break
+				}
+			}
+			total = round(total, dec)
 		}
 	case "fixed_cart":
 		base := 0.0
@@ -730,6 +762,13 @@ func discountLines(cart *Cart, c Coupon, eligible []int, dec int) float64 {
 		total = spread
 	}
 	return total
+}
+
+// floorTo rounds down to dec decimals (a hair over, from float arithmetic, is
+// not taken off: 1.4 * 10 % stays 0.14).
+func floorTo(v float64, dec int) float64 {
+	p := math.Pow(10, float64(dec))
+	return math.Floor(v*p+1e-6) / p
 }
 
 func minF(a, b float64) float64 {
