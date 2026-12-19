@@ -7412,3 +7412,9 @@ html[dir="rtl"]
   background: var(--cwmerch-primary);
   transition: width 0.3s ease;
 }
+
+/* the only country the shop ships to: shown as is, nothing to choose (1.5.18) */
+.address-country-fixed {
+  background: var(--c-surface);
+  cursor: default;
+}

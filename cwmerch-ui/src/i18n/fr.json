@@ -3004,7 +3004,13 @@
       "internationalHint": "Les deux téléphones (facturation et livraison) doivent exister dans le pays de facturation ou, si la livraison se fait dans un autre pays, dans celui de livraison (longueur et préfixes de chaque pays, règles libphonenumber de Google), ou dans n'importe quel pays s'ils commencent par son indicatif (+33…, 0033…)."
     },
     "cssHint": "Pour un réglage plus fin (largeur, espacement…), chaque champ a les classes CSS address-field et address-field-<champ> (address-field-phone, address-field-company…), le formulaire address-form-billing ou address-form-shipping : à utiliser dans Apparence → CSS personnalisé.",
-    "extraTitle": "Champs supplémentaires"
+    "extraTitle": "Champs supplémentaires",
+    "bothTitle": "Adresses de facturation et de livraison",
+    "billingTitle": "Adresse de facturation (coordonnées du client)",
+    "shippingTitle": "Adresse de livraison (coordonnées du destinataire)",
+    "ownShipping": "Régler l'adresse de livraison à part",
+    "ownShippingHint": "Décoché, l'adresse de livraison reprend les réglages de la facturation. Coché, elle a ses propres champs : titres, ordre, champs demandés et obligatoires.",
+    "countryLockedHint": "Le pays est toujours demandé. Quand la boutique ne livre que dans un pays (Réglages → Expédition), il est affiché sans liste déroulante."
   },
   "states": {
     "intro": "Table des régions de chaque pays (régions, départements, gouvernorats, provinces…). Elle remplit la liste « Région » des adresses, sert à restreindre la livraison (Réglages > Livraison) et déduit la région depuis le code postal. Pré-remplie avec la liste de WooCommerce, les départements français et les gouvernorats tunisiens : complétez-la pour un pays qui n'y est pas.",

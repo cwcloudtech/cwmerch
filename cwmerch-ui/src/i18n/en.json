@@ -3004,7 +3004,13 @@
       "internationalHint": "Both phones (billing and delivery) must exist in the billing country or, when the delivery goes to another country, in the delivery one (each country's length and prefixes, Google's libphonenumber rules), or in any country when they start with its code (+33…, 0033…)."
     },
     "cssHint": "For finer tuning (width, spacing…), each field has the CSS classes address-field and address-field-<field> (address-field-phone, address-field-company…), the form address-form-billing or address-form-shipping: use them in Appearance → Custom CSS.",
-    "extraTitle": "Extra fields"
+    "extraTitle": "Extra fields",
+    "bothTitle": "Billing and delivery addresses",
+    "billingTitle": "Billing address (the customer's details)",
+    "shippingTitle": "Delivery address (the recipient's details)",
+    "ownShipping": "Set the delivery address apart",
+    "ownShippingHint": "Unticked, the delivery address follows the billing settings. Ticked, it has its own fields: titles, order, asked for and required.",
+    "countryLockedHint": "The country is always asked for. When the shop ships to one country only (Settings → Shipping), it shows without a drop-down list."
   },
   "states": {
     "intro": "The states of each country (regions, departments, governorates, provinces…). They fill the addresses' “State” select, restrict the delivery (Settings > Shipping) and are deduced from the postcode. Seeded with WooCommerce's list, the French departments and the Tunisian governorates: complete it for a country that is missing.",

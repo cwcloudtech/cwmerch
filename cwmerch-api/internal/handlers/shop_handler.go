@@ -387,6 +387,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 	// No payment partner: the order is confirmed by phone, so the number is required.
 	phoneConfirm := onlineCount == 0
 	layout := h.woo.AddressFields(ctx)
+	shipLayout, _ := h.woo.ShippingAddressFields(ctx)
 	phoneMode := h.woo.PhoneValidation(ctx)
 	phone := strings.TrimSpace(p.Billing.Phone)
 	// a number may belong to the billing country, or to the delivery one
@@ -407,7 +408,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 	if p.ShipToDifferentAddress {
 		shipPhone := strings.TrimSpace(p.Shipping.Phone)
 		switch {
-		case shipPhone == "" && layoutRequires(layout, "phone"):
+		case shipPhone == "" && layoutRequires(shipLayout, "phone"):
 			writeError(w, http.StatusBadRequest, "A phone number is required for the delivery address", "errors.shippingPhoneRequired")
 			return
 		case shipPhone != "" && !woo.ValidPhoneIn(shipPhone, phoneCountries, phoneMode):
@@ -421,7 +422,7 @@ func (h *ShopHandler) Checkout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := callerID(r)
-	if set.RequireShippingAddress && (!p.ShipToDifferentAddress || validateAddress(p.Shipping, false, layout) != "") {
+	if set.RequireShippingAddress && (!p.ShipToDifferentAddress || validateAddress(p.Shipping, false, shipLayout) != "") {
 		// a cart with nothing to ship (downloads...) has no delivery address
 		loc := woo.Location{Country: p.Billing.Country, State: p.Billing.State, Postcode: p.Billing.Postcode, City: p.Billing.City}
 		cart, err := h.woo.ComputeCart(ctx, woo.CartRequest{Items: p.Items, Customer: loc, UserID: uid, Billing: &loc})

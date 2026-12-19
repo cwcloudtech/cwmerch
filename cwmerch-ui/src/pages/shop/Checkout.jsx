@@ -27,7 +27,7 @@ export const validPhone = (phone) => {
 
 const Checkout = () => {
   const { items, coupons, cart, pricing, setCustomer, setShippingMethod, estimate, clear } = useCart();
-  const { settings, money, cartIncl, shopName, registrationEnabled } = useShop();
+  const { settings, money, cartIncl, shopName, registrationEnabled, countries } = useShop();
   const { user, loginWithToken } = useAuth();
   const { t, errMsg } = useI18n();
   const navigate = useNavigate();
@@ -223,6 +223,8 @@ const Checkout = () => {
       />
     </section>
   );
+  // the delivery address offers the countries the shop ships to
+  const shipCountries = (settings.shipToCountries || []).length ? countries.filter((c) => settings.shipToCountries.includes(c.code)) : undefined;
   const shippingSection = cart?.needsShipping !== false && (
     <section className="card checkout-shipping">
       {askShipping ? (
@@ -248,7 +250,8 @@ const Checkout = () => {
             }}
             idPrefix="shipping"
             allowedStates={settings.deliveryStates}
-            layout={settings.addressFields}
+            countries={shipCountries}
+            layout={settings.shippingAddressFields || settings.addressFields}
             phoneHint={settings.phoneValidation === "international" ? t("checkout.phoneIntlHint") : undefined}
             phoneError={shipPhoneError}
           />

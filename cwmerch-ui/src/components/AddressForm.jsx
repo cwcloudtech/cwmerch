@@ -84,9 +84,13 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
     lastName: () => <TextField className={cls("lastName")} label={label("lastName", "address.lastName")} value={a.lastName} onChange={set("lastName")} required={req("lastName")} autoComplete={`${idPrefix} family-name`} />,
     company: () => <TextField className={cls("company", "span-2")} label={label("company", "address.company")} value={a.company} onChange={set("company")} required={req("company")} autoComplete={`${idPrefix} organization`} />,
     country: () => (
-      <Field className={cls("country", "span-2")} label={label("country", "address.country")} required={required}>
-        {(id) => (
-          <Select id={id} className="input" value={a.country} onChange={(v) => set("country")(v)} required={required} disabled={!!single} autoComplete={`${idPrefix} country`}>
+      <Field className={cls("country", "span-2")} label={label("country", "address.country")} required={required && !single}>
+        {(id) =>
+          single ? (
+            // one country only: shown as is, nothing to choose
+            <input id={id} className="input address-country-fixed" value={countries[0].name} readOnly />
+          ) : (
+          <Select id={id} className="input" value={a.country} onChange={(v) => set("country")(v)} required={required} autoComplete={`${idPrefix} country`}>
             <option value="">{t("address.selectCountry")}</option>
             {countries.map((c) => (
               <option key={c.code} value={c.code}>
@@ -94,7 +98,8 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
               </option>
             ))}
           </Select>
-        )}
+          )
+        }
       </Field>
     ),
     address1: () => <TextField className={cls("address1", "span-2")} label={label("address1", "address.address1")} value={a.address1} onChange={set("address1")} required={req("address1")} autoComplete={`${idPrefix} address-line1`} />,
@@ -122,30 +127,30 @@ const AddressForm = ({ value, onChange, withEmail = false, countries: countriesP
       ),
     email: () =>
       withEmail && <TextField className={cls("email")} label={label("email", "address.email")} type="email" value={a.email} onChange={set("email")} required={required} autoComplete="email" />,
-    phone: () =>
-      withEmail ? (
-        <>
-          <TextField
-            className={cls("phone")}
-            label={label("phone", "address.phone")}
-            type="tel"
-            value={a.phone}
-            onChange={set("phone")}
-            autoComplete="tel"
-            required={phoneRequired || req("phone")}
-            hint={phoneError ? undefined : phoneHint}
-            aria-invalid={phoneError ? true : undefined}
-            aria-describedby={phoneError ? `${idPrefix}-phone-error` : undefined}
-          />
-          {phoneError && (
-            <p id={`${idPrefix}-phone-error`} className="field-error address-field-phone-error span-2" role="alert">
-              {phoneError}
-            </p>
-          )}
-        </>
-      ) : (
-        <TextField className={cls("phone", "span-2")} label={label("phone", "address.phone")} type="tel" value={a.phone} onChange={set("phone")} autoComplete={`${idPrefix} tel`} />
-      ),
+    // the billing phone sits beside the email; the delivery one (the
+    // recipient's) takes the whole row — both show "required" and the
+    // server's error under the field
+    phone: () => (
+      <>
+        <TextField
+          className={cls("phone", withEmail ? "" : "span-2")}
+          label={label("phone", "address.phone")}
+          type="tel"
+          value={a.phone}
+          onChange={set("phone")}
+          autoComplete={withEmail ? "tel" : `${idPrefix} tel`}
+          required={phoneRequired || req("phone")}
+          hint={phoneError ? undefined : phoneHint}
+          aria-invalid={phoneError ? true : undefined}
+          aria-describedby={phoneError ? `${idPrefix}-phone-error` : undefined}
+        />
+        {phoneError && (
+          <p id={`${idPrefix}-phone-error`} className="field-error address-field-phone-error span-2" role="alert">
+            {phoneError}
+          </p>
+        )}
+      </>
+    ),
   };
 
   return (

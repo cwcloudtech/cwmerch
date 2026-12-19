@@ -1445,7 +1445,16 @@ func (h *ShopAdminHandler) SaveDelivery(w http.ResponseWriter, r *http.Request) 
 func (h *ShopAdminHandler) CheckoutFields(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	writeJSON(w, http.StatusOK, map[string]any{"fields": h.woo.CheckoutFields(ctx), "address": h.woo.AddressFields(ctx),
-		"phoneValidation": h.woo.PhoneValidation(ctx)})
+		"shippingAddress": h.ownShippingLayout(ctx), "phoneValidation": h.woo.PhoneValidation(ctx)})
+}
+
+// ownShippingLayout is the delivery address's own layout, nil when it is the
+// billing one.
+func (h *ShopAdminHandler) ownShippingLayout(ctx context.Context) []woo.AddressField {
+	if ship, own := h.woo.ShippingAddressFields(ctx); own {
+		return ship
+	}
+	return nil
 }
 
 // SaveCheckoutFields is PUT /v1/admin/checkout-fields/ {"fields": [...],
@@ -1457,14 +1466,15 @@ func (h *ShopAdminHandler) SaveCheckoutFields(w http.ResponseWriter, r *http.Req
 	var in struct {
 		Fields          *[]woo.CheckoutField `json:"fields"`
 		Address         []woo.AddressField   `json:"address"`
+		ShippingAddress *[]woo.AddressField  `json:"shippingAddress"`
 		PhoneValidation string               `json:"phoneValidation"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
 	ctx := r.Context()
-	if in.Address != nil || in.PhoneValidation != "" {
-		if _, _, err := h.woo.SaveCheckoutLayout(ctx, in.Address, in.PhoneValidation, callerID(r)); err != nil {
+	if in.Address != nil || in.ShippingAddress != nil || in.PhoneValidation != "" {
+		if _, _, err := h.woo.SaveCheckoutLayout(ctx, in.Address, in.ShippingAddress, in.PhoneValidation, callerID(r)); err != nil {
 			writeWooError(w, err)
 			return
 		}
@@ -1482,8 +1492,9 @@ func (h *ShopAdminHandler) SaveCheckoutFields(w http.ResponseWriter, r *http.Req
 		keys = append(keys, f.Key)
 	}
 	address, phone := h.woo.AddressFields(ctx), h.woo.PhoneValidation(ctx)
-	h.record(r, models.AuditCheckoutFieldsSaved, models.AuditSubjectSetting, "checkoutFields", map[string]any{"keys": keys, "address": address, "phoneValidation": phone})
-	writeJSON(w, http.StatusOK, map[string]any{"fields": fields, "address": address, "phoneValidation": phone})
+	shipping := h.ownShippingLayout(ctx)
+	h.record(r, models.AuditCheckoutFieldsSaved, models.AuditSubjectSetting, "checkoutFields", map[string]any{"keys": keys, "address": address, "shippingAddress": shipping, "phoneValidation": phone})
+	writeJSON(w, http.StatusOK, map[string]any{"fields": fields, "address": address, "shippingAddress": shipping, "phoneValidation": phone})
 }
 
 // SyncProductFieldsFromDivi is POST /v1/admin/product-fields/sync-divi:

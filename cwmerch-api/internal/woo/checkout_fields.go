@@ -43,9 +43,12 @@ var checkoutFieldReserved = []string{metaDeliveryDate, metaOrdddTimestamp, metaO
 // checkoutDoc is the checkoutFields setting: the extra fields, the standard
 // address fields' layout and the phone check.
 type checkoutDoc struct {
-	Fields          []CheckoutField `json:"fields"`
-	Address         []AddressField  `json:"address,omitempty"`
-	PhoneValidation string          `json:"phoneValidation,omitempty"`
+	Fields  []CheckoutField `json:"fields"`
+	Address []AddressField  `json:"address,omitempty"`
+	// ShippingAddress is the delivery address's own layout (since 1.5.18);
+	// none = the same as the billing one (Address).
+	ShippingAddress []AddressField `json:"shippingAddress,omitempty"`
+	PhoneValidation string         `json:"phoneValidation,omitempty"`
 }
 
 func (s *Store) checkoutDoc(ctx context.Context) checkoutDoc {
@@ -130,6 +133,16 @@ func (s *Store) AddressFields(ctx context.Context) []AddressField {
 	return normalizeAddressFields(s.checkoutDoc(ctx).Address)
 }
 
+// ShippingAddressFields is the delivery address's layout: its own when the
+// shop set one, else the billing one; own reports which.
+func (s *Store) ShippingAddressFields(ctx context.Context) (layout []AddressField, own bool) {
+	doc := s.checkoutDoc(ctx)
+	if len(doc.ShippingAddress) > 0 {
+		return normalizeAddressFields(doc.ShippingAddress), true
+	}
+	return normalizeAddressFields(doc.Address), false
+}
+
 // PhoneValidation is the shop's phone check (basic by default).
 func (s *Store) PhoneValidation(ctx context.Context) string {
 	if s.checkoutDoc(ctx).PhoneValidation == PhoneInternational {
@@ -140,11 +153,18 @@ func (s *Store) PhoneValidation(ctx context.Context) string {
 
 // SaveCheckoutLayout saves the address layout and the phone check (the
 // extra fields are left as they are). A nil address keeps the saved one,
-// "" phone validation too.
-func (s *Store) SaveCheckoutLayout(ctx context.Context, address []AddressField, phone string, by uint64) ([]AddressField, string, error) {
+// "" phone validation too. shipping: nil keeps the delivery address's
+// layout, an empty list makes it the billing one again, a list is its own.
+func (s *Store) SaveCheckoutLayout(ctx context.Context, address []AddressField, shipping *[]AddressField, phone string, by uint64) ([]AddressField, string, error) {
 	doc := s.checkoutDoc(ctx)
 	if address != nil {
 		doc.Address = normalizeAddressFields(address)
+	}
+	if shipping != nil {
+		doc.ShippingAddress = nil
+		if len(*shipping) > 0 {
+			doc.ShippingAddress = normalizeAddressFields(*shipping)
+		}
 	}
 	switch phone {
 	case "":

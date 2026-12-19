@@ -24,6 +24,51 @@ const keyOf = (label) =>
     .replace(/^_+|_+$/g, "")
     .slice(0, 40);
 
+// AddressLayoutEditor edits one address layout ([{key, label, required,
+// hidden}], in order). The delivery address has no email field.
+const AddressLayoutEditor = ({ list, onChange, shipping = false }) => {
+  const { t } = useI18n();
+  const setAddr = (i, k) => (v) =>
+    onChange(
+      list.map((f, j) => {
+        if (j !== i) return f;
+        const out = { ...f, [k]: v };
+        if (k === "hidden" && v) out.required = false;
+        return out;
+      })
+    );
+  const moveAddr = (i, d) => {
+    const out = [...list];
+    [out[i], out[i + d]] = [out[i + d], out[i]];
+    onChange(out);
+  };
+  return (
+    <ul className={`plain-list stack-sm address-fields-admin${shipping ? " address-fields-admin-shipping" : ""}`}>
+      {list.map((f, i) =>
+        shipping && f.key === "email" ? null : (
+          <li key={f.key} className={`card address-field-row address-field-row-${f.key}`}>
+            <div className="row wrap">
+              <strong className="address-field-name">{t(`address.${f.key}`)}</strong>
+              <TextField className="grow" label={t("checkoutFields.addressLabel")} placeholder={t(`address.${f.key}`)} value={f.label || ""} onChange={setAddr(i, "label")} maxLength={120} />
+              <Toggle checked={!f.hidden} onChange={(v) => setAddr(i, "hidden")(!v)} label={t("checkoutFields.shown")} disabled={LOCKED.includes(f.key)} />
+              <Toggle checked={!!f.required} onChange={setAddr(i, "required")} label={t("checkoutFields.required")} disabled={LOCKED.includes(f.key) || f.hidden} />
+              <button type="button" className="icon-btn" onClick={() => moveAddr(i, -1)} disabled={i === 0} aria-label={t("common.moveUp")}>
+                <FiArrowUp aria-hidden="true" />
+              </button>
+              <button type="button" className="icon-btn" onClick={() => moveAddr(i, 1)} disabled={i === list.length - 1} aria-label={t("common.moveDown")}>
+                <FiArrowDown aria-hidden="true" />
+              </button>
+            </div>
+            {LOCKED.includes(f.key) && <p className="muted small">{t(shipping ? "checkoutFields.countryLockedHint" : "checkoutFields.lockedHint")}</p>}
+            {f.key === "state" && <p className="muted small">{t("checkoutFields.stateHint")}</p>}
+            {f.key === "phone" && <p className="muted small">{t("checkoutFields.phoneHint")}</p>}
+          </li>
+        )
+      )}
+    </ul>
+  );
+};
+
 // Settings > Checkout fields: extra fields of the checkout form ("Message to
 // go with the bouquet"…), saved with the order and shown in the back office,
 // the customer's order, the emails and the invoice / purchase order.
@@ -33,6 +78,8 @@ const CheckoutFieldsTab = () => {
   const { data, loading, error } = useAsync(async () => (await api.get("/v1/admin/checkout-fields/")).data, [], null);
   const [fields, setFields] = useState([]);
   const [address, setAddress] = useState([]);
+  // the delivery address's own layout (null = the same as the billing one)
+  const [shippingAddress, setShippingAddress] = useState(null);
   const [phoneValidation, setPhoneValidation] = useState("basic");
   const [busy, setBusy] = useState(false);
 
@@ -40,6 +87,7 @@ const CheckoutFieldsTab = () => {
     if (!data) return;
     setFields(withKeys(data.fields));
     setAddress(data.address || []);
+    setShippingAddress(data.shippingAddress || null);
     setPhoneValidation(data.phoneValidation || "basic");
   }, [data]);
 
@@ -64,28 +112,13 @@ const CheckoutFieldsTab = () => {
     });
   const add = () => setFields((fs) => [...fs, { _id: `c${++seq}`, _auto: true, key: "", label: "", placeholder: "", type: "textarea", required: false, maxLength: 500 }]);
 
-  const setAddr = (i, k) => (v) =>
-    setAddress((as) =>
-      as.map((f, j) => {
-        if (j !== i) return f;
-        const out = { ...f, [k]: v };
-        if (k === "hidden" && v) out.required = false;
-        return out;
-      })
-    );
-  const moveAddr = (i, d) =>
-    setAddress((as) => {
-      const out = [...as];
-      [out[i], out[i + d]] = [out[i + d], out[i]];
-      return out;
-    });
-
   const save = async () => {
     setBusy(true);
     try {
-      const res = await api.put("/v1/admin/checkout-fields/", { fields: withoutKeys(fields), address, phoneValidation });
+      const res = await api.put("/v1/admin/checkout-fields/", { fields: withoutKeys(fields), address, shippingAddress: shippingAddress || [], phoneValidation });
       setFields(withKeys(res.data.fields));
       setAddress(res.data.address || []);
+      setShippingAddress(res.data.shippingAddress || null);
       setPhoneValidation(res.data.phoneValidation || "basic");
       reload?.();
       toast.success(t("admin.saved"));
@@ -102,37 +135,20 @@ const CheckoutFieldsTab = () => {
       <section className="stack">
         <h3>{t("checkoutFields.addressTitle")}</h3>
         <p className="muted">{t("checkoutFields.addressIntro")}</p>
-        <ul className="plain-list stack-sm address-fields-admin">
-          {address.map((f, i) => {
-            const locked = LOCKED.includes(f.key);
-            return (
-              <li key={f.key} className={`card address-field-row address-field-row-${f.key}`}>
-                <div className="row wrap">
-                  <strong className="address-field-name">{t(`address.${f.key}`)}</strong>
-                  <TextField
-                    className="grow"
-                    label={t("checkoutFields.addressLabel")}
-                    placeholder={t(`address.${f.key}`)}
-                    value={f.label || ""}
-                    onChange={setAddr(i, "label")}
-                    maxLength={120}
-                  />
-                  <Toggle checked={!f.hidden} onChange={(v) => setAddr(i, "hidden")(!v)} label={t("checkoutFields.shown")} disabled={locked} />
-                  <Toggle checked={!!f.required} onChange={setAddr(i, "required")} label={t("checkoutFields.required")} disabled={locked || f.hidden} />
-                  <button type="button" className="icon-btn" onClick={() => moveAddr(i, -1)} disabled={i === 0} aria-label={t("common.moveUp")}>
-                    <FiArrowUp aria-hidden="true" />
-                  </button>
-                  <button type="button" className="icon-btn" onClick={() => moveAddr(i, 1)} disabled={i === address.length - 1} aria-label={t("common.moveDown")}>
-                    <FiArrowDown aria-hidden="true" />
-                  </button>
-                </div>
-                {locked && <p className="muted small">{t("checkoutFields.lockedHint")}</p>}
-                {f.key === "state" && <p className="muted small">{t("checkoutFields.stateHint")}</p>}
-                {f.key === "phone" && <p className="muted small">{t("checkoutFields.phoneHint")}</p>}
-              </li>
-            );
-          })}
-        </ul>
+        <h4>{t(shippingAddress ? "checkoutFields.billingTitle" : "checkoutFields.bothTitle")}</h4>
+        <AddressLayoutEditor list={address} onChange={setAddress} />
+        <Toggle
+          checked={!!shippingAddress}
+          onChange={(v) => setShippingAddress(v ? address.map((f) => ({ ...f })) : null)}
+          label={t("checkoutFields.ownShipping")}
+          hint={t("checkoutFields.ownShippingHint")}
+        />
+        {shippingAddress && (
+          <>
+            <h4>{t("checkoutFields.shippingTitle")}</h4>
+            <AddressLayoutEditor list={shippingAddress} onChange={setShippingAddress} shipping />
+          </>
+        )}
         <SelectField
           label={t("checkoutFields.phoneValidation")}
           hint={t(`checkoutFields.phoneValidations.${phoneValidation}Hint`)}

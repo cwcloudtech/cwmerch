@@ -119,8 +119,11 @@ type ShopSettings struct {
 	// AddressFields: the checkout's standard address fields, in order
 	// (shown or not, required or not, title), and PhoneValidation its phone
 	// check (basic, international).
-	AddressFields   []AddressField `json:"addressFields"`
-	PhoneValidation string         `json:"phoneValidation"`
+	AddressFields []AddressField `json:"addressFields"`
+	// ShippingAddressFields: the delivery address's own layout (none = the
+	// same as AddressFields).
+	ShippingAddressFields []AddressField `json:"shippingAddressFields,omitempty"`
+	PhoneValidation       string         `json:"phoneValidation"`
 	// CatalogSorts are the sort options the catalogue offers, in order, and
 	// DefaultSort the one it starts with.
 	CatalogSorts []string `json:"catalogSorts"`
@@ -298,6 +301,9 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 	set.Permalinks = s.Permalinks(ctx)
 	set.CheckoutFields = s.CheckoutFields(ctx)
 	set.AddressFields, set.PhoneValidation = s.AddressFields(ctx), s.PhoneValidation(ctx)
+	if ship, own := s.ShippingAddressFields(ctx); own {
+		set.ShippingAddressFields = ship
+	}
 	set.CatalogSorts, set.DefaultSort = s.CatalogSorts(ctx)
 	set.DeliveryCalendar = s.PublicDeliveryCalendar(ctx)
 	s.EnsureStates(ctx)
