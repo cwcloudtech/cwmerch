@@ -7443,3 +7443,196 @@ html[dir="rtl"]
 .payment-order-title .badge {
   margin-inline-start: 8px;
 }
+
+/* ImgSlider <img-slider> and VideoPlayer <video-player> (lib/richComponents.js), usable in any
+   description / page HTML; the home banner is an <img-slider variant="hero"> styled by .hero-*.
+   Restyle them with these classes or, simpler, their variables. */
+.cwmerch-slider {
+  --slider-radius: var(--cwmerch-radius, 8px);
+  --slider-bg: var(--cwmerch-surface);
+  --slider-border: 1px solid var(--cwmerch-border);
+  --slider-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.35);
+  --slider-ratio: auto;
+  --slider-fit: cover;
+  --slider-max-width: 100%;
+  --slider-nav-bg: rgba(255, 255, 255, 0.8);
+  --slider-nav-color: #111;
+  --slider-nav-hover-bg: #fff;
+  --slider-nav-hover-color: #111;
+  --slider-dot-color: #fff;
+  --slider-dot-under-color: var(--cwmerch-primary);
+  --slider-text-color: var(--cwmerch-text);
+  --slider-text-size: 0.95rem;
+  --slider-text-align: center;
+  --slider-text-padding: 12px 16px;
+  --slider-transition: opacity 0.5s ease, visibility 0.5s;
+  outline: none;
+}
+.cwmerch-slider:not([variant="hero"]) {
+  position: relative;
+  display: grid;
+  max-width: var(--slider-max-width);
+  margin: 1.5rem 0;
+}
+.cwmerch-slider[variant="hero"] {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.cwmerch-slider:focus-visible {
+  outline: 2px solid var(--cwmerch-primary);
+  outline-offset: 2px;
+}
+/* the slides, stacked in one cell (the tallest gives the height); the current one fades in */
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--slider-bg);
+  border: var(--slider-border);
+  border-radius: var(--slider-radius);
+  box-shadow: var(--slider-shadow);
+  opacity: 0;
+  visibility: hidden;
+  transition: var(--slider-transition);
+}
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+.cwmerch-slider:not([variant="hero"]).is-static > .cwmerch-slider-slide {
+  opacity: 1;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cwmerch-slider > .cwmerch-slider-slide {
+    transition: none;
+  }
+}
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+}
+.cwmerch-slider.has-ratio > .cwmerch-slider-slide img {
+  aspect-ratio: var(--slider-ratio);
+  object-fit: var(--slider-fit);
+}
+.cwmerch-slider > .cwmerch-slider-slide > :is(figure, a, p, div) {
+  margin: 0;
+}
+/* the text under a slide's image: a <figcaption>, or the paragraphs / titles next to the <img> */
+.cwmerch-slider-slide figcaption,
+.cwmerch-slider-slide > :is(p, h2, h3, h4, h5, h6, ul, ol):not(:has(> img)),
+.cwmerch-slider-slide > * > :is(p, h2, h3, h4, h5, h6, ul, ol):not(:has(> img)) {
+  margin: 0;
+  padding: var(--slider-text-padding);
+  color: var(--slider-text-color);
+  font-size: var(--slider-text-size);
+  text-align: var(--slider-text-align);
+}
+.cwmerch-slider-slide :is(p, h2, h3, h4, h5, h6, ul, ol) + :is(p, ul, ol) {
+  padding-top: 0;
+}
+.cwmerch-slider-slide :is(h2, h3, h4, h5, h6):not(:has(> img)) {
+  font-size: calc(var(--slider-text-size) * 1.15);
+  font-weight: 600;
+}
+/* arrows and dots: the home banner's (.hero-arrow, .hero-dot) */
+.cwmerch-slider .cwmerch-slider-nav {
+  background: var(--slider-nav-bg);
+  color: var(--slider-nav-color);
+}
+.cwmerch-slider .cwmerch-slider-nav:hover {
+  background: var(--slider-nav-hover-bg);
+  color: var(--slider-nav-hover-color);
+}
+.cwmerch-slider .cwmerch-slider-nav:focus-visible,
+.cwmerch-slider .cwmerch-slider-dot:focus-visible {
+  outline: 2px solid var(--cwmerch-primary);
+  outline-offset: 2px;
+}
+.cwmerch-slider .cwmerch-slider-dot {
+  border-color: var(--slider-dot-color);
+}
+.cwmerch-slider .cwmerch-slider-dot.is-active {
+  background: var(--slider-dot-color);
+}
+/* slides with a text under their image: the dots go under them, coloured like the shop,
+   and the arrows stay centred on the slides */
+.cwmerch-slider.has-text > .cwmerch-slider-dots {
+  position: static;
+  margin-top: 12px;
+  --slider-dot-color: var(--slider-dot-under-color);
+}
+.cwmerch-slider.has-text > .cwmerch-slider-nav {
+  top: calc(50% - 16px);
+}
+
+.cwmerch-video {
+  --video-ratio: 16 / 9;
+  --video-radius: var(--cwmerch-radius, 8px);
+  --video-border: 1px solid var(--cwmerch-border);
+  --video-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.35);
+  --video-bg: #000;
+  --video-max-width: 100%;
+  display: block;
+  max-width: var(--video-max-width);
+  margin: 1.5rem 0;
+}
+.cwmerch-video.is-vertical {
+  --video-max-width: 360px;
+}
+.cwmerch-video[hidden] {
+  display: none;
+}
+.cwmerch-video-frame {
+  position: relative;
+  aspect-ratio: var(--video-ratio);
+  overflow: hidden;
+  background: var(--video-bg);
+  border: var(--video-border);
+  border-radius: var(--video-radius);
+  box-shadow: var(--video-shadow);
+}
+.cwmerch-video-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+/* before the script runs (and in the admin's visual editor): images in a row, the video's URL */
+img-slider:not(.cwmerch-slider) {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+img-slider:not(.cwmerch-slider) > * {
+  flex: 0 0 min(320px, 80%);
+}
+img-slider:not(.cwmerch-slider) img {
+  width: 100%;
+  height: auto;
+}
+[contenteditable] video-player {
+  display: block;
+  padding: 24px;
+  margin: 1rem 0;
+  border: 1px dashed var(--cwmerch-border);
+  border-radius: 8px;
+  color: var(--cwmerch-muted);
+  text-align: center;
+}
+[contenteditable] video-player::before {
+  content: "▶ " attr(url);
+}
