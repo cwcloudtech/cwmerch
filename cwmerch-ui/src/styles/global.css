@@ -7460,6 +7460,7 @@ html[dir="rtl"]
   --slider-nav-hover-bg: #fff;
   --slider-nav-hover-color: #111;
   --slider-dot-color: #fff;
+  --slider-dots-bg: rgba(0, 0, 0, 0.35);
   --slider-dot-under-color: var(--cwmerch-primary);
   --slider-text-color: var(--cwmerch-text);
   --slider-text-size: 0.95rem;
@@ -7512,6 +7513,7 @@ html[dir="rtl"]
     transition: none;
   }
 }
+.cwmerch-slider:not([variant="hero"]) > img.cwmerch-slider-slide,
 .cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide img {
   display: block;
   width: 100%;
@@ -7520,6 +7522,7 @@ html[dir="rtl"]
   margin: 0;
   border-radius: 0;
 }
+.cwmerch-slider.has-ratio > img.cwmerch-slider-slide,
 .cwmerch-slider.has-ratio > .cwmerch-slider-slide img {
   aspect-ratio: var(--slider-ratio);
   object-fit: var(--slider-fit);
@@ -7563,6 +7566,15 @@ html[dir="rtl"]
 }
 .cwmerch-slider .cwmerch-slider-dot.is-active {
   background: var(--slider-dot-color);
+}
+/* dots over an image: on a dark pill, so that they show on light photos too */
+.cwmerch-slider:not([variant="hero"]):not(.has-text) > .cwmerch-slider-dots {
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--slider-dots-bg);
 }
 /* slides with a text under their image: the dots go under them, coloured like the shop,
    and the arrows stay centred on the slides */
