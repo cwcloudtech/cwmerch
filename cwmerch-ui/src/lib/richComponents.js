@@ -171,7 +171,11 @@ export class ImgSlider extends HTMLElement {
         })
       );
     }
+    // the page's language may change after the slider was built
+    this.prevBtn.setAttribute("aria-label", L.prev);
+    this.nextBtn.setAttribute("aria-label", L.next);
     [...this.dots.children].forEach((d, i) => {
+      d.setAttribute("aria-label", L.goto.replace("{i}", i + 1).replace("{n}", n));
       d.classList.toggle("is-active", i === this.current);
       d.setAttribute("aria-current", String(i === this.current));
     });

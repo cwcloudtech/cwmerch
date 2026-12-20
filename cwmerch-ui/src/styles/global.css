@@ -7527,23 +7527,23 @@ html[dir="rtl"]
   aspect-ratio: var(--slider-ratio);
   object-fit: var(--slider-fit);
 }
-.cwmerch-slider > .cwmerch-slider-slide > :is(figure, a, p, div) {
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide > :is(figure, a, p, div) {
   margin: 0;
 }
 /* the text under a slide's image: a <figcaption>, or the paragraphs / titles next to the <img> */
-.cwmerch-slider-slide figcaption,
-.cwmerch-slider-slide > :is(p, h2, h3, h4, h5, h6, ul, ol):not(:has(> img)),
-.cwmerch-slider-slide > * > :is(p, h2, h3, h4, h5, h6, ul, ol):not(:has(> img)) {
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide figcaption,
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide > :is(p, h2, h3, h4, h5, h6, ul, ol):not(:has(> img)),
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide > * > :is(p, h2, h3, h4, h5, h6, ul, ol):not(:has(> img)) {
   margin: 0;
   padding: var(--slider-text-padding);
   color: var(--slider-text-color);
   font-size: var(--slider-text-size);
   text-align: var(--slider-text-align);
 }
-.cwmerch-slider-slide :is(p, h2, h3, h4, h5, h6, ul, ol) + :is(p, ul, ol) {
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide :is(p, h2, h3, h4, h5, h6, ul, ol) + :is(p, ul, ol) {
   padding-top: 0;
 }
-.cwmerch-slider-slide :is(h2, h3, h4, h5, h6):not(:has(> img)) {
+.cwmerch-slider:not([variant="hero"]) > .cwmerch-slider-slide :is(h2, h3, h4, h5, h6):not(:has(> img)) {
   font-size: calc(var(--slider-text-size) * 1.15);
   font-weight: 600;
 }
