@@ -3672,7 +3672,7 @@
       "perDay": "E-mails par jour",
       "rate": "À ce rythme, 1 000 e-mails partent en environ {{duration}}.",
       "fromEmail": "Adresse d'expédition",
-      "fromEmailHint": "Vide : celle de la boutique ({{email}}).",
+      "fromEmailHint": "Vide : l'adresse « De » de la boutique, sinon l'e-mail d'administration, sinon celle par défaut du serveur (actuellement {{email}}).",
       "replyTo": "Répondre à",
       "footer": "Mentions en bas des campagnes",
       "footerHint": "Par exemple le nom et l'adresse postale de l'entreprise.",

@@ -3672,7 +3672,7 @@
       "perDay": "Emails per day",
       "rate": "At this pace, 1,000 emails go out in about {{duration}}.",
       "fromEmail": "Sender address",
-      "fromEmailHint": "Empty: the shop's ({{email}}).",
+      "fromEmailHint": "Empty: the shop's \"From\" address, else its administration email, else the server's default one (currently {{email}}).",
       "replyTo": "Reply to",
       "footer": "Notice at the bottom of the campaigns",
       "footerHint": "For instance the company's name and postal address.",

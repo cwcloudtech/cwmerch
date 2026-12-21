@@ -662,9 +662,5 @@ func (m *Mailer) WrapBrand(ctx context.Context, heading string, content template
 	return m.layout(ctx, heading, content, l)
 }
 
-// FromAddress is the shop's sender address (WooCommerce's "From" address,
-// else the default one).
-func (m *Mailer) FromAddress(ctx context.Context) string { return m.from(ctx) }
-
 // Sender is the transport the shop's emails go through.
 func (m *Mailer) Sender() *email.Sender { return m.sender }

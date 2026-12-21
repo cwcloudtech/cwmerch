@@ -73,7 +73,7 @@ type Settings struct {
 	PerHour   int `json:"perHour"`
 	PerDay    int `json:"perDay"`
 	// FromEmail replaces the shop's sender address ("" = WooCommerce's
-	// "From" address); ReplyTo is where the answers go ("" = the sender).
+	// "From" address, else the administration email, else CWMERCH_MAIL_FROM); ReplyTo is where the answers go ("" = the sender).
 	FromEmail string `json:"fromEmail"`
 	ReplyTo   string `json:"replyTo"`
 	// Footer is added under every campaign (e.g. the company's postal
@@ -173,7 +173,8 @@ type SettingsView struct {
 	// Transport is how the emails go out (cwcloud, brevo, sendgrid, smtp;
 	// "" = none: no campaign can start).
 	Transport string `json:"transport"`
-	// ShopFrom is the shop's own sender address (when FromEmail is empty).
+	// ShopFrom is the sender when FromEmail is empty: the shop's "From"
+	// address, else its administration email, else CWMERCH_MAIL_FROM.
 	ShopFrom string `json:"shopFrom"`
 	// ShopColor is the shop's main colour (when BannerColor is empty).
 	ShopColor string `json:"shopColor"`
@@ -182,7 +183,7 @@ type SettingsView struct {
 // View is the settings for the screen.
 func (s *Service) View(ctx context.Context) SettingsView {
 	st := s.Settings(ctx)
-	return SettingsView{Settings: st, Transport: s.mailer.Sender().Transport(ctx), ShopFrom: s.mailer.FromAddress(ctx), ShopColor: s.mailer.BrandColor(ctx)}
+	return SettingsView{Settings: st, Transport: s.mailer.Sender().Transport(ctx), ShopFrom: s.defaultFrom(ctx), ShopColor: s.mailer.BrandColor(ctx)}
 }
 
 // SaveSettings writes them, decoded over the current ones by the caller.

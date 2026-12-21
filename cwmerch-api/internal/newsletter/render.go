@@ -89,11 +89,29 @@ func (s *Service) Render(ctx context.Context, c Campaign, x Subscriber, st Setti
 	return subject, s.absolute(s.mailer.WrapBrand(ctx, heading, template.HTML(b.String()), st.BannerColor))
 }
 
+// defaultFrom is the sender when the newsletter has none of its own: the
+// shop's "From" address, else its administration email, else
+// CWMERCH_MAIL_FROM.
+func (s *Service) defaultFrom(ctx context.Context) string {
+	return firstEmail(s.mailer.Sender().From(),
+		s.woo.Option(ctx, "woocommerce_email_from_address"), s.woo.Option(ctx, "admin_email"))
+}
+
+// firstEmail is the first valid address, else def.
+func firstEmail(def string, addrs ...string) string {
+	for _, a := range addrs {
+		if a = strings.TrimSpace(a); a != "" && validEmail(a) {
+			return a
+		}
+	}
+	return def
+}
+
 // from is the campaign's sender and reply-to addresses.
 func (s *Service) from(ctx context.Context, st Settings) (string, string) {
 	from := st.FromEmail
 	if from == "" {
-		from = s.mailer.FromAddress(ctx)
+		from = s.defaultFrom(ctx)
 	}
 	return from, st.ReplyTo
 }

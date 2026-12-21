@@ -39,3 +39,17 @@ func TestSettingsRate(t *testing.T) {
 		t.Errorf("defaults = %+v", st)
 	}
 }
+
+func TestFirstEmail(t *testing.T) {
+	const def = "noreply@example.org"
+	for _, c := range []struct{ shop, admin, want string }{
+		{"shop@example.org", "admin@example.org", "shop@example.org"},
+		{" ", "admin@example.org", "admin@example.org"},
+		{"not an address", "admin@example.org", "admin@example.org"},
+		{"", "", def},
+	} {
+		if got := firstEmail(def, c.shop, c.admin); got != c.want {
+			t.Errorf("firstEmail(%q, %q) = %q, want %q", c.shop, c.admin, got, c.want)
+		}
+	}
+}

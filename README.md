@@ -364,7 +364,8 @@ sent through the email transport the shop already uses (CWCloud, else Brevo, Sen
 * **Spreading**: starting a campaign queues one row per recipient (`cwmerch_mail_queue`); a background job sends them one by one, with a
   random gap, within the *emails per minute / hour / day* settings (10 / 300 / 2000 by default, every attempt counts), so that the
   provider and the mailboxes don't take it for spam. A failed email is tried again 5 then 20 minutes later (3 attempts). With
-  several API instances, one sends at a time (the database lock `newsletter.sender`).
+  several API instances, one sends at a time (the database lock `newsletter.sender`). Without a sender address in its settings, it goes from the shop's "From"
+  address, else the administration email (`admin_email`), else `CWMERCH_MAIL_FROM`.
 * **AI agents**: the assistant and the [MCP server](#features) have the `cwmerch_newsletter` tool (lists, subscribers, campaigns,
   test, send, pause...; every write needs the user's agreement) and its guide, the resource `cwmerch://skills/newsletter`.
 
