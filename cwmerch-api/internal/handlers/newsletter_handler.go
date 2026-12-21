@@ -174,7 +174,45 @@ func (h *NewsletterHandler) Import(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.svc.Import(r.Context(), in.List, in.Text)
 	if newsletterReply(w, http.StatusOK, res, err) {
-		h.record(r, models.AuditNewsletterSubscribersImported, models.AuditSubjectMailList, sid(in.List), map[string]any{"added": res.Added, "existing": res.Existing})
+		h.record(r, models.AuditNewsletterSubscribersImported, models.AuditSubjectMailList, sid(in.List), map[string]any{"added": res.Added, "updated": res.Updated, "existing": res.Existing})
+	}
+}
+
+// ImportFile is POST /v1/admin/newsletter/subscribers/import-file: a CSV or
+// XLSX file (multipart field "file") imported into the list of form field
+// "list". The first row may be a header (an "email" column), so a CSV exported
+// with headers re-imports cleanly.
+func (h *NewsletterHandler) ImportFile(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, newsletter.MaxImportBytes+(1<<20))
+	if perr := r.ParseMultipartForm(1 << 20); perr != nil {
+		var big *http.MaxBytesError
+		if errors.As(perr, &big) {
+			writeError(w, http.StatusBadRequest, "The file is too large (8 MB at most)", "errors.importTooLarge")
+			return
+		}
+		writeError(w, http.StatusBadRequest, "Invalid upload (multipart field \"file\")", CodeInvalidRequestBody)
+		return
+	}
+	list := woo.ParseID(strings.TrimSpace(r.FormValue("list")))
+	file, header, ferr := r.FormFile("file")
+	if ferr != nil {
+		writeError(w, http.StatusBadRequest, "Missing file", CodeInvalidRequestBody)
+		return
+	}
+	defer file.Close()
+	data, rerr := io.ReadAll(io.LimitReader(file, newsletter.MaxImportBytes+1))
+	if rerr != nil {
+		writeError(w, http.StatusBadRequest, "Could not read the file", CodeInvalidRequestBody)
+		return
+	}
+	rows, perr := newsletter.ParseSheet(header.Filename, data)
+	if perr != nil {
+		writeWooError(w, perr)
+		return
+	}
+	res, err := h.svc.ImportRows(r.Context(), list, rows)
+	if newsletterReply(w, http.StatusOK, res, err) {
+		h.record(r, models.AuditNewsletterSubscribersImported, models.AuditSubjectMailList, sid(list), map[string]any{"added": res.Added, "updated": res.Updated, "existing": res.Existing, "file": header.Filename})
 	}
 }
 

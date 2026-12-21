@@ -457,6 +457,7 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/subscribers", h.Newsletter.Subscribers)
 					r.Post("/subscribers", h.Newsletter.CreateSubscriber)
 					r.Post("/subscribers/import", h.Newsletter.Import)
+					r.Post("/subscribers/import-file", h.Newsletter.ImportFile)
 					r.Get("/subscribers/{id}", h.Newsletter.Subscriber)
 					r.Put("/subscribers/{id}", h.Newsletter.UpdateSubscriber)
 					r.Delete("/subscribers/{id}", h.Newsletter.DeleteSubscriber)

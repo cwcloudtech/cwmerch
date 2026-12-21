@@ -385,7 +385,9 @@ func (s *Service) DeleteSubscriber(ctx context.Context, id uint64) error {
 
 // ImportResult says what an import did.
 type ImportResult struct {
-	Added    int      `json:"added"`
+	Added int `json:"added"`
+	// Updated counts known addresses whose name fields the import refreshed.
+	Updated  int      `json:"updated"`
 	Existing int      `json:"existing"`
 	Invalid  []string `json:"invalid"`
 }
@@ -396,8 +398,59 @@ const MaxImportLines = 50000
 // Import adds pasted addresses to a list, one per line: "email", or
 // "email, first name, last name" (comma, semicolon or tab). An address
 // already known keeps its status (an unsubscribed one is not subscribed
-// again) and joins the list.
+// again) and joins the list; its name fields are refreshed. It splits the
+// text into rows and delegates to ImportRows.
 func (s *Service) Import(ctx context.Context, listID uint64, text string) (ImportResult, error) {
+	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	rows := make([][]string, 0, len(lines))
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		parts := strings.FieldsFunc(line, func(r rune) bool { return r == ',' || r == ';' || r == '\t' })
+		for i := range parts {
+			parts[i] = strings.Trim(parts[i], `"' `)
+		}
+		rows = append(rows, parts)
+	}
+	return s.ImportRows(ctx, listID, rows)
+}
+
+// importCols maps a parsed sheet/CSV to columns: email + optional first/last.
+type importCols struct{ email, first, last int }
+
+func normHeaderCell(v string) string {
+	v = strings.ToLower(strings.TrimSpace(strings.Trim(v, `"' `)))
+	return strings.NewReplacer(" ", "", "_", "", "-", "", "é", "e", "è", "e").Replace(v)
+}
+
+// detectHeader returns the column mapping if the first row looks like a header
+// (it has an "email" cell), else positional defaults (email, first, last) and
+// false.
+func detectHeader(first []string) (importCols, bool) {
+	c := importCols{email: 0, first: 1, last: 2}
+	hasEmail := false
+	for i, cell := range first {
+		switch normHeaderCell(cell) {
+		case "email", "mail", "courriel", "emailaddress", "adresseemail":
+			c.email, hasEmail = i, true
+		case "firstname", "first", "prenom", "givenname":
+			c.first = i
+		case "lastname", "last", "name", "nom", "surname", "familyname":
+			c.last = i
+		}
+	}
+	return c, hasEmail
+}
+
+// ImportRows adds parsed rows (email + optional first/last) to a list. The
+// first row is treated as a header when it carries an "email" column (so a CSV
+// exported with headers re-imports cleanly), otherwise columns are positional
+// (email, first name, last name). An address already known keeps its status
+// (never re-subscribed) and joins the list; its name fields are refreshed from
+// the import's non-empty values.
+func (s *Service) ImportRows(ctx context.Context, listID uint64, rows [][]string) (ImportResult, error) {
 	res := ImportResult{Invalid: []string{}}
 	ids, err := s.existingLists(ctx, []uint64{listID}, true)
 	if err != nil {
@@ -406,25 +459,32 @@ func (s *Service) Import(ctx context.Context, listID uint64, text string) (Impor
 	if len(ids) == 0 {
 		return res, refuse(http.StatusBadRequest, "errors.invalidList", "Choose a list (not the customers one)")
 	}
-	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
-	if len(lines) > MaxImportLines {
+	if len(rows) > MaxImportLines {
 		return res, refuse(http.StatusBadRequest, "errors.tooManyLines", "Too many lines (50 000 at most)")
 	}
-	members := s.t("cwmerch_mail_list_members")
+	cols := importCols{email: 0, first: 1, last: 2}
+	start := 0
+	if len(rows) > 0 {
+		if c, isHeader := detectHeader(rows[0]); isHeader {
+			cols, start = c, 1
+		}
+	}
+	at := func(row []string, i int) string {
+		if i < 0 || i >= len(row) {
+			return ""
+		}
+		return strings.Trim(row[i], `"' `)
+	}
+	memberTable := s.t("cwmerch_mail_list_members")
 	seen := map[string]bool{}
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" {
+	for _, row := range rows[start:] {
+		if len(row) == 0 {
 			continue
 		}
-		parts := strings.FieldsFunc(line, func(r rune) bool { return r == ',' || r == ';' || r == '\t' })
-		if len(parts) == 0 {
-			continue
-		}
-		email := normEmail(strings.Trim(parts[0], `"' `))
+		email := normEmail(at(row, cols.email))
 		if email == "" {
-			if !strings.EqualFold(strings.TrimSpace(parts[0]), "email") && len(res.Invalid) < 200 {
-				res.Invalid = append(res.Invalid, cut(line, 120))
+			if raw := strings.TrimSpace(strings.Join(row, " ")); raw != "" && len(res.Invalid) < 200 {
+				res.Invalid = append(res.Invalid, cut(raw, 120))
 			}
 			continue
 		}
@@ -432,12 +492,7 @@ func (s *Service) Import(ctx context.Context, listID uint64, text string) (Impor
 			continue
 		}
 		seen[email] = true
-		field := func(i int) string {
-			if i < len(parts) {
-				return cut(strings.Trim(parts[i], `"' `), 120)
-			}
-			return ""
-		}
+		first, last := cut(at(row, cols.first), 120), cut(at(row, cols.last), 120)
 		x, found, err := s.subscriberByEmail(ctx, email)
 		if err != nil {
 			return res, err
@@ -445,9 +500,25 @@ func (s *Service) Import(ctx context.Context, listID uint64, text string) (Impor
 		id := x.ID
 		if found {
 			res.Existing++
+			// Dedup + update: refresh the name fields when the import provides a
+			// non-empty value (each field keeps its current value otherwise). The
+			// status is never changed by an import.
+			nf, nl := x.FirstName, x.LastName
+			if first != "" {
+				nf = first
+			}
+			if last != "" {
+				nl = last
+			}
+			if nf != x.FirstName || nl != x.LastName {
+				if _, err := s.db().ExecContext(ctx, `UPDATE `+s.t("cwmerch_mail_subscribers")+` SET first_name = ?, last_name = ? WHERE id = ?`, nf, nl, id); err != nil {
+					return res, err
+				}
+				res.Updated++
+			}
 		} else {
 			r, err := s.db().ExecContext(ctx, `INSERT INTO `+s.t("cwmerch_mail_subscribers")+` (email, first_name, last_name, status, source, token) VALUES (?, ?, ?, 'subscribed', 'import', ?)`,
-				email, field(1), field(2), newToken())
+				email, first, last, newToken())
 			if err != nil {
 				return res, err
 			}
@@ -455,7 +526,7 @@ func (s *Service) Import(ctx context.Context, listID uint64, text string) (Impor
 			id = uint64(n)
 			res.Added++
 		}
-		if _, err := s.db().ExecContext(ctx, `INSERT IGNORE INTO `+members+` (list_id, subscriber_id) VALUES (?, ?)`, ids[0], id); err != nil {
+		if _, err := s.db().ExecContext(ctx, `INSERT IGNORE INTO `+memberTable+` (list_id, subscriber_id) VALUES (?, ?)`, ids[0], id); err != nil {
 			return res, err
 		}
 	}

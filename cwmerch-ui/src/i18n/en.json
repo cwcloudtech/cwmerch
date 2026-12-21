@@ -242,6 +242,9 @@
     "attachmentTooLarge": "A campaign's attachments can't exceed 7 MB in total.",
     "attachmentUrl": "The file could not be downloaded: a public https address is needed.",
     "attachmentInvalid": "Give the file's address, or its name and content.",
+    "importTooLarge": "The file is too large (8 MB at most).",
+    "importXls": "The old .xls format isn't supported — export the file as .csv or .xlsx.",
+    "importInvalid": "The file could not be read as a CSV or .xlsx.",
     "noEmailTransport": "No email sending is configured (Settings > Emails & contact).",
     "emailNotSent": "The email couldn't be sent: check the email settings.",
     "tooManyRequests": "Too many requests, try again later."
@@ -3670,9 +3673,12 @@
       "importList": "Add to the list",
       "importText": "Addresses, one per line",
       "importHint": "email, first name, last name (separated by a comma, a semicolon or a tab).",
+      "importFile": "Import a CSV / XLSX file",
+      "importFileHint": "Or import a CSV or Excel (.xlsx) file: a first row with an \"email\" column maps the columns by name, otherwise it reads email, first name, last name.",
+      "importNeedsList": "Choose a list first.",
       "importConsent": "Only import people who agreed to receive your emails. An unsubscribed address isn't subscribed again.",
       "importAction": "Import",
-      "imported": "{{added}} added, {{existing}} already known.",
+      "imported": "{{added}} added, {{updated}} updated, {{existing}} already known.",
       "invalid": "{{n}} invalid line(s):"
     },
     "settings": {

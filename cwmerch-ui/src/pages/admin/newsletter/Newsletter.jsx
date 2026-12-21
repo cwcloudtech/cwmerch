@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
@@ -13,6 +13,7 @@ import {
   FiSlash,
   FiTrash2,
   FiUpload,
+  FiUploadCloud,
   FiX,
 } from "react-icons/fi";
 import { api, normalizePaged } from "../../../api/client";
@@ -455,6 +456,10 @@ const SubscriberModal = ({ subscriber, lists, onClose, onSaved }) => {
   );
 };
 
+// MAX_IMPORT_BYTES mirrors the API's cap on an uploaded list file (8 MB).
+const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
+const IMPORT_ACCEPT = ".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
 const ImportModal = ({ lists, onClose, onSaved }) => {
   const { t, errMsg } = useI18n();
   const manual = lists.filter((l) => l.systemKey !== "customers");
@@ -463,6 +468,7 @@ const ImportModal = ({ lists, onClose, onSaved }) => {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -477,15 +483,44 @@ const ImportModal = ({ lists, onClose, onSaved }) => {
       setBusy(false);
     }
   };
+  const pickFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return;
+    if (!list) {
+      setError(t("newsletter.subscribers.importNeedsList"));
+      return;
+    }
+    if (file.size > MAX_IMPORT_BYTES) {
+      setError(t("errors.importTooLarge"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("list", String(Number(list)));
+      const { data } = await api.post(`${BASE}/subscribers/import-file`, form, { headers: { "Content-Type": "multipart/form-data" } });
+      setResult(data);
+      onSaved();
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Modal show wide title={t("newsletter.subscribers.import")} onClose={onClose}>
       <form className="stack" onSubmit={save}>
         <SelectField label={t("newsletter.subscribers.importList")} value={list} onChange={setList} options={manual.map((l) => ({ value: String(l.id), label: listName(t, l) }))} />
-        <TextArea label={t("newsletter.subscribers.importText")} hint={t("newsletter.subscribers.importHint")} rows={10} value={text} onChange={setText} required />
+        <TextArea label={t("newsletter.subscribers.importText")} hint={t("newsletter.subscribers.importHint")} rows={10} value={text} onChange={setText} />
+        <p className="small muted">{t("newsletter.subscribers.importFileHint")}</p>
+        <input ref={fileRef} type="file" accept={IMPORT_ACCEPT} style={{ display: "none" }} onChange={pickFile} />
         <p className="small muted">{t("newsletter.subscribers.importConsent")}</p>
         {result && (
           <div className="notice">
-            {t("newsletter.subscribers.imported", { added: result.added, existing: result.existing })}
+            {t("newsletter.subscribers.imported", { added: result.added, updated: result.updated || 0, existing: result.existing })}
             {result.invalid?.length > 0 && (
               <>
                 <br />
@@ -498,6 +533,9 @@ const ImportModal = ({ lists, onClose, onSaved }) => {
         <div className="row end">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             <FiX aria-hidden="true" /> {t("common.close")}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={busy || !list} onClick={() => fileRef.current?.click()}>
+            <FiUploadCloud aria-hidden="true" /> {t("newsletter.subscribers.importFile")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy || !text.trim() || !list}>
             <FiUpload aria-hidden="true" /> {t("newsletter.subscribers.importAction")}

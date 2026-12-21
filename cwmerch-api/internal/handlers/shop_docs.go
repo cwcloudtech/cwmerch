@@ -127,6 +127,9 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"GET /v1/admin/newsletter/subscribers":      with(p("list"), p("status"), p("search"), p("page"), p("perPage")),
 		"POST /v1/admin/newsletter/subscribers":     body(newsletter.SubscriberInput{}),
 		"PUT /v1/admin/newsletter/subscribers/{id}": body(newsletter.SubscriberInput{}),
+		// the sibling ".../subscribers/import-file" is multipart (a CSV or XLSX
+		// file in field "file", the list id in field "list"), so it carries no
+		// JSON body to document here.
 		"POST /v1/admin/newsletter/subscribers/import": body(struct {
 			List uint64 `json:"list"`
 			Text string `json:"text"`

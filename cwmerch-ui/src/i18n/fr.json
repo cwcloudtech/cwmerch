@@ -242,6 +242,9 @@
     "attachmentTooLarge": "Les pièces jointes d'une campagne ne peuvent pas dépasser 7 Mo au total.",
     "attachmentUrl": "Le fichier n'a pas pu être téléchargé : il faut une adresse https publique.",
     "attachmentInvalid": "Indiquez l'adresse du fichier, ou son nom et son contenu.",
+    "importTooLarge": "Le fichier est trop volumineux (8 Mo au maximum).",
+    "importXls": "L'ancien format .xls n'est pas pris en charge — exportez le fichier en .csv ou .xlsx.",
+    "importInvalid": "Le fichier n'a pas pu être lu comme un CSV ou un .xlsx.",
     "noEmailTransport": "Aucun envoi d'e-mails n'est configuré (Réglages > E-mails & contact).",
     "emailNotSent": "L'e-mail n'a pas pu être envoyé : vérifiez la configuration des e-mails.",
     "tooManyRequests": "Trop de demandes, réessayez plus tard."
@@ -3670,9 +3673,12 @@
       "importList": "Ajouter à la liste",
       "importText": "Adresses, une par ligne",
       "importHint": "email, prénom, nom (séparés par une virgule, un point-virgule ou une tabulation).",
+      "importFile": "Importer un fichier CSV / XLSX",
+      "importFileHint": "Ou importez un fichier CSV ou Excel (.xlsx) : une première ligne avec une colonne « email » associe les colonnes par leur nom, sinon il lit email, prénom, nom.",
+      "importNeedsList": "Choisissez d'abord une liste.",
       "importConsent": "N'importez que des personnes qui ont accepté de recevoir vos e-mails. Une adresse désinscrite n'est pas réinscrite.",
       "importAction": "Importer",
-      "imported": "{{added}} ajouté(s), {{existing}} déjà connu(s).",
+      "imported": "{{added}} ajouté(s), {{updated}} mis à jour, {{existing}} déjà connu(s).",
       "invalid": "{{n}} ligne(s) invalide(s) :"
     },
     "settings": {
