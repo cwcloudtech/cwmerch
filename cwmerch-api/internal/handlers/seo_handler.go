@@ -98,6 +98,9 @@ func (s *SEOService) resolve(ctx context.Context, t seoTarget, lng string) (seoP
 		if i := strings.IndexAny(path, "?#"); i >= 0 {
 			path = path[:i]
 		}
+		if to := s.woo.OtherLanguagePath(ctx, path); to != "" {
+			path = to
+		}
 		kind, ref := pl.RouteKind(path)
 		if kind == "product" {
 			// %product_cat% permalinks: any path may be a product's

@@ -308,6 +308,11 @@ Product, category, tag and shop pages have **the same addresses as on WordPress*
 WooCommerce's permalinks (`woocommerce_permalinks`, including `%product_cat%` bases and hierarchical
 categories) and the shop page slug, with WooCommerce's localized defaults (`/produit/…` on a French
 WordPress). *Settings → Permalinks* edits them in the same option (WordPress rebuilds its rewrite rules).
+Since 1.6.2 WooCommerce's default bases of the other languages work too (`/product/…`,
+`/product-category/…`, `/product-tag/…`, `/shop` and `/produit/…`, `/categorie-produit/…`,
+`/etiquette-produit/…`, `/boutique`): they redirect (301) to the shop's own address, the one of the
+permalinks above, unless a WordPress page or post is at that path. A shop in Arabic keeps the English
+addresses (`/product/…`).
 The UI resolves the paths dynamically. The API's SEO renderer (`/v1/seo/html?path=…`), `/sitemap.xml`
 and `/robots.txt` are served publicly by the API; the UI's nginx loads them under its own address from
 the API's **public** URL (`CWMERCH_API_URL`, the browser's one), so every non-file, non-app path is

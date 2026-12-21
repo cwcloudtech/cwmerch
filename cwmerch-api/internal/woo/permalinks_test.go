@@ -37,3 +37,44 @@ func TestProductPathAndRoutes(t *testing.T) {
 		t.Errorf("shop page: %s", k)
 	}
 }
+
+func TestOtherLanguageRoute(t *testing.T) {
+	en := Permalinks{ProductBase: "product", CategoryBase: "product-category", TagBase: "product-tag", ShopBase: "shop"}
+	fr := Permalinks{ProductBase: "produit", CategoryBase: "categorie-produit", TagBase: "etiquette-produit", ShopBase: "boutique"}
+	withCat := Permalinks{ProductBase: "product/%product_cat%", CategoryBase: "product-category", TagBase: "product-tag", ShopBase: "shop", ProductCategoryInPath: true}
+	for _, c := range []struct {
+		pl              Permalinks
+		path, kind, ref string
+	}{
+		{fr, "/product/confiture-de-citron", "product", "confiture-de-citron"},
+		{fr, "/product/confiture-de-citron/", "product", "confiture-de-citron"},
+		{fr, "/product-category/epicerie/confitures", "category", "epicerie/confitures"},
+		{fr, "/product-tag/bio", "tag", "bio"},
+		{fr, "/shop", "shop", ""},
+		{en, "/produit/lemon-jam", "product", "lemon-jam"},
+		{en, "/categorie-produit/jams", "category", "jams"},
+		{en, "/etiquette-produit/organic", "tag", "organic"},
+		{en, "/boutique", "shop", ""},
+		{withCat, "/produit/lemon-jam", "product", "lemon-jam"},
+		// the shop's own addresses, and what is no shop page
+		{fr, "/produit/confiture-de-citron", "", ""},
+		{fr, "/boutique", "", ""},
+		{en, "/product/lemon-jam", "", ""},
+		{withCat, "/product/jams/lemon-jam", "", ""},
+		{fr, "/product", "", ""},
+		{fr, "/shop/about", "", ""},
+		{fr, "/", "", ""},
+	} {
+		if k, r := c.pl.OtherLanguageRoute(c.path); k != c.kind || r != c.ref {
+			t.Errorf("OtherLanguageRoute(%s) = %q %q, want %q %q", c.path, k, r, c.kind, c.ref)
+		}
+	}
+}
+
+func TestArabicKeepsEnglishBases(t *testing.T) {
+	for wplang, want := range map[string]string{"ar": "product", "ary": "product", "": "product", "en_GB": "product", "fr_FR": "produit"} {
+		if got := defaultBases[basesLang(wplang)][0]; got != want {
+			t.Errorf("product base for WPLANG %q = %q, want %q", wplang, got, want)
+		}
+	}
+}

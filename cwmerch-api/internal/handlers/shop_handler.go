@@ -814,6 +814,23 @@ func (h *ShopHandler) File(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, m.Filename, m.CreatedAt, bytes.NewReader(m.Data))
 }
 
+// withQueryOf adds to a redirect the query the visitor's address had (nginx
+// keeps it after path=): a campaign's utm_*, a listing's page...
+func withQueryOf(to string, asked url.Values) string {
+	u, err := url.Parse(to)
+	if err != nil {
+		return to
+	}
+	q := u.Query()
+	for k, v := range asked {
+		if k != "path" {
+			q[k] = v
+		}
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
 // SEOHTML is GET /v1/seo/html?path=: index.html with the page's head.
 func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Query().Get("path")
@@ -851,7 +868,7 @@ func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 	head := h.seo.Page(r.Context(), path)
 	if head.Redirect != "" {
 		w.Header().Set("Cache-Control", "public, max-age=60")
-		http.Redirect(w, r, head.Redirect, http.StatusMovedPermanently)
+		http.Redirect(w, r, withQueryOf(head.Redirect, r.URL.Query()), http.StatusMovedPermanently)
 		return
 	}
 	status := http.StatusOK

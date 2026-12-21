@@ -27,21 +27,29 @@ type Permalinks struct {
 }
 
 // defaultBases are WooCommerce's slugs as its installer writes them in each
-// language (_x('product', 'slug', 'woocommerce')...).
+// language (_x('product', 'slug', 'woocommerce')...). Only French has its
+// own: every other language, Arabic included, keeps the English addresses.
 var defaultBases = map[string][3]string{
 	"en": {"product", "product-category", "product-tag"},
 	"fr": {"produit", "categorie-produit", "etiquette-produit"},
-	"ar": {"product", "product-category", "product-tag"},
+}
+
+// defaultShopBases are the shop page's slugs in the same languages.
+var defaultShopBases = []string{"shop", "boutique"}
+
+// basesLang is the language of the default bases for WordPress' WPLANG.
+func basesLang(wplang string) string {
+	if strings.HasPrefix(strings.ToLower(wplang), "fr") {
+		return "fr"
+	}
+	return "en"
 }
 
 func trimSlashes(s string) string { return strings.Trim(strings.TrimSpace(s), "/") }
 
 // Permalinks reads the bases (WooCommerce's localized defaults when unset).
 func (s *Store) Permalinks(ctx context.Context) Permalinks {
-	lang := "en"
-	if strings.HasPrefix(strings.ToLower(s.Option(ctx, "WPLANG")), "fr") {
-		lang = "fr"
-	}
+	lang := basesLang(s.Option(ctx, "WPLANG"))
 	def := defaultBases[lang]
 	arr := s.OptionArray(ctx, "woocommerce_permalinks")
 	p := Permalinks{ProductBase: trimSlashes(arr.String("product_base")), CategoryBase: trimSlashes(arr.String("category_base")),
@@ -200,4 +208,78 @@ func (pl Permalinks) RouteKind(path string) (kind, ref string) {
 		}
 	}
 	return "", ""
+}
+
+// productPrefix is the product base's literal part (before %product_cat%).
+func (pl Permalinks) productPrefix() string {
+	return trimSlashes(strings.SplitN(pl.ProductBase, "%product_cat%", 2)[0])
+}
+
+// OtherLanguageRoute tells what a path is with WooCommerce's default bases of
+// another language than the shop's: "/product/…" on a shop at "/produit/…",
+// "/categorie-produit/…" on one at "/product-category/…". Kinds as
+// RouteKind's; "" for the shop's own bases and anything else.
+func (pl Permalinks) OtherLanguageRoute(path string) (kind, ref string) {
+	p := trimSlashes(path)
+	for _, b := range defaultShopBases {
+		if p == b && b != trimSlashes(pl.ShopBase) {
+			return "shop", ""
+		}
+	}
+	base, ref, ok := strings.Cut(p, "/")
+	if !ok || ref == "" || base == pl.CategoryBase || base == pl.TagBase || base == pl.productPrefix() {
+		return "", ""
+	}
+	for _, bases := range defaultBases {
+		switch base {
+		case bases[0]:
+			return "product", ref[strings.LastIndex(ref, "/")+1:]
+		case bases[1]:
+			return "category", ref
+		case bases[2]:
+			return "tag", ref
+		}
+	}
+	return "", ""
+}
+
+// OtherLanguagePath is the shop's own address of the product, category, tag
+// or shop page a path names with another language's bases ("" when it names
+// none): where to redirect it. A page or a post really at that path wins.
+func (s *Store) OtherLanguagePath(ctx context.Context, path string) string {
+	if i := strings.IndexAny(path, "?#"); i >= 0 {
+		path = path[:i]
+	}
+	pl := s.Permalinks(ctx)
+	kind, ref := pl.OtherLanguageRoute(path)
+	if kind == "" {
+		return ""
+	}
+	if own, _ := pl.RouteKind(path); own != "" && own != "product" {
+		return ""
+	}
+	if c, err := s.ResolveContent(ctx, path); err == nil && trimSlashes(c.Path) == trimSlashes(path) {
+		return ""
+	}
+	to := ""
+	switch kind {
+	case "shop":
+		to = pl.ShopPath()
+	case "product":
+		if p, err := s.PublicProduct(ctx, ref); err == nil {
+			to = p.Path
+		}
+	default:
+		tax := TaxCategory
+		if kind == "tag" {
+			tax = TaxTag
+		}
+		if t, err := s.TermBySlug(ctx, tax, ref); err == nil {
+			to = t.Path
+		}
+	}
+	if trimSlashes(to) == trimSlashes(path) {
+		return ""
+	}
+	return to
 }
