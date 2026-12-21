@@ -12,7 +12,7 @@ import (
 func TestNewsletterToolConfirmation(t *testing.T) {
 	h := &AIHandler{}
 	r := httptest.NewRequest("POST", "/", nil)
-	for _, action := range []string{"send", "create_campaign", "test", "cancel", "import_subscribers", "update_settings", "delete_list", "sync_customers"} {
+	for _, action := range []string{"send", "create_campaign", "test", "cancel", "import_subscribers", "add_attachment", "remove_attachment", "update_settings", "delete_list", "sync_customers"} {
 		out := h.toolNewsletter(r, "", json.RawMessage(`{"action":"`+action+`","id":1}`))
 		if !strings.Contains(out, "confirmed=true") {
 			t.Errorf("%s ran without a confirmation: %s", action, out)

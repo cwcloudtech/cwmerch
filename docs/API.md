@@ -457,6 +457,9 @@ Shop managers, `/v1/admin/newsletter`; the guide is in the README (Newsletter).
 * `GET /campaigns?status=&search=&page=&perPage=` (without `body`), `POST /campaigns`, `GET|PUT|DELETE /campaigns/{id}`,
   `GET /campaigns/{id}/preview`, `GET /campaigns/{id}/recipients?status=`, `POST /campaigns/{id}/test` `{"email"}`,
   `POST /campaigns/{id}/send` `{"at"}` (omitted: now), and `POST /campaigns/{id}/unschedule|pause|resume|cancel|retry|duplicate`.
+* Attachments (since 1.6.3), until the campaign starts: `POST /campaigns/{id}/attachments` (multipart `file`, or JSON `{"url","filename"}`: a
+  shop's file `/v1/files/...` or a public https address, or `{"filename","content"}` in base64) → the campaign, whose `attachments`
+  are `[{"id","filename","contentType","size"}]`; `GET|DELETE /campaigns/{id}/attachments/{fileId}`. 5 files, 7 MB together.
 * AI tool / MCP: `cwmerch_newsletter` (`{"action": "overview"}` first; `"confirmed": true` for every write).
 
 Public: `GET /v1/shop/newsletter` (`{"enabled"}`: the form shows), `POST /v1/shop/newsletter/subscribe` `{"email","firstName"}`

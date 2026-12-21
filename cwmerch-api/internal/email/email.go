@@ -32,7 +32,7 @@ type request struct {
 	To          string       `json:"to"`
 	Cc          string       `json:"cc,omitempty"`
 	Bcc         string       `json:"bcc,omitempty"`
-	ReplyTo     string       `json:"reply_to,omitempty"`
+	ReplyTo     string       `json:"replyto,omitempty"` // CWCloud's name for it
 	Subject     string       `json:"subject"`
 	Content     string       `json:"content"`
 	Attachments []Attachment `json:"attachments,omitempty"`
@@ -139,9 +139,9 @@ func (s *Sender) SendBcc(ctx context.Context, from, to, bcc, subject, htmlConten
 // SendBulk sends one email of a newsletter campaign and answers why it was
 // not sent (nil: sent). Unlike Send, a failure raises no OnFailure alert:
 // the campaign retries it and counts it.
-func (s *Sender) SendBulk(ctx context.Context, from, to, replyTo, subject, htmlContent string) error {
+func (s *Sender) SendBulk(ctx context.Context, from, to, replyTo, subject, htmlContent string, attachments []Attachment) error {
 	var detail string
-	if s.send(ctx, request{From: from, To: to, ReplyTo: replyTo, Subject: subject, Content: htmlContent, quiet: true,
+	if s.send(ctx, request{From: from, To: to, ReplyTo: replyTo, Subject: subject, Content: htmlContent, Attachments: attachments, quiet: true,
 		onFail: func(d string) { detail = d }}) {
 		return nil
 	}
@@ -167,6 +167,19 @@ func (s *Sender) SendTest(ctx context.Context, from, to, subject, htmlContent st
 		return transport, errors.New(detail)
 	}
 	return transport, nil
+}
+
+// attachmentsTimeout is the time given to an email with files: several
+// megabytes to upload, then to be passed on.
+const attachmentsTimeout = 90 * time.Second
+
+func (s *Sender) clientFor(r request) *http.Client {
+	if len(r.Attachments) == 0 {
+		return s.client
+	}
+	c := *s.client
+	c.Timeout = attachmentsTimeout
+	return &c
 }
 
 func (s *Sender) send(ctx context.Context, payload request) bool {
@@ -211,7 +224,7 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Auth-Token", apiKey)
-	resp, err := s.client.Do(req)
+	resp, err := s.clientFor(payload).Do(req)
 	if err != nil {
 		slog.ErrorContext(ctx, "cwcloud email api is not available", "error", err, "to", to, "subject", subject)
 		s.fail(ctx, payload.quiet, to, subject, err.Error())

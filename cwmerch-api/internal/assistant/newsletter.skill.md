@@ -40,12 +40,17 @@ email transport the shop already uses (CWCloud, Brevo, SendGrid or SMTP). Drive 
      name: "Bonjour {first_name}," reads badly then, prefer "Bonjour,"). The layout is added:
      the shop's logo, a banner of its main colour with the heading (`bannerColor` setting to change
      it), the footer and the unsubscribe link. Don't write them.
+   - attachments (`add_attachment`, once the draft exists): only when the user asks for one. From the
+     `url` of a shop's file (`/v1/files/...`) or of a public https page, or a small `content` in base64
+     with its `filename`; 5 files and 7 MB together at most, no program, script, HTML or WebP. Every
+     email carries them: for a large file, a link in the body is better (faster, less spam). You can't
+     read a file on the user's computer: they add it on the campaign's page.
 4. `create_campaign` with its `lists` (ids) as a draft, then `preview` and show the user the subject
    and a summary; `test` to the user's own address when they want to see it in their inbox.
 
 ## Sending
 
-Before `send`, tell the user exactly: the subject, the lists, the number of recipients (`audience`),
+Before `send`, tell the user exactly: the subject, the lists, the attachments if any, the number of recipients (`audience`),
 when it starts and about how long it lasts (`audience`'s `minutes`), and
 get an explicit yes. Then `send` (with `at` to schedule it, in ISO 8601 with the offset). Never send
 twice the same campaign to the same people; for a follow-up, duplicate it and change the content.

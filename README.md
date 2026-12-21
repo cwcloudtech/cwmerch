@@ -366,6 +366,10 @@ sent through the email transport the shop already uses (CWCloud, else Brevo, Sen
 * **Campaigns**: a subject, a preview text, an HTML content (`{first_name}`, `{last_name}`, `{email}`, `{site_title}`, `{site_url}`
   filled per recipient) under the shop's logo and a banner of its main colour (Appearance; another
   banner colour can be set; an SVG logo, which mail clients don't show, is replaced by the shop's name); preview, test email, send now or at a date, pause, resume, cancel, duplicate.
+* **Attachments** (since 1.6.3): up to 5 files and 7 MB together per campaign, sent with every email (CWCloud, Brevo, SendGrid and
+  SMTP). The limits are what every transport takes: CWCloud's API refuses a request over 10 MB (base64 adds a third) and Brevo any
+  other extension than its own list (so no program, script, HTML or WebP). The files are private (table `cwmerch_mail_attachments`:
+  only the back office reads them), are copied with a duplicated campaign and go with a deleted one.
 * **Spreading**: starting a campaign queues one row per recipient (`cwmerch_mail_queue`); a background job sends them one by one, with a
   random gap, within the *emails per minute / hour / day* settings (10 / 300 / 2000 by default, every attempt counts), so that the
   provider and the mailboxes don't take it for spam. A failed email is tried again 5 then 20 minutes later (3 attempts). With
@@ -374,7 +378,7 @@ sent through the email transport the shop already uses (CWCloud, else Brevo, Sen
 * **AI agents**: the assistant and the [MCP server](#features) have the `cwmerch_newsletter` tool (lists, subscribers, campaigns,
   test, send, pause...; every write needs the user's agreement) and its guide, the resource `cwmerch://skills/newsletter`.
 
-Tables: migration `V18__cwmerch_newsletter.sql`.
+Tables: migrations `V18__cwmerch_newsletter.sql` and `V19__cwmerch_newsletter_attachments.sql`.
 
 ## PostgreSQL and clone data
 

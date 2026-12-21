@@ -41,10 +41,10 @@ func newsletterTool() ai.Tool {
 				"action": map[string]any{"type": "string", "enum": []string{"overview", "settings", "update_settings", "lists", "audience", "create_list",
 					"update_list", "delete_list", "sync_customers", "subscribers", "add_subscriber", "import_subscribers", "update_subscriber",
 					"delete_subscriber", "campaigns", "campaign", "create_campaign", "update_campaign", "delete_campaign", "duplicate_campaign",
-					"preview", "test", "send", "unschedule", "pause", "resume", "cancel", "retry_failed", "recipients"},
+					"add_attachment", "remove_attachment", "preview", "test", "send", "unschedule", "pause", "resume", "cancel", "retry_failed", "recipients"},
 					"description": "What to do."},
 				"id": map[string]any{"type": "integer", "description": "The campaign's id (campaign, update_campaign, preview, test, send, pause, resume, cancel, " +
-					"retry_failed, recipients, duplicate_campaign, delete_campaign, unschedule), the list's (update_list, delete_list) or the subscriber's (update_subscriber, delete_subscriber)."},
+					"retry_failed, recipients, duplicate_campaign, delete_campaign, unschedule, add_attachment, remove_attachment), the list's (update_list, delete_list) or the subscriber's (update_subscriber, delete_subscriber)."},
 				"name":      str("A campaign's or a list's internal name."),
 				"subject":   str("The email's subject. {first_name}, {last_name}, {site_title} are filled per recipient."),
 				"preheader": str("The line shown after the subject in the inbox (about 40 to 100 characters)."),
@@ -60,8 +60,13 @@ func newsletterTool() ai.Tool {
 				"lastName":  str("A subscriber's last name."),
 				"status":    str("Filter: subscribers (subscribed, unsubscribed, bounced), campaigns (draft, scheduled, sending, paused, sent, cancelled), recipients (pending, sent, failed, skipped)."),
 				"text":      str("import_subscribers: one address per line, 'email' or 'email, first name, last name'."),
-				"search":    str("Search in the names, subjects or addresses."),
-				"page":      map[string]any{"type": "integer", "description": "Page of a list (20 per page)."},
+				"url":       str("add_attachment: the file's address: one of the shop's files (/v1/files/...) or a public https address."),
+				"filename": str("add_attachment: the name the recipients see, with its extension (pdf, docx, xlsx, pptx, odt, ods, csv, txt, jpg, png, gif, ics, zip, mp3, mp4); " +
+					"optional with url."),
+				"content":      str("add_attachment without url: a small file's content in base64 (e.g. a .csv or .ics you wrote)."),
+				"attachmentId": map[string]any{"type": "integer", "description": "remove_attachment: the file's id (the campaign's attachments)."},
+				"search":       str("Search in the names, subjects or addresses."),
+				"page":         map[string]any{"type": "integer", "description": "Page of a list (20 per page)."},
 				"settings": map[string]any{"type": "object", "description": "update_settings: only the fields to change among perMinute, perHour, perDay (send limits), " +
 					"fromEmail, replyTo, footer, bannerColor (#rrggbb, empty: the shop's main colour), syncCustomers, formEnabled (the storefront footer's subscription form)."},
 				"confirmed": map[string]any{"type": "boolean", "description": "true only when the user explicitly approved this exact action in the conversation."},
@@ -88,6 +93,10 @@ type newsletterArgs struct {
 	Status    string          `json:"status"`
 	Text      string          `json:"text"`
 	Search    string          `json:"search"`
+	URL       string          `json:"url"`
+	Filename  string          `json:"filename"`
+	Content   string          `json:"content"`
+	FileID    uint64          `json:"attachmentId"`
 	Page      int             `json:"page"`
 	Settings  json.RawMessage `json:"settings"`
 	Confirmed bool            `json:"confirmed"`
@@ -258,6 +267,16 @@ func (h *AIHandler) toolNewsletter(r *http.Request, toolKey string, raw json.Raw
 		return call(http.MethodDelete, path, nil)
 	case "duplicate_campaign":
 		return call(http.MethodPost, path+"/duplicate", nil)
+	case "add_attachment":
+		if a.URL == "" && a.Content == "" {
+			return aiToolErrorJSON("url, or filename and content, is required")
+		}
+		return call(http.MethodPost, path+"/attachments", map[string]any{"url": a.URL, "filename": a.Filename, "content": a.Content})
+	case "remove_attachment":
+		if a.FileID == 0 {
+			return aiToolErrorJSON("attachmentId is required")
+		}
+		return call(http.MethodDelete, path+"/attachments/"+strconv.FormatUint(a.FileID, 10), nil)
 	case "preview":
 		return call(http.MethodGet, path+"/preview", nil)
 	case "recipients":

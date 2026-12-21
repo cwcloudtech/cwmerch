@@ -2,7 +2,10 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"html/template"
+	"io"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -224,6 +227,71 @@ func (h *NewsletterHandler) DeleteCampaign(w http.ResponseWriter, r *http.Reques
 	writeJSON(w, http.StatusOK, map[string]any{"id": id})
 }
 
+// AttachFile is POST /v1/admin/newsletter/campaigns/{id}/attachments: a file
+// sent (multipart "file"), or as JSON {"url", "filename"} (downloaded) or
+// {"filename", "content"} (base64). It answers the campaign.
+func (h *NewsletterHandler) AttachFile(w http.ResponseWriter, r *http.Request) {
+	id := idParam(r, "id")
+	var c newsletter.Campaign
+	var err error
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
+		r.Body = http.MaxBytesReader(w, r.Body, newsletter.MaxAttachmentBytes+(1<<20))
+		if perr := r.ParseMultipartForm(1 << 20); perr != nil {
+			var big *http.MaxBytesError
+			if errors.As(perr, &big) {
+				writeError(w, http.StatusBadRequest, "The attachment is too large", "errors.attachmentTooLarge")
+				return
+			}
+			writeError(w, http.StatusBadRequest, "Invalid upload (multipart field \"file\")", CodeInvalidRequestBody)
+			return
+		}
+		file, header, ferr := r.FormFile("file")
+		if ferr != nil {
+			writeError(w, http.StatusBadRequest, "Missing file", CodeInvalidRequestBody)
+			return
+		}
+		defer file.Close()
+		data, rerr := io.ReadAll(file)
+		if rerr != nil {
+			writeError(w, http.StatusBadRequest, "Invalid upload", CodeInvalidRequestBody)
+			return
+		}
+		c, err = h.svc.Attach(r.Context(), id, header.Filename, data, callerID(r))
+	} else {
+		var in newsletter.AttachmentInput
+		if !decodeJSON(w, r, &in) {
+			return
+		}
+		c, err = h.svc.AttachInput(r.Context(), id, in, callerID(r))
+	}
+	if newsletterReply(w, http.StatusCreated, c, err) {
+		h.record(r, models.AuditNewsletterCampaignSaved, models.AuditSubjectCampaign, sid(c.ID), map[string]any{"subject": c.Subject, "attached": c.Attachments[len(c.Attachments)-1].Filename})
+	}
+}
+
+// Attachment is GET /v1/admin/newsletter/campaigns/{id}/attachments/{fileId}:
+// the file itself.
+func (h *NewsletterHandler) Attachment(w http.ResponseWriter, r *http.Request) {
+	a, data, err := h.svc.AttachmentFile(r.Context(), idParam(r, "id"), idParam(r, "fileId"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", a.ContentType)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": a.Filename}))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "private, no-store")
+	_, _ = w.Write(data)
+}
+
+// DetachFile is DELETE /v1/admin/newsletter/campaigns/{id}/attachments/{fileId}.
+func (h *NewsletterHandler) DetachFile(w http.ResponseWriter, r *http.Request) {
+	c, err := h.svc.Detach(r.Context(), idParam(r, "id"), idParam(r, "fileId"))
+	if newsletterReply(w, http.StatusOK, c, err) {
+		h.record(r, models.AuditNewsletterCampaignSaved, models.AuditSubjectCampaign, sid(c.ID), map[string]any{"subject": c.Subject, "detached": idParam(r, "fileId")})
+	}
+}
+
 // campaignAct runs an action on the campaign of the path and audits it.
 func (h *NewsletterHandler) campaignAct(w http.ResponseWriter, r *http.Request, action string, fn func(ctx context.Context, id uint64) (newsletter.Campaign, error)) {
 	c, err := fn(r.Context(), idParam(r, "id"))
@@ -299,7 +367,7 @@ func (h *NewsletterHandler) PreviewCampaign(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	subject, html := h.svc.Render(r.Context(), c, newsletter.Subscriber{Email: "client@example.com", FirstName: "Amira", LastName: "B."}, h.svc.Settings(r.Context()))
-	writeJSON(w, http.StatusOK, map[string]any{"subject": subject, "html": html})
+	writeJSON(w, http.StatusOK, map[string]any{"subject": subject, "html": html, "attachments": c.Attachments})
 }
 
 // Recipients is GET /v1/admin/newsletter/campaigns/{id}/recipients?status=&page=&perPage=.

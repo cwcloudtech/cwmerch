@@ -35,6 +35,8 @@ type Campaign struct {
 	CreatedAt   time.Time  `json:"createdAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
 	Stats       Stats      `json:"stats"`
+	// Attachments are the files every email carries (attachments.go).
+	Attachments []Attachment `json:"attachments"`
 }
 
 // Stats counts a campaign's recipients by state.
@@ -95,6 +97,9 @@ func (s *Service) scanCampaigns(ctx context.Context, where string, args ...any) 
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := s.fillAttachments(ctx, out); err != nil {
 		return nil, err
 	}
 	return out, s.fillStats(ctx, out)
@@ -259,8 +264,17 @@ func (s *Service) DuplicateCampaign(ctx context.Context, id uint64, by uint64) (
 	if suffix == "" {
 		suffix = " (copy)"
 	}
-	return s.SaveCampaign(ctx, 0, CampaignInput{Name: cut(c.Name, 180) + suffix, Subject: c.Subject, Preheader: c.Preheader,
+	copied, err := s.SaveCampaign(ctx, 0, CampaignInput{Name: cut(c.Name, 180) + suffix, Subject: c.Subject, Preheader: c.Preheader,
 		Heading: c.Heading, Body: c.Body, Lists: c.Lists}, by)
+	if err != nil || len(c.Attachments) == 0 {
+		return copied, err
+	}
+	if err := s.copyAttachments(ctx, id, copied.ID, by); err != nil {
+		// no copy without its files: it would be sent incomplete
+		_ = s.DeleteCampaign(ctx, copied.ID)
+		return Campaign{}, err
+	}
+	return s.Campaign(ctx, copied.ID)
 }
 
 // Schedule starts a campaign: at once (at nil or past) or at a given time.

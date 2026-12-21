@@ -216,9 +216,9 @@ func (s *Sender) sendVia(ctx context.Context, p Provider, r request) error {
 		}
 		return sendSMTP(ctx, c, r)
 	case ProviderBrevo:
-		return sendBrevo(ctx, s.client, p, r)
+		return sendBrevo(ctx, s.clientFor(r), p, r)
 	case ProviderSendgrid:
-		return sendSendgrid(ctx, s.client, p, r)
+		return sendSendgrid(ctx, s.clientFor(r), p, r)
 	}
 	return fmt.Errorf("no email provider")
 }

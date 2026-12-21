@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiArrowLeft, FiCopy, FiEye, FiSave, FiSend, FiX } from "react-icons/fi";
-import { api, normalizePaged } from "../../../api/client";
+import { FiArrowLeft, FiCopy, FiDownload, FiEye, FiPaperclip, FiSave, FiSend, FiTrash2, FiX } from "react-icons/fi";
+import { api, downloadFile, normalizePaged } from "../../../api/client";
 import { useAuth } from "../../../context/AuthContext";
 import { useAsync } from "../../../lib/useAsync";
 import { useI18n } from "../../../i18n/I18nContext";
-import { PageHead } from "../../../components/admin";
+import { PageHead, UploadButton } from "../../../components/admin";
+import { formatBytes } from "../../../components/MediaPicker";
 import RichTextEditor from "../../../components/RichTextEditor";
 import { ErrorBox, Modal, Pagination, SelectField, Spinner, TextField } from "../../../components/ui";
 import { CampaignBadge, CampaignProgress, ListChoice, duration, listName } from "./Newsletter";
@@ -15,8 +16,16 @@ import { CampaignBadge, CampaignProgress, ListChoice, duration, listName } from 
 // the emails that failed. /v1/admin/newsletter/campaigns.
 
 const BASE = "/v1/admin/newsletter";
-const EMPTY = { id: 0, name: "", subject: "", preheader: "", heading: "", body: "", lists: [], status: "draft" };
+const EMPTY = { id: 0, name: "", subject: "", preheader: "", heading: "", body: "", lists: [], status: "draft", attachments: [] };
+// what the API accepts (newsletter/attachments.go): the limits every email
+// provider takes
+const MAX_FILES = 5;
+const MAX_BYTES = 7 * 1024 * 1024;
+const FILE_TYPES = ".pdf,.doc,.docx,.odt,.rtf,.txt,.xls,.xlsx,.ods,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.ics,.zip,.mp3,.mp4";
+const totalSize = (files) => files.reduce((n, f) => n + f.size, 0);
 const TAGS = ["first_name", "last_name", "email", "site_title", "site_url"];
+
+const content = ({ name, subject, preheader, heading, body, lists }) => ({ name, subject, preheader, heading, body, lists });
 
 const PreviewModal = ({ campaign, onClose }) => {
   const { t, errMsg } = useI18n();
@@ -113,6 +122,9 @@ const SendModal = ({ campaign, lists, onClose, onSent }) => {
               n: data.recipients,
             })}
           </p>
+          {campaign.attachments?.length > 0 && (
+            <p>{t("newsletter.sendAttachments", { files: campaign.attachments.map((f) => f.filename).join(", "), size: formatBytes(totalSize(campaign.attachments)) })}</p>
+          )}
           <p className="muted">{t("newsletter.sendSpread", { duration: duration(t, data.minutes) })}</p>
           <TextField type="datetime-local" label={t("newsletter.sendAt")} hint={t("newsletter.sendAtHint")} value={at} onChange={setAt} />
           <div className="row end">
@@ -185,6 +197,65 @@ const Recipients = ({ campaign }) => {
   );
 };
 
+// Attachments: the files every email of the campaign carries; read-only
+// (onAdd omitted) once the campaign has started.
+const Attachments = ({ campaign, busy, onAdd, onRemove }) => {
+  const { t, errMsg } = useI18n();
+  const files = campaign.attachments || [];
+  if (!onAdd && !files.length) return null;
+  const download = async (f) => {
+    try {
+      await downloadFile(`${BASE}/campaigns/${campaign.id}/attachments/${f.id}`, { fallbackName: f.filename });
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+  return (
+    <fieldset className="newsletter-files">
+      <legend>{t("newsletter.attachments")}</legend>
+      {files.length > 0 && (
+        <ul>
+          {files.map((f) => (
+            <li key={f.id}>
+              <FiPaperclip aria-hidden="true" />
+              <span className="newsletter-file-name" dir="auto">
+                {f.filename}
+              </span>
+              <span className="muted small">{formatBytes(f.size)}</span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => download(f)} aria-label={t("newsletter.attachmentDownload", { name: f.filename })}>
+                <FiDownload aria-hidden="true" />
+              </button>
+              {onRemove && (
+                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => onRemove(f)} aria-label={t("newsletter.attachmentRemove", { name: f.filename })}>
+                  <FiTrash2 aria-hidden="true" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {onAdd && (
+        <>
+          <div>
+            <UploadButton
+              multiple
+              accept={FILE_TYPES}
+              disabled={busy || files.length >= MAX_FILES}
+              onFiles={onAdd}
+              label={
+                <>
+                  <FiPaperclip aria-hidden="true" /> {busy ? t("newsletter.attachmentsUploading") : t("newsletter.attachmentsAdd")}
+                </>
+              }
+            />
+          </div>
+          <p className="muted small">{t("newsletter.attachmentsHint", { files: MAX_FILES, size: MAX_BYTES / 1024 / 1024 })}</p>
+        </>
+      )}
+    </fieldset>
+  );
+};
+
 const NewsletterCampaign = () => {
   const { t, errMsg, formatDateTime } = useI18n();
   const { id } = useParams();
@@ -211,7 +282,7 @@ const NewsletterCampaign = () => {
   const save = async () => {
     setBusy(true);
     try {
-      const body = { name: c.name, subject: c.subject, preheader: c.preheader, heading: c.heading, body: c.body, lists: c.lists };
+      const body = content(c);
       const res = c.id ? await api.put(`${BASE}/campaigns/${c.id}`, body) : await api.post(`${BASE}/campaigns`, body);
       setC(res.data);
       setSaved(res.data);
@@ -220,6 +291,49 @@ const NewsletterCampaign = () => {
     } catch (err) {
       toast.error(errMsg(err));
       return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  // the files are saved at once; what is being typed stays as it is
+  const setFiles = (attachments) => {
+    setC((o) => ({ ...o, attachments }));
+    setSaved((o) => ({ ...o, attachments }));
+  };
+  const addFiles = async (picked) => {
+    const current = c.attachments || [];
+    if (current.length + picked.length > MAX_FILES) {
+      toast.error(t("errors.attachmentTooMany"));
+      return;
+    }
+    if (totalSize(current) + totalSize(picked) > MAX_BYTES) {
+      toast.error(t("errors.attachmentTooLarge"));
+      return;
+    }
+    setBusy(true);
+    let campaignId = c.id;
+    try {
+      // a new campaign is saved first: its files belong to it
+      if (!campaignId) campaignId = (await api.post(`${BASE}/campaigns`, content(c))).data.id;
+      for (const file of picked) {
+        const form = new FormData();
+        form.append("file", file);
+        const { data: res } = await api.post(`${BASE}/campaigns/${campaignId}/attachments`, form, { headers: { "Content-Type": "multipart/form-data" } });
+        if (c.id) setFiles(res.attachments);
+      }
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
+      if (!c.id && campaignId) navigate(`/admin/newsletter/campaigns/${campaignId}`, { replace: true });
+    }
+  };
+  const removeFile = async (f) => {
+    setBusy(true);
+    try {
+      setFiles((await api.delete(`${BASE}/campaigns/${c.id}/attachments/${f.id}`)).data.attachments);
+    } catch (err) {
+      toast.error(errMsg(err));
     } finally {
       setBusy(false);
     }
@@ -254,6 +368,7 @@ const NewsletterCampaign = () => {
           </div>
           <ListChoice label={t("newsletter.recipientsLists")} lists={lists.data} value={c.lists} onChange={set("lists")} />
           <RichTextEditor key={c.id} label={t("newsletter.body")} hint={t("newsletter.bodyHint", { tags: TAGS.map((x) => `{${x}}`).join(", ") })} value={c.body} onChange={set("body")} minHeight={360} />
+          <Attachments campaign={c} busy={busy} onAdd={addFiles} onRemove={removeFile} />
           <div className="row end wrap">
             <button type="submit" className="btn btn-secondary" disabled={busy}>
               <FiSave aria-hidden="true" /> {t("common.save")}
@@ -273,6 +388,7 @@ const NewsletterCampaign = () => {
         <>
           <CampaignProgress campaign={c} />
           <p className="muted">{t("newsletter.startedHint")}</p>
+          <Attachments campaign={c} />
           <div className="row wrap">
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setModal("preview")}>
               <FiEye aria-hidden="true" /> {t("newsletter.preview")}

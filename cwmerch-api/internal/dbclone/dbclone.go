@@ -59,6 +59,8 @@ var children = map[string][2]string{ // child table → parent table, child colu
 	// a product's 3D models (their files, cwmerch_media, are copied before:
 	// foreign keys)
 	"cwmerch_product_models": {"posts", "product_id"},
+	// a newsletter campaign's files
+	"cwmerch_mail_attachments": {"cwmerch_mail_campaigns", "campaign_id"},
 }
 
 // wholeLists are cwmerch tables holding ONE ordered list (not rows of their

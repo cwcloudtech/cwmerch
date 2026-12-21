@@ -138,7 +138,11 @@ func (s *Service) SendTest(ctx context.Context, c Campaign, to string) (string, 
 	st := s.Settings(ctx)
 	subject, html := s.Render(ctx, c, x, st)
 	from, replyTo := s.from(ctx, st)
-	if err := s.mailer.Sender().SendBulk(ctx, from, addr, replyTo, "[TEST] "+subject, html); err != nil {
+	files, err := s.emailAttachments(ctx, c)
+	if err != nil {
+		return transport, err
+	}
+	if err := s.mailer.Sender().SendBulk(ctx, from, addr, replyTo, "[TEST] "+subject, html, files); err != nil {
 		return transport, refuse(502, "errors.emailNotSent", err.Error())
 	}
 	return transport, nil

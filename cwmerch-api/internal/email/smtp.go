@@ -90,7 +90,11 @@ func sendSMTP(ctx context.Context, c SMTPConfig, p request) error {
 	}
 	host := strings.TrimSpace(c.Host)
 	addr := net.JoinHostPort(host, strconv.Itoa(c.port()))
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), smtpTimeout)
+	timeout := smtpTimeout
+	if len(p.Attachments) > 0 {
+		timeout = attachmentsTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
 	defer cancel()
 	dialer := &net.Dialer{}
 	var conn net.Conn

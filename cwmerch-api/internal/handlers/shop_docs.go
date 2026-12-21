@@ -131,10 +131,11 @@ func shopDocs() map[string]openapi.EndpointDoc {
 			List uint64 `json:"list"`
 			Text string `json:"text"`
 		}{}),
-		"GET /v1/admin/newsletter/campaigns":                 with(p("status"), p("search"), p("page"), p("perPage")),
-		"POST /v1/admin/newsletter/campaigns":                body(newsletter.CampaignInput{}),
-		"PUT /v1/admin/newsletter/campaigns/{id}":            body(newsletter.CampaignInput{}),
-		"GET /v1/admin/newsletter/campaigns/{id}/recipients": with(p("status"), p("page"), p("perPage")),
+		"GET /v1/admin/newsletter/campaigns":                   with(p("status"), p("search"), p("page"), p("perPage")),
+		"POST /v1/admin/newsletter/campaigns":                  body(newsletter.CampaignInput{}),
+		"PUT /v1/admin/newsletter/campaigns/{id}":              body(newsletter.CampaignInput{}),
+		"GET /v1/admin/newsletter/campaigns/{id}/recipients":   with(p("status"), p("page"), p("perPage")),
+		"POST /v1/admin/newsletter/campaigns/{id}/attachments": body(newsletter.AttachmentInput{}),
 		"POST /v1/admin/newsletter/campaigns/{id}/test": body(struct {
 			Email string `json:"email"`
 		}{}),

@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"cwmerch-api/internal/email"
 	"cwmerch-api/internal/infra"
 )
 
@@ -190,7 +191,7 @@ func (s *Service) sendBatch(ctx context.Context, st Settings) error {
 	}
 	gap := time.Minute / time.Duration(st.PerMinute)
 	from, replyTo := s.from(ctx, st)
-	campaigns := map[uint64]Campaign{}
+	campaigns, files := map[uint64]Campaign{}, map[uint64][]email.Attachment{}
 	failures := 0
 	for i, x := range batch {
 		if i > 0 {
@@ -218,6 +219,10 @@ func (s *Service) sendBatch(ctx context.Context, st Settings) error {
 			if c, err = s.Campaign(ctx, x.campaign); err != nil {
 				return err
 			}
+			// read once per batch, not per email
+			if files[x.campaign], err = s.emailAttachments(ctx, c); err != nil {
+				return err
+			}
 			campaigns[x.campaign] = c
 		}
 		sub, err := s.Subscriber(ctx, x.subscriber)
@@ -235,7 +240,7 @@ func (s *Service) sendBatch(ctx context.Context, st Settings) error {
 			continue
 		}
 		subject, html := s.Render(ctx, c, sub, st)
-		if err := s.mailer.Sender().SendBulk(ctx, from, sub.Email, replyTo, subject, html); err != nil {
+		if err := s.mailer.Sender().SendBulk(ctx, from, sub.Email, replyTo, subject, html, files[x.campaign]); err != nil {
 			failures++
 			attempts := x.attempts + 1
 			if attempts >= MaxAttempts {
