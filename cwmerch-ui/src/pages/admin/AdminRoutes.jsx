@@ -11,6 +11,8 @@ import { Attributes, AttributeTerms, Categories, Tags } from "./Taxonomies";
 import { CouponEditor, Coupons } from "./Coupons";
 import Announcements from "./Announcements";
 import Testimonials from "./Testimonials";
+import Newsletter from "./newsletter/Newsletter";
+import NewsletterCampaign from "./newsletter/NewsletterCampaign";
 import Seo from "./Seo";
 import { CustomerDetail, Customers } from "./Customers";
 import Reviews from "./Reviews";
@@ -53,6 +55,8 @@ const AdminRoutes = () => (
       <Route path="reviews" element={<Reviews />} />
       <Route path="announcements" element={<Announcements />} />
       <Route path="testimonials" element={<Testimonials />} />
+      <Route path="newsletter" element={<Newsletter />} />
+      <Route path="newsletter/campaigns/:id" element={<NewsletterCampaign />} />
       <Route path="seo" element={<Seo />} />
       <Route path="coupons" element={<Coupons />} />
       <Route path="coupons/new" element={<CouponEditor />} />

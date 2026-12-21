@@ -38,6 +38,9 @@ type request struct {
 	Attachments []Attachment `json:"attachments,omitempty"`
 	// onFail is also told why the email could not be sent (a test)
 	onFail func(detail string)
+	// quiet: no OnFailure alert (a newsletter retries its failures itself
+	// and reports them per campaign)
+	quiet bool
 }
 
 // Sender posts emails to CWCloud's email API.
@@ -133,6 +136,21 @@ func (s *Sender) SendBcc(ctx context.Context, from, to, bcc, subject, htmlConten
 	return s.send(ctx, request{From: from, To: to, Bcc: bcc, Subject: subject, Content: htmlContent, Attachments: attachments})
 }
 
+// SendBulk sends one email of a newsletter campaign and answers why it was
+// not sent (nil: sent). Unlike Send, a failure raises no OnFailure alert:
+// the campaign retries it and counts it.
+func (s *Sender) SendBulk(ctx context.Context, from, to, replyTo, subject, htmlContent string) error {
+	var detail string
+	if s.send(ctx, request{From: from, To: to, ReplyTo: replyTo, Subject: subject, Content: htmlContent, quiet: true,
+		onFail: func(d string) { detail = d }}) {
+		return nil
+	}
+	if detail == "" {
+		detail = "no email transport configured (CWCloud key, SMTP server, Brevo or SendGrid)"
+	}
+	return errors.New(detail)
+}
+
 // SendTest sends a test email and answers the transport used and, on
 // failure, why (the administration shows it).
 func (s *Sender) SendTest(ctx context.Context, from, to, subject, htmlContent string) (string, error) {
@@ -168,7 +186,7 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 			if err := s.sendVia(ctx, p, payload); err != nil {
 				detail := p.Kind() + ": " + err.Error()
 				slog.ErrorContext(ctx, "the email provider refused the email", "provider", p.Kind(), "error", err, "to", to, "subject", subject)
-				s.fail(ctx, to, subject, detail)
+				s.fail(ctx, payload.quiet, to, subject, detail)
 				if payload.onFail != nil {
 					payload.onFail(detail)
 				}
@@ -196,7 +214,7 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 	resp, err := s.client.Do(req)
 	if err != nil {
 		slog.ErrorContext(ctx, "cwcloud email api is not available", "error", err, "to", to, "subject", subject)
-		s.fail(ctx, to, subject, err.Error())
+		s.fail(ctx, payload.quiet, to, subject, err.Error())
 		if payload.onFail != nil {
 			payload.onFail(err.Error())
 		}
@@ -205,7 +223,7 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
 		slog.ErrorContext(ctx, "cwcloud email api returned an error", "status", resp.StatusCode, "to", to, "subject", subject)
-		s.fail(ctx, to, subject, fmt.Sprintf("HTTP %d", resp.StatusCode))
+		s.fail(ctx, payload.quiet, to, subject, fmt.Sprintf("HTTP %d", resp.StatusCode))
 		if payload.onFail != nil {
 			payload.onFail(fmt.Sprintf("CWCloud: HTTP %d", resp.StatusCode))
 		}
@@ -215,8 +233,8 @@ func (s *Sender) send(ctx context.Context, payload request) bool {
 	return true
 }
 
-func (s *Sender) fail(ctx context.Context, to, subject, detail string) {
-	if s.OnFailure != nil {
+func (s *Sender) fail(ctx context.Context, quiet bool, to, subject, detail string) {
+	if s.OnFailure != nil && !quiet {
 		s.OnFailure(ctx, to, subject, detail)
 	}
 }

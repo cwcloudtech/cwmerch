@@ -7648,3 +7648,58 @@ img-slider:not(.cwmerch-slider) img {
 [contenteditable] video-player::before {
   content: "▶ " attr(url);
 }
+
+/* newsletter: back office (/admin/newsletter) and the storefront footer's form */
+.newsletter-progress {
+  min-width: 160px;
+  display: grid;
+  gap: 4px;
+}
+.newsletter-lists {
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.newsletter-lists legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.newsletter-preview {
+  width: 100%;
+  height: 65vh;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: #fff;
+}
+.newsletter-admin .is-spinning {
+  animation: spin 0.8s linear infinite;
+}
+.footer-newsletter {
+  margin-top: 18px;
+  max-width: 360px;
+}
+.footer-newsletter-form {
+  display: flex;
+  gap: 8px;
+}
+.footer-newsletter-form input[type="email"] {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+}
+.footer-newsletter-error {
+  color: var(--c-danger);
+  margin: 6px 0 0;
+}
+@media (max-width: 559px) {
+  .footer-newsletter-label {
+    display: none;
+  }
+}

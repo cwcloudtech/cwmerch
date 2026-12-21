@@ -39,6 +39,8 @@ type Handlers struct {
 	Content    *handlers.ContentHandler
 	// SearchReplace: the database search and replace (superusers).
 	SearchReplace *handlers.SearchReplaceHandler
+	// Newsletter: mailing lists, subscribers and campaigns.
+	Newsletter *handlers.NewsletterHandler
 	// MediaImport copies the images served from elsewhere into the database.
 	MediaImport *handlers.MediaImportHandler
 	// MediaStorage moves the media files between the database and S3.
@@ -198,6 +200,8 @@ func New(h Handlers, c Config) http.Handler {
 			// the WordPress pages and the blog
 			r.With(preprod).Get("/content", h.Content.Resolve)
 			r.With(preprod).Get("/blog", h.Content.Blog)
+			r.With(preprod).Get("/newsletter", h.Newsletter.ShopForm)
+			r.With(preprod).Post("/newsletter/subscribe", h.Newsletter.Subscribe)
 			// paying an order already placed keeps working when the shop closes
 			r.With(preprod).Get("/orders/{id}/payment", h.Commerce.PaymentStatus)
 			r.With(preprod).Get("/orders/{id}/document", h.Commerce.OrderDocument)
@@ -223,6 +227,10 @@ func New(h Handlers, c Config) http.Handler {
 				r.With(preprod).Get("/orders/{id}", h.Shop.OrderReceived)
 			}
 		})
+		// newsletter: the unsubscribe page of every email (no preprod gate:
+		// it must always work), the storefront form
+		r.Get("/newsletter/unsubscribe", h.Newsletter.Unsubscribe)
+		r.Post("/newsletter/unsubscribe", h.Newsletter.Unsubscribe)
 		r.Get("/seo/html", h.Shop.SEOHTML)
 		r.With(preprod).Get("/seo/head", h.SEO.Head)
 		r.Get("/payments/{provider}/webhook", h.Commerce.Webhook)
@@ -436,6 +444,37 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/", h.ShopAdmin.ProductFields)
 					r.Put("/", h.ShopAdmin.SaveProductFields)
 					r.Post("/sync-divi", h.ShopAdmin.SyncProductFieldsFromDivi)
+				})
+				r.Route("/newsletter", func(r chi.Router) {
+					r.Get("/settings", h.Newsletter.Settings)
+					r.Put("/settings", h.Newsletter.SaveSettings)
+					r.Get("/audience", h.Newsletter.Audience)
+					r.Get("/lists", h.Newsletter.Lists)
+					r.Post("/lists", h.Newsletter.CreateList)
+					r.Post("/lists/sync-customers", h.Newsletter.SyncCustomers)
+					r.Put("/lists/{id}", h.Newsletter.UpdateList)
+					r.Delete("/lists/{id}", h.Newsletter.DeleteList)
+					r.Get("/subscribers", h.Newsletter.Subscribers)
+					r.Post("/subscribers", h.Newsletter.CreateSubscriber)
+					r.Post("/subscribers/import", h.Newsletter.Import)
+					r.Get("/subscribers/{id}", h.Newsletter.Subscriber)
+					r.Put("/subscribers/{id}", h.Newsletter.UpdateSubscriber)
+					r.Delete("/subscribers/{id}", h.Newsletter.DeleteSubscriber)
+					r.Get("/campaigns", h.Newsletter.Campaigns)
+					r.Post("/campaigns", h.Newsletter.CreateCampaign)
+					r.Get("/campaigns/{id}", h.Newsletter.Campaign)
+					r.Put("/campaigns/{id}", h.Newsletter.UpdateCampaign)
+					r.Delete("/campaigns/{id}", h.Newsletter.DeleteCampaign)
+					r.Get("/campaigns/{id}/preview", h.Newsletter.PreviewCampaign)
+					r.Get("/campaigns/{id}/recipients", h.Newsletter.Recipients)
+					r.Post("/campaigns/{id}/test", h.Newsletter.TestCampaign)
+					r.Post("/campaigns/{id}/send", h.Newsletter.SendCampaign)
+					r.Post("/campaigns/{id}/unschedule", h.Newsletter.UnscheduleCampaign)
+					r.Post("/campaigns/{id}/pause", h.Newsletter.PauseCampaign)
+					r.Post("/campaigns/{id}/resume", h.Newsletter.ResumeCampaign)
+					r.Post("/campaigns/{id}/cancel", h.Newsletter.CancelCampaign)
+					r.Post("/campaigns/{id}/retry", h.Newsletter.RetryCampaign)
+					r.Post("/campaigns/{id}/duplicate", h.Newsletter.DuplicateCampaign)
 				})
 				r.Route("/testimonials", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.Testimonials)

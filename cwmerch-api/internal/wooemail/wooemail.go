@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"html/template"
 	"log/slog"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -439,10 +440,27 @@ func countryName(code string) string {
 
 // wrap is WooCommerce's email layout (header colour, header image, footer text).
 func (m *Mailer) wrap(ctx context.Context, heading string, content template.HTML) string {
-	base, bg, bodyBg, text := m.color(ctx, "base"), m.color(ctx, "bg"), m.color(ctx, "body_bg"), m.color(ctx, "text")
 	header := m.woo.Option(ctx, "woocommerce_email_header_image")
 	if header == "" {
 		header = m.sender.LogoURL()
+	}
+	return m.layout(ctx, heading, content, look{base: m.color(ctx, "base"), baseText: "#ffffff", logo: header})
+}
+
+// look is what changes between the order emails (WooCommerce's email
+// settings) and the newsletter (the shop's appearance).
+type look struct {
+	base, baseText string // the banner's colour and its text
+	logo           string // "" = the shop's name, as text
+	style          string // more CSS (<style>)
+}
+
+func (m *Mailer) layout(ctx context.Context, heading string, content template.HTML, l look) string {
+	bg, bodyBg, text := m.color(ctx, "bg"), m.color(ctx, "body_bg"), m.color(ctx, "text")
+	name := template.HTMLEscapeString(m.woo.Option(ctx, "blogname"))
+	top := `<span style="font-size:22px;font-weight:600;color:` + text + `">` + name + `</span>`
+	if l.logo != "" {
+		top = `<img src="` + template.HTMLEscapeString(l.logo) + `" alt="` + name + `" style="max-height:80px;max-width:240px">`
 	}
 	footer := orDefault(m.woo.Option(ctx, "woocommerce_email_footer_text"), "{site_title}")
 	footer = fill(footer, m.values(ctx, woo.Order{}))
@@ -450,18 +468,18 @@ func (m *Mailer) wrap(ctx context.Context, heading string, content template.HTML
 	if lang == "ar" {
 		dir = "rtl"
 	}
-	return fmt.Sprintf(`<!DOCTYPE html><html lang="`+lang+`" dir="`+dir+`"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title></head>
+	return fmt.Sprintf(`<!DOCTYPE html><html lang="`+lang+`" dir="`+dir+`"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title>%s</head>
 <body style="margin:0;padding:0;background-color:%s;font-family:'Helvetica Neue',Helvetica,Roboto,Arial,sans-serif">
 <table width="100%%" cellpadding="0" cellspacing="0" style="background-color:%s;padding:32px 0"><tr><td align="center">
-<p style="margin:0 0 16px"><img src="%s" alt="%s" style="max-height:80px;max-width:240px"></p>
+<p style="margin:0 0 16px">%s</p>
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%%;background-color:%s;border:1px solid #dedede;border-radius:4px">
-<tr><td style="background-color:%s;color:#ffffff;padding:32px 48px;border-radius:3px 3px 0 0"><h1 style="margin:0;font-size:26px;font-weight:300;line-height:1.2;color:#ffffff">%s</h1></td></tr>
+<tr><td style="background-color:%s;color:%s;padding:32px 48px;border-radius:3px 3px 0 0"><h1 style="margin:0;font-size:26px;font-weight:300;line-height:1.2;color:%s">%s</h1></td></tr>
 <tr><td style="padding:40px 48px;color:%s;font-size:14px;line-height:1.5">%s</td></tr>
 </table>
 <p style="margin:24px 0 0;color:#8a8a8a;font-size:12px">%s</p>
 </td></tr></table></body></html>`,
-		template.HTMLEscapeString(heading), bg, bg, template.HTMLEscapeString(header), template.HTMLEscapeString(m.woo.Option(ctx, "blogname")),
-		bodyBg, base, template.HTMLEscapeString(heading), text, content, nl2br(footer))
+		template.HTMLEscapeString(heading), l.style, bg, bg, top,
+		bodyBg, l.base, l.baseText, l.baseText, template.HTMLEscapeString(heading), text, content, nl2br(footer))
 }
 
 // InvoiceMail says what an invoice / purchase order email is (see also
@@ -583,3 +601,70 @@ func priceOnRequestNotice(o woo.Order, customer bool, siteURL string, t func(en,
 	b.WriteString("</ul></div>")
 	return b.String()
 }
+
+var hexColor = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
+
+// IsHexColor tells a colour an email can carry (#rgb or #rrggbb).
+func IsHexColor(v string) bool { return hexColor.MatchString(v) }
+
+// textOn is the readable text colour on a #rgb / #rrggbb background.
+func textOn(hex string) string {
+	h := strings.TrimPrefix(hex, "#")
+	if len(h) == 3 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	n, err := strconv.ParseUint(h, 16, 32)
+	if err != nil {
+		return "#ffffff"
+	}
+	if (299*(n>>16&255)+587*(n>>8&255)+114*(n&255))/1000 > 160 {
+		return "#1f2937"
+	}
+	return "#ffffff"
+}
+
+// BrandColor is the shop's main colour (Appearance), else the emails' one.
+func (m *Mailer) BrandColor(ctx context.Context) string {
+	if app, err := m.woo.Appearance(ctx, false); err == nil && IsHexColor(app.Colors.Primary) {
+		return app.Colors.Primary
+	}
+	return m.color(ctx, "base")
+}
+
+// brandLogo is the shop's logo (Appearance), else WooCommerce's email header
+// image; "" (the shop's name is written) when there is none, or only an SVG,
+// which the mail clients don't show.
+func (m *Mailer) brandLogo(ctx context.Context) string {
+	logos := []string{}
+	if app, err := m.woo.Appearance(ctx, false); err == nil && app.Logo != nil {
+		logos = append(logos, app.Logo.Src)
+	}
+	for _, src := range append(logos, m.woo.Option(ctx, "woocommerce_email_header_image")) {
+		file, _, _ := strings.Cut(strings.ToLower(src), "?")
+		if src != "" && !strings.HasSuffix(file, ".svg") && !strings.HasPrefix(file, "data:") {
+			return src
+		}
+	}
+	return ""
+}
+
+// WrapBrand puts a newsletter's content in the emails' layout with the
+// shop's own look: its logo, and a banner of its main colour (or of banner,
+// when set), under heading.
+func (m *Mailer) WrapBrand(ctx context.Context, heading string, content template.HTML, banner string) string {
+	if !IsHexColor(banner) {
+		banner = m.BrandColor(ctx)
+	}
+	l := look{base: banner, baseText: textOn(banner), logo: m.brandLogo(ctx)}
+	if l.baseText == "#ffffff" { // a light colour would not read on white
+		l.style = `<style>a{color:` + banner + `}</style>`
+	}
+	return m.layout(ctx, heading, content, l)
+}
+
+// FromAddress is the shop's sender address (WooCommerce's "From" address,
+// else the default one).
+func (m *Mailer) FromAddress(ctx context.Context) string { return m.from(ctx) }
+
+// Sender is the transport the shop's emails go through.
+func (m *Mailer) Sender() *email.Sender { return m.sender }

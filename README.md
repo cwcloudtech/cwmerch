@@ -122,6 +122,7 @@ Plus:
   Product/Breadcrumb/Organization) for the home, shop, category and product pages, `sitemap.xml`,
   `robots.txt`. Since 1.4.144 every page carries the tags all the social networks read (Facebook, LinkedIn, WhatsApp, Pinterest, Messenger, Telegram, Discord, X): `og:site_name`, `og:image` with its `secure_url`, type and alternative text, `og:locale` and one `og:locale:alternate` per other language of the shop, `twitter:site` (Settings > SEO) and `twitter:image:alt`, with the product's price and availability on a product page and the dates on an article. The descriptions are the SEO ones unless a social description is set. With no image of its own, a page is shared with the default sharing image, else the logo, else the first banner slide, else the favicon (an SVG or ICO file is skipped: the networks don't show them; the favicon gets X's small card); the HTML also carries the shop's favicon and its primary colour as `theme-color` (Discord's embed colour).
 * **MCP server** (`POST /v1/ai/mcp`): the assistant's tools and skills for an external LLM, with the same API keys and JWT.
+* **[Newsletter](#newsletter)**: mailing lists (the customers' one is automatic), campaigns sent spaced out, drivable by AI agents.
 * **Pages and blog**: WordPress' pages and posts read and edited in place (same addresses, SEO data, images,
   categories), Divi / Elementor / WPBakery contents converted to HTML, an editor that keeps the layout, links to
   products and categories, "Pages" and "Blog" icons in the header. Since 1.4.155 its images are laid out
@@ -344,6 +345,30 @@ called on their HTTP APIs (`POST /v3/smtp/email`, `POST /v3/mail/send`) as comwo
 recipients deduped across to / cc / bcc. Without CWCloud there is no CWCloud contact form: messages are emailed to the
 form's recipient (the visitor in *Reply-To*), and the emails sent without a sender go from the shop's sender address.
 The test email says which way it went and, on failure, the provider's answer.
+
+## Newsletter
+
+cwmerch's own newsletter, after WordPress' MailPoet (Administration > Newsletter, `/v1/admin/newsletter`; since 1.6.0),
+sent through the email transport the shop already uses (CWCloud, else Brevo, SendGrid or SMTP, see
+[Emails and contact form](#emails-and-contact-form)); without one, no campaign can start.
+
+* **Lists**: two are built in. *Customers* fills itself with the customer accounts and the guest orders' addresses (every hour and
+  before each campaign sent to it; the "keep the customers list up to date" setting). *Newsletter* gets the sign-ups of the
+  storefront footer's form (off by default). Any other list is filled by hand or by pasting addresses.
+* **Subscribers**: one row per address. Each email carries its recipient's unsubscribe link (`/v1/newsletter/unsubscribe`, a page
+  with a button: mail scanners open every link). An unsubscribed address gets no campaign any more, and neither the customers sync
+  nor an import subscribes it again.
+* **Campaigns**: a subject, a preview text, an HTML content (`{first_name}`, `{last_name}`, `{email}`, `{site_title}`, `{site_url}`
+  filled per recipient) under the shop's logo and a banner of its main colour (Appearance; another
+  banner colour can be set; an SVG logo, which mail clients don't show, is replaced by the shop's name); preview, test email, send now or at a date, pause, resume, cancel, duplicate.
+* **Spreading**: starting a campaign queues one row per recipient (`cwmerch_mail_queue`); a background job sends them one by one, with a
+  random gap, within the *emails per minute / hour / day* settings (10 / 300 / 2000 by default, every attempt counts), so that the
+  provider and the mailboxes don't take it for spam. A failed email is tried again 5 then 20 minutes later (3 attempts). With
+  several API instances, one sends at a time (the database lock `newsletter.sender`).
+* **AI agents**: the assistant and the [MCP server](#features) have the `cwmerch_newsletter` tool (lists, subscribers, campaigns,
+  test, send, pause...; every write needs the user's agreement) and its guide, the resource `cwmerch://skills/newsletter`.
+
+Tables: migration `V18__cwmerch_newsletter.sql`.
 
 ## PostgreSQL and clone data
 

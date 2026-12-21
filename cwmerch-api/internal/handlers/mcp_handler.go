@@ -26,7 +26,7 @@ const mcpMaxBody = 4 << 20
 
 const mcpInstructions = "cwmerch is an online shop (compatible with WooCommerce). Call cwmerch_skill first: it gives the assistant's instructions " +
 	"and the API's useful paths (also available as resources and as the cwmerch_assistant prompt). Then use cwmerch_api to read and change the " +
-	"shop, cwmerch_seo_analyze to audit a page and cwmerch_preprod to read or switch the preprod mode (storefront reserved to the shop's administrators). Every call runs with the signed-in user's own permissions: when one is forbidden, say so and " +
+	"shop, cwmerch_seo_analyze to audit a page, cwmerch_newsletter to run the email campaigns (its guide: the resource cwmerch://skills/newsletter) and cwmerch_preprod to read or switch the preprod mode (storefront reserved to the shop's administrators). Every call runs with the signed-in user's own permissions: when one is forbidden, say so and " +
 	"don't retry. Never change anything before describing the exact change to the user and getting their explicit agreement. Never repeat nor " +
 	"keep a token, an API key, a password or any other credential."
 
@@ -35,6 +35,7 @@ const toolSkillName = "cwmerch_skill"
 
 var mcpSkills = []struct{ uri, name, title, description, text string }{
 	{"cwmerch://skills/assistant", "assistant", "cwmerch assistant", "How the shop's assistant works and answers", assistant.AssistantSkill},
+	{"cwmerch://skills/newsletter", "newsletter", "cwmerch newsletter", "Prepare, test, send and follow the shop's email campaigns with the cwmerch_newsletter tool", assistant.NewsletterSkill},
 	{"cwmerch://skills/api", "api", "cwmerch API", "The API's useful paths, parameters and bodies, for the cwmerch_api tool", assistant.APISkill},
 }
 
@@ -240,7 +241,7 @@ func (h *AIHandler) mcpCall(r *http.Request, name string, raw json.RawMessage) (
 	switch name {
 	case toolSkillName:
 		return assistant.Skill, false, true
-	case toolCwclockAPIName, toolSEOName, toolUserCopyName, toolPreprodName:
+	case toolCwclockAPIName, toolSEOName, toolUserCopyName, toolPreprodName, toolNewsletterName:
 	default:
 		return "", false, false
 	}

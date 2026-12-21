@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	"cwmerch-api/internal/invoicing"
+	"cwmerch-api/internal/newsletter"
 	"cwmerch-api/internal/openapi"
 	"cwmerch-api/internal/payments"
 	"cwmerch-api/internal/woo"
@@ -118,6 +119,32 @@ func shopDocs() map[string]openapi.EndpointDoc {
 			Direction string `json:"direction"`
 		}{}),
 		"GET /v1/shop/testimonials": with(p("page"), p("perPage")),
+		// --- newsletter ---
+		"PUT /v1/admin/newsletter/settings":         body(newsletter.Settings{}),
+		"GET /v1/admin/newsletter/audience":         with(p("lists")),
+		"POST /v1/admin/newsletter/lists":           body(newsletter.ListInput{}),
+		"PUT /v1/admin/newsletter/lists/{id}":       body(newsletter.ListInput{}),
+		"GET /v1/admin/newsletter/subscribers":      with(p("list"), p("status"), p("search"), p("page"), p("perPage")),
+		"POST /v1/admin/newsletter/subscribers":     body(newsletter.SubscriberInput{}),
+		"PUT /v1/admin/newsletter/subscribers/{id}": body(newsletter.SubscriberInput{}),
+		"POST /v1/admin/newsletter/subscribers/import": body(struct {
+			List uint64 `json:"list"`
+			Text string `json:"text"`
+		}{}),
+		"GET /v1/admin/newsletter/campaigns":                 with(p("status"), p("search"), p("page"), p("perPage")),
+		"POST /v1/admin/newsletter/campaigns":                body(newsletter.CampaignInput{}),
+		"PUT /v1/admin/newsletter/campaigns/{id}":            body(newsletter.CampaignInput{}),
+		"GET /v1/admin/newsletter/campaigns/{id}/recipients": with(p("status"), p("page"), p("perPage")),
+		"POST /v1/admin/newsletter/campaigns/{id}/test": body(struct {
+			Email string `json:"email"`
+		}{}),
+		"POST /v1/admin/newsletter/campaigns/{id}/send": body(struct {
+			At string `json:"at"`
+		}{}),
+		"POST /v1/shop/newsletter/subscribe": body(struct {
+			Email     string `json:"email"`
+			FirstName string `json:"firstName"`
+		}{}),
 		// --- coupons / settings ---
 		"GET /v1/admin/coupons/":                                 with(p("search")),
 		"POST /v1/admin/coupons/":                                body(woo.Coupon{}),

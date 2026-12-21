@@ -158,6 +158,7 @@ func (h *AIHandler) aiTools() []ai.Tool {
 				},
 			},
 		},
+		newsletterTool(),
 	}
 }
 
@@ -204,6 +205,8 @@ func (h *AIHandler) runTool(r *http.Request, toolKey string, call ai.ToolCall) s
 		}
 		body, _ := json.Marshal(map[string]any{"email": args.Email, "targetApi": args.TargetAPI, "targetKey": args.TargetKey, "update": args.Update})
 		return h.toolCwclockAPI(r, toolKey, http.MethodPost, "/v1/admin/users/copy", body)
+	case toolNewsletterName:
+		return h.toolNewsletter(r, toolKey, call.Args)
 	case toolPreprodName:
 		var args struct {
 			Enabled   *bool `json:"enabled"`

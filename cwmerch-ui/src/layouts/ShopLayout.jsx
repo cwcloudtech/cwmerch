@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
 import ContentMenu from "./ContentMenu";
 import MainMenu, { useMainMenu } from "./MainMenu";
+import NewsletterForm from "../components/NewsletterForm";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ShopClosed from "../pages/shop/ShopClosed";
 import Preprod from "../pages/shop/Preprod";
@@ -337,6 +338,7 @@ const ShopLayout = () => {
             <Brand name={shopName} small backdrop={appearance?.logoBackdropFooter} className="footer-brand" />
             {tagline && <p className="footer-muted footer-tagline">{tagline}</p>}
             <SocialLinks social={appearance?.social} />
+            <NewsletterForm />
           </div>
           <nav aria-label={t("nav.footer")} className="footer-links">
             <h2 className="footer-title">{t("footer.shop")}</h2>

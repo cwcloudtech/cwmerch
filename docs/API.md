@@ -227,7 +227,7 @@ Same contract as cwclock:
 * `POST /v1/ai/cwcloud/adapter` — CWCloud external adapter: `{message}` or `{messages:[{role, message}]}`, optional `adapter` (subscription name) → `{status:"ok", message, usage:{prompt_tokens, completion_tokens, total_tokens}}`.
 
 * `POST /v1/ai/mcp`: MCP server (streamable HTTP, JSON-RPC 2.0, no session; GET/DELETE answer 405) with the assistant's
-  tools (`cwmerch_api`, `cwmerch_seo_analyze`, `cwmerch_skill`), skills as resources and the `cwmerch_assistant` prompt.
+  tools (`cwmerch_api`, `cwmerch_seo_analyze`, `cwmerch_newsletter`, `cwmerch_preprod`, `cwmerch_user_copy`, `cwmerch_skill`), skills as resources and the `cwmerch_assistant` prompt.
   Same auth as everywhere (`X-Api-Key`, or `Authorization: Bearer` with a JWT or an API key); each tool call uses a temporary
   `ai-agent-*` key of the caller. The other `/v1/ai/*` endpoints and the changes to API keys, MFA and passwords are refused.
 
@@ -444,3 +444,20 @@ The `cwmerch_api` tool runs read-only POSTs without a confirmation: `/v1/shop/ca
 `/v1/admin/payment-providers/{id}/test`. The skill describes the clone flow (test → summary → explicit yes →
 start → poll).
 
+## Newsletter (since 1.6.0)
+
+Shop managers, `/v1/admin/newsletter`; the guide is in the README (Newsletter).
+
+* `GET|PUT /settings`: `perMinute`, `perHour`, `perDay`, `fromEmail`, `replyTo`, `footer`, `bannerColor`, `syncCustomers`, `formEnabled` (partial
+  PUT); read-only `transport` (`""`: no email can be sent), `shopFrom`, `shopColor`.
+* `GET|POST /lists`, `PUT|DELETE /lists/{id}` (not the built-in ones: `systemKey` `customers` / `newsletter`),
+  `POST /lists/sync-customers`; `GET /audience?lists=1,2` → `{"recipients","minutes"}`.
+* `GET /subscribers?list=&status=&search=&page=&perPage=`, `POST /subscribers`, `GET|PUT|DELETE /subscribers/{id}`,
+  `POST /subscribers/import` `{"list","text"}` → `{"added","existing","invalid"}`.
+* `GET /campaigns?status=&search=&page=&perPage=` (without `body`), `POST /campaigns`, `GET|PUT|DELETE /campaigns/{id}`,
+  `GET /campaigns/{id}/preview`, `GET /campaigns/{id}/recipients?status=`, `POST /campaigns/{id}/test` `{"email"}`,
+  `POST /campaigns/{id}/send` `{"at"}` (omitted: now), and `POST /campaigns/{id}/unschedule|pause|resume|cancel|retry|duplicate`.
+* AI tool / MCP: `cwmerch_newsletter` (`{"action": "overview"}` first; `"confirmed": true` for every write).
+
+Public: `GET /v1/shop/newsletter` (`{"enabled"}`: the form shows), `POST /v1/shop/newsletter/subscribe` `{"email","firstName"}`
+(10 per hour per address), `GET|POST /v1/newsletter/unsubscribe?t=<token>` (an HTML page).

@@ -18,6 +18,14 @@ var AssistantSkill string
 //go:embed api.skill.md
 var APISkill string
 
+// NewsletterSkill is the newsletter's guide (campaigns, lists, sending),
+// an MCP resource of its own: an external agent reads it to run the shop's
+// newsletter. The assistant's own knowledge of it is the tool's description
+// and the API guide's row.
+//
+//go:embed newsletter.skill.md
+var NewsletterSkill string
+
 // VisitorSkill is the storefront chatbot's skill: it answers visitors like a
 // shop assistant, with the public catalogue only.
 //

@@ -32,6 +32,7 @@ import {
   FiShoppingBag,
   FiStar,
   FiMessageSquare,
+  FiMail,
 } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
@@ -62,6 +63,7 @@ const NAV = [
   { to: "/admin/reviews", key: "admin.nav.reviews", icon: FiStar },
   { to: "/admin/coupons", key: "admin.nav.coupons", icon: FiPercent },
   { to: "/admin/announcements", key: "admin.nav.announcements", icon: FiVolume2 },
+  { to: "/admin/newsletter", key: "admin.nav.newsletter", icon: FiMail },
   { to: "/admin/testimonials", key: "admin.nav.testimonials", icon: FiMessageSquare },
   { to: "/admin/customers", key: "admin.nav.customers", icon: FiUsers },
   { to: "/admin/ip-bans", key: "admin.nav.ipBans", icon: FiShield },

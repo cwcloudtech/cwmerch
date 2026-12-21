@@ -33,6 +33,7 @@ import (
 	"cwmerch-api/internal/middleware"
 	"cwmerch-api/internal/models"
 	"cwmerch-api/internal/netdial"
+	"cwmerch-api/internal/newsletter"
 	"cwmerch-api/internal/notify"
 	"cwmerch-api/internal/oidc"
 	"cwmerch-api/internal/payments"
@@ -297,6 +298,11 @@ func main() {
 	h.MediaStorage = handlers.NewMediaStorageHandler(shop, audit)
 	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL, sealer)
 	h.Infra = handlers.NewInfraHandler(infraSvc, audit)
+	news := newsletter.New(shop, wooMailer, infraSvc, cfg.APIBaseURL, cfg.UIBaseURL)
+	news.Notify = discordText
+	news.Start(ctx)
+	h.Newsletter = handlers.NewNewsletterHandler(news, shop, audit)
+	h.Newsletter.Allow = infraSvc.Allow
 	h.Prestashop = handlers.NewPrestashopHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)
 	h.Odoo = handlers.NewOdooHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)
 	h.Magento = handlers.NewMagentoHandler(shop, users, audit, cfg.MaxUploadSize*2, sealer)

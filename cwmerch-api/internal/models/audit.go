@@ -75,20 +75,32 @@ const (
 	AuditCouponSaved   = "coupon.saved"
 	AuditCouponDeleted = "coupon.deleted"
 
-	AuditAnnouncementSaved     = "announcement.saved"
-	AuditPagesSaved            = "pages.saved"
-	AuditContentSaved          = "content.saved"
-	AuditContentDeleted        = "content.deleted"
-	AuditAnnouncementDeleted   = "announcement.deleted"
-	AuditTestimonialSaved      = "testimonial.saved"
-	AuditTestimonialDeleted    = "testimonial.deleted"
-	AuditProductFieldsSaved    = "productFields.saved"
-	AuditCheckoutFieldsSaved   = "checkoutFields.saved"
-	AuditStatesSaved           = "states.saved"
-	AuditDeliverySaved         = "delivery.saved"
-	AuditDeliveryCalendarSaved = "deliveryCalendar.saved"
-	AuditCurrencyLabelsSaved   = "currencyLabels.saved"
-	AuditProductFieldsSynced   = "productFields.synced"
+	AuditAnnouncementSaved   = "announcement.saved"
+	AuditPagesSaved          = "pages.saved"
+	AuditContentSaved        = "content.saved"
+	AuditContentDeleted      = "content.deleted"
+	AuditAnnouncementDeleted = "announcement.deleted"
+	AuditTestimonialSaved    = "testimonial.saved"
+	AuditTestimonialDeleted  = "testimonial.deleted"
+
+	// The newsletter: settings, lists, subscribers, campaigns (Status: sent,
+	// paused, resumed, cancelled...).
+	AuditNewsletterSettingsSaved       = "newsletter.settingsSaved"
+	AuditNewsletterListSaved           = "newsletter.listSaved"
+	AuditNewsletterListDeleted         = "newsletter.listDeleted"
+	AuditNewsletterSubscriberSaved     = "newsletter.subscriberSaved"
+	AuditNewsletterSubscriberDeleted   = "newsletter.subscriberDeleted"
+	AuditNewsletterSubscribersImported = "newsletter.subscribersImported"
+	AuditNewsletterCampaignSaved       = "newsletter.campaignSaved"
+	AuditNewsletterCampaignDeleted     = "newsletter.campaignDeleted"
+	AuditNewsletterCampaignStatus      = "newsletter.campaignStatus"
+	AuditProductFieldsSaved            = "productFields.saved"
+	AuditCheckoutFieldsSaved           = "checkoutFields.saved"
+	AuditStatesSaved                   = "states.saved"
+	AuditDeliverySaved                 = "delivery.saved"
+	AuditDeliveryCalendarSaved         = "deliveryCalendar.saved"
+	AuditCurrencyLabelsSaved           = "currencyLabels.saved"
+	AuditProductFieldsSynced           = "productFields.synced"
 
 	AuditSettingsUpdated   = "settings.updated"
 	AuditTaxSaved          = "tax.saved"
@@ -129,6 +141,9 @@ const (
 	AuditSubjectContent      = "content"
 	AuditSubjectReview       = "review"
 	AuditSubjectCustomer     = "customer"
+	AuditSubjectMailList     = "mailList"
+	AuditSubjectSubscriber   = "subscriber"
+	AuditSubjectCampaign     = "campaign"
 )
 
 // AuditActions and AuditSubjectTypes feed the admin screen's filters.
@@ -144,11 +159,14 @@ var AuditActions = []string{
 	AuditSettingsUpdated, AuditTaxSaved, AuditTaxDeleted, AuditShippingSaved, AuditShippingDeleted, AuditGatewayUpdated,
 	AuditEmailUpdated, AuditAppearanceUpdated, AuditReviewCreated, AuditReviewUpdated, AuditReviewDeleted, AuditReviewReplied,
 	AuditCustomerUpdate, AuditContactSent, AuditAICall,
+	AuditNewsletterSettingsSaved, AuditNewsletterListSaved, AuditNewsletterListDeleted, AuditNewsletterSubscriberSaved, AuditNewsletterSubscriberDeleted,
+	AuditNewsletterSubscribersImported, AuditNewsletterCampaignSaved, AuditNewsletterCampaignDeleted, AuditNewsletterCampaignStatus,
 }
 
 var AuditSubjectTypes = []string{
 	AuditSubjectUser, AuditSubjectApiKey, AuditSubjectCredential, AuditSubjectAIConnection, AuditSubjectProduct, AuditSubjectTerm,
 	AuditSubjectAttribute, AuditSubjectMedia, AuditSubjectOrder, AuditSubjectCoupon, AuditSubjectAnnouncement, AuditSubjectTestimonial, AuditSubjectSetting, AuditSubjectContent, AuditSubjectReview, AuditSubjectCustomer,
+	AuditSubjectMailList, AuditSubjectSubscriber, AuditSubjectCampaign,
 }
 
 // AuditEntry is one recorded act, as the superadmin screen reads it.
