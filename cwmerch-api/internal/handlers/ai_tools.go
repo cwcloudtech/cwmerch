@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	pathpkg "path"
 	"regexp"
 	"strings"
 	"time"
@@ -268,6 +269,9 @@ func (h *AIHandler) toolCwclockAPI(r *http.Request, toolKey, method, path string
 	}
 	if !strings.HasPrefix(parsed.EscapedPath(), "/v1/") {
 		return aiToolJSON(map[string]any{"error": "path must start with /v1/"})
+	}
+	if strings.EqualFold(pathpkg.Clean(parsed.Path), externalPromptPath) {
+		return aiToolJSON(map[string]any{"error": "this path isn't available to the assistant: the user opens the External prompt tab themself"})
 	}
 
 	requestURI := parsed.EscapedPath()

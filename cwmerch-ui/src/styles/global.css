@@ -2744,6 +2744,31 @@ p.product-field-value {
   background: none;
 }
 
+/* the external prompt, in its markdown block */
+.external-prompt {
+  border: 1px solid var(--c-border);
+  border-radius: var(--c-radius);
+  background: var(--c-surface);
+}
+.external-prompt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--c-border);
+}
+.external-prompt pre {
+  margin: 0;
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.external-prompt code {
+  padding: 0;
+  background: none;
+}
+
 /* assistant */
 .assistant {
   display: grid;

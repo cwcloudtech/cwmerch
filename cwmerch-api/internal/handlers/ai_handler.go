@@ -80,6 +80,10 @@ type AIHandler struct {
 	// with (never the caller's own credential), toolKeyTTL its lifetime.
 	toolKeys   toolKeyStore
 	toolKeyTTL time.Duration
+	// promptKeys renews the external prompt's key, publicURL is the API's
+	// public address it gives.
+	promptKeys promptKeyStore
+	publicURL  string
 	// Version is the API's, announced to the MCP clients.
 	Version string
 	// lookups replaces the store's provider/connection lookups (tests); nil

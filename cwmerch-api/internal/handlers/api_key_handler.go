@@ -68,6 +68,11 @@ func (h *ApiKeyHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "This description is reserved", CodeApiKeyReservedDescription)
 		return
 	}
+	// the external prompt's key: renewed (the previous one expired) at each prompt
+	if store.IsPromptKeyName(p.Description) {
+		writeError(w, http.StatusConflict, "This name is reserved for the external prompt's key", CodeApiKeyReservedPromptName)
+		return
+	}
 
 	var expiresAt *time.Time
 	if p.ExpiresAt != nil && utils.IsNotBlank(*p.ExpiresAt) {

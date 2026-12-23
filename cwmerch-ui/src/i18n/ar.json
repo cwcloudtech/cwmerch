@@ -66,6 +66,7 @@
     "invalidExpiration": "تاريخ انتهاء الصلاحية غير صالح.",
     "apiKeyDescription": "الوصف مطلوب.",
     "apiKeyReservedDescription": "لا يمكن أن يبدأ الوصف بـ \"ai-agent-\" (محجوز للمساعد).",
+    "apiKeyReservedPromptName": "The name \"cwmerch-mcp-prompt\" is reserved for the external prompt's key: choose another one.",
     "cantDeleteOwnAccount": "لا يمكنك حذف حسابك الخاص.",
     "imageTooLarge": "الصورة كبيرة جدًا.",
     "contactFormFailed": "تعذّر إرسال رسالتك.",
@@ -635,6 +636,14 @@
     "downloadTemporaryHint": "رابط مؤقت لملف مُنشأ",
     "editSubscription": "تعديل الاشتراك",
     "expired": "منتهي الصلاحية",
+    "externalPrompt": {
+      "title": "External prompt",
+      "intro": "Paste this prompt in the chat of your choice, then write your instructions at the end: it can then use your shop, without any MCP configuration.",
+      "warning": "This prompt contains your {{name}} API key, which gives all your rights: only paste it in a chat you trust.",
+      "expiration": "It expires on {{date}}, or as soon as this tab is opened again: a new key is then created.",
+      "learnMore": "Learn more",
+      "manageKeys": "Manage my API keys"
+    },
     "generatedBy": "أُنشئ بواسطة",
     "goToSubscriptions": "الانتقال إلى اشتراكات الذكاء الاصطناعي",
     "hideHistory": "إخفاء السجل",

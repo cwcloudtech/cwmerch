@@ -54,7 +54,7 @@ API. This file is the human overview of the same surface.
 | `GET /v1/users/me/orders` | paged `Order` list of the caller |
 | `GET /v1/users/me/orders/{id}` | one of the caller's orders |
 | `GET /v1/users/me/downloads` | `[{productId, productName, downloadId, name, url, remaining, expiresAt}]` |
-| `GET/POST /v1/users/me/api-keys`, `DELETE /{id}` | long-term API keys (`{description, expiresAt?}` → plaintext `token` once; the assistant's temporary `ai-agent-*` keys are listed with `aiAgent: true` and can be deleted; the prefix is reserved) |
+| `GET/POST /v1/users/me/api-keys`, `DELETE /{id}` | long-term API keys (`{description, expiresAt?}` → plaintext `token` once; the assistant's temporary `ai-agent-*` keys are listed with `aiAgent: true` and can be deleted; the prefix is reserved, and so is the name `cwmerch-mcp-prompt`: 409) |
 | `GET /v1/users/me/mfa` | `{totpEnabled, webauthn:[{id,name,createdAt}]}` |
 | `POST /v1/users/me/mfa/totp/setup` | `{secret, otpauthUrl, qrCode(data URI)}` |
 | `POST /v1/users/me/mfa/totp/confirm` `{code}`, `DELETE /v1/users/me/mfa/totp` | |
@@ -230,6 +230,12 @@ Same contract as cwclock:
   tools (`cwmerch_api`, `cwmerch_seo_analyze`, `cwmerch_newsletter`, `cwmerch_preprod`, `cwmerch_user_copy`, `cwmerch_skill`), skills as resources and the `cwmerch_assistant` prompt.
   Same auth as everywhere (`X-Api-Key`, or `Authorization: Bearer` with a JWT or an API key); each tool call uses a temporary
   `ai-agent-*` key of the caller. The other `/v1/ai/*` endpoints and the changes to API keys, MFA and passwords are refused.
+* `GET /v1/ai/prompt-template?lng=fr`: the external prompt, i.e. the beginning of a prompt to paste in any chat, which explains how to
+  call the MCP server above with plain HTTP requests (no MCP configuration) → `{lng, prompt, keyId, keyName, expiresAt}`. One embedded Go
+  template per language (`internal/assistant/prompt/{en,fr}.md.tmpl`), English when `lng` is missing or has no template (Arabic). Each call
+  mints an API key of the caller named `cwmerch-mcp-prompt`, valid 24 hours, and expires the previous one at once (a single valid key
+  per user, even with concurrent calls). The name is reserved: `POST /v1/users/me/api-keys` answers 409 `errors.apiKeyReservedPromptName`.
+  Not reachable by the assistant's tools nor through MCP.
 
 * `GET/PUT /v1/admin/analytics` `{google?:{enabled,id,ecommerce,events,advertising}, matomo?:{enabled,url,siteId}, cwcloud?:{enabled}}` (the parts
   sent only); the enabled ones are in `GET /v1/shop/settings` → `analytics`. `GET /v1/oidc` lists the configured OIDC providers.

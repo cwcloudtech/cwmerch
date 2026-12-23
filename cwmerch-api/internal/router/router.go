@@ -641,6 +641,7 @@ func New(h Handlers, c Config) http.Handler {
 				r.Delete("/{id}/shares/{userId}", h.AI.Unshare)
 			})
 			r.Post("/chat", h.AI.Chat)
+			r.Get("/prompt-template", h.AI.PromptTemplate)
 			r.Post("/cwcloud/adapter", h.AI.CWCloudAdapter)
 			r.Route("/conversations", func(r chi.Router) {
 				r.Get("/", h.AI.ListConversations)

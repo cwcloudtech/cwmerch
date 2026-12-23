@@ -7,6 +7,7 @@ import Markdown from "../../components/Markdown";
 import { ConfirmModal, Modal, Spinner, Tabs } from "../../components/ui";
 import { useAi } from "./useAi";
 import Subscriptions, { CwcloudSignupLink } from "./Subscriptions";
+import ExternalPrompt from "./ExternalPrompt";
 import { Select } from "../../components/Select";
 import ErrorConsole, { aiErrorText, aiReproduceText } from "../../components/ErrorConsole";
 
@@ -156,6 +157,7 @@ const Assistant = ({ embedded = false }) => {
       <Tabs
         tabs={[
           { id: "chat", label: t("ai.chat") },
+          { id: "external-prompt", label: t("ai.externalPrompt.title") },
           { id: "subscriptions", label: t("ai.subscriptions"), count: connections.length },
         ]}
         active={tab}
@@ -163,6 +165,8 @@ const Assistant = ({ embedded = false }) => {
       />
       {tab === "subscriptions" ? (
         <Subscriptions ai={ai} />
+      ) : tab === "external-prompt" ? (
+        <ExternalPrompt />
       ) : !loaded ? (
         <Spinner />
       ) : (

@@ -66,6 +66,7 @@
     "invalidExpiration": "Date d'expiration invalide.",
     "apiKeyDescription": "Une description est obligatoire.",
     "apiKeyReservedDescription": "Une description ne peut pas commencer par \"ai-agent-\" (réservé à l'assistant).",
+    "apiKeyReservedPromptName": "Le nom \"cwmerch-mcp-prompt\" est réservé à la clé du prompt externe : choisissez-en un autre.",
     "cantDeleteOwnAccount": "Vous ne pouvez pas supprimer votre propre compte.",
     "imageTooLarge": "L'image est trop volumineuse.",
     "contactFormFailed": "Votre message n'a pas pu être envoyé.",
@@ -635,6 +636,14 @@
     "downloadTemporaryHint": "Lien temporaire vers un fichier généré",
     "editSubscription": "Modifier l'abonnement",
     "expired": "expiré",
+    "externalPrompt": {
+      "title": "Prompt externe",
+      "intro": "Collez ce prompt dans le chat de votre choix, puis écrivez vos instructions à la fin : il pourra utiliser votre boutique, sans aucune configuration MCP.",
+      "warning": "Ce prompt contient votre clé d'API {{name}}, qui donne tous vos droits : ne le collez que dans un chat de confiance.",
+      "expiration": "Elle expire le {{date}}, ou dès la prochaine ouverture de cet onglet, qui crée une nouvelle clé.",
+      "learnMore": "En savoir plus",
+      "manageKeys": "Gérer mes clés d'API"
+    },
     "generatedBy": "Généré par",
     "goToSubscriptions": "Aller aux abonnements IA",
     "hideHistory": "Masquer l'historique",

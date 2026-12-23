@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"log/slog"
 	"math/big"
@@ -173,4 +174,53 @@ func (s *ApiKeyStore) PurgeExpiredToolKeys(ctx context.Context, userID string) e
 		` WHERE user_id = ? AND description LIKE ? AND expires_at IS NOT NULL AND expires_at <= UTC_TIMESTAMP()`,
 		userIDArg(userID), ToolKeyPrefix+"%")
 	return err
+}
+
+// PromptKeyName names the API key of the external prompt (the start of a
+// prompt to paste in any chat). A user has one valid at most: each new prompt
+// mints a new key and expires the previous one. A user can't create a key with
+// this name.
+const PromptKeyName = "cwmerch-mcp-prompt"
+
+// IsPromptKeyName is case-insensitive, like the PostgreSQL citext column.
+func IsPromptKeyName(description string) bool {
+	return strings.EqualFold(strings.TrimSpace(description), PromptKeyName)
+}
+
+// RenewPromptKey mints the user's external prompt key, valid for ttl, expires
+// the previous one at once and deletes the older ones. The user's row is locked
+// meanwhile: prompts opened at the same time leave a single valid key.
+func (s *ApiKeyStore) RenewPromptKey(ctx context.Context, userID string, ttl time.Duration) (models.ApiKey, string, error) {
+	token, err := generateToken()
+	if err != nil {
+		return models.ApiKey{}, utils.EMPTY, err
+	}
+	id, uid := newID(), userIDArg(userID)
+	// whole seconds, and a minute ago for the previous key: PostgreSQL rounds a
+	// fraction up, which would leave that key valid for up to half a second
+	now := time.Now().UTC().Truncate(time.Second)
+	expiresAt := now.Add(ttl)
+	table := s.db.T("cwmerch_api_keys")
+	err = s.db.InTx(ctx, func(tx *sql.Tx) error {
+		var locked uint64
+		if err := tx.QueryRowContext(ctx, `SELECT ID FROM `+s.db.T("users")+` WHERE ID = ? FOR UPDATE`, uid).Scan(&locked); err != nil {
+			return notFound(err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+
+			` WHERE user_id = ? AND description = ? AND expires_at <= UTC_TIMESTAMP()`, uid, PromptKeyName); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE `+table+
+			` SET expires_at = ? WHERE user_id = ? AND description = ?`, now.Add(-time.Minute), uid, PromptKeyName); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO `+table+` (id, user_id, key_hash, description, expires_at) VALUES (?, ?, ?, ?, ?)`,
+			id, uid, utils.HashToken(token), PromptKeyName, expiresAt)
+		return err
+	})
+	if err != nil {
+		return models.ApiKey{}, utils.EMPTY, err
+	}
+	// not read again: other prompts opened since may already have deleted it
+	return models.ApiKey{ID: id, UserID: userID, Description: PromptKeyName, ExpiresAt: &expiresAt, CreatedAt: now, UpdatedAt: now}, token, nil
 }

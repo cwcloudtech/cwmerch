@@ -122,6 +122,8 @@ Plus:
   Product/Breadcrumb/Organization) for the home, shop, category and product pages, `sitemap.xml`,
   `robots.txt`. Since 1.4.144 every page carries the tags all the social networks read (Facebook, LinkedIn, WhatsApp, Pinterest, Messenger, Telegram, Discord, X): `og:site_name`, `og:image` with its `secure_url`, type and alternative text, `og:locale` and one `og:locale:alternate` per other language of the shop, `twitter:site` (Settings > SEO) and `twitter:image:alt`, with the product's price and availability on a product page and the dates on an article. The descriptions are the SEO ones unless a social description is set. With no image of its own, a page is shared with the default sharing image, else the logo, else the first banner slide, else the favicon (an SVG or ICO file is skipped: the networks don't show them; the favicon gets X's small card); the HTML also carries the shop's favicon and its primary colour as `theme-color` (Discord's embed colour).
 * **MCP server** (`POST /v1/ai/mcp`): the assistant's tools and skills for an external LLM, with the same API keys and JWT.
+* **External prompt** (AI assistant > External prompt, `GET /v1/ai/prompt-template`): the beginning of a prompt to paste in any chat, which
+  can then use the shop through the MCP server with plain HTTP requests, without any MCP configuration (24-hour API key, renewed each time).
 * **[Newsletter](#newsletter)**: mailing lists (the customers' one is automatic), campaigns sent spaced out, drivable by AI agents.
 * **Pages and blog**: WordPress' pages and posts read and edited in place (same addresses, SEO data, images,
   categories), Divi / Elementor / WPBakery contents converted to HTML, an editor that keeps the layout, links to
