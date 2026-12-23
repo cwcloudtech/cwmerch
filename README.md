@@ -152,7 +152,8 @@ Plus:
   so several API instances never race), so the shop stays editable once Divi or WordPress are decommissioned.
   The **logo** follows the same order (Divi's `divi_logo`, the child theme's `custom_logo`, WooCommerce's
   email header image, WordPress' `custom_logo` / `site_logo`), and only an `https://` URL is taken. The
-  **favicon** defaults to WordPress' site icon, and the page **background image** (with its size, repeat,
+  **favicon** defaults to WordPress' site icon (since 1.6.6 `/favicon.ico` and `/apple-touch-icon.png` serve the shop's
+  icon too, made from the favicon, else the logo; cwmerch's only when the shop has neither), and the page **background image** (with its size, repeat,
   position and scrolling) to the child theme's (customizer or `body` CSS), else the theme's customizer.
   Read best-effort: missing options, tables or columns are ignored.
 * **Forgotten password** and **contact form** (CWCloud `contactreq`).

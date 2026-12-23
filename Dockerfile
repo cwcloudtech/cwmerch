@@ -43,6 +43,7 @@ FROM nginx:${NGINX_IMAGE_TAG} AS ui
 COPY --from=ui-build /app/dist /usr/share/nginx/html
 COPY .docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY .docker/nginx/seo-proxy.inc /etc/nginx/conf.d/seo-proxy.inc
+COPY .docker/nginx/icon-proxy.inc /etc/nginx/conf.d/icon-proxy.inc
 COPY .docker/nginx/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 ENTRYPOINT ["/docker-entrypoint.sh"]

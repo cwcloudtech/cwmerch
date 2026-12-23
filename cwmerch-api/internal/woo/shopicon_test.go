@@ -38,3 +38,14 @@ func TestSquareIcon(t *testing.T) {
 		t.Fatal("an SVG can't be drawn")
 	}
 }
+
+func TestStorefrontIcon(t *testing.T) {
+	for src, want := range map[string]bool{
+		"/favicon.ico": true, "https://shop.tn/favicon.ico?v=2": true, "https://www.shop.tn/apple-touch-icon.png": true,
+		"https://old-shop.tn/favicon.ico": false, "https://www.shop.tn/wp-content/uploads/favicon.ico": false, "/v1/files/3/icon.png": false,
+	} {
+		if got := storefrontIcon(src, "https://www.shop.tn"); got != want {
+			t.Errorf("storefrontIcon(%s) = %v, want %v", src, got, want)
+		}
+	}
+}

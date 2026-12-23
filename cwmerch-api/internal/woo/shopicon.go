@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/png"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,13 +26,29 @@ var ShopIconSizes = map[int]bool{48: true, 96: true, 144: true, 180: true, 192: 
 // storefront keeps cwmerch's icon).
 func (s *Store) ShopIconSource(ctx context.Context) string {
 	app, _ := s.Appearance(ctx, false)
-	if f := strings.TrimSpace(app.Favicon); f != "" {
+	if f := strings.TrimSpace(app.Favicon); f != "" && !storefrontIcon(f, s.SiteURL) {
 		return f
 	}
 	if app.Logo != nil {
 		return strings.TrimSpace(app.Logo.Src)
 	}
 	return ""
+}
+
+// storefrontIcon tells whether src is the storefront's own /favicon.ico or
+// /apple-touch-icon.png: these serve the shop's icon (nginx asks the API for
+// it), so making the icon from them would go round in circles.
+func storefrontIcon(src, siteURL string) bool {
+	u, err := url.Parse(src)
+	if err != nil || (u.Path != "/favicon.ico" && u.Path != "/apple-touch-icon.png") {
+		return false
+	}
+	if u.Host == "" {
+		return true
+	}
+	site, err := url.Parse(siteURL)
+	bare := func(h string) string { return strings.TrimPrefix(strings.ToLower(h), "www.") }
+	return err == nil && bare(u.Host) == bare(site.Host)
 }
 
 type iconCache struct {
