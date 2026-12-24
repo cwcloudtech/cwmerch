@@ -1254,6 +1254,38 @@ func (h *ShopAdminHandler) ImportImages(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]any{"results": results, "appearance": a})
 }
 
+// CategoryProductOrder is GET /v1/admin/categories/{id}/product-order: the
+// category's products in their order (since 1.6.8).
+func (h *ShopAdminHandler) CategoryProductOrder(w http.ResponseWriter, r *http.Request) {
+	order, err := h.woo.ProductOrder(r.Context(), idParam(r, "id"))
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
+}
+
+// SaveCategoryProductOrder is PUT /v1/admin/categories/{id}/product-order
+// {"productIds": [...]}: the whole order; [] = the shop's default order.
+func (h *ShopAdminHandler) SaveCategoryProductOrder(w http.ResponseWriter, r *http.Request) {
+	var in woo.CategoryProductOrderInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	if in.ProductIDs == nil {
+		writeError(w, http.StatusBadRequest, "productIds is required ([] = the default order)", "errors.productOrderRequired")
+		return
+	}
+	id := idParam(r, "id")
+	order, err := h.woo.SetProductOrder(r.Context(), id, in.ProductIDs)
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	h.record(r, models.AuditTermSaved, models.AuditSubjectTerm, sid(id), map[string]any{"taxonomy": woo.TaxCategory, "productOrder": len(in.ProductIDs)})
+	writeJSON(w, http.StatusOK, order)
+}
+
 // CategoryVisibility is GET /v1/admin/category-visibility: the categories
 // hidden from the storefront by hand ({hidden: [ids]}).
 func (h *ShopAdminHandler) CategoryVisibility(w http.ResponseWriter, r *http.Request) {

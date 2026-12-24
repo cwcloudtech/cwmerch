@@ -116,6 +116,8 @@
     "invalidInvoiceNumber": "Le numéro doit contenir de 1 à 64 caractères imprimables.",
     "pageContentRequired": "Une page activée doit avoir un contenu.",
     "pageTitleTooLong": "Le titre est trop long (200 caractères au plus).",
+    "productOrderEmpty": "Aucun de ces produits n'est dans la catégorie.",
+    "productOrderRequired": "La liste des produits est obligatoire.",
     "cwcloudNoKey": "Aucune clé d'API CWCloud : ajoutez-en une d'abord.",
     "cwcloudInvalidURL": "URL de l'API CWCloud invalide.",
     "cwcloudUnreachable": "CWCloud est injoignable.",
@@ -982,6 +984,15 @@
         "name_num": "Nom (numérique)",
         "id": "ID du terme"
       }
+    },
+    "productOrder": {
+      "title": "Ordre des produits",
+      "open": "Classer les produits",
+      "first": "Mettre en premier",
+      "reset": "Revenir à l'ordre par défaut",
+      "resetDone": "La catégorie a retrouvé l'ordre par défaut.",
+      "empty": "Aucun produit dans cette catégorie.",
+      "hint": "Glissez les produits ou utilisez les flèches. Cet ordre ne vaut que pour cette catégorie, sous-catégories comprises : il s'applique au tri par défaut de sa page et aux blocs réglés sur « Ordre de la boutique ». Les produits en rupture restent affichés en dernier, et ceux ajoutés plus tard se placent à la suite."
     },
     "terms": {
       "add": "Ajouter",

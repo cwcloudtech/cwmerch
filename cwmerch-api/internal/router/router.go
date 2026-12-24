@@ -298,6 +298,8 @@ func New(h Handlers, c Config) http.Handler {
 						r.Delete("/{id}", del)
 					})
 				}
+				r.Get("/categories/{id}/product-order", h.ShopAdmin.CategoryProductOrder)
+				r.Put("/categories/{id}/product-order", h.ShopAdmin.SaveCategoryProductOrder)
 				mountTerms("/categories", woo.TaxCategory)
 				mountTerms("/tags", woo.TaxTag)
 				mountTerms("/shipping/classes", woo.TaxShippingClass)

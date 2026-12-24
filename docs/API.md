@@ -166,6 +166,7 @@ Displayed prices follow `taxDisplayCart`; `subtotal`/`total` are always **exclud
 | Products | `GET /v1/admin/products?search&status&type&category&stockStatus&orderby&order&page&perPage`, `POST /v1/admin/products`, `GET/PUT/DELETE /v1/admin/products/{id}` (`?force=true` deletes, else trash), `POST /{id}/duplicate` |
 | Variations | `GET/POST /v1/admin/products/{id}/variations`, `PUT/DELETE /v1/admin/products/{id}/variations/{variationId}`, `POST /v1/admin/products/{id}/variations/generate` (all combinations) |
 | Categories | `GET/POST /v1/admin/categories`, `PUT/DELETE /v1/admin/categories/{id}` |
+| Product order of a category (since 1.6.8) | `GET /v1/admin/categories/{id}/product-order` → `{custom, products:[{id, name, sku, status, stockStatus, image, ranked}]}` (subcategories' products included; `custom: false` = no saved order), `PUT` `{"productIds":[12,7,9]}` saves the whole order (the products left out come after, the ids outside the category are dropped), `[]` goes back to the default order. Used by `GET /v1/shop/products?category=` without `orderby` or with `menu_order` |
 | Tags | `GET/POST /v1/admin/tags`, `PUT/DELETE /v1/admin/tags/{id}` |
 | Attributes | `GET/POST /v1/admin/attributes`, `PUT/DELETE /{id}`, `GET/POST /v1/admin/attributes/{id}/terms`, `PUT/DELETE /v1/admin/attributes/{id}/terms/{termId}` — `Attribute` = `{id, name, slug, type, orderBy, hasArchives}` |
 | Shipping classes | `GET/POST /v1/admin/shipping/classes`, `PUT/DELETE /{id}` |

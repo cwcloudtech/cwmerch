@@ -116,6 +116,8 @@
     "invalidInvoiceNumber": "The number must hold 1 to 64 printable characters.",
     "pageContentRequired": "An enabled page needs some content.",
     "pageTitleTooLong": "The title is too long (200 characters at most).",
+    "productOrderEmpty": "None of these products is in the category.",
+    "productOrderRequired": "The list of products is required.",
     "cwcloudNoKey": "No CWCloud API key: add one first.",
     "cwcloudInvalidURL": "Invalid CWCloud API URL.",
     "cwcloudUnreachable": "CWCloud could not be reached.",
@@ -982,6 +984,15 @@
         "name_num": "Name (numeric)",
         "id": "Term ID"
       }
+    },
+    "productOrder": {
+      "title": "Product order",
+      "open": "Order the products",
+      "first": "Move to the top",
+      "reset": "Back to the default order",
+      "resetDone": "The category is back to the default order.",
+      "empty": "No product in this category.",
+      "hint": "Drag the products or use the arrows. This order is only for this category, its subcategories included: it applies to the default sorting of its page and to the sections set to “Shop order”. Out-of-stock products are still shown last, and those added later come after the others."
     },
     "terms": {
       "add": "Add new",

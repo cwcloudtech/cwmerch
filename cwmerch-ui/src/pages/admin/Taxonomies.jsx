@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiArrowLeft, FiEdit2, FiSave, FiShuffle, FiSliders, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiEdit2, FiList, FiSave, FiShuffle, FiSliders, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
 import { randomTagColor } from "../../lib/tagColors";
 import SeoEditModal from "../../components/seo/SeoEditModal";
 import TagIconPicker from "../../components/TagIconPicker";
+import ProductOrderModal from "../../components/ProductOrderModal";
 import { api, asArray } from "../../api/client";
 import { useAsync } from "../../lib/useAsync";
 import { slugify } from "../../lib/util";
@@ -18,7 +19,7 @@ import { MediaButton } from "../../components/MediaPicker";
 // shared by categories, tags and attribute terms.
 // withColor: the shop's tags, each with its badge color (a new one gets one
 // at random, which can be changed) and, optionally, an icon.
-export const TermManager = ({ title, endpoint, withParent, withImage, withColor, extraColumns = [], back, onChanged, seoKind }) => {
+export const TermManager = ({ title, endpoint, withParent, withImage, withColor, extraColumns = [], back, onChanged, seoKind, withProductOrder }) => {
   const { t, errMsg } = useI18n();
   const { data: items, loading, error, reload } = useAsync(async () => asArray((await api.get(endpoint, { params: { perPage: 100 } })).data), [endpoint], []);
   const empty = { id: 0, name: "", slug: "", description: "", parent: 0, image: null, menuOrder: 0 };
@@ -28,6 +29,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
   const [formError, setFormError] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [seoOf, setSeoOf] = useState(null);
+  const [orderOf, setOrderOf] = useState(null);
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async (e) => {
@@ -118,6 +120,16 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
                 </div>
               </div>
             )}
+            {withProductOrder && form.id > 0 && (
+              <div className="field">
+                <span className="field-label">{t("admin.productOrder.title")}</span>
+                <div>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOrderOf(form)}>
+                    <FiList aria-hidden="true" /> {t("admin.productOrder.open")}
+                  </button>
+                </div>
+              </div>
+            )}
             <ErrorBox error={formError} />
             <div className="row">
               <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -177,6 +189,11 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
                         <button type="button" className="icon-btn" onClick={() => setForm({ ...empty, ...(withColor ? { icon: "" } : {}), ...c })} aria-label={t("common.edit")}>
                           <FiEdit2 />
                         </button>
+                        {withProductOrder && (
+                          <button type="button" className="icon-btn" onClick={() => setOrderOf(c)} aria-label={t("admin.productOrder.title")} title={t("admin.productOrder.title")}>
+                            <FiList />
+                          </button>
+                        )}
                         {seoKind && (
                           <button type="button" className="icon-btn" onClick={() => setSeoOf(c)} aria-label={t("seo.editSeo")} title={t("seo.editSeo")}>
                             <FiTrendingUp />
@@ -195,6 +212,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
           )}
         </section>
       </div>
+      {orderOf && <ProductOrderModal category={orderOf} onClose={() => setOrderOf(null)} />}
       {seoOf && <SeoEditModal kind={seoKind} id={seoOf.id} name={seoOf.name} onClose={() => setSeoOf(null)} onSaved={() => setSeoOf(null)} />}
       <ConfirmModal
         show={!!deleting}
@@ -211,7 +229,7 @@ export const TermManager = ({ title, endpoint, withParent, withImage, withColor,
 export const Categories = () => {
   const { t } = useI18n();
   const { reload } = useShop();
-  return <TermManager title={t("admin.nav.categories")} endpoint="/v1/admin/categories" withParent withImage onChanged={reload} seoKind="category" />;
+  return <TermManager title={t("admin.nav.categories")} endpoint="/v1/admin/categories" withParent withImage withProductOrder onChanged={reload} seoKind="category" />;
 };
 
 export const Tags = () => {

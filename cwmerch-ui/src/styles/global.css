@@ -6351,6 +6351,46 @@ a.feature:hover .feature-title {
   z-index: 5;
 }
 
+/* a category's products, ordered by hand */
+.product-order {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.product-order-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--c-border);
+  cursor: grab;
+}
+.product-order-row.is-dragging {
+  opacity: 0.45;
+}
+.product-order-row.drop-before {
+  box-shadow: inset 0 3px 0 var(--c-primary);
+}
+.product-order-row.drop-after {
+  box-shadow: inset 0 -3px 0 var(--c-primary);
+}
+.product-order-num {
+  flex: none;
+  min-width: 2ch;
+  text-align: end;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+.product-order-name {
+  flex: 1;
+  min-width: 0;
+}
+.product-order-row .row-actions {
+  flex: none;
+}
+
 /* home: the testimonials slider (one at a time, every slide in the same grid
    cell: the height of the longest, no jump). Hooks for the custom CSS:
    .testimonials-section, .testimonials-slider (--testimonial-star-color),

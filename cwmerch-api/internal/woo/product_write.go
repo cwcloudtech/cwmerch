@@ -432,6 +432,11 @@ func (s *Store) SaveProduct(ctx context.Context, id uint64, in ProductInput, aut
 			if err := s.setObjectTerms(ctx, tx, id, TaxCategory, tt); err != nil {
 				return err
 			}
+			if current.ID != 0 {
+				if err := s.leaveProductOrders(ctx, tx, id); err != nil {
+					return err
+				}
+			}
 		}
 		if in.Tags != nil {
 			tt := []uint64{}

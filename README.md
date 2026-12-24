@@ -138,6 +138,12 @@ Plus:
 * **Category visibility** (Products menu): every category as a tree with an on/off switch for the storefront
   (a hidden category hides its subcategories); empty categories are hidden automatically, like WooCommerce.
   Out-of-stock products always come last in the storefront's listings and search results.
+* **Product order of a category** (since 1.6.8, Products > Categories > the list button or "Order the products" in the
+  category's form): the category's products, its subcategories' included, ordered by drag and drop or with arrows. Each
+  category has its own order, kept in its term meta (`_cwmerch_product_order`, WooCommerce untouched). It applies to the
+  default sorting of the category's page and to the sections set to "Shop order"; the other sorts don't change. Without
+  one, the order stays WooCommerce's (`menu_order`, then name). New products come last, an unpublished or out-of-stock one
+  gets its place back afterwards, and one removed from the category leaves the order without moving the others.
 * **Appearance**: shop name, logo, favicon, home banner slides, 8 colour themes (classic, garden, rose,
   ocean, sunset, midnight, minimal, luxury), fonts, corner radius, announcement bar, announcements (since 1.5.12 each one a card in the page, a full-width banner under the header or a popup window — modal switch in the list — with an optional image, call-to-action button, start and end dates, popup delay, and sizes / spacing for computers and phones), home sections (incl. a **FAQ** since 1.4.153: the questions of a page's FAQ block — a plain `<details>` list WordPress shows too, edited in the page editor's "Add a FAQ" list (add, edit, remove, reorder, open by default) — all or the first N with a link to the page, the page getting the FAQPage structured data, styled with the `--faq-*` variables on `.cwmerch-faq`; "Products of a category" showcases: own
   title, category with its subcategories, count, order, in stock only), social

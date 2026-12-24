@@ -761,32 +761,36 @@ func (s *Store) Products(ctx context.Context, q ProductQuery) (Paged[Product], e
 			` v JOIN `+s.T("postmeta")+` vm ON vm.post_id = v.ID AND vm.meta_key = '_sku' WHERE v.post_parent = p.ID AND vm.meta_value LIKE ?))`)
 		args = append(args, like, like, like, like, like)
 	}
-	taxFilter := func(taxonomy, ref string) error {
+	// taxFilter keeps the products of a term (and its children); it returns the
+	// term's id, 0 when there is none.
+	taxFilter := func(taxonomy, ref string) (uint64, error) {
 		ids, err := s.termAndChildren(ctx, taxonomy, ref)
 		if err != nil {
 			if errors.Is(err, ErrNotFound) {
 				where = append(where, "1=0")
-				return nil
+				return 0, nil
 			}
-			return err
+			return 0, err
 		}
 		where = append(where, `p.ID IN (SELECT tr.object_id FROM `+s.T("term_relationships")+` tr JOIN `+s.T("term_taxonomy")+
 			` tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tt.taxonomy = ? AND tt.term_id IN (`+inList(ids)+`))`)
 		args = append(args, taxonomy)
-		return nil
+		return ids[0], nil
 	}
+	var categoryID uint64
 	if q.Category != "" {
-		if err := taxFilter(TaxCategory, q.Category); err != nil {
+		var err error
+		if categoryID, err = taxFilter(TaxCategory, q.Category); err != nil {
 			return Paged[Product]{}, err
 		}
 	}
 	if q.Tag != "" {
-		if err := taxFilter(TaxTag, q.Tag); err != nil {
+		if _, err := taxFilter(TaxTag, q.Tag); err != nil {
 			return Paged[Product]{}, err
 		}
 	}
 	if q.Type != "" {
-		if err := taxFilter(TaxType, q.Type); err != nil {
+		if _, err := taxFilter(TaxType, q.Type); err != nil {
 			return Paged[Product]{}, err
 		}
 	}
@@ -856,7 +860,15 @@ func (s *Store) Products(ctx context.Context, q ProductQuery) (Paged[Product], e
 		fallthrough
 	default:
 		if q.Public {
-			order = "p.menu_order ASC, p.post_title ASC"
+			// the category's own order, when it has one
+			var ranked []uint64
+			if categoryID != 0 {
+				var err error
+				if ranked, err = s.savedProductOrder(ctx, categoryID); err != nil {
+					return Paged[Product]{}, err
+				}
+			}
+			order = rankedOrder(ranked)
 		} else {
 			order = "p.post_date_gmt DESC, p.ID DESC"
 		}
