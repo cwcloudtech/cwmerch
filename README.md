@@ -759,7 +759,7 @@ Checks: `go vet ./... && go test ./...` in `cwmerch-api`, `pnpm run lint && pnpm
 
 ## Delivery
 
-GitLab CI on `main`: `mirror` (`ci/mirror.sh`, pushes the repository to its GitHub mirror), `build`
+GitLab CI on `main`: `mirror` (`ci/mirror.sh`, pushes the repository to its GitHub and `pgitlab` mirrors), `build`
 (`ci/prune.sh` then `ci/deliver.sh`: builds the `cwmerch-api` and `cwmerch-ui` images with
 `docker buildx bake` and pushes them to the registry with the version from `VERSION`, plus `version-sha`
 and `latest` tags) and `deploy` (`ci/deploy.sh` -> `ci/upgrade-version.py`, like cwcloud's but one script
