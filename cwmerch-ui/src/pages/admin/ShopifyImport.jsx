@@ -7,8 +7,8 @@ import { PageHead } from "../../components/admin";
 import { ConfirmModal, Field, Tabs, TextArea, TextField, Toggle } from "../../components/ui";
 import ErrorConsole, { aiErrorText } from "../../components/ErrorConsole";
 
-const KIND_BADGE = { products: "processing", customers: "completed", inventory: "on-hold", orders: "pending", unknown: "failed" };
-const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, images: true, updateExisting: true };
+const KIND_BADGE = { products: "processing", customers: "completed", inventory: "on-hold", orders: "processing", unknown: "failed" };
+const DEFAULT_OPTIONS = { categories: true, products: true, customers: true, orders: true, images: true, updateExisting: true };
 const SHOP_KEY = "cwmerch.shopifyShop";
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
@@ -83,7 +83,7 @@ const ShopResolution = ({ resolving, resolved }) => {
 // FileSummary is one uploaded file: its detected kind and what it holds.
 const FileSummary = ({ file, onRemove }) => {
   const { t } = useI18n();
-  const counts = ["products", "variants", "images", "categories", "customers", "stockLevels"].filter((k) => file[k]);
+  const counts = ["products", "variants", "images", "categories", "customers", "stockLevels", "orders"].filter((k) => file[k]);
   return (
     <li className="shopify-file">
       <FiFileText aria-hidden="true" />
@@ -114,7 +114,8 @@ const FileSummary = ({ file, onRemove }) => {
 // hints: per-option hint keys replacing Shopify's (another source's wording).
 // labels: options of a source of its own (a cwmerch shop's settings, AI...):
 // label key per option, its hint key being the label's + "Hint".
-export const Options = ({ options, setOptions, show, hints = {}, labels = {} }) => {
+// texts: another label for the "update existing" option.
+export const Options = ({ options, setOptions, show, hints = {}, labels = {}, texts = {} }) => {
   const { t } = useI18n();
   const hint = (k) => t(hints[k] || `shopify.options.${k}Hint`);
   const set = (k) => (v) => setOptions((o) => ({ ...o, [k]: v }));
@@ -135,7 +136,7 @@ export const Options = ({ options, setOptions, show, hints = {}, labels = {} }) 
       )}
       {show.includes("images") && <Toggle checked={options.images} onChange={set("images")} label={t("shopify.options.images")} hint={hint("images")} />}
       {show.includes("updateExisting") && (
-        <Toggle checked={options.updateExisting} onChange={set("updateExisting")} label={t("shopify.options.updateExisting")} hint={hint("updateExisting")} />
+        <Toggle checked={options.updateExisting} onChange={set("updateExisting")} label={t(texts.updateExisting || "shopify.options.updateExisting")} hint={hint("updateExisting")} />
       )}
       {show.includes("theme") && <Toggle checked={!!options.theme} onChange={set("theme")} label={t("shopify.options.theme")} hint={hint("theme")} />}
       {show.includes("customers") && (
@@ -329,7 +330,7 @@ const ShopifyImport = () => {
   };
 
   const kinds = new Set(files.map((f) => f.report.kind));
-  const importable = files.some((f) => ["products", "customers", "inventory"].includes(f.report.kind) && !f.report.error);
+  const importable = files.some((f) => ["products", "customers", "inventory", "orders"].includes(f.report.kind) && !f.report.error);
 
   const importFiles = async () => {
     setStarting(true);
@@ -518,9 +519,9 @@ const ShopifyImport = () => {
               ))}
             </ul>
           )}
-          {duplicates && duplicates.products + duplicates.customers + duplicates.stockLevels > 0 && (
+          {duplicates && duplicates.products + duplicates.customers + duplicates.stockLevels + (duplicates.orders || 0) > 0 && (
             <p className="small muted">
-              {t("shopify.duplicates", { products: duplicates.products, customers: duplicates.customers, stock: duplicates.stockLevels })}
+              {t("shopify.duplicates", { products: duplicates.products, customers: duplicates.customers, stock: duplicates.stockLevels, orders: duplicates.orders || 0 })}
             </p>
           )}
           {importable && (
@@ -531,7 +532,10 @@ const ShopifyImport = () => {
                 show={[
                   ...(kinds.has("products") ? ["products", "only", "categories", "images", "updateExisting"] : []),
                   ...(kinds.has("customers") ? ["customers"] : []),
+                  ...(kinds.has("orders") ? ["orders", "updateExisting"] : []),
                 ]}
+                hints={kinds.has("orders") ? { updateExisting: kinds.has("products") ? "shopify.options.updateAllHint" : "shopify.options.updateOrdersHint" } : {}}
+                texts={kinds.has("orders") ? { updateExisting: kinds.has("products") ? "shopify.options.updateAll" : "shopify.options.updateOrders" } : {}}
               />
               {kinds.has("inventory") && !kinds.has("products") && <p className="small muted">{t("shopify.inventoryOnly")}</p>}
               <div className="row">

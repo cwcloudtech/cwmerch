@@ -23,7 +23,7 @@ import (
 )
 
 // ShopifyHandler imports a Shopify shop: its CSV exports (products,
-// customers, inventory), or its Admin API with a custom app's token.
+// customers, inventory, orders), or its Admin API with a custom app's token.
 type ShopifyHandler struct {
 	// Infra shares locks and rate limits between instances (in the database).
 	Infra      *infra.Service
@@ -119,9 +119,9 @@ func (h *ShopifyHandler) Analyze(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	dp, dc, ds := data.Dedupe()
+	dp, dc, ds, do := data.Dedupe()
 	writeJSON(w, http.StatusOK, shopifyAnalysis{Files: reports, Currency: h.woo.Currency(r.Context()),
-		Duplicates: map[string]int{"products": dp, "customers": dc, "stockLevels": ds}})
+		Duplicates: map[string]int{"products": dp, "customers": dc, "stockLevels": ds, "orders": do}})
 }
 
 // ImportFiles is POST /v1/admin/shopify/import: imports the files (202, then
@@ -131,15 +131,15 @@ func (h *ShopifyHandler) ImportFiles(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	opts := shopify.Options{Categories: true, Products: true, Customers: true, Images: true, UpdateExisting: true}
+	opts := shopify.Options{Categories: true, Products: true, Customers: true, Orders: true, Images: true, UpdateExisting: true}
 	if raw := r.FormValue("options"); raw != "" {
 		if err := json.Unmarshal([]byte(raw), &opts); err != nil {
 			writeError(w, http.StatusBadRequest, "Invalid options", CodeInvalidRequestBody)
 			return
 		}
 	}
-	if len(data.Products) == 0 && len(data.Customers) == 0 && len(data.Stock) == 0 {
-		writeError(w, http.StatusBadRequest, "None of the files is a Shopify products, customers or inventory export", "errors.shopifyNothingToImport")
+	if len(data.Products) == 0 && len(data.Customers) == 0 && len(data.Stock) == 0 && len(data.Orders) == 0 {
+		writeError(w, http.StatusBadRequest, "None of the files is a Shopify products, customers, inventory or orders export", "errors.shopifyNothingToImport")
 		return
 	}
 	lease, ok := jobLock(w, r, h.Infra, "shopify-import", shopify.ErrRunning.Error(), "errors.shopifyImportRunning")
@@ -158,7 +158,7 @@ func (h *ShopifyHandler) ImportFiles(w http.ResponseWriter, r *http.Request) {
 		names = append(names, rep.Name+" ("+rep.Kind+")")
 	}
 	h.audit.record(r, models.AuditShopifyImported, models.AuditSubjectSetting, "shopify", map[string]any{
-		"source": "files", "files": names, "products": len(data.Products), "customers": len(data.Customers), "job": job.ID})
+		"source": "files", "files": names, "products": len(data.Products), "customers": len(data.Customers), "orders": len(data.Orders), "job": job.ID})
 	writeJSON(w, http.StatusAccepted, job)
 }
 

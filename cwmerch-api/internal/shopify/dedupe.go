@@ -305,7 +305,7 @@ func (s *Service) identical(ctx context.Context, id uint64, p Product, cats map[
 // twice, overlapping exports): products by handle (their variants and
 // images merged), customers by email, stock levels by variant (the last
 // file wins). It answers how many duplicates were merged.
-func (d *Data) Dedupe() (products, customers, stock int) {
+func (d *Data) Dedupe() (products, customers, stock, orders int) {
 	byHandle := map[string]int{}
 	merged := []Product{}
 	for _, p := range d.Products {
@@ -370,5 +370,18 @@ func (d *Data) Dedupe() (products, customers, stock int) {
 		ls = append(ls, l)
 	}
 	d.Stock = ls
-	return products, customers, stock
+	// an order in two exports: the last file's
+	bySource := map[string]int{}
+	os := []Order{}
+	for _, o := range d.Orders {
+		if i, ok := bySource[o.SourceID]; ok {
+			orders++
+			os[i] = o
+			continue
+		}
+		bySource[o.SourceID] = len(os)
+		os = append(os, o)
+	}
+	d.Orders = os
+	return products, customers, stock, orders
 }

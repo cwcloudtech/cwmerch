@@ -29,7 +29,7 @@ func TestFromGQLProductModels(t *testing.T) {
 		t.Fatalf("models: %+v", p.Models)
 	}
 	d := Data{Products: []Product{p, {Handle: "poussette", Models: []ModelRef{want[0], {Src: "https://cdn.shopify.com/o.glb"}}}}}
-	if n, _, _ := d.Dedupe(); n != 1 || len(d.Products[0].Models) != 3 {
+	if n, _, _, _ := d.Dedupe(); n != 1 || len(d.Products[0].Models) != 3 {
 		t.Fatalf("dedupe: %d %+v", n, d.Products[0].Models)
 	}
 }

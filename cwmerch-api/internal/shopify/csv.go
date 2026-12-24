@@ -22,6 +22,7 @@ type FileReport struct {
 	Categories  int      `json:"categories,omitempty"`
 	Customers   int      `json:"customers,omitempty"`
 	StockLevels int      `json:"stockLevels,omitempty"`
+	Orders      int      `json:"orders,omitempty"`
 	Warnings    []string `json:"warnings,omitempty"`
 	Error       string   `json:"error,omitempty"`
 }
@@ -143,9 +144,10 @@ func ParseFile(name string, r io.Reader) (FileReport, Data, error) {
 		d.Stock = parseInventory(h, rows)
 		rep.StockLevels = len(d.Stock)
 	case KindOrders:
-		rep.Warnings = append(rep.Warnings, "orders exports are not imported")
+		d.Orders, rep.Warnings = parseOrders(h, rows)
+		rep.Orders = len(d.Orders)
 	default:
-		rep.Warnings = append(rep.Warnings, "not a Shopify products, customers or inventory export")
+		rep.Warnings = append(rep.Warnings, "not a Shopify products, customers, inventory or orders export")
 	}
 	return rep, d, nil
 }

@@ -11,7 +11,7 @@ import (
 
 // importOrder writes a past order as it was (woo.ImportOrder: no side
 // effect), its customer found by email among the accounts, its lines'
-// products by their source mark (else their SKU).
+// products by their source mark (else their SKU, else as linkByName found).
 func (s *Service) importOrder(ctx context.Context, st *Step, o Order, opts Options) {
 	what := "order " + o.Reference
 	if o.Reference == "" {
@@ -60,6 +60,9 @@ func (s *Service) importOrder(ctx context.Context, st *Step, o Order, opts Optio
 			}
 		}
 		if line.ProductID == 0 {
+			line.ProductID, line.VariationID = l.ProductID, l.VariationID
+		}
+		if line.ProductID == 0 {
 			missing++
 		}
 		in.Lines = append(in.Lines, line)
@@ -69,7 +72,7 @@ func (s *Service) importOrder(ctx context.Context, st *Step, o Order, opts Optio
 		label = o.Status
 	}
 	in.Notes = append(in.Notes, woo.ImportedNote{At: o.CreatedAt,
-		Text: fmt.Sprintf("Imported from PrestaShop: order %s (%s).", o.Reference, label)})
+		Text: fmt.Sprintf("Imported from %s: order %s (%s).", platformOf(o.SourceID), o.Reference, label)})
 	in.Notes = append(in.Notes, o.History...)
 	_, outcome, err := s.Woo.ImportOrder(ctx, in, opts.UpdateExisting)
 	if err != nil {

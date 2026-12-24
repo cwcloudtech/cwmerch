@@ -130,6 +130,7 @@ type Data struct {
 	Customers   []Customer   `json:"customers"`
 	Collections []Collection `json:"collections"`
 	Stock       []StockLevel `json:"stock"`
+	Orders      []Order      `json:"-"`
 }
 
 // Merge adds another file's data.
@@ -138,6 +139,7 @@ func (d *Data) Merge(o Data) {
 	d.Customers = append(d.Customers, o.Customers...)
 	d.Collections = append(d.Collections, o.Collections...)
 	d.Stock = append(d.Stock, o.Stock...)
+	d.Orders = append(d.Orders, o.Orders...)
 }
 
 // The kinds of file recognised.
@@ -145,11 +147,11 @@ const (
 	KindProducts  = "products"
 	KindCustomers = "customers"
 	KindInventory = "inventory"
-	KindOrders    = "orders" // recognised, not imported
+	KindOrders    = "orders"
 	KindUnknown   = "unknown"
 )
 
-// Order is a past order of the source shop (PrestaShop), brought as it was:
+// Order is a past order of the source shop, brought as it was:
 // amounts, status and dates already in WooCommerce's terms.
 type Order struct {
 	SourceID    string // its source mark (see woo.ImportSourceKey)
@@ -185,11 +187,13 @@ type OrderLine struct {
 	Options       []string
 	Name          string
 	SKU           string
-	Quantity      int64
-	Subtotal      float64 // without tax, before the order's discounts
-	SubtotalTax   float64
-	Total         float64 // without tax, after them
-	Tax           float64
+	// found by name (Shopify's export has no product id), 0: not found
+	ProductID, VariationID uint64
+	Quantity               int64
+	Subtotal               float64 // without tax, before the order's discounts
+	SubtotalTax            float64
+	Total                  float64 // without tax, after them
+	Tax                    float64
 }
 
 // Page is a page or blog post of the source shop (PrestaShop's CMS pages,

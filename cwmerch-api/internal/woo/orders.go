@@ -118,8 +118,11 @@ type Refund struct {
 
 // Order is a WooCommerce order.
 type Order struct {
-	ID                 uint64         `json:"id"`
-	Number             string         `json:"number"`
+	ID     uint64 `json:"id"`
+	Number string `json:"number"`
+	// ImportRef is the number the order had in the shop it was imported from
+	// ("#1001"), empty for cwmerch's own orders
+	ImportRef          string         `json:"importRef,omitempty"`
 	OrderKey           string         `json:"orderKey"`
 	Status             string         `json:"status"`
 	StatusLabel        string         `json:"statusLabel"`
@@ -395,6 +398,7 @@ func (s *Store) loadOrders(ctx context.Context, q db.Querier, ids []uint64) (map
 	}
 	for _, o := range orders {
 		o.Number = strconv.FormatUint(o.ID, 10)
+		o.ImportRef = o.Meta[metaImportRef]
 		o.StatusLabel = StatusLabel(o.Status)
 		o.CartTax = 0
 		for _, t := range o.TaxLines {
@@ -612,6 +616,9 @@ type OrderQuery struct {
 	PerPage                  int
 }
 
+// metaImportRef is an imported order's number in the shop it comes from.
+const metaImportRef = "_cwmerch_import_ref"
+
 // metaDeliveryDate: WooCommerce has no delivery date of its own; this is the
 // order meta the delivery date plugins use ("Y-m-d").
 const metaDeliveryDate = "delivery_date"
@@ -692,13 +699,21 @@ func (s *Store) Orders(ctx context.Context, q OrderQuery) (Paged[Order], error) 
 	}
 	if q.Search != "" {
 		like := "%" + q.Search + "%"
+		q.Search = strings.TrimSpace(q.Search)
+		// the number in the shop it was imported from, with its # or not
+		number := strings.TrimPrefix(q.Search, "#")
+		table, ref := s.T("postmeta"), "r.post_id"
 		if hpos {
-			where = append(where, "(CAST(o.id AS CHAR) = ? OR o.billing_email LIKE ? OR a.first_name LIKE ? OR a.last_name LIKE ? OR a.phone LIKE ? OR a.company LIKE ?)")
-			args = append(args, q.Search, like, like, like, like, like)
+			table, ref = s.T("wc_orders_meta"), "r.order_id"
+		}
+		imported := ` OR EXISTS (SELECT 1 FROM ` + table + ` r WHERE ` + ref + ` = ` + idCol + ` AND r.meta_key = '` + metaImportRef + `' AND r.meta_value IN (?, ?)))`
+		if hpos {
+			where = append(where, "(CAST(o.id AS CHAR) = ? OR o.billing_email LIKE ? OR a.first_name LIKE ? OR a.last_name LIKE ? OR a.phone LIKE ? OR a.company LIKE ?"+imported)
+			args = append(args, number, like, like, like, like, like, number, "#"+number)
 		} else {
 			where = append(where, `(CAST(o.ID AS CHAR) = ? OR EXISTS (SELECT 1 FROM `+s.T("postmeta")+` m WHERE m.post_id = o.ID AND m.meta_key IN
-				('_billing_email', '_billing_first_name', '_billing_last_name', '_billing_phone', '_billing_company') AND m.meta_value LIKE ?))`)
-			args = append(args, q.Search, like)
+				('_billing_email', '_billing_first_name', '_billing_last_name', '_billing_phone', '_billing_company') AND m.meta_value LIKE ?)`+imported)
+			args = append(args, number, like, number, "#"+number)
 		}
 	}
 	w := strings.Join(where, " AND ")

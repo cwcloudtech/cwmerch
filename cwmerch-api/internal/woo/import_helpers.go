@@ -285,3 +285,21 @@ func (s *Store) ContentImportHash(ctx context.Context, id uint64) string {
 func (s *Store) SetContentImportHash(ctx context.Context, id uint64, hash string) error {
 	return s.setPostMeta(ctx, s.DB, id, importHashKey, hash)
 }
+
+// EachProductName gives every product's id and name (not the trash's).
+func (s *Store) EachProductName(ctx context.Context, fn func(id uint64, name string)) error {
+	rows, err := s.DB.QueryContext(ctx, `SELECT ID, post_title FROM `+s.T("posts")+` WHERE post_type = 'product' AND post_status NOT IN ('trash', 'auto-draft')`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uint64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return err
+		}
+		fn(id, name)
+	}
+	return rows.Err()
+}

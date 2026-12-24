@@ -215,7 +215,7 @@ func TestDedupe(t *testing.T) {
 	d.Merge(b)
 	d.Merge(c1)
 	d.Merge(c2)
-	dp, dc, _ := d.Dedupe()
+	dp, dc, _, _ := d.Dedupe()
 	if dp != 2 || dc != 1 || len(d.Products) != 2 || len(d.Customers) != 1 || len(d.Products[0].Variants) != 2 || len(d.Products[0].Images) != 3 {
 		t.Fatalf("dedupe: %d %d %+v", dp, dc, d)
 	}

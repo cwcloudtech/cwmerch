@@ -457,7 +457,8 @@
     "number": "Order",
     "refund": "Refund",
     "status": "Status",
-    "deliveryDate": "Delivery date"
+    "deliveryDate": "Delivery date",
+    "importRef": "Former order {{number}}"
   },
   "status": {
     "pending": "Pending payment",
@@ -2430,12 +2431,12 @@
   },
   "shopify": {
     "title": "Import from Shopify",
-    "subtitle": "Bring a Shopify shop's products, categories and customers into this shop.",
+    "subtitle": "Bring a Shopify shop's products, categories, customers and orders into this shop.",
     "tabFiles": "CSV exports",
     "tabApi": "Shopify API",
-    "filesIntro": "In Shopify, export your products (Products > Export), customers (Customers > Export) and, if you want the stock levels, the inventory (Products > Inventory > Export), as CSV for Excel, Numbers or other spreadsheet programs. Drop them all here: each file is recognised automatically.",
+    "filesIntro": "In Shopify, export your products (Products > Export), customers (Customers > Export), orders (Orders > Export) and, if you want the stock levels, the inventory (Products > Inventory > Export), as CSV for Excel, Numbers or other spreadsheet programs. Drop them all here: each file is recognised automatically.",
     "drop": "Drop your Shopify CSV files here, or click to choose them",
-    "dropHint": "Several files at once · products, customers, inventory",
+    "dropHint": "Several files at once · products, customers, inventory, orders",
     "analyzing": "Reading the files…",
     "csvOnly": "Only CSV files are read",
     "rows": "{{n}} line(s)",
@@ -2445,13 +2446,14 @@
       "images": "{{n}} image(s)",
       "categories": "{{n}} categorie(s)",
       "customers": "{{n}} customer(s)",
-      "stockLevels": "{{n}} stock level(s)"
+      "stockLevels": "{{n}} stock level(s)",
+      "orders": "{{n}} order(s)"
     },
     "kinds": {
       "products": "Products",
       "customers": "Customers",
       "inventory": "Inventory",
-      "orders": "Orders (not imported)",
+      "orders": "Orders",
       "unknown": "Not recognised"
     },
     "inventoryOnly": "The stock levels are applied to the products already here (by SKU, else by handle and options).",
@@ -2472,7 +2474,12 @@
       "orders": "Orders",
       "pages": "Pages and blog posts",
       "preprod": "Put the shop in preprod mode before importing",
-      "preprodHint": "The shop is reserved to its administrators before anything is imported: visitors never see a half-imported catalogue. It stays on: turn it off in Settings > Shop once you checked the result."
+      "preprodHint": "The shop is reserved to its administrators before anything is imported: visitors never see a half-imported catalogue. It stays on: turn it off in Settings > Shop once you checked the result.",
+      "ordersHint": "The history as it was: dates, amounts, addresses and status. No email sent, no stock changed. Each order is linked to the account with the same email (import the customers before, or at the same time) and each item to its product by SKU, else by name and variant.",
+      "updateOrders": "Update the orders already imported",
+      "updateOrdersHint": "An order already imported takes this file's status, amounts and addresses, even if you changed it here. Otherwise it is left as is.",
+      "updateAll": "Update the products and orders already imported",
+      "updateAllHint": "A product with the same handle (slug) or SKU is updated. An order already imported takes the file's status, amounts and addresses, even if you changed it here. Otherwise they are left as is."
     },
     "import": "Import",
     "progress": "Import",
@@ -2584,7 +2591,7 @@
     "savedNote": "Credentials of {{shop}} saved on {{date}} (the secret sealed in the database).",
     "willSave": "The credentials are saved (the secret sealed) once the connection works.",
     "cannotSave": "The credentials can't be saved: set CWMERCH_SECRET_KEY on the API (secrets are never stored in clear).",
-    "duplicates": "The files repeat {{products}} product(s), {{customers}} customer(s) and {{stock}} stock level(s) between them: they are merged (no duplicates)."
+    "duplicates": "The files repeat {{products}} product(s), {{customers}} customer(s), {{stock}} stock level(s) and {{orders}} order(s) between them: they are merged (no duplicates)."
   },
   "purchaseOrder": {
     "title": "Purchase order",

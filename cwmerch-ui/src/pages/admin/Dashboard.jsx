@@ -126,6 +126,7 @@ export const OrdersTable = ({ orders, onChanged }) => {
                 <Link to={`/admin/orders/${o.id}`}>
                   #{o.number || o.id} {[o.billing?.firstName, o.billing?.lastName].filter(Boolean).join(" ")}
                 </Link>
+                {o.importRef && <div className="small muted">{t("order.importRef", { number: o.importRef })}</div>}
               </td>
               <td>{formatDate(o.createdAt)}</td>
               <td>{o.deliveryDate ? formatDate(`${o.deliveryDate}T00:00:00`) : <span className="muted">—</span>}</td>

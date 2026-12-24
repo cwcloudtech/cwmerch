@@ -84,6 +84,7 @@ const OrderDetails = ({ order, overview = true }) => {
         <ul className="order-overview">
           <li>
             {t("order.number")} <strong>#{order.number || order.id}</strong>
+            {order.importRef && <small className="muted"> {t("order.importRef", { number: order.importRef })}</small>}
           </li>
           <li>
             {t("order.date")} <strong>{formatDate(order.createdAt)}</strong>

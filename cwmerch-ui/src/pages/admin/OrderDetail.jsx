@@ -312,7 +312,7 @@ const OrderDetail = () => {
 
   return (
     <div className="stack-lg">
-      <PageHead title={t("admin.orders.title", { number: order.number || order.id })} subtitle={`${t("admin.orders.paidVia", { method: order.paymentMethodTitle || order.paymentMethod || "—" })} · ${formatDateTime(order.createdAt)}`}>
+      <PageHead title={t("admin.orders.title", { number: order.number || order.id })} subtitle={`${order.importRef ? `${t("order.importRef", { number: order.importRef })} · ` : ""}${t("admin.orders.paidVia", { method: order.paymentMethodTitle || order.paymentMethod || "—" })} · ${formatDateTime(order.createdAt)}`}>
         <Link to="/admin/orders" className="btn btn-secondary btn-sm">
           <FiArrowLeft aria-hidden="true" /> {t("common.back")}
         </Link>

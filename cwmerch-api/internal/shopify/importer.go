@@ -41,7 +41,7 @@ type Options struct {
 	// colours, name, home SEO); set where cwmerch has none, everywhere with
 	// UpdateExisting
 	Theme bool `json:"theme"`
-	// Orders: the past orders (PrestaShop), as they were (dates, totals,
+	// Orders: the past orders (PrestaShop, Shopify's CSV export), as they were (dates, totals,
 	// status), without any side effect (no email, no stock change); their
 	// customers and products are found among those imported. An order
 	// already imported is updated with UpdateExisting, else left as is.
@@ -296,8 +296,8 @@ func (s *Service) StartFiles(d Data, opts Options, by uint64) (*Job, error) {
 	}
 	snapshot := *j
 	s.run(func(ctx context.Context) error {
-		if dp, dc, ds := d.Dedupe(); dp+dc+ds > 0 {
-			s.warn(fmt.Sprintf("duplicates across the files merged: %d product(s), %d customer(s), %d stock level(s)", dp, dc, ds))
+		if dp, dc, ds, do := d.Dedupe(); dp+dc+ds+do > 0 {
+			s.warn(fmt.Sprintf("duplicates across the files merged: %d product(s), %d customer(s), %d stock level(s), %d order(s)", dp, dc, ds, do))
 		}
 		if only := opts.OnlyHandles(); only != nil {
 			// just the products asked for (and their categories)
@@ -336,6 +336,17 @@ func (s *Service) StartFiles(d Data, opts Options, by uint64) (*Job, error) {
 			st := s.step("customers", int64(len(d.Customers)))
 			for _, c := range d.Customers {
 				s.importCustomer(ctx, st, c)
+			}
+		}
+		if opts.Orders && len(d.Orders) > 0 {
+			st := s.step("orders", int64(len(d.Orders)))
+			names, err := s.productNames(ctx)
+			if err != nil {
+				s.warn("orders: products by name: " + err.Error())
+			}
+			for _, o := range d.Orders {
+				s.linkByName(ctx, names, &o)
+				s.importOrder(ctx, st, o, opts)
 			}
 		}
 		return nil

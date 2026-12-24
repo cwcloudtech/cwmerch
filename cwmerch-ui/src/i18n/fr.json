@@ -457,7 +457,8 @@
     "number": "Commande",
     "refund": "Remboursement",
     "status": "État",
-    "deliveryDate": "Date de livraison"
+    "deliveryDate": "Date de livraison",
+    "importRef": "Ancienne commande {{number}}"
   },
   "status": {
     "pending": "En attente de paiement",
@@ -2430,12 +2431,12 @@
   },
   "shopify": {
     "title": "Importer depuis Shopify",
-    "subtitle": "Récupérez les produits, catégories et clients d'une boutique Shopify dans cette boutique.",
+    "subtitle": "Récupérez les produits, catégories, clients et commandes d'une boutique Shopify dans cette boutique.",
     "tabFiles": "Exports CSV",
     "tabApi": "API Shopify",
-    "filesIntro": "Dans Shopify, exportez vos produits (Produits > Exporter), vos clients (Clients > Exporter) et, si vous voulez les niveaux de stock, l'inventaire (Produits > Stock > Exporter), au format CSV pour Excel, Numbers ou un autre tableur. Déposez-les tous ici : chaque fichier est reconnu automatiquement.",
+    "filesIntro": "Dans Shopify, exportez vos produits (Produits > Exporter), vos clients (Clients > Exporter), vos commandes (Commandes > Exporter) et, si vous voulez les niveaux de stock, l'inventaire (Produits > Stock > Exporter), au format CSV pour Excel, Numbers ou un autre tableur. Déposez-les tous ici : chaque fichier est reconnu automatiquement.",
     "drop": "Déposez vos fichiers CSV Shopify ici, ou cliquez pour les choisir",
-    "dropHint": "Plusieurs fichiers à la fois · produits, clients, inventaire",
+    "dropHint": "Plusieurs fichiers à la fois · produits, clients, inventaire, commandes",
     "analyzing": "Lecture des fichiers…",
     "csvOnly": "Seuls les fichiers CSV sont lus",
     "rows": "{{n}} ligne(s)",
@@ -2445,13 +2446,14 @@
       "images": "{{n}} image(s)",
       "categories": "{{n}} catégorie(s)",
       "customers": "{{n}} client(s)",
-      "stockLevels": "{{n}} niveau(x) de stock"
+      "stockLevels": "{{n}} niveau(x) de stock",
+      "orders": "{{n}} commande(s)"
     },
     "kinds": {
       "products": "Produits",
       "customers": "Clients",
       "inventory": "Inventaire",
-      "orders": "Commandes (non importées)",
+      "orders": "Commandes",
       "unknown": "Non reconnu"
     },
     "inventoryOnly": "Les niveaux de stock sont appliqués aux produits déjà présents (par UGS, sinon par identifiant et options).",
@@ -2472,7 +2474,12 @@
       "orders": "Commandes",
       "pages": "Pages et articles de blog",
       "preprod": "Mettre la boutique en mode préprod avant l'import",
-      "preprodHint": "La boutique est réservée à ses administrateurs avant que quoi que ce soit soit importé : les visiteurs ne voient jamais un catalogue à moitié importé. Le mode reste actif : désactivez-le dans Réglages > Boutique une fois le résultat vérifié."
+      "preprodHint": "La boutique est réservée à ses administrateurs avant que quoi que ce soit soit importé : les visiteurs ne voient jamais un catalogue à moitié importé. Le mode reste actif : désactivez-le dans Réglages > Boutique une fois le résultat vérifié.",
+      "ordersHint": "L'historique tel quel : dates, montants, adresses et statut. Aucun e-mail envoyé, aucun stock modifié. Chaque commande est rattachée au compte qui a le même e-mail (importez les clients avant, ou en même temps) et chaque article à son produit par UGS, sinon par nom et variante.",
+      "updateOrders": "Mettre à jour les commandes déjà importées",
+      "updateOrdersHint": "Une commande déjà importée reprend le statut, les montants et les adresses de ce fichier, même si vous l'avez modifiée ici. Sinon elle est laissée telle quelle.",
+      "updateAll": "Mettre à jour les produits et commandes déjà importés",
+      "updateAllHint": "Un produit avec le même identifiant (slug) ou la même UGS est mis à jour. Une commande déjà importée reprend le statut, les montants et les adresses du fichier, même si vous l'avez modifiée ici. Sinon ils sont laissés tels quels."
     },
     "import": "Importer",
     "progress": "Import",
@@ -2584,7 +2591,7 @@
     "savedNote": "Credentials de {{shop}} enregistrés le {{date}} (le secret chiffré en base).",
     "willSave": "Les credentials sont enregistrés (le secret chiffré) dès que la connexion fonctionne.",
     "cannotSave": "Les credentials ne peuvent pas être enregistrés : définissez CWMERCH_SECRET_KEY sur l'API (les secrets ne sont jamais stockés en clair).",
-    "duplicates": "Les fichiers répètent entre eux {{products}} produit(s), {{customers}} client(s) et {{stock}} niveau(x) de stock : ils sont fusionnés (pas de doublons)."
+    "duplicates": "Les fichiers répètent entre eux {{products}} produit(s), {{customers}} client(s), {{stock}} niveau(x) de stock et {{orders}} commande(s) : ils sont fusionnés (pas de doublons)."
   },
   "purchaseOrder": {
     "title": "Bon de commande",
