@@ -22,6 +22,15 @@ func TestMarkdownHTML(t *testing.T) {
 	}
 }
 
+func TestMarkdownLinks(t *testing.T) {
+	if got := markdownHTML("[Appeler](tel:+21600000000)"); !strings.Contains(got, `href="tel:+21600000000"`) {
+		t.Errorf("a phone link is kept: %s", got)
+	}
+	if got := markdownHTML("[x](javascript:alert(1))"); strings.Contains(got, "javascript:") {
+		t.Errorf("a script address is dropped: %s", got)
+	}
+}
+
 func TestChosenCategories(t *testing.T) {
 	cats := []woo.Term{{ID: 1, Slug: "a"}, {ID: 2, Slug: "b", Parent: 1}, {ID: 3, Slug: "uncategorized"}, {ID: 4, Slug: "c"}, {ID: 5, Slug: "d"}}
 	ids := func(ts []woo.Term) (out []uint64) {

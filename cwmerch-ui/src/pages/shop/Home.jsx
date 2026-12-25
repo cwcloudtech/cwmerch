@@ -13,6 +13,7 @@ import { ProductGrid } from "../../components/ProductCard";
 import Img from "../../components/Img";
 import { Spinner } from "../../components/ui";
 import { tagIcon } from "../../lib/tagIcons";
+import { shopUrlTransform } from "../../lib/markdownLinks";
 
 const DEFAULT_SECTIONS = [
   { type: "categories", limit: 8 },
@@ -63,7 +64,7 @@ const SmartLink = ({ to, className, children, ...rest }) =>
 
 const Markdown = ({ children }) => (
   <div className="markdown">
-    <ReactMarkdown remarkPlugins={[remarkGfm]}>{children || ""}</ReactMarkdown>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={shopUrlTransform}>{children || ""}</ReactMarkdown>
   </div>
 );
 
