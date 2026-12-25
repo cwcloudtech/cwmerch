@@ -772,21 +772,18 @@ Checks: `go vet ./... && go test ./...` in `cwmerch-api`, `pnpm run lint && pnpm
 
 ## Delivery
 
-GitLab CI on `main`: `mirror` (`ci/mirror.sh`, pushes the repository to its GitHub and `pgitlab` mirrors), `build`
+GitLab CI on `main`: `mirror` (`ci/mirror.sh`, pushes the repository to its GitHub and `pgitlab` mirrors) and `build`
 (`ci/prune.sh` then `ci/deliver.sh`: builds the `cwmerch-api` and `cwmerch-ui` images with
 `docker buildx bake` and pushes them to the registry with the version from `VERSION`, plus `version-sha`
-and `latest` tags) and `deploy` (`ci/deploy.sh` -> `ci/upgrade-version.py`, like cwcloud's but one script
-for the API and the UI).
+and `latest` tags).
 Registry: `rg.fr-par.scw.cloud/cwmerch-eesgg6` (`cwmerch-api`, `cwmerch-ui`).
 
-`deploy` upgrades each infrastructure repository of `ci/upgrades/<branch>.json` (named after the branch the pipeline runs on, so `main.json` for `main`): it sets `cwmerch_api_image_tag`
-and `cwmerch_ui_image_tag` (and `cwmerch_version` when present) to the delivered version in `yaml_path`,
-copies the Flyway migrations the repository doesn't have yet under `migration_path` (the role's `templates`
-folder): `cwmerch-db/mysql` into `migrations` and `cwmerch-db/postgresql` into `migrations-postgresql`, the
-role picking one by `cwmerch_db_type` (a released migration is never overwritten), then commits
-and pushes. Each project names the CI variable holding its credentials (`cred`, e.g.
-`GIT_CWCLOUD_CREDENTIALS` = `user:token`). Try it without pushing:
-`VERSION=1.2.3 DRY_RUN=1 WORK_DIR=/tmp/cwmerch python3 ci/upgrade-version.py`.
+Once the pipeline is all green, the GitOps bump rules of the project on Gitness (*Settings > Repository >
+GitOps bump rules*) upgrade each infrastructure repository: they set `cwmerch_api_image_tag`,
+`cwmerch_ui_image_tag` and `cwmerch_version` to the version of `VERSION`, and add the Flyway migrations it
+doesn't have yet to the role's `templates` folder: `cwmerch-db/mysql` into `migrations` and
+`cwmerch-db/postgresql` into `migrations-postgresql`, the role picking one by `cwmerch_db_type` (a released
+migration is never overwritten). Both folders are copied whole: keep only migrations in them.
 
 ## License
 

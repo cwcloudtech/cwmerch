@@ -45,7 +45,7 @@ Tested on PostgreSQL 17.
 | `mysql/V2__cwmerch_tables.sql` | cwmerch's own `${table_prefix}cwmerch_*` tables. |
 | `mysql/V3__woocommerce_defaults.sql` | Idempotent seed of a fresh install's defaults: core options, the `<prefix>user_roles` roles/capabilities, WooCommerce settings (EUR, HPOS on, BACS/cheque/COD disabled), `product_type` / `product_visibility` / `product_cat` "Uncategorized" terms, and `default_product_cat`. It only inserts missing rows and never overwrites, so it is safe on a populated shop. |
 | `mysql/V4__default_vat_rates.sql` | Default VAT rates in WooCommerce's `woocommerce_tax_rates` (Standard class): Tunisia TVA 19 %, France TVA 20 %. Only for a country with no rate yet (never duplicates nor overrides an existing shop's rates); the shop edits them under Settings → Taxes. Applied only when taxes are enabled (`woocommerce_calc_taxes`). |
-| `mysql/init-existing-instance.sql` | Run by hand once, to adopt an existing WooCommerce database: creates `flyway_schema_history` and marks V1 as applied. |
+| `init-existing-instance.sql` | Run by hand once, to adopt an existing WooCommerce database: creates `flyway_schema_history` and marks V1 as applied. |
 
 Tested on MySQL 8.4 and MariaDB 11.8.
 
@@ -131,7 +131,7 @@ as applied instead:
    the tables match V1, or at least that every V1 table exists. V1 is never
    executed here, so cwmerch will not create a missing table for you.
 3. Connect to the WordPress database and run the adoption script:
-   `mysql DB < cwmerch-db/mysql/init-existing-instance.sql`.
+   `mysql DB < cwmerch-db/init-existing-instance.sql`.
    It creates `flyway_schema_history` exactly as Flyway 10 does and inserts row 1:
    version `1`, `V1__woocommerce_schema.sql`, `checksum = 1318371643`,
    `success = 1`. You can safely run it again.
