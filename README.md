@@ -17,7 +17,7 @@ the same tables, the same users, the same orders — **or on PostgreSQL**, so it
   without replacing anything: then only the API is needed — see
   [API-only mode](#api-only-mode-an-ai-agent-for-woocommerce).
 
-Public repository: https://gitlab.cwcloud.tech/oss/cwcloud/cwmerch.git — documentation:
+Public repository: https://gitness.cwcloud.tech/oss/cwcloud/cwmerch.git — documentation:
 https://www.cwcloud.tech/docs/tutorials/cwmerch
 
 ## Features
