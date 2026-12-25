@@ -50,14 +50,14 @@ var homeProductQueries = map[string]woo.ProductQuery{
 // as links, testimonials, FAQ) - put in index.html's mount point so that
 // search engines read it without running the storefront, which replaces it
 // when it starts.
-func (r *Renderer) homeBody(ctx context.Context, app woo.Appearance, shop, lang string) string {
+func (r *Renderer) homeBody(ctx context.Context, app woo.Appearance, heading, lang string) string {
 	titles := homeTitles[lang]
 	if titles == nil {
 		titles = homeTitles["en"]
 	}
 	e := html.EscapeString
 	var b strings.Builder
-	b.WriteString(`<main class="home cwmerch-prerender"><h1 class="sr-only">` + e(shop) + `</h1>`)
+	b.WriteString(`<main class="home cwmerch-prerender"><h1 class="sr-only">` + e(heading) + `</h1>`)
 	slide := func(s woo.Slide) {
 		if strings.TrimSpace(s.Title) == "" && strings.TrimSpace(s.Subtitle) == "" {
 			return

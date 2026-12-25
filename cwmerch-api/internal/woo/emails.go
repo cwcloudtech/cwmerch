@@ -2,6 +2,7 @@ package woo
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"cwmerch-api/internal/php"
@@ -110,6 +111,20 @@ func (s *Store) Lang(ctx context.Context) string {
 		}
 	}
 	return "en"
+}
+
+// PageLang is the language the storefront's pages declare (<html lang>): Lang
+// when the shop offers it, else the shop's default language. A wrong one makes
+// browsers translate a page that is already in the visitor's language.
+func (s *Store) PageLang(ctx context.Context) string {
+	return pageLang(s.Lang(ctx), s.ShopConfig(ctx))
+}
+
+func pageLang(lang string, c ShopConfig) string {
+	if slices.Contains(c.Languages, lang) || c.DefaultLanguage == "" {
+		return lang
+	}
+	return c.DefaultLanguage
 }
 
 // PDFLang is the language of PDF exports: never Arabic (English instead).

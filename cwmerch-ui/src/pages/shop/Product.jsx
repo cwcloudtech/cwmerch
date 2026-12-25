@@ -41,11 +41,20 @@ const matchVariation = (variations, attributes, selected) => {
   );
 };
 
-const stockText = (item, t) => {
+// showsQuantity applies the shop's stock display setting: always (""), only when
+// the stock is low (the variation's threshold, else the product's, else the
+// shop's) or never.
+const showsQuantity = (item, product, settings) => {
+  if (settings.stockFormat === "no_amount") return false;
+  if (settings.stockFormat !== "low_amount") return true;
+  return Number(item.stockQuantity) <= Number(item.lowStockAmount ?? product?.lowStockAmount ?? settings.lowStockAmount ?? 2);
+};
+
+const stockText = (item, t, settings, product) => {
   if (!item) return "";
   if (item.stockStatus === "outofstock") return t("product.outOfStock");
   if (item.stockStatus === "onbackorder") return t("product.onBackorder");
-  if (item.manageStock && item.stockQuantity !== null && item.stockQuantity !== undefined) return t("product.inStockCount", { count: item.stockQuantity });
+  if (item.manageStock && item.stockQuantity !== null && item.stockQuantity !== undefined && showsQuantity(item, product, settings)) return t("product.inStockCount", { count: item.stockQuantity });
   return t("product.inStock");
 };
 
@@ -192,6 +201,7 @@ const GroupedChildren = ({ ids }) => {
     [ids.join(",")],
     []
   );
+  const { settings } = useShop();
   const [qty, setQty] = useState({});
   if (loading) return <Spinner />;
   const addAll = () => {
@@ -234,7 +244,7 @@ const GroupedChildren = ({ ids }) => {
               <td>
                 <Price item={c} />
               </td>
-              <td className="small muted">{stockText(c, t)}</td>
+              <td className="small muted">{stockText(c, t, settings)}</td>
             </tr>
           ))}
         </tbody>
@@ -499,7 +509,7 @@ const Product = ({ slug, fallback = null }) => {
                   {variation ? (
                     <div className="variation-info" aria-live="polite">
                       {variation.description && <div dangerouslySetInnerHTML={{ __html: variation.description }} />}
-                      <p className={`stock ${variation.stockStatus}`}>{stockText(variation, t)}</p>
+                      <p className={`stock ${variation.stockStatus}`}>{stockText(variation, t, settings, product)}</p>
                       {variation.sku && <p className="small muted">{t("product.sku")}: {variation.sku}</p>}
                     </div>
                   ) : (
@@ -511,7 +521,7 @@ const Product = ({ slug, fallback = null }) => {
                   )}
                 </div>
               )}
-              {product.type !== "variable" && <p className={`stock ${product.stockStatus}`}>{stockText(product, t)}</p>}
+              {product.type !== "variable" && <p className={`stock ${product.stockStatus}`}>{stockText(product, t, settings)}</p>}
               <div className="buy-row">
                 {!product.soldIndividually && <QuantityInput id="qty" value={quantity} onChange={setQuantity} max={maxQty} />}
                 <button type="submit" className="btn btn-primary btn-lg" disabled={!purchasable}>

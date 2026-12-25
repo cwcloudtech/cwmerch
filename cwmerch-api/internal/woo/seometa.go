@@ -364,7 +364,9 @@ type SEOSettings struct {
 	AlternateName string `json:"alternateName"`
 	// Templates (%%variables%%) per content type; empty description =
 	// the content's own excerpt.
-	HomeTitle           string `json:"homeTitle"`
+	HomeTitle string `json:"homeTitle"`
+	// HomeHeading is the home page's main heading (H1), "" = the shop's name.
+	HomeHeading         string `json:"homeHeading"`
 	HomeDescription     string `json:"homeDescription"`
 	ProductTitle        string `json:"productTitle"`
 	ProductDescription  string `json:"productDescription"`
@@ -393,6 +395,9 @@ type SEOSettings struct {
 	OGHomeDesc      string   `json:"ogHomeDescription"`
 	OGHomeImage     string   `json:"ogHomeImage"`
 }
+
+// optionHomeHeading holds the home page's H1 (cwmerch's own: Yoast has none).
+const optionHomeHeading = "cwmerch_home_heading"
 
 // SEOSeparators are the title separators.
 var SEOSeparators = map[string]string{
@@ -445,7 +450,8 @@ func (s *Store) SEOSettings(ctx context.Context) SEOSettings {
 	out := SEOSettings{
 		Separator:   str(t, "separator", "sc-dash"),
 		WebsiteName: str(t, "website_name", ""), AlternateName: str(t, "alternate_website_name", ""),
-		HomeTitle: str(t, "title-home-wpseo", defHomeTitle), HomeDescription: str(t, "metadesc-home-wpseo", ""),
+		HomeHeading: strings.TrimSpace(s.Option(ctx, optionHomeHeading)),
+		HomeTitle:   str(t, "title-home-wpseo", defHomeTitle), HomeDescription: str(t, "metadesc-home-wpseo", ""),
 		ProductTitle: str(t, "title-product", defProductTitle), ProductDescription: str(t, "metadesc-product", ""),
 		ProductNoIndex: boolean(t, "noindex-product", false),
 		ShopTitle:      str(t, "title-ptarchive-product", defShopTitle), ShopDescription: str(t, "metadesc-ptarchive-product", ""),
@@ -521,6 +527,11 @@ func (s *Store) SaveSEOSettings(ctx context.Context, in SEOSettings) (SEOSetting
 	}
 	if err := s.SetOption(ctx, wpseoSocial, php.Marshal(so)); err != nil {
 		return SEOSettings{}, err
+	}
+	if h := strings.Join(strings.Fields(in.HomeHeading), " "); h != s.Option(ctx, optionHomeHeading) {
+		if err := s.SetOption(ctx, optionHomeHeading, h); err != nil {
+			return SEOSettings{}, err
+		}
 	}
 	return s.SEOSettings(ctx), nil
 }

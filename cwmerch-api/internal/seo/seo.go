@@ -124,6 +124,12 @@ func PlainText(s string, max int) string {
 	return strings.TrimRight(cut, " ,.;:") + "…"
 }
 
+// PreprodHead is the head of every page of a shop in preprod: its name and
+// language, nothing of its content, never indexed.
+func PreprodHead(shop, lang string) Head {
+	return Head{Title: shop, Lang: lang, NoIndex: true}
+}
+
 // Page computes the head of a storefront path.
 func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	u, _ := url.Parse(rawPath)
@@ -138,7 +144,7 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 	if app.Logo != nil {
 		logo = app.Logo.Src
 	}
-	lang := r.woo.Lang(ctx)
+	lang := r.woo.PageLang(ctx)
 	set := r.woo.SEOSettings(ctx)
 	if set.WebsiteName != "" {
 		shop = set.WebsiteName
@@ -221,7 +227,7 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 		h.apply(r.woo.HomeHead(ctx, set))
 		h.JSONLD = []any{org, map[string]any{"@context": "https://schema.org", "@type": "WebSite", "name": shop, "url": r.publicUI + "/",
 			"potentialAction": map[string]any{"@type": "SearchAction", "target": r.publicUI + pl.ShopPath() + "?search={search_term_string}", "query-input": "required name=search_term_string"}}}
-		h.Body = r.homeBody(ctx, app, shop, lang)
+		h.Body = r.homeBody(ctx, app, firstOf(set.HomeHeading, shop), lang)
 	case kind == "shop":
 		h.apply(r.woo.ShopHead(ctx, set, pl.ShopPath()))
 		if h.Description == "" {

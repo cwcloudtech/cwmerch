@@ -119,7 +119,7 @@ var copiedOptions = []string{"blogname", "blogdescription", "WPLANG", "timezone_
 	"woocommerce_email_from_address", "woocommerce_email_header_image", "woocommerce_email_footer_text", "woocommerce_email_base_color",
 	"woocommerce_email_background_color", "woocommerce_email_body_background_color", "woocommerce_email_text_color",
 	"woocommerce_gateway_order", "woocommerce_bacs_accounts", "woocommerce_permalinks", "cwmerch_language", "cwmerch_color", "cwmerch_icon",
-	"cwmerch_contact_recipient", "cwmerch_contact_subject", "cwmerch_catalog_sorts", "cwmerch_related_count", "cwmerch_accounting_accounts"}
+	"cwmerch_contact_recipient", "cwmerch_contact_subject", "cwmerch_catalog_sorts", "cwmerch_related_count", "cwmerch_home_heading", "cwmerch_accounting_accounts"}
 
 func (r *Reader) importOptions(ctx context.Context, s *shopify.Service, opts shopify.Options, ids idMaps) {
 	dst := s.Woo

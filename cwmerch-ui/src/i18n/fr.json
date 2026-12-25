@@ -2269,6 +2269,8 @@
       "otherProfiles": "Autres profils",
       "otherProfilesHint": "Une URL par ligne (Instagram, LinkedIn, YouTube...).",
       "defaultImage": "Image de partage par défaut",
+      "homeHeading": "Titre principal (H1)",
+      "homeHeadingHint": "Lu par Google et les lecteurs d'écran, invisible sur la page. Vide : le nom de la boutique.",
       "homeImageHint": "Affichée quand la page d'accueil est partagée. Vide : l'image de partage par défaut, sinon le logo de la boutique.",
       "defaultImageHint": "Utilisée quand une page n'a pas d'image à elle (image sociale, image du produit ou de la catégorie). Vide : le logo de la boutique."
     },

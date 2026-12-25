@@ -66,6 +66,7 @@ type Variation struct {
 	DownloadExpiry int64            `json:"downloadExpiry"`
 	ManageStock    bool             `json:"manageStock"`
 	StockQuantity  *int64           `json:"stockQuantity"`
+	LowStockAmount *int64           `json:"lowStockAmount"` // nil = the product's
 	StockStatus    string           `json:"stockStatus"`
 	Backorders     string           `json:"backorders"`
 	Weight         string           `json:"weight"`
@@ -613,7 +614,7 @@ func (s *Store) hydrateVariations(ctx context.Context, rows []postRow) ([]Variat
 			Status: r.Status, Virtual: m.Bool("_virtual"), Downloadable: m.Bool("_downloadable"),
 			Downloads: downloadsFrom(m["_downloadable_files"]), DownloadLimit: intOr(m["_download_limit"], -1), DownloadExpiry: intOr(m["_download_expiry"], -1),
 			ManageStock: m.Bool("_manage_stock"), StockQuantity: m.IntPtr("_stock"), StockStatus: orDefault(m["_stock_status"], "instock"),
-			Backorders: orDefault(m["_backorders"], "no"), Weight: m["_weight"], Length: m["_length"], Width: m["_width"], Height: m["_height"],
+			Backorders: orDefault(m["_backorders"], "no"), LowStockAmount: m.IntPtr("_low_stock_amount"), Weight: m["_weight"], Length: m["_length"], Width: m["_width"], Height: m["_height"],
 			TaxStatus: orDefault(m["_tax_status"], "taxable"), TaxClass: m["_tax_class"], MenuOrder: r.MenuOrder,
 			Attributes: []AttributeValue{}, stockFromParent: m["_manage_stock"] == "parent",
 		}

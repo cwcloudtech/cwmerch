@@ -2269,6 +2269,8 @@
       "otherProfiles": "Other profiles",
       "otherProfilesHint": "One URL per line (Instagram, LinkedIn, YouTube...).",
       "defaultImage": "Default sharing image",
+      "homeHeading": "Main heading (H1)",
+      "homeHeadingHint": "Read by Google and screen readers, not visible on the page. Empty: the shop's name.",
       "homeImageHint": "Shown when the home page is shared. Empty: the default sharing image, else the shop's logo.",
       "defaultImageHint": "Used when a page has no image of its own (social image, product or category image). Empty: the shop's logo."
     },

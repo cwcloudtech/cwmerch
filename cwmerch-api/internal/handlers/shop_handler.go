@@ -862,7 +862,7 @@ func (h *ShopHandler) SEOHTML(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
-		_, _ = w.Write([]byte(seo.Inject(tpl, seo.Head{Title: h.woo.Option(r.Context(), "blogname"), NoIndex: true})))
+		_, _ = w.Write([]byte(seo.Inject(tpl, seo.PreprodHead(h.woo.Option(r.Context(), "blogname"), h.woo.PageLang(r.Context())))))
 		return
 	}
 	head := h.seo.Page(r.Context(), path)

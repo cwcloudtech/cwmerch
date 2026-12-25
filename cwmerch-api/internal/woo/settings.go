@@ -51,41 +51,46 @@ type ShopSettings struct {
 	// Pages are the shop's enabled pages (about, terms), for the footer.
 	Pages []PageLink `json:"pages"`
 	// Content is the WordPress pages and the blog the storefront links to.
-	Content              ContentNav       `json:"content"`
-	Name                 string           `json:"name"`
-	Description          string           `json:"description"`
-	Currency             string           `json:"currency"`
-	CurrencySymbol       string           `json:"currencySymbol"`
-	CurrencyPosition     string           `json:"currencyPosition"`
-	ThousandSeparator    string           `json:"thousandSeparator"`
-	DecimalSeparator     string           `json:"decimalSeparator"`
-	Decimals             int              `json:"decimals"`
-	WeightUnit           string           `json:"weightUnit"`
-	DimensionUnit        string           `json:"dimensionUnit"`
-	CalcTaxes            bool             `json:"calcTaxes"`
-	PricesIncludeTax     bool             `json:"pricesIncludeTax"`
-	TaxDisplayShop       string           `json:"taxDisplayShop"`
-	TaxDisplayCart       string           `json:"taxDisplayCart"`
-	TaxBasedOn           string           `json:"taxBasedOn"`
-	EnableCoupons        bool             `json:"enableCoupons"`
-	EnableReviews        bool             `json:"enableReviews"`
-	EnableReviewRating   bool             `json:"enableReviewRating"`
-	ReviewRatingRequired bool             `json:"reviewRatingRequired"`
-	VerifiedOwnersOnly   bool             `json:"verifiedOwnersOnly"`
-	GuestCheckout        bool             `json:"guestCheckout"`
-	SignupAtCheckout     bool             `json:"signupAtCheckout"`
-	SignupOnMyAccount    bool             `json:"signupOnMyAccount"`
-	ManageStock          bool             `json:"manageStock"`
-	DefaultCountry       string           `json:"defaultCountry"`
-	DefaultState         string           `json:"defaultState"`
-	AllowedCountries     []string         `json:"allowedCountries"`
-	ShipToCountries      []string         `json:"shipToCountries"`
-	ShippingEnabled      bool             `json:"shippingEnabled"`
-	StoreAddress         StoreAddress     `json:"storeAddress"`
-	PaymentGateways      []GatewaySummary `json:"paymentGateways"`
-	ContactEnabled       bool             `json:"contactEnabled"`
-	OIDCProviders        []string         `json:"oidcProviders"`
-	ShopEnabled          bool             `json:"shopEnabled"`
+	Content              ContentNav `json:"content"`
+	Name                 string     `json:"name"`
+	Description          string     `json:"description"`
+	Currency             string     `json:"currency"`
+	CurrencySymbol       string     `json:"currencySymbol"`
+	CurrencyPosition     string     `json:"currencyPosition"`
+	ThousandSeparator    string     `json:"thousandSeparator"`
+	DecimalSeparator     string     `json:"decimalSeparator"`
+	Decimals             int        `json:"decimals"`
+	WeightUnit           string     `json:"weightUnit"`
+	DimensionUnit        string     `json:"dimensionUnit"`
+	CalcTaxes            bool       `json:"calcTaxes"`
+	PricesIncludeTax     bool       `json:"pricesIncludeTax"`
+	TaxDisplayShop       string     `json:"taxDisplayShop"`
+	TaxDisplayCart       string     `json:"taxDisplayCart"`
+	TaxBasedOn           string     `json:"taxBasedOn"`
+	EnableCoupons        bool       `json:"enableCoupons"`
+	EnableReviews        bool       `json:"enableReviews"`
+	EnableReviewRating   bool       `json:"enableReviewRating"`
+	ReviewRatingRequired bool       `json:"reviewRatingRequired"`
+	VerifiedOwnersOnly   bool       `json:"verifiedOwnersOnly"`
+	GuestCheckout        bool       `json:"guestCheckout"`
+	SignupAtCheckout     bool       `json:"signupAtCheckout"`
+	SignupOnMyAccount    bool       `json:"signupOnMyAccount"`
+	ManageStock          bool       `json:"manageStock"`
+	// StockFormat is when the product pages show the quantity left: "" always,
+	// "low_amount" at or under the low stock threshold (LowStockAmount, unless
+	// the product has its own), "no_amount" never.
+	StockFormat      string           `json:"stockFormat"`
+	LowStockAmount   int              `json:"lowStockAmount"`
+	DefaultCountry   string           `json:"defaultCountry"`
+	DefaultState     string           `json:"defaultState"`
+	AllowedCountries []string         `json:"allowedCountries"`
+	ShipToCountries  []string         `json:"shipToCountries"`
+	ShippingEnabled  bool             `json:"shippingEnabled"`
+	StoreAddress     StoreAddress     `json:"storeAddress"`
+	PaymentGateways  []GatewaySummary `json:"paymentGateways"`
+	ContactEnabled   bool             `json:"contactEnabled"`
+	OIDCProviders    []string         `json:"oidcProviders"`
+	ShopEnabled      bool             `json:"shopEnabled"`
 	// Preprod: the storefront is reserved to the shop's administrators
 	Preprod bool `json:"preprod"`
 	// PhoneConfirmation: no online payment partner is configured, so an
@@ -130,7 +135,9 @@ type ShopSettings struct {
 	// CatalogSorts are the sort options the catalogue offers, in order, and
 	// DefaultSort the one it starts with.
 	CatalogSorts []string `json:"catalogSorts"`
-	DefaultSort  string   `json:"defaultSort"`
+	// HomeHeading is the home page's H1 ("" = the shop's name).
+	HomeHeading string `json:"homeHeading"`
+	DefaultSort string `json:"defaultSort"`
 	// DeliveryCalendar: the delivery date picked at checkout (the days available now).
 	DeliveryCalendar PublicDeliveryCalendar `json:"deliveryCalendar"`
 	// Analytics are the enabled trackers.
@@ -279,6 +286,9 @@ func (s *Store) ShopSettings(ctx context.Context) ShopSettings {
 		SignupAtCheckout:     s.OptionBool(ctx, "woocommerce_enable_signup_and_login_from_checkout", true),
 		SignupOnMyAccount:    s.OptionBool(ctx, "woocommerce_enable_myaccount_registration", true),
 		ManageStock:          s.OptionBool(ctx, "woocommerce_manage_stock", true),
+		HomeHeading:          strings.TrimSpace(s.Option(ctx, optionHomeHeading)),
+		StockFormat:          s.Option(ctx, "woocommerce_stock_format"),
+		LowStockAmount:       s.OptionInt(ctx, "woocommerce_notify_low_stock_amount", 2),
 		DefaultCountry:       country,
 		DefaultState:         state,
 		AllowedCountries:     s.AllowedCountries(ctx),

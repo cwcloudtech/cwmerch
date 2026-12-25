@@ -304,7 +304,7 @@ const Home = () => {
   const sections = appearance?.homeSections?.length ? appearance.homeSections : DEFAULT_SECTIONS;
   return (
     <div className="home">
-      <h1 className="sr-only">{shopName}</h1>
+      <h1 className="sr-only">{settings.homeHeading || shopName}</h1>
       <HeroSlider banner={appearance?.banner} />
       {sections.map((s, i) => {
         if (s.type === "categories") return <CategoriesSection key={i} section={s} />;

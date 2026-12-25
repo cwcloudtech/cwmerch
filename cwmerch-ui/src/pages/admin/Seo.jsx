@@ -159,7 +159,7 @@ const Overview = () => {
 
 const Settings = () => {
   const { t, errMsg } = useI18n();
-  const { appearance } = useShop();
+  const { appearance, shopName } = useShop();
   // what a page is shared with when no sharing image is set (as the API does)
   const logo = appearance?.logo?.src || "";
   const shareFallback = logo || appearance?.banner?.slides?.[0]?.image || "";
@@ -217,6 +217,7 @@ const Settings = () => {
 
       <section className="card stack">
         <h2>{t("seo.settings.homepage")}</h2>
+        <TextField label={t("seo.settings.homeHeading")} value={s.homeHeading || ""} onChange={set("homeHeading")} placeholder={shopName} hint={t("seo.settings.homeHeadingHint")} maxLength={200} />
         <TemplateField label={t("seo.seoTitle")} value={s.homeTitle} onChange={set("homeTitle")} placeholder={DEFAULTS.homeTitle} variables={siteVars} />
         <TemplateField label={t("seo.metaDescription")} value={s.homeDescription} onChange={set("homeDescription")} multiline variables={siteVars} />
         <div className="form-grid">

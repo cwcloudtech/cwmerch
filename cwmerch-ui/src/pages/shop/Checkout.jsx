@@ -375,7 +375,8 @@ const Checkout = () => {
             )}
           </section>
           )}
-          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy || pricing || guestBlocked}>
+          {/* translate="no": a browser taking "Commander" for English turns it into "Commandant" */}
+          <button type="submit" className="btn btn-primary btn-lg btn-block" translate="no" disabled={busy || pricing || guestBlocked}>
             <FiCheckCircle aria-hidden="true" /> {busy ? t("checkout.placing") : t("checkout.placeOrder")}
           </button>
         </aside>
