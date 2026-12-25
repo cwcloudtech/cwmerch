@@ -62,6 +62,9 @@ The WooCommerce features, on WooCommerce's own storage:
   products, pages and blog posts, are shown as colored badges, and a click lists everything carrying
   the tag (its products, then its pages and articles). Stored in `termmeta` (`cwmerch_color`, `cwmerch_icon`) and
   `term_relationships`: no change to the WordPress tables.
+* **Color swatches** (since 1.6.11): *Settings > Color swatches* gives each color name one or two shades; the product pages
+  then show it as a swatch instead of the dropdown, for every product offering it. An attribute without any shade keeps
+  its dropdown. Kept in the `cwmerch_swatches` option: the products and their attributes are not modified.
 * **Back office**: dashboard, orders, products, categories, tags, attributes, coupons, customers, reviews
   moderation, reports (sales, top products/categories, stock, customers), settings (general, products,
   tax, shipping, payments, accounts, emails, advanced), users, audit trail (with the caller's IP and location), IP management (addresses seen by visits, orders, reviews and the audit trail, with their users and location; ban/unban), Shopify import (products, categories, customers, stock levels and, since 1.6.9, the order history from the CSV exports — plus the products' 3D models from the API —

@@ -26,6 +26,9 @@ type ProductAttribute struct {
 	Visible   bool     `json:"visible"`
 	Variation bool     `json:"variation"`
 	Options   []string `json:"options"`
+	// Swatches are the shades (one or two #rrggbb) of the options that have
+	// some in the shop's palette (SaveSwatches). Read only.
+	Swatches map[string][]string `json:"swatches,omitempty"`
 }
 
 // AttributeValue is one attribute choice (variation attributes, defaults).
@@ -318,6 +321,7 @@ func (s *Store) hydrate(ctx context.Context, rows []postRow, withVariations bool
 			return nil, err
 		}
 	}
+	palette := swatchPalette(s.Swatches(ctx))
 	at := time.Now().UTC()
 	pl := s.Permalinks(ctx)
 	var catPaths map[uint64]string
@@ -390,6 +394,11 @@ func (s *Store) hydrate(ctx context.Context, rows []postRow, withVariations bool
 			}
 		}
 		p.Attributes = s.decodeAttributes(m["_product_attributes"], attrBySlug, attrTerms[r.ID])
+		for i, a := range p.Attributes {
+			if a.Variation {
+				p.Attributes[i].Swatches = optionSwatchesOf(a.Options, palette)
+			}
+		}
 		def := m.Array("_default_attributes")
 		for _, k := range def.Keys {
 			p.DefaultAttributes = append(p.DefaultAttributes, AttributeValue{Slug: php.ToString(k), Option: def.String(k)})

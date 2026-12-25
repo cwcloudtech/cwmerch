@@ -2195,6 +2195,105 @@ img.is-placeholder {
   margin-bottom: 16px;
   max-width: 420px;
 }
+/* Color swatches (Settings > Color swatches): a product's colors to click. */
+.swatch-picker {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.swatch-picker legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.swatch-value {
+  font-weight: 400;
+}
+.swatch-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--swatch-size, 40px);
+  height: var(--swatch-size, 40px);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.swatch-dot {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(127, 127, 127, 0.55);
+}
+.swatch .swatch-dot {
+  width: calc(var(--swatch-size, 40px) - 10px);
+  height: calc(var(--swatch-size, 40px) - 10px);
+}
+.swatch-dot.is-empty {
+  border-style: dashed;
+}
+.swatch-text {
+  padding: 0 14px;
+  border-color: var(--c-border);
+  font-size: 0.9rem;
+}
+.swatch:hover {
+  border-color: var(--c-border);
+}
+.swatch.is-active {
+  border-color: var(--c-primary);
+}
+.swatch:focus-within {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+.swatch.is-unavailable .swatch-dot {
+  opacity: 0.4;
+}
+.swatch-text.is-unavailable {
+  color: var(--c-muted);
+}
+.swatch.is-unavailable::after {
+  content: "";
+  position: absolute;
+  inset-inline: 4px;
+  top: 50%;
+  border-top: 2px solid var(--c-text);
+  box-shadow: 0 0 0 1px var(--c-bg);
+  transform: rotate(-45deg);
+}
+.swatch-text.is-unavailable::after {
+  border-top-width: 1px;
+  box-shadow: none;
+  transform: none;
+}
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.swatch-row-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.swatch-row-use {
+  display: block;
+}
+.swatches-admin summary {
+  cursor: pointer;
+  margin-bottom: 12px;
+}
 .buy-row {
   display: flex;
   gap: 10px;

@@ -442,6 +442,10 @@ func New(h Handlers, c Config) http.Handler {
 					r.Get("/", h.ShopAdmin.CheckoutFields)
 					r.Put("/", h.ShopAdmin.SaveCheckoutFields)
 				})
+				r.Get("/swatches", h.ShopAdmin.Swatches)
+				r.Get("/swatches/", h.ShopAdmin.Swatches)
+				r.Put("/swatches", h.ShopAdmin.SaveSwatches)
+				r.Put("/swatches/", h.ShopAdmin.SaveSwatches)
 				r.Route("/product-fields", func(r chi.Router) {
 					r.Get("/", h.ShopAdmin.ProductFields)
 					r.Put("/", h.ShopAdmin.SaveProductFields)

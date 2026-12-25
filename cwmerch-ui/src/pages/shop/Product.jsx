@@ -9,11 +9,12 @@ import { useAsync } from "../../lib/useAsync";
 import { trackAddToCart, trackProduct } from "../../lib/analytics";
 import { usePublishProduct } from "../../lib/currentProduct";
 import { useSeo, truncate } from "../../lib/seo";
-import { sameOption } from "../../lib/util";
+import { sameOption, slugify } from "../../lib/util";
 import { useShop } from "../../context/ShopContext";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import QuantityStepper from "../../components/QuantityStepper";
+import SwatchPicker from "../../components/SwatchPicker";
 import { useI18n } from "../../i18n/I18nContext";
 import Price from "../../components/Price";
 import { ProductGrid } from "../../components/ProductCard";
@@ -407,6 +408,18 @@ const Product = ({ slug, fallback = null }) => {
       })
     );
 
+  // swatchAvailable: the same for the swatches, which also know the options
+  // typed on the product (their variations carry another key than theirs).
+  const swatchAvailable = (attr, option) =>
+    (product.variations || []).some((v) =>
+      (v.attributes || []).every((va) => {
+        const key = va.slug || va.name;
+        const target = varAttrs.find((a) => attrKey(a) === key) || varAttrs.find((a) => slugify(a.name) && sameOption(a.name, va.name || key));
+        const value = target === attr ? option : target && selected[attrKey(target)];
+        return !va.option || !value || sameOption(va.option, value);
+      })
+    );
+
   // Extra fields (Settings > Product fields): next to the price, titled
   // blocks under the description, foldable sections (accordion) after them,
   // or foldable sections in the "Additional information" tab.
@@ -481,26 +494,38 @@ const Product = ({ slug, fallback = null }) => {
             >
               {product.type === "variable" && (
                 <div className="variations">
-                  {varAttrs.map((a) => (
-                    <div className="field" key={attrKey(a)}>
-                      <label className="field-label" htmlFor={`attr-${attrKey(a)}`}>
-                        {a.name}
-                      </label>
-                      <Select
-                        id={`attr-${attrKey(a)}`}
-                        className="input"
+                  {varAttrs.map((a) =>
+                    a.swatches ? (
+                      <SwatchPicker
+                        key={attrKey(a)}
+                        label={a.name}
+                        options={a.options || []}
+                        swatches={a.swatches}
                         value={selected[attrKey(a)] || ""}
                         onChange={(v) => setSelected({ ...selected, [attrKey(a)]: v })}
-                      >
-                        <option value="">{t("product.chooseOption")}</option>
-                        {(a.options || []).map((o) => (
-                          <option key={o} value={o} disabled={!optionAvailable(a, o)}>
-                            {o}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                  ))}
+                        isAvailable={(o) => swatchAvailable(a, o)}
+                      />
+                    ) : (
+                      <div className="field" key={attrKey(a)}>
+                        <label className="field-label" htmlFor={`attr-${attrKey(a)}`}>
+                          {a.name}
+                        </label>
+                        <Select
+                          id={`attr-${attrKey(a)}`}
+                          className="input"
+                          value={selected[attrKey(a)] || ""}
+                          onChange={(v) => setSelected({ ...selected, [attrKey(a)]: v })}
+                        >
+                          <option value="">{t("product.chooseOption")}</option>
+                          {(a.options || []).map((o) => (
+                            <option key={o} value={o} disabled={!optionAvailable(a, o)}>
+                              {o}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                    )
+                  )}
                   {Object.values(selected).some(Boolean) && (
                     <button type="button" className="link-btn small" onClick={() => setSelected({})}>
                       <FiX aria-hidden="true" /> {t("product.clear")}

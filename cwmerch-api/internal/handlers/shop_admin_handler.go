@@ -1344,6 +1344,36 @@ func (h *ShopAdminHandler) SaveProductFields(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, map[string]any{"fields": fields})
 }
 
+// Swatches is GET /v1/admin/swatches: the shop's colors and the values its
+// products offer as options, with their shades (none: no swatch yet).
+func (h *ShopAdminHandler) Swatches(w http.ResponseWriter, r *http.Request) {
+	list, err := h.woo.SwatchUses(r.Context())
+	if err != nil {
+		writeWooError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"swatches": list})
+}
+
+// SaveSwatches is PUT /v1/admin/swatches {"swatches": [{"name", "colors"}]}:
+// the colors given are added or changed (no shade: taken out), the others kept.
+func (h *ShopAdminHandler) SaveSwatches(w http.ResponseWriter, r *http.Request) {
+	var in woo.SwatchesInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	if err := h.woo.SaveSwatches(r.Context(), in.Swatches); err != nil {
+		writeWooError(w, err)
+		return
+	}
+	names := []string{}
+	for _, sw := range in.Swatches {
+		names = append(names, sw.Name)
+	}
+	h.record(r, models.AuditSettingsUpdated, models.AuditSubjectSetting, "swatches", map[string]any{"changed": names})
+	h.Swatches(w, r)
+}
+
 // StateCountries is GET /v1/admin/states/: the countries the states table
 // (cwmerch_states) has states for, with their count.
 func (h *ShopAdminHandler) StateCountries(w http.ResponseWriter, r *http.Request) {

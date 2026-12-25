@@ -54,6 +54,7 @@ func shopDocs() map[string]openapi.EndpointDoc {
 		"POST /v1/admin/categories/":                   body(woo.TermInput{}),
 		"PUT /v1/admin/categories/{id}":                body(woo.TermInput{}),
 		"PUT /v1/admin/categories/{id}/product-order":  body(woo.CategoryProductOrderInput{}),
+		"PUT /v1/admin/swatches":                       body(woo.SwatchesInput{}),
 		"POST /v1/admin/tags/":                         body(woo.TermInput{}),
 		"PUT /v1/admin/tags/{id}":                      body(woo.TermInput{}),
 		"POST /v1/admin/shipping/classes/":             body(woo.TermInput{}),

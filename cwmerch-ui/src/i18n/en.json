@@ -152,6 +152,9 @@
     "productFieldKeyInvalid": "A field key may only hold letters, digits, - and _ (64 characters max, not starting with _).",
     "productFieldTypeInvalid": "Unknown field type.",
     "productFieldsTooMany": "Too many fields (40 max).",
+    "swatchName": "Each color needs a name (120 characters max).",
+    "swatchColors": "A swatch has one or two shades.",
+    "swatchTooMany": "Too many colors (1000 max).",
     "productFieldKeyDuplicate": "Two fields have the same key.",
     "productFieldUnknown": "Unknown product field.",
     "productFieldNumber": "This field must be a number.",
@@ -352,6 +355,7 @@
     "noVariation": "Sorry, this combination is unavailable. Please choose another one.",
     "notFound": "Product not found",
     "onBackorder": "Available on backorder",
+    "optionUnavailable": "not available with this choice",
     "outOfStock": "Out of stock",
     "quantityFor": "Quantity of {{name}}",
     "ratedOutOf": "Rated {{rating}} out of 5",
@@ -1328,6 +1332,7 @@
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
       "productFields": "Product fields",
+      "swatches": "Color swatches",
       "checkoutFields": "Checkout fields",
       "states": "Regions",
       "currencies": "Currencies"
@@ -2986,6 +2991,17 @@
     "addGrandChild": "Add a 3rd-level sub-entry",
     "sameColumn": "In the same column as the previous sub-entry",
     "sameColumnHint": "Mega-menu on a computer: this family stands under the previous one, in its column, instead of opening a new column. No effect on a phone."
+  },
+  "swatches": {
+    "intro": "Give a color its shade: the product pages show it as a swatch instead of the dropdown. A shade applies to every product offering that color. Without any shade, the dropdown stays.",
+    "color": "Shade",
+    "second": "Second shade",
+    "addSecond": "Two-tone: add a shade",
+    "products": "{{count}} product(s)",
+    "unused": "No longer used by any product",
+    "missing": "no shade",
+    "empty": "No product offers a choice of colors.",
+    "others": "Other product options, such as sizes ({{count}})"
   },
   "productFields": {
     "title": "Additional information",

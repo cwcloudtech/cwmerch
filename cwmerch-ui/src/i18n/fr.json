@@ -152,6 +152,9 @@
     "productFieldKeyInvalid": "La clé d'un champ ne peut contenir que des lettres, chiffres, - et _ (64 caractères max, sans _ au début).",
     "productFieldTypeInvalid": "Type de champ inconnu.",
     "productFieldsTooMany": "Trop de champs (40 max).",
+    "swatchName": "Chaque couleur a besoin d'un nom (120 caractères max).",
+    "swatchColors": "Une pastille a une ou deux teintes.",
+    "swatchTooMany": "Trop de couleurs (1000 max).",
     "productFieldKeyDuplicate": "Deux champs ont la même clé.",
     "productFieldUnknown": "Champ produit inconnu.",
     "productFieldNumber": "Ce champ doit être un nombre.",
@@ -352,6 +355,7 @@
     "noVariation": "Désolé, cette combinaison n'est pas disponible. Veuillez en choisir une autre.",
     "notFound": "Produit introuvable",
     "onBackorder": "Disponible sur commande",
+    "optionUnavailable": "indisponible avec ce choix",
     "outOfStock": "Rupture de stock",
     "quantityFor": "Quantité de {{name}}",
     "ratedOutOf": "Noté {{rating}} sur 5",
@@ -1328,6 +1332,7 @@
       "analytics": "Analytics",
       "infrastructure": "Infrastructure",
       "productFields": "Champs produit",
+      "swatches": "Pastilles de couleur",
       "checkoutFields": "Champs de commande",
       "states": "Régions",
       "currencies": "Devises"
@@ -2986,6 +2991,17 @@
     "addGrandChild": "Ajouter une sous-entrée de 3ᵉ niveau",
     "sameColumn": "Dans la même colonne que la sous-entrée précédente",
     "sameColumnHint": "Méga-menu sur ordinateur : cette famille s'affiche sous la précédente, dans sa colonne, au lieu d'ouvrir une nouvelle colonne. Sans effet sur mobile."
+  },
+  "swatches": {
+    "intro": "Donnez une teinte à une couleur : les fiches produits l'affichent en pastille au lieu du menu déroulant. Une teinte vaut pour tous les produits qui proposent cette couleur. Sans aucune teinte, le menu déroulant reste.",
+    "color": "Teinte",
+    "second": "Deuxième teinte",
+    "addSecond": "Bicolore : ajouter une teinte",
+    "products": "{{count}} produit(s)",
+    "unused": "Plus utilisée par aucun produit",
+    "missing": "sans teinte",
+    "empty": "Aucun produit ne propose de choix de couleur.",
+    "others": "Autres options des produits, comme les tailles ({{count}})"
   },
   "productFields": {
     "title": "Informations complémentaires",
