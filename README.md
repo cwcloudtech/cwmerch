@@ -329,7 +329,9 @@ Since 1.6.13 Shopify's addresses are redirected (301) the same way, for a shop t
 `/products/x` and `/collections/y/products/x` to the product, `/collections/y` (with or without a tag
 filter) to the category, `/collections` and `/collections/all` to the shop page. The product's or the
 category's slug must be Shopify's handle, as the Shopify import writes it; a product renamed in WordPress
-or cwmerch is still found by its former slug, a category is not.
+or cwmerch is still found by its former slug, a category is not. Since 1.6.14 `/pages/x` too, to the
+published page with that slug (or former slug), and `/pages/contact` to `/contact`; the Shopify import
+doesn't bring the pages, so give those written here the slug they had on Shopify.
 The UI resolves the paths dynamically. The API's SEO renderer (`/v1/seo/html?path=…`), `/sitemap.xml`
 and `/robots.txt` are served publicly by the API; the UI's nginx loads them under its own address from
 the API's **public** URL (`CWMERCH_API_URL`, the browser's one), so every non-file, non-app path is

@@ -87,11 +87,15 @@ func TestShopifyRoute(t *testing.T) {
 		{en, "/collections", "shop", ""},
 		{en, "/collections/all", "shop", ""},
 		{en, "/products", "shop", ""},
+		{en, "/pages/delivery", "page", "delivery"},
+		{en, "/pages/delivery/", "page", "delivery"},
 		// the shop's own addresses, and what is no shop page
 		{own, "/products/stroller", "", ""},
 		{own, "/collections/strollers", "", ""},
 		{en, "/product/stroller", "", ""},
 		{en, "/collections-2026", "", ""},
+		{en, "/pages", "", ""},
+		{en, "/pages/a/b", "", ""},
 		{en, "/blog/products/stroller", "", ""},
 		{en, "/", "", ""},
 	} {

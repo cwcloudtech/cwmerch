@@ -245,8 +245,9 @@ func (pl Permalinks) OtherLanguageRoute(path string) (kind, ref string) {
 
 // ShopifyRoute tells what a path is on Shopify, for a shop that moved from it:
 // "/products/x", "/collections/x" (with or without a tag filter),
-// "/collections/x/products/y", "/collections" and "/collections/all". Kinds
-// as RouteKind's; "" for the shop's own bases and anything else.
+// "/collections/x/products/y", "/collections", "/collections/all" and
+// "/pages/x" ("page"). The other kinds as RouteKind's; "" for the shop's own
+// bases and anything else.
 func (pl Permalinks) ShopifyRoute(path string) (kind, ref string) {
 	segs := strings.Split(trimSlashes(path), "/")
 	if base := segs[0]; base == pl.CategoryBase || base == pl.TagBase || base == pl.productPrefix() {
@@ -257,6 +258,8 @@ func (pl Permalinks) ShopifyRoute(path string) (kind, ref string) {
 		return "shop", ""
 	case segs[0] == "products":
 		return "product", segs[1]
+	case segs[0] == "pages" && len(segs) == 2:
+		return "page", segs[1]
 	case segs[0] != "collections":
 		return "", ""
 	case len(segs) >= 4 && segs[2] == "products":
@@ -267,8 +270,33 @@ func (pl Permalinks) ShopifyRoute(path string) (kind, ref string) {
 	return "category", segs[1]
 }
 
-// MovedPath is the shop's own address of the product, category, tag or shop
-// page a path names with another language's bases or with Shopify's ("" when
+// pageBySlug is the address of the published page with this slug, a top one
+// first, else a sub-page or the page that slug belonged to; "" when none.
+func (s *Store) pageBySlug(ctx context.Context, slug string) string {
+	if slug == "contact" {
+		return "/contact"
+	}
+	if _, err := s.PublicPage(ctx, slug); err == nil {
+		return "/" + slug
+	}
+	set, slug := s.ContentSettings(ctx), wpSlug(slug)
+	list, err := s.contentsWhere(ctx, "p.post_status = 'publish' AND p.post_type = 'page' AND p.post_name = ?", "ORDER BY p.post_parent, p.ID", slug)
+	if err != nil {
+		return ""
+	}
+	for _, c := range list {
+		if c.Public() && set.serves(c.Type) {
+			return c.Path
+		}
+	}
+	if c, err := s.movedContent(ctx, slug, set); err == nil && c.Type == TypePage {
+		return c.Path
+	}
+	return ""
+}
+
+// MovedPath is the shop's own address of the product, category, tag, page or
+// shop page a path names with another language's bases or with Shopify's ("" when
 // it names none): where to redirect it. A page or a post really at that path
 // wins.
 func (s *Store) MovedPath(ctx context.Context, path string) string {
@@ -304,6 +332,8 @@ func (s *Store) MovedPath(ctx context.Context, path string) string {
 			if p, err := s.PublicProduct(ctx, ref); err == nil {
 				to = p.Path
 			}
+		case kind == "page":
+			to = s.pageBySlug(ctx, ref)
 		default:
 			tax := TaxCategory
 			if kind == "tag" {

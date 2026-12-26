@@ -538,7 +538,7 @@ func firstImage(h string) *Image {
 // ContentRoute is what a storefront path shows: a page, a post, the blog or
 // one of its categories / tags.
 type ContentRoute struct {
-	Kind    string   `json:"kind"` // page, post, blog, post_category, post_tag; "moved": a shop page, at Path
+	Kind    string   `json:"kind"` // page, post, blog, post_category, post_tag; "moved": it is at Path
 	Path    string   `json:"path"` // the canonical one
 	Content *Content `json:"content,omitempty"`
 	Term    *Term    `json:"term,omitempty"`
