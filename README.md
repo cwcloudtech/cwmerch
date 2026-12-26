@@ -186,7 +186,7 @@ Plus:
 | Path | What it is |
 |---|---|
 | `cwmerch-api/` | Go API (chi, database/sql + MySQL driver). `internal/woo` is WooCommerce's storage, `internal/store` cwmerch's own tables, `internal/handlers` the HTTP layer. |
-| `cwmerch-ui/` | React (Vite, plain JavaScript): storefront, customer account, back office and AI assistant. |
+| `cwmerch-ui/` | React (Vite, TypeScript): storefront, customer account, back office and AI assistant. |
 | `cwmerch-db/` | Flyway migrations: `V1` the WooCommerce schema, `V2` cwmerch's `cwmerch_*` tables, `V3` WooCommerce's default options and terms. |
 | `.docker/nginx/` | The UI's nginx config (SPA, SEO pages loaded from the API's public URL) and entrypoint (`envsubst`). |
 | `docs/API.md` | Overview of the API (the exhaustive reference is the generated OpenAPI). |

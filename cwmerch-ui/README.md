@@ -4,7 +4,7 @@ React storefront + WooCommerce-like admin for **cwmerch** (MIT), a lighter Go
 remake of WooCommerce that shares an existing WooCommerce MySQL database. It talks
 only to `cwmerch-api` (contract: [`../docs/API.md`](../docs/API.md)).
 
-Vite + React 18 (plain JSX), react-router v6, axios, react-toastify, react-icons,
+Vite + React 18 in TypeScript (strict), react-router v6, axios, react-toastify, react-icons,
 react-markdown. English and French (`src/i18n/*.json`).
 
 ## Develop
@@ -13,9 +13,17 @@ react-markdown. English and French (`src/i18n/*.json`).
 npx pnpm@latest install
 npx pnpm@latest run dev       # http://localhost:3000, API expected on http://localhost:8080
 npx pnpm@latest run lint
-npx pnpm@latest run build     # static files in dist/
+npx pnpm@latest run typecheck
+npx pnpm@latest run build     # checks the types, then static files in dist/
 npx pnpm@latest run preview
 ```
+
+## Types
+
+`src/api/types.gen.ts` holds the types of the API's JSON, written from the Go structures:
+never edit it, run `go run ci/tools/go2ts/main.go` from the repository's root after changing
+a structure of `cwmerch-api`. `src/api/types.ts` exports them again and adds, by hand, the
+answers the handlers put together themselves. Pages import from `src/api/types`.
 
 ## Runtime configuration
 

@@ -37,7 +37,7 @@ var homeTitles = map[string]map[string]string{
 	"ar": {"categories": "تسوّق حسب التصنيف", "featured": "منتجات مميّزة", "latest": "وصل حديثًا", "onSale": "تخفيضات", "bestSellers": "الأكثر مبيعًا"},
 }
 
-// homeProductQueries are the product sections' queries (Home.jsx QUERY).
+// homeProductQueries are the product sections' queries (Home.tsx QUERY).
 var homeProductQueries = map[string]woo.ProductQuery{
 	"featured":    {Featured: true},
 	"latest":      {OrderBy: "date"},
@@ -229,7 +229,7 @@ func (r *Renderer) homeBody(ctx context.Context, app woo.Appearance, heading, la
 }
 
 // chosenCategories are a "categories" section's categories: the chosen ones
-// in their order, else the first limit top-level ones (Home.jsx).
+// in their order, else the first limit top-level ones (Home.tsx).
 func chosenCategories(cats []woo.Term, chosen []string, limit int) []woo.Term {
 	out := []woo.Term{}
 	for _, id := range chosen {

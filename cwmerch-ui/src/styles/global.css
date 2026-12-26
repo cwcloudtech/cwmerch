@@ -4536,7 +4536,7 @@ pre {
 }
 
 /* ---------------------------------------------------------------- selects
-   Themed dropdowns (components/Select.jsx), after cwclock's: a trigger like
+   Themed dropdowns (components/Select.tsx), after cwclock's: a trigger like
    the text inputs, a floating panel, the chosen option checked. */
 .select {
   position: relative;

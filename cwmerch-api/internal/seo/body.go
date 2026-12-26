@@ -122,7 +122,7 @@ func (r *Renderer) productBody(ctx context.Context, p woo.Product, lang string) 
 	return b.String()
 }
 
-// catalogPerPage is the storefront catalogue's page size (Catalogue.jsx).
+// catalogPerPage is the storefront catalogue's page size (Catalogue.tsx).
 const catalogPerPage = 12
 
 // pageOf is a listing's page number (?page=, 1 when absent or invalid).
