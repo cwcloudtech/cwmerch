@@ -189,8 +189,9 @@ func (r *Renderer) Page(ctx context.Context, rawPath string) Head {
 		return map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": list}
 	}
 	pl := r.woo.Permalinks(ctx)
-	// another language's bases (/product/… on a shop at /produit/…)
-	if to := r.woo.OtherLanguagePath(ctx, path); to != "" {
+	// another language's bases (/product/… on a shop at /produit/…), or
+	// Shopify's (/collections/…, /products/…)
+	if to := r.woo.MovedPath(ctx, path); to != "" {
 		h.Canonical, h.Redirect = r.publicUI+to, r.publicUI+to
 		if u != nil && u.RawQuery != "" {
 			h.Redirect += "?" + u.RawQuery

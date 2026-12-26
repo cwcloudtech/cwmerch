@@ -325,6 +325,11 @@ Since 1.6.2 WooCommerce's default bases of the other languages work too (`/produ
 `/etiquette-produit/…`, `/boutique`): they redirect (301) to the shop's own address, the one of the
 permalinks above, unless a WordPress page or post is at that path. A shop in Arabic keeps the English
 addresses (`/product/…`).
+Since 1.6.13 Shopify's addresses are redirected (301) the same way, for a shop that moved from it:
+`/products/x` and `/collections/y/products/x` to the product, `/collections/y` (with or without a tag
+filter) to the category, `/collections` and `/collections/all` to the shop page. The product's or the
+category's slug must be Shopify's handle, as the Shopify import writes it; a product renamed in WordPress
+or cwmerch is still found by its former slug, a category is not.
 The UI resolves the paths dynamically. The API's SEO renderer (`/v1/seo/html?path=…`), `/sitemap.xml`
 and `/robots.txt` are served publicly by the API; the UI's nginx loads them under its own address from
 the API's **public** URL (`CWMERCH_API_URL`, the browser's one), so every non-file, non-app path is

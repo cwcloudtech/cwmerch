@@ -243,15 +243,43 @@ func (pl Permalinks) OtherLanguageRoute(path string) (kind, ref string) {
 	return "", ""
 }
 
-// OtherLanguagePath is the shop's own address of the product, category, tag
-// or shop page a path names with another language's bases ("" when it names
-// none): where to redirect it. A page or a post really at that path wins.
-func (s *Store) OtherLanguagePath(ctx context.Context, path string) string {
+// ShopifyRoute tells what a path is on Shopify, for a shop that moved from it:
+// "/products/x", "/collections/x" (with or without a tag filter),
+// "/collections/x/products/y", "/collections" and "/collections/all". Kinds
+// as RouteKind's; "" for the shop's own bases and anything else.
+func (pl Permalinks) ShopifyRoute(path string) (kind, ref string) {
+	segs := strings.Split(trimSlashes(path), "/")
+	if base := segs[0]; base == pl.CategoryBase || base == pl.TagBase || base == pl.productPrefix() {
+		return "", ""
+	}
+	switch {
+	case segs[0] == "products" && len(segs) == 1:
+		return "shop", ""
+	case segs[0] == "products":
+		return "product", segs[1]
+	case segs[0] != "collections":
+		return "", ""
+	case len(segs) >= 4 && segs[2] == "products":
+		return "product", segs[3]
+	case len(segs) == 1 || segs[1] == "all":
+		return "shop", ""
+	}
+	return "category", segs[1]
+}
+
+// MovedPath is the shop's own address of the product, category, tag or shop
+// page a path names with another language's bases or with Shopify's ("" when
+// it names none): where to redirect it. A page or a post really at that path
+// wins.
+func (s *Store) MovedPath(ctx context.Context, path string) string {
 	if i := strings.IndexAny(path, "?#"); i >= 0 {
 		path = path[:i]
 	}
 	pl := s.Permalinks(ctx)
 	kind, ref := pl.OtherLanguageRoute(path)
+	if kind == "" {
+		kind, ref = pl.ShopifyRoute(path)
+	}
 	if kind == "" {
 		return ""
 	}
@@ -262,20 +290,28 @@ func (s *Store) OtherLanguagePath(ctx context.Context, path string) string {
 		return ""
 	}
 	to := ""
-	switch kind {
-	case "shop":
+	if kind == "shop" {
 		to = pl.ShopPath()
-	case "product":
-		if p, err := s.PublicProduct(ctx, ref); err == nil {
-			to = p.Path
-		}
-	default:
-		tax := TaxCategory
-		if kind == "tag" {
-			tax = TaxTag
-		}
-		if t, err := s.TermBySlug(ctx, tax, ref); err == nil {
-			to = t.Path
+	}
+	refs := []string{ref}
+	if sl := Slugify(ref[strings.LastIndex(ref, "/")+1:]); sl != "" && sl != ref {
+		refs = append(refs, sl) // as an import writes an accented address
+	}
+	for _, ref := range refs {
+		switch {
+		case to != "":
+		case kind == "product":
+			if p, err := s.PublicProduct(ctx, ref); err == nil {
+				to = p.Path
+			}
+		default:
+			tax := TaxCategory
+			if kind == "tag" {
+				tax = TaxTag
+			}
+			if t, err := s.TermBySlug(ctx, tax, ref); err == nil {
+				to = t.Path
+			}
 		}
 	}
 	if trimSlashes(to) == trimSlashes(path) {

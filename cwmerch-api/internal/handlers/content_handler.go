@@ -28,10 +28,11 @@ func contentQuery(r *http.Request) woo.ContentQuery {
 
 // Resolve is GET /v1/shop/content?path=: the page, post, blog or blog
 // category at a storefront path. A shop page asked for with another
-// language's bases (/product/… on a shop at /produit/…) answers its own
-// address ("moved"), where the storefront goes.
+// language's bases (/product/… on a shop at /produit/…) or Shopify's
+// (/collections/…, /products/…) answers its own address ("moved"), where the
+// storefront goes.
 func (h *ContentHandler) Resolve(w http.ResponseWriter, r *http.Request) {
-	if to := h.woo.OtherLanguagePath(r.Context(), r.URL.Query().Get("path")); to != "" {
+	if to := h.woo.MovedPath(r.Context(), r.URL.Query().Get("path")); to != "" {
 		writeJSON(w, http.StatusOK, woo.ContentRoute{Kind: "moved", Path: to})
 		return
 	}

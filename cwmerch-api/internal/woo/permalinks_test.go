@@ -71,6 +71,36 @@ func TestOtherLanguageRoute(t *testing.T) {
 	}
 }
 
+func TestShopifyRoute(t *testing.T) {
+	en := Permalinks{ProductBase: "product", CategoryBase: "product-category", TagBase: "product-tag", ShopBase: "shop"}
+	own := Permalinks{ProductBase: "products", CategoryBase: "collections", TagBase: "product-tag", ShopBase: "shop"}
+	for _, c := range []struct {
+		pl              Permalinks
+		path, kind, ref string
+	}{
+		{en, "/products/stroller", "product", "stroller"},
+		{en, "/products/stroller/", "product", "stroller"},
+		{en, "/collections/strollers", "category", "strollers"},
+		{en, "/collections/strollers/blue", "category", "strollers"},
+		{en, "/collections/strollers/products/stroller", "product", "stroller"},
+		{en, "/collections/all/products/stroller", "product", "stroller"},
+		{en, "/collections", "shop", ""},
+		{en, "/collections/all", "shop", ""},
+		{en, "/products", "shop", ""},
+		// the shop's own addresses, and what is no shop page
+		{own, "/products/stroller", "", ""},
+		{own, "/collections/strollers", "", ""},
+		{en, "/product/stroller", "", ""},
+		{en, "/collections-2026", "", ""},
+		{en, "/blog/products/stroller", "", ""},
+		{en, "/", "", ""},
+	} {
+		if k, r := c.pl.ShopifyRoute(c.path); k != c.kind || r != c.ref {
+			t.Errorf("ShopifyRoute(%s) = %q %q, want %q %q", c.path, k, r, c.kind, c.ref)
+		}
+	}
+}
+
 func TestArabicKeepsEnglishBases(t *testing.T) {
 	for wplang, want := range map[string]string{"ar": "product", "ary": "product", "": "product", "en_GB": "product", "fr_FR": "produit"} {
 		if got := defaultBases[basesLang(wplang)][0]; got != want {
