@@ -3385,6 +3385,7 @@ export interface Term {
   color?: string;
   icon?: string;
   path?: string;
+  hidden?: boolean;
 }
 
 export interface TermInput {
@@ -3398,6 +3399,7 @@ export interface TermInput {
   displayType: string | null;
   color: string | null;
   icon: string | null;
+  hidden: boolean | null;
 }
 
 export interface TermRef {

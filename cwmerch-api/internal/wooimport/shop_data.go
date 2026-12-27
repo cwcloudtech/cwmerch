@@ -743,13 +743,13 @@ func (r *Reader) importMedia(ctx context.Context, s *shopify.Service, by uint64)
 			folders[t.ID] = id
 			continue
 		}
-		if nt, err := dst.CreateTerm(ctx, woo.TaxMediaFolder, woo.TermInput{Name: t.Name, Slug: t.Slug}); err == nil {
+		if nt, err := dst.CreateTerm(ctx, woo.TaxMediaFolder, woo.TermInput{Name: t.Name, Slug: t.Slug, Hidden: &t.Hidden}); err == nil {
 			folders[t.ID] = nt.ID
 		}
 	}
 	var items []woo.MediaItem
 	for page := 1; ; page++ {
-		list, err := r.st.MediaSearch(ctx, woo.MediaQuery{Models: true, Sort: "oldest", Page: page, Per: 100})
+		list, err := r.st.MediaSearch(ctx, woo.MediaQuery{Models: true, Folder: "all", Sort: "oldest", Page: page, Per: 100})
 		if err != nil {
 			s.Warn("media: " + err.Error())
 			break

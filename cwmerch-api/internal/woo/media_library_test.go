@@ -55,6 +55,19 @@ func TestMediaTypeNameAndSize(t *testing.T) {
 	}
 }
 
+func TestMediaWhereHiddenFolders(t *testing.T) {
+	s := &Store{DB: &db.DB{Prefix: "wp_"}}
+	for folder, hides := range map[string]bool{"": true, "all": false, "none": false, "12": false} {
+		where, _, err := s.mediaWhere(MediaQuery{Folder: folder})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(where, metaFolderHidden) != hides {
+			t.Errorf("folder %q: where = %s", folder, where)
+		}
+	}
+}
+
 func TestMediaWhereDates(t *testing.T) {
 	s := &Store{DB: &db.DB{Prefix: "wp_"}}
 	where, args, err := s.mediaWhere(MediaQuery{From: "2026-03-01", To: "2026-03-31"})

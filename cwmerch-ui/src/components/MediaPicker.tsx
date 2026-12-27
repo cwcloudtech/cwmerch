@@ -213,8 +213,10 @@ export const useMediaFolders = () => {
 // folderOptions are the folder filter's choices.
 export const folderOptions = (t: (key: string, vars?: Vars) => string, folders: Term[], { all = true } = {}) => [
   ...(all ? [{ value: "", label: t("media.allFolders") }] : []),
+  // the images of the hidden folders are not in "all folders"
+  ...(all && folders.some((f) => f.hidden) ? [{ value: "all", label: t("media.allWithHidden") }] : []),
   { value: "none", label: t("media.noFolder") },
-  ...folders.map((f) => ({ value: String(f.id), label: `${f.name} (${f.count || 0})` })),
+  ...folders.map((f) => ({ value: String(f.id), label: `${f.name} (${f.count || 0})${f.hidden ? ` — ${t("media.hidden")}` : ""}` })),
 ];
 
 const PER_PAGE = 30;
@@ -292,7 +294,7 @@ export const MediaPicker = ({ show, onClose, onPick, multiple = false, title }: 
         onChange={setTab}
       />
       {tab === "upload" ? (
-        <UploadZone folder={folder && folder !== "none" ? Number(folder) : 0} multiple={multiple} onUploaded={(items) => pick(items)} />
+        <UploadZone folder={Number(folder) || 0} multiple={multiple} onUploaded={(items) => pick(items)} />
       ) : (
         <div className="media-picker">
           <div className="media-filters">

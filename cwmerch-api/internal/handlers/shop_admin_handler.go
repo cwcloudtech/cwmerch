@@ -349,9 +349,10 @@ func (h *ShopAdminHandler) AttributeTerms(w http.ResponseWriter, r *http.Request
 
 // ------------------------------------------------------------------ media
 
-// Media is GET /v1/admin/media/?search=&month=YYYY-MM&type=jpeg|png|gif|webp|svg|avif|ico&folder=<id>|none&sort=newest|oldest|name|name-desc&page=&perPage=:
+// Media is GET /v1/admin/media/?search=&month=YYYY-MM&type=jpeg|png|gif|webp|svg|avif|ico&folder=<id>|none|all&sort=newest|oldest|name|name-desc&page=&perPage=:
 // the media library (since 1.4.154; each image with its file, type,
-// dimensions, weight, date and folders).
+// dimensions, weight, date and folders). Without a folder, the images of the
+// hidden folders are left out; folder=all has them too (since 1.7.1).
 func (h *ShopAdminHandler) Media(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	res, err := h.woo.MediaSearch(r.Context(), woo.MediaQuery{
@@ -448,7 +449,7 @@ func (h *ShopAdminHandler) DeleteMedia(w http.ResponseWriter, r *http.Request) {
 }
 
 // MediaFolders is GET /v1/admin/media/folders: the folders with their number
-// of images (created, renamed, deleted like the tags: POST, PUT /{id},
+// of images (created, renamed, hidden, deleted like the tags: POST, PUT /{id},
 // DELETE /{id}; deleting one leaves its images in the library).
 func (h *ShopAdminHandler) MediaFolders(w http.ResponseWriter, r *http.Request) {
 	res, err := h.woo.MediaFolders(r.Context())

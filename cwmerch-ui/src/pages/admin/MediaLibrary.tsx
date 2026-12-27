@@ -5,7 +5,7 @@ import { FiCopy, FiEdit2, FiExternalLink, FiFolder, FiFolderPlus, FiSave, FiTras
 import { api, normalizePaged, type Paged } from "../../api/client";
 import { useI18n, type Vars } from "../../i18n/I18nContext";
 import { PageHead } from "../../components/admin";
-import { ConfirmModal, ErrorBox, Field, FilterField, Modal, Pagination, SelectField, Spinner, TextField } from "../../components/ui";
+import { ConfirmModal, ErrorBox, Field, FilterField, Modal, Pagination, SelectField, Spinner, TextField, Toggle } from "../../components/ui";
 import ModelViewer from "../../components/ModelViewer";
 import { MediaGrid, MediaThumb, UploadZone, folderOptions, formatBytes, useMediaFolders } from "../../components/MediaPicker";
 import type { MediaDetail, MediaFacet, MediaFacets, MediaItem, MediaUse, Term } from "../../api/types";
@@ -289,6 +289,15 @@ const FolderManager = ({ show, folders, onClose, onChanged }: { show: boolean; f
             <li key={f.id}>
               <FiFolder aria-hidden="true" /> <span className="grow">{f.name}</span>
               <span className="muted small">{t("media.count", { count: f.count || 0 })}</span>
+              <Toggle
+                label={t("media.hideFolder")}
+                checked={!!f.hidden}
+                onChange={(hidden) =>
+                  run(async () => {
+                    await api.put<Term>(`/v1/admin/media/folders/${f.id}`, { hidden });
+                  })
+                }
+              />
               <button type="button" className="icon-btn" onClick={() => setEdit({ id: f.id, name: f.name })} aria-label={t("media.renameFolder", { name: f.name })}>
                 <FiEdit2 />
               </button>
@@ -300,6 +309,7 @@ const FolderManager = ({ show, folders, onClose, onChanged }: { show: boolean; f
         )}
         {!folders.length && <li className="muted small">{t("media.noFolders")}</li>}
       </ul>
+      {folders.length > 0 && <p className="muted small">{t("media.hideFolderHint")}</p>}
       <ConfirmModal
         show={!!deleting}
         title={t("media.deleteFolder", { name: deleting?.name || "" })}
@@ -374,7 +384,7 @@ const MediaLibrary = () => {
       toast.error(errMsg(err));
     }
   };
-  const currentFolder = q.folder && q.folder !== "none" ? Number(q.folder) : 0;
+  const currentFolder = Number(q.folder) || 0;
   return (
     <div>
       <PageHead title={t("media.title")} subtitle={facets ? t("media.total", { count: facets.total }) : undefined}>

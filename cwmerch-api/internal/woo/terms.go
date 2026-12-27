@@ -59,7 +59,10 @@ type Term struct {
 	Icon string `json:"icon,omitempty"`
 	// Path is the term's storefront page, following WooCommerce's permalinks
 	// (categories are hierarchical: /product-category/parent/child).
-	Path       string `json:"path,omitempty"`
+	Path string `json:"path,omitempty"`
+	// Hidden is a media folder's (cwmerch_media_folder only): its images are
+	// left out of the general view, only the folder itself shows them.
+	Hidden     bool `json:"hidden,omitempty"`
 	taxonomyID uint64
 }
 
@@ -193,6 +196,7 @@ func (s *Store) termsWhere(ctx context.Context, where string, args ...any) ([]Te
 		terms[i].DisplayType = m["display_type"]
 		terms[i].Color = m[metaTagColor]
 		terms[i].Icon = m[metaTagIcon]
+		terms[i].Hidden = m[metaFolderHidden] == "1"
 		if id := ParseID(m["thumbnail_id"]); id != 0 {
 			terms[i].Image = &Image{ID: id}
 			thumbs = append(thumbs, id)
@@ -278,6 +282,9 @@ type TermInput struct {
 	Color *string `json:"color"`
 	// Icon is a tag's badge icon ("FaTruckFast"); empty = none.
 	Icon *string `json:"icon"`
+	// Hidden leaves a media folder's images out of the general view (media
+	// folders only; since 1.7.1).
+	Hidden *bool `json:"hidden"`
 }
 
 func (s *Store) uniqueTermSlug(ctx context.Context, q db.Querier, taxonomy, slug string, exclude uint64) (string, error) {
@@ -357,6 +364,9 @@ func (s *Store) insertTerm(ctx context.Context, q db.Querier, taxonomy string, i
 		empty := ""
 		in.Color = &empty // a new tag gets its color at random
 	}
+	if taxonomy != TaxMediaFolder {
+		in.Hidden = nil
+	}
 	return id, s.applyTermMeta(ctx, q, id, in)
 }
 
@@ -398,6 +408,11 @@ func (s *Store) applyTermMeta(ctx context.Context, q db.Querier, id uint64, in T
 			return err
 		}
 	}
+	if in.Hidden != nil {
+		if err := s.setTermMeta(ctx, q, id, metaFolderHidden, strconv.Itoa(boolInt(*in.Hidden))); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -405,6 +420,9 @@ func (s *Store) applyTermMeta(ctx context.Context, q db.Querier, id uint64, in T
 func (s *Store) UpdateTerm(ctx context.Context, taxonomy string, id uint64, in TermInput) (Term, error) {
 	if taxonomy != TaxTag {
 		in.Color, in.Icon = nil, nil
+	}
+	if taxonomy != TaxMediaFolder {
+		in.Hidden = nil
 	}
 	current, err := s.Term(ctx, taxonomy, id)
 	if err != nil {

@@ -36,6 +36,10 @@ import (
 // TaxMediaFolder is the media library's folders.
 const TaxMediaFolder = "cwmerch_media_folder"
 
+// metaFolderHidden is the term meta ("1") of a folder whose images are left
+// out of the general view (since 1.7.1; a folder without it shows them).
+const metaFolderHidden = "cwmerch_folder_hidden"
+
 // MediaItem is an image of the media library.
 type MediaItem struct {
 	Image
@@ -72,7 +76,7 @@ type MediaQuery struct {
 	From   string // YYYY-MM-DD: added on or after that day (since 1.4.158)
 	To     string // YYYY-MM-DD: added on or before that day
 	Type   string // jpeg, png, gif, webp, svg, avif, ico
-	Folder string // a folder's id, "none" (in no folder), "" (all)
+	Folder string // a folder's id, "none" (in no folder), "" (all but the hidden folders'), "all" (theirs too)
 	Models bool   // the 3D models too (the media library; not the image pickers)
 	Sort   string // newest (default), oldest, name, name-desc
 	Page   int
@@ -154,7 +158,11 @@ func (s *Store) mediaWhere(q MediaQuery) (string, []any, error) {
 	inFolder := `SELECT 1 FROM ` + s.T("term_relationships") + ` fr JOIN ` + s.T("term_taxonomy") + ` ft ON ft.term_taxonomy_id = fr.term_taxonomy_id
 		WHERE fr.object_id = p.ID AND ft.taxonomy = '` + TaxMediaFolder + `'`
 	switch q.Folder {
+	case "all":
 	case "":
+		where += ` AND NOT EXISTS (SELECT 1 FROM ` + s.T("term_relationships") + ` hr JOIN ` + s.T("term_taxonomy") + ` ht ON ht.term_taxonomy_id = hr.term_taxonomy_id
+			JOIN ` + s.T("termmeta") + ` hm ON hm.term_id = ht.term_id AND hm.meta_key = '` + metaFolderHidden + `' AND hm.meta_value = '1'
+			WHERE hr.object_id = p.ID AND ht.taxonomy = '` + TaxMediaFolder + `')`
 	case "none":
 		where += ` AND NOT EXISTS (` + inFolder + `)`
 	default:

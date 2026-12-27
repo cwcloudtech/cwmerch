@@ -7127,6 +7127,7 @@ html[dir="rtl"]
 }
 .media-folder-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
