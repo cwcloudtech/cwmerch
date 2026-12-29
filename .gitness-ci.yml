@@ -1,15 +1,5 @@
 stages:
-  - publish
   - build
-
-mirror:
-  stage: publish
-  script:
-    - setsid ./ci/mirror.sh
-  rules:
-    - if: $CI_COMMIT_BRANCH =~ /^main$/
-  tags:
-    - mirror
 
 build:
   stage: build

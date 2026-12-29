@@ -779,11 +779,14 @@ Checks: `go vet ./... && go test ./...` in `cwmerch-api`, `pnpm run lint && pnpm
 
 ## Delivery
 
-GitLab CI on `main`: `mirror` (`ci/mirror.sh`, pushes the repository to its GitHub and `pgitlab` mirrors) and `build`
+CI on `main`: `build`
 (`ci/prune.sh` then `ci/deliver.sh`: builds the `cwmerch-api` and `cwmerch-ui` images with
 `docker buildx bake` and pushes them to the registry with the version from `VERSION`, plus `version-sha`
 and `latest` tags).
 Registry: `rg.fr-par.scw.cloud/cwmerch-eesgg6` (`cwmerch-api`, `cwmerch-ui`).
+
+Once the pipeline is all green, the mirror rules of the project on Gitness (*Settings > Repository > Mirror rules*)
+push `main` to GitHub and gitlab.com.
 
 Once the pipeline is all green, the GitOps bump rules of the project on Gitness (*Settings > Repository >
 GitOps bump rules*) upgrade each infrastructure repository: they set `cwmerch_api_image_tag`,
