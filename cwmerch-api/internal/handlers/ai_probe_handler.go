@@ -144,7 +144,7 @@ func (h *AIHandler) alertFailure(title string, d alertDetails) {
 		h.alert(text.String())
 		return
 	}
-	notifyDiscord(h.disc, text.String())
+	sendNotice(h.disc, text.String())
 }
 
 // watchSave runs a create/update and, when it is refused or fails, logs and

@@ -11,8 +11,8 @@ import (
 // notifyOrder posts a placed order to Discord with its detail: customer,
 // addresses, lines, shipping, coupons, totals, payment and note. by names who
 // placed it (the customer's checkout, or the back-office user).
-func notifyOrder(disc *notify.Discord, by string, o woo.Order) {
-	notifyDiscord(disc, orderNotice(by, o))
+func notifyOrder(disc *notify.Notifier, by string, o woo.Order) {
+	sendNotice(disc, orderNotice(by, o))
 }
 
 func orderNotice(by string, o woo.Order) string {

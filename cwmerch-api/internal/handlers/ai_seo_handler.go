@@ -181,7 +181,7 @@ func (h *AIHandler) SEOSuggest(w http.ResponseWriter, r *http.Request) {
 		"provider": connection.Provider, "model": model, "input": answer.Tokens.Input, "output": answer.Tokens.Output,
 		"cached": answer.Tokens.Cached, "connection": connection.Name, "feature": "seo.suggest",
 	})
-	notifyDiscord(h.disc, fmt.Sprintf("[AI] :robot: %s asked for SEO suggestions on %s %q (%s / %s) — tokens consumed: %d input + %d output (%d cached)",
+	sendNotice(h.disc, fmt.Sprintf("[AI] :robot: %s asked for SEO suggestions on %s %q (%s / %s) — tokens consumed: %d input + %d output (%d cached)",
 		actingEmail(r), page.Kind, page.Name, connection.Provider, model, answer.Tokens.Input, answer.Tokens.Output, answer.Tokens.Cached))
 	writeJSON(w, http.StatusOK, seoSuggestResponse{Summary: summary, Suggestions: suggestions, Page: page, Model: model})
 }

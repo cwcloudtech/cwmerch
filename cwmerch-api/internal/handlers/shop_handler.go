@@ -42,7 +42,7 @@ type ShopHandler struct {
 	oidcProviders  func() []string
 	contactEnabled bool
 	payments       *payments.Service
-	disc           *notify.Discord
+	disc           *notify.Notifier
 	// documentURL: the customer's link to the order's invoice / purchase order
 	documentURL func(ctx context.Context, o woo.Order) string
 }
@@ -55,7 +55,7 @@ func (h *ShopHandler) WithDocumentURL(f func(ctx context.Context, o woo.Order) s
 }
 
 // WithNotifier posts every placed order to Discord.
-func (h *ShopHandler) WithNotifier(disc *notify.Discord) *ShopHandler {
+func (h *ShopHandler) WithNotifier(disc *notify.Notifier) *ShopHandler {
 	h.disc = disc
 	return h
 }

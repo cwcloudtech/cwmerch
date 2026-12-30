@@ -96,10 +96,10 @@ func main() {
 		slog.Warn("CWMERCH_MEDIA_STORAGE=s3 but S3 is not configured (CWMERCH_S3_BUCKET, CWMERCH_S3_ACCESS_KEY, CWMERCH_S3_SECRET_KEY): media stay in the database")
 	}
 
-	discord := notify.NewDiscord(cfg.DiscordToken)
-	discordText := func(text string) {
-		if discord.Enabled() {
-			go func() { _ = discord.SendText(context.Background(), text) }()
+	notifier := notify.New(cfg.DiscordToken, cfg.SlackToken)
+	notifyText := func(text string) {
+		if notifier.Enabled() {
+			go func() { _ = notifier.SendText(context.Background(), text) }()
 		}
 	}
 	// One geolocation cache (cwmerch_ip_geo) and rate limiter for every recorded
@@ -157,7 +157,7 @@ func main() {
 	}
 	mailer.ShopFrom = func(ctx context.Context) string { return shop.Option(ctx, "woocommerce_email_from_address") }
 	mailer.OnFailure = func(_ context.Context, to, subject, detail string) {
-		discordText(fmt.Sprintf("[ERROR] :envelope: email %q to %s could not be sent: %s", subject, to, detail))
+		notifyText(fmt.Sprintf("[ERROR] :envelope: email %q to %s could not be sent: %s", subject, to, detail))
 	}
 	wooMailer := wooemail.New(shop, mailer)
 	wooMailer.Notify = func(_ context.Context, emailID, to string, orderID uint64, sent bool) {
@@ -165,10 +165,10 @@ func main() {
 		if !sent {
 			state = "NOT sent"
 		}
-		discordText(fmt.Sprintf("[EMAIL] :envelope: %s for order #%d %s to %s", emailID, orderID, state, to))
+		notifyText(fmt.Sprintf("[EMAIL] :envelope: %s for order #%d %s to %s", emailID, orderID, state, to))
 	}
 	wooMailer.OnInvoice = func(_ context.Context, n wooemail.InvoiceNotice) {
-		discordText(invoiceNotice(n))
+		notifyText(invoiceNotice(n))
 	}
 	sealer, err := secrets.New(cfg.SecretKey)
 	if err != nil {
@@ -191,12 +191,12 @@ func main() {
 	pay := payments.New(shop, sealer, cfg.APIBaseURL, cfg.UIBaseURL)
 	pay.Locker = infraSvc
 	pay.OnPaid = func(_ context.Context, o woo.Order, provider, reference string) {
-		discordText(fmt.Sprintf("[PAYMENT] :moneybag: order #%d paid %.2f %s via %s (%s)", o.ID, o.Total, o.Currency, provider, reference))
+		notifyText(fmt.Sprintf("[PAYMENT] :moneybag: order #%d paid %.2f %s via %s (%s)", o.ID, o.Total, o.Currency, provider, reference))
 	}
 	invoices := invoicing.New(shop)
 	wooMailer.DocumentURL = invoices.CustomerDocumentURL
 	shop.SetFeeProvider(invoices.StampFee)
-	shop.SetEvents(orderEvents{mailer: wooMailer, invoices: invoices, notify: discordText})
+	shop.SetEvents(orderEvents{mailer: wooMailer, invoices: invoices, notify: notifyText})
 
 	// A Discord notice on every user action: every audited act goes out.
 	audit.AddSink(func(_ context.Context, e store.AuditEvent, actorEmail string) {
@@ -208,18 +208,18 @@ func main() {
 		if e.SubjectID != "" {
 			subject += " " + e.SubjectID
 		}
-		discordText(fmt.Sprintf("[ACTION] :bust_in_silhouette: %s → %s (%s)", who, e.Action, subject))
+		notifyText(fmt.Sprintf("[ACTION] :bust_in_silhouette: %s → %s (%s)", who, e.Action, subject))
 	})
 
 	var banAlerter *middleware.BanAlerter
 	var onServerError middleware.ErrorFunc
-	if discord.Enabled() {
-		banAlerter = middleware.NewBanAlerter(func(ctx context.Context, text string) { _ = discord.SendText(ctx, text) })
+	if notifier.Enabled() {
+		banAlerter = middleware.NewBanAlerter(func(ctx context.Context, text string) { _ = notifier.SendText(ctx, text) })
 		onServerError = func(method, route string, status int, cid, detail string) {
 			if detail == "" {
 				detail = "(no detail)"
 			}
-			discordText(fmt.Sprintf("[ERROR] :fire: %d on %s %s, cid = %s : %s", status, method, route, cid, detail))
+			notifyText(fmt.Sprintf("[ERROR] :fire: %d on %s %s, cid = %s : %s", status, method, route, cid, detail))
 		}
 	}
 
@@ -243,7 +243,7 @@ func main() {
 	}
 
 	userHandler := handlers.NewUserHandler(users, webauthnCreds, audit, cfg.JWTSecret, cfg.MaxImageSize, cfg.ActivationMode, mailer,
-		cfg.APIBaseURL, cfg.UIBaseURL, cfg.ConfirmationEmailTTL).WithConn(sessions, enricher, discord)
+		cfg.APIBaseURL, cfg.UIBaseURL, cfg.ConfirmationEmailTTL).WithConn(sessions, enricher, notifier)
 	userHandler.OnRegistered = func(ctx context.Context, u models.User) {
 		if u.Role == models.GlobalRoleConfirmed {
 			go wooMailer.SendNewAccount(context.WithoutCancel(ctx), u.Email, u.Name, u.Login, cfg.UIBaseURL+"/my-account")
@@ -251,7 +251,7 @@ func main() {
 	}
 
 	rootuser.New(rootuser.Config{Username: cfg.RootUsername, Email: cfg.RootEmail, Password: cfg.RootPassword,
-		Schedule: cfg.RootUserCheck, PasswordAlgo: cfg.PasswordHash}, users, audit, tel.Logger, discordText).Start(ctx)
+		Schedule: cfg.RootUserCheck, PasswordAlgo: cfg.PasswordHash}, users, audit, tel.Logger, notifyText).Start(ctx)
 
 	aiDownloads := aidownload.New(cfg.AIDownloadDir, cfg.AIDownloadTTL, cfg.AIDownloadSweep, cfg.AIDownloadMaxBytes, cfg.APIBaseURL, tel.Logger)
 	aiDownloads.Remote = infraSvc.AIDownloads
@@ -272,26 +272,26 @@ func main() {
 	h := router.Handlers{
 		User:       userHandler,
 		Admin:      handlers.NewAdminHandler(users, webauthnCreds, audit, cfg.MaxImageSize).WithGeo(geo),
-		MFA:        handlers.NewMFAHandler(users, webauthnCreds, audit, cfg.JWTSecret, cfg.ActivationMode, wa, mfaIssuer).WithConn(sessions, enricher, discord),
+		MFA:        handlers.NewMFAHandler(users, webauthnCreds, audit, cfg.JWTSecret, cfg.ActivationMode, wa, mfaIssuer).WithConn(sessions, enricher, notifier),
 		ApiKey:     handlers.NewApiKeyHandler(apiKeys, audit),
-		OIDC:       handlers.NewOIDCHandler(oidcProviders, users, webauthnCreds, audit, cfg.JWTSecret, cfg.APIBaseURL, cfg.UIBaseURL, cfg.OIDCKeycloakGroups, cfg.ActivationMode).WithConn(sessions, enricher, discord),
-		Contact:    handlers.NewContactHandler(contactClient).WithEmailFallback(shop, mailer, audit).WithNotifier(discord),
-		AI:         handlers.NewAIHandler(aiStore, users, shop, fmt.Sprintf("http://127.0.0.1:%s", cfg.Port), aiDownloads, audit).WithNotifier(discord).WithToolKeys(apiKeys, cfg.AIToolKeyTTL).WithExternalPrompt(apiKeys, cfg.APIBaseURL).WithVisitorChat(cfg.VisitorChatMaxPrompts, cfg.VisitorChatWindow),
+		OIDC:       handlers.NewOIDCHandler(oidcProviders, users, webauthnCreds, audit, cfg.JWTSecret, cfg.APIBaseURL, cfg.UIBaseURL, cfg.OIDCKeycloakGroups, cfg.ActivationMode).WithConn(sessions, enricher, notifier),
+		Contact:    handlers.NewContactHandler(contactClient).WithEmailFallback(shop, mailer, audit).WithNotifier(notifier),
+		AI:         handlers.NewAIHandler(aiStore, users, shop, fmt.Sprintf("http://127.0.0.1:%s", cfg.Port), aiDownloads, audit).WithNotifier(notifier).WithToolKeys(apiKeys, cfg.AIToolKeyTTL).WithExternalPrompt(apiKeys, cfg.APIBaseURL).WithVisitorChat(cfg.VisitorChatMaxPrompts, cfg.VisitorChatWindow),
 		AIDownload: handlers.NewAIDownloadHandler(aiDownloads),
-		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(discord).WithGeo(geo).WithUsers(users),
+		IPBan:      handlers.NewIPBanHandler(sessions).WithNotifier(notifier).WithGeo(geo).WithUsers(users),
 		Shop: handlers.NewShopHandler(shop, users, wooMailer, renderer, audit, cfg.JWTSecret, cfg.ActivationMode, cfg.UIBaseURL,
-			providerNames, contactClient.Configured()).WithNotifier(discord).WithDocumentURL(invoices.CustomerDocumentURL),
-		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithModelLimit(cfg.MaxModelSize).WithGeo(geo).WithNotifier(discord),
+			providerNames, contactClient.Configured()).WithNotifier(notifier).WithDocumentURL(invoices.CustomerDocumentURL),
+		ShopAdmin: handlers.NewShopAdminHandler(shop, users, wooMailer, reports, audit, cfg.MaxUploadSize).WithModelLimit(cfg.MaxModelSize).WithGeo(geo).WithNotifier(notifier),
 		Reports:   reports,
 		Reviews:   handlers.NewReviewsHandler(shop, audit).WithGeo(geo).WithIPLinks(sessions),
 		Customers: handlers.NewCustomersHandler(shop, audit),
 		Clone:     handlers.NewCloneHandler(cloner, audit),
-		Commerce:  handlers.NewCommerceHandler(shop, pay, invoices, wooMailer, users, audit).WithSender(mailer).WithNotifier(discordText),
+		Commerce:  handlers.NewCommerceHandler(shop, pay, invoices, wooMailer, users, audit).WithSender(mailer).WithNotifier(notifyText),
 	}
 	searcher := searchreplace.New(database)
 	searcher.OnDone = func(j searchreplace.Job) {
 		shop.ForgetOptions()
-		discordText(fmt.Sprintf("[ACTION] :mag: search and replace %q → %q: %d value(s) rewritten in %d row(s)", j.Search, j.Replace, j.ChangedCells, j.ChangedRows))
+		notifyText(fmt.Sprintf("[ACTION] :mag: search and replace %q → %q: %d value(s) rewritten in %d row(s)", j.Search, j.Replace, j.ChangedCells, j.ChangedRows))
 	}
 	h.SearchReplace = handlers.NewSearchReplaceHandler(searcher, audit)
 	h.MediaImport = handlers.NewMediaImportHandler(shop, audit, cfg.MaxUploadSize*2)
@@ -299,7 +299,7 @@ func main() {
 	h.Shopify = handlers.NewShopifyHandler(shop, users, audit, cfg.MaxUploadSize*2, cfg.ShopifyAPIVersion, cfg.UIBaseURL, sealer)
 	h.Infra = handlers.NewInfraHandler(infraSvc, audit)
 	news := newsletter.New(shop, wooMailer, infraSvc, cfg.APIBaseURL, cfg.UIBaseURL)
-	news.Notify = discordText
+	news.Notify = notifyText
 	news.Start(ctx)
 	h.Newsletter = handlers.NewNewsletterHandler(news, shop, audit)
 	h.Newsletter.Allow = infraSvc.Allow
@@ -337,7 +337,7 @@ func main() {
 	if cfg.APIOnly {
 		mode = "API only (AI agent for WooCommerce)"
 	}
-	discordText(fmt.Sprintf("[START] :rocket: the cwmerch API is up, version %s (%s)", cfg.Version, mode))
+	notifyText(fmt.Sprintf("[START] :rocket: the cwmerch API is up, version %s (%s)", cfg.Version, mode))
 
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: r, ReadHeaderTimeout: 15 * time.Second}
 	go func() {

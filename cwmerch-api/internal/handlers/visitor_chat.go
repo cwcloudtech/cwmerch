@@ -318,7 +318,7 @@ func (h *AIHandler) VisitorChat(w http.ResponseWriter, r *http.Request) {
 	if ip != "" {
 		who = "visitor " + ip
 	}
-	notifyDiscord(h.disc, fmt.Sprintf("[AI] :speech_balloon: %s prompted the shop chatbot (%s / %s) — tokens consumed: %d input + %d output (%d cached)",
+	sendNotice(h.disc, fmt.Sprintf("[AI] :speech_balloon: %s prompted the shop chatbot (%s / %s) — tokens consumed: %d input + %d output (%d cached)",
 		who, connection.Provider, answeredWith(answer.Model, connection.Model), answer.Tokens.Input, answer.Tokens.Output, answer.Tokens.Cached))
 	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "message": answer.Message})
 }

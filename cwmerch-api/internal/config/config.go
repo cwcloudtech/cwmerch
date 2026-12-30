@@ -93,7 +93,10 @@ type Config struct {
 	ConfirmationEmailTTL                                     time.Duration
 	ActivationMode                                           string
 	DiscordToken                                             string
-	IPInfoToken                                              string
+	// SlackToken is the T.../B.../... of a Slack incoming webhook, independent of
+	// Discord: with both, each notice goes to both. Same way to disable it.
+	SlackToken  string
+	IPInfoToken string
 	// Visitor chatbot rate limit: at most VisitorChatMaxPrompts prompts per IP per
 	// VisitorChatWindow (shop managers and administrators aren't limited).
 	VisitorChatMaxPrompts int
@@ -222,6 +225,7 @@ func Load() Config {
 		ConfirmationEmailTTL:     time.Duration(envInt("CWMERCH_CONFIRMATION_EMAIL_EXPIRATION", 24)) * time.Hour,
 		ActivationMode:           activation,
 		DiscordToken:             os.Getenv("DISCORD_TOKEN"),
+		SlackToken:               os.Getenv("SLACK_TOKEN"),
 		IPInfoToken:              os.Getenv("CWMERCH_IPINFO_TOKEN"),
 		VisitorChatMaxPrompts:    int(envInt64("CWMERCH_VISITOR_CHAT_MAX_PROMPTS", 1)),
 		VisitorChatWindow:        envDuration("CWMERCH_VISITOR_CHAT_WINDOW", 10*time.Minute),

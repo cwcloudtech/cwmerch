@@ -28,11 +28,11 @@ type ShopAdminHandler struct {
 	maxUploadBytes int64
 	maxModelBytes  int64
 	geo            *geoip.Service
-	disc           *notify.Discord
+	disc           *notify.Notifier
 }
 
 // WithNotifier posts every order created from the back office to Discord.
-func (h *ShopAdminHandler) WithNotifier(disc *notify.Discord) *ShopAdminHandler {
+func (h *ShopAdminHandler) WithNotifier(disc *notify.Notifier) *ShopAdminHandler {
 	h.disc = disc
 	return h
 }
